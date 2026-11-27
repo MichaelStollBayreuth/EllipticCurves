@@ -320,7 +320,7 @@ theorem isAdic_maximalIdeal_adicCompletionIntegers :
         Valuation.embedding_restrict, hz]
       exact v.mem_maximalIdeal_pow_iff (K := K)
     rw [this]
-    exact (Valued.isOpen_closedBall _ hr0).preimage continuous_subtype_val
+    exact (Valued.isOpen_closedBall _ hr0).preimage continuous_subtypeVal
   · -- each neighbourhood of `0` contains some `𝔪 ^ n`
     intro s hs
     obtain ⟨t, ht, hts⟩ := mem_nhds_subtype _ _ _ |>.mp hs

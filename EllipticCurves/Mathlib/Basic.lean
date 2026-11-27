@@ -447,7 +447,7 @@ lemma IsDedekindDomain.HeightOneSpectrum.finite_setOf_valuation_ne_one {x : K} (
   rcases lt_or_gt_of_ne hv with h | h
   · refine .inr ?_
     rw [Support, Set.mem_ofPred_eq, map_inv₀,
-      one_lt_inv₀ (zero_lt_iff.mpr ((Valuation.ne_zero_iff _).mpr hx))]
+      one_lt_inv₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hx))]
     exact h
   · exact .inl h
 
@@ -953,14 +953,14 @@ noncomputable def sylvesterBlock (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤
 lemma coe_sylvesterBlock_apply_fst (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n)
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).1 : R[X]) = p * (u : R[X]) %ₘ g := by
-  rw [sylvesterBlock, comp_apply, LinearEquiv.coe_coe,
+  rw [sylvesterBlock, comp_apply, LinearEquiv.coe_toLinearMap,
     (coe_sylvesterEquivOne_symm hg n _).1, sylvesterMap_apply_coe, hg.modByMonic_mul_add]
 
 /-- The second coordinate of `B (u, v)` is `v + (p * u) /ₘ g`. -/
 lemma coe_sylvesterBlock_apply_snd (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n)
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).2 : R[X]) = (v : R[X]) + p * (u : R[X]) /ₘ g := by
-  rw [sylvesterBlock, comp_apply, LinearEquiv.coe_coe,
+  rw [sylvesterBlock, comp_apply, LinearEquiv.coe_toLinearMap,
     (coe_sylvesterEquivOne_symm hg n _).2, sylvesterMap_apply_coe, hg.divByMonic_mul_add]
 
 open Matrix in
@@ -1071,7 +1071,7 @@ lemma norm_mk_eq_det_mulModByMonic [Nontrivial R] (hg : g.Monic) (p : R[X]) :
   congr 1
   refine ext fun a ↦ ?_
   obtain ⟨q, rfl⟩ := (degreeLTEquiv hg).surjective a
-  simp only [comp_apply, LinearEquiv.coe_coe, symm_apply_apply]
+  simp only [comp_apply, LinearEquiv.coe_toLinearMap, symm_apply_apply]
   simp only [degreeLTEquiv_apply, mulModByMonic_apply_coe, Algebra.coe_lmul_eq_mul,
     mul_apply']
   rw [mk_modByMonic hg, map_mul]
@@ -1363,8 +1363,8 @@ of `f`. -/
 noncomputable def equivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) :
     AdjoinRoot f ≃ₐ[K] ((p : f.Factors) → AdjoinRoot (p : K[X])) :=
   have : Finite f.Factors := Factors.finite hf
-  AlgEquiv.ofRingEquiv (f :=
-    (Ideal.quotEquivOfEq (Factors.span_eq_iInf_span hf hsq)).trans <|
+  AlgEquiv.ofCommutes
+    ((Ideal.quotEquivOfEq (Factors.span_eq_iInf_span hf hsq)).trans <|
       Ideal.quotientInfRingEquivPiQuotient _ fun _ _ hpq ↦ Factors.isCoprime_span hpq)
     fun _ ↦ rfl
 

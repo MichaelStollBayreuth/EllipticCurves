@@ -131,7 +131,7 @@ def upperRoot : ℂ :=
 include hp in
 lemma aeval_upperRoot : aeval (upperRoot hp) p = 0 := by
   have hz := (IsAlgClosed.exists_aeval_eq_zero ℂ p (degree_pos_of_irreducible hp).ne').choose_spec
-  rw [upperRoot]
+  dsimp only [upperRoot]
   split_ifs with h
   · exact hz
   · rw [aeval_conj, hz, map_zero]
@@ -148,7 +148,7 @@ include hp hd in
 lemma upperRoot_im_pos : 0 < (upperRoot hp).im := by
   have hz := (IsAlgClosed.exists_aeval_eq_zero ℂ p (degree_pos_of_irreducible hp).ne').choose_spec
   have hne := im_ne_zero_of_aeval_eq_zero hp hd hz
-  rw [upperRoot]
+  dsimp only [upperRoot]
   split_ifs with h
   · exact h
   · rw [Complex.conj_im]
