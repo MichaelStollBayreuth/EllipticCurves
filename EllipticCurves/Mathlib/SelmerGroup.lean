@@ -766,7 +766,7 @@ theorem ker_toSClassGroup [NeZero n] :
     eq_comm (b := (QuotientGroup.mk (u : Kˣ) : Units.ModPow K n)), Units.ModPow.mk_eq_mk_iff]
   refine (S.unitEquivUnitsInteger K).symm.toEquiv.exists_congr fun a ↦ exists_congr fun w ↦ ?_
   simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, coe_unitEquivUnitsInteger_symm,
-    eq_comm]
+    eq_comm (a := (u : Kˣ))]
 
 /-- Exactness of the fundamental exact sequence on the right: the image of
 `IsDedekindDomain.toSClassGroup` is the `n`-torsion of the class group of the `S`-integers.

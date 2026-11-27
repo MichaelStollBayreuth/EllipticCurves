@@ -114,19 +114,14 @@ instance Subgroup.instFinitePi {ι : Type*} [Finite ι] {G : ι → Type*} [(i :
 
 end Group
 
-section Units
-
-variable {α : Type*} [Monoid α]
-
 /-- A multiplicative equivalence preserves squarefreeness. -/
-theorem Squarefree.map {β : Type*} [Monoid β] (e : α ≃* β) {r : α} (h : Squarefree r) :
+theorem Squarefree.map {α β : Type*} [Monoid α] [Monoid β] (e : α ≃* β) {r : α}
+    (h : Squarefree r) :
     Squarefree (e r) := by
   intro x ⟨c, hc⟩
   have hd : e.symm x * e.symm x ∣ r :=
     ⟨e.symm c, by simpa [mul_assoc] using congrArg e.symm hc⟩
   simpa using (h _ hd).map e
-
-end Units
 
 section ModPow
 
@@ -149,11 +144,9 @@ namespace Units.ModPow
 /-- Over an algebraically closed field, the group of `n`-th power classes of units is trivial
 (for `n ≠ 0`). -/
 lemma subsingleton_of_isAlgClosed (K : Type*) [Field K] [IsAlgClosed K] {n : ℕ} (hn : n ≠ 0) :
-    Subsingleton (ModPow K n) := by
-  refine subsingleton_of_forall_exists_pow fun u ↦ ?_
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (u : K) (Nat.pos_of_ne_zero hn)
-  have hz0 : z ≠ 0 := fun h0 ↦ u.ne_zero (by rw [← hz, h0, zero_pow hn])
-  exact ⟨Units.mk0 z hz0, Units.ext (by simp [hz])⟩
+    Subsingleton (ModPow K n) :=
+  subsingleton_of_forall_exists_pow fun u ↦ exists_unit_eq_pow_iff.mpr <|
+    (IsAlgClosed.exists_pow_nat_eq (u : K) (Nat.pos_of_ne_zero hn)).imp fun _ ↦ Eq.symm
 
 /-- The group of `n`-th power classes of units of a domain that is integral over an algebraically
 closed field is trivial (for `n ≠ 0`) — the algebra map is then bijective, so this extends
@@ -316,9 +309,7 @@ lemma IsDedekindDomain.HeightOneSpectrum.finite_setOf_valuation_ne_one {x : K} (
   refine ((Support.finite R x).union (Support.finite R x⁻¹)).subset fun v hv ↦ ?_
   rcases lt_or_gt_of_ne hv with h | h
   · refine .inr ?_
-    rw [Support, Set.mem_ofPred_eq, map_inv₀,
-      one_lt_inv₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hx))]
-    exact h
+    rwa [Support, Set.mem_ofPred_eq, ← (v.valuation K).val_lt_one_iff hx]
   · exact .inl h
 
 lemma Set.integer_mono {S T : Set (HeightOneSpectrum R)} (hST : S ⊆ T) :
@@ -840,20 +831,16 @@ lemma det_sylvesterBlock (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n) :
   set bm := degreeLT.basis R g.natDegree
   set bn := degreeLT.basis R n
   -- `B` fixes `{0} × R[X]_n` pointwise, and its upper-left block is `mulModByMonic hg p`
-  have hz (v : degreeLT R n) :
-      sylvesterBlock hg p hp ((0 : degreeLT R g.natDegree), v) = (0, v) :=
-    Prod.ext (Subtype.ext <| by simp [coe_sylvesterBlock_apply_fst])
+  have hinr : sylvesterBlock hg p hp ∘ₗ LinearMap.inr R _ _ = LinearMap.inr R _ _ :=
+    LinearMap.ext fun v ↦ Prod.ext (Subtype.ext <| by simp [coe_sylvesterBlock_apply_fst])
       (Subtype.ext <| by simp [coe_sylvesterBlock_apply_snd])
   have h₁₁ : LinearMap.fst R _ _ ∘ₗ sylvesterBlock hg p hp ∘ₗ LinearMap.inl R _ _ =
       mulModByMonic hg p :=
     LinearMap.ext fun u ↦ Subtype.ext <| by
       simp [coe_sylvesterBlock_apply_fst, mulModByMonic_apply_coe]
-  have h₁₂ : LinearMap.fst R _ _ ∘ₗ sylvesterBlock hg p hp ∘ₗ LinearMap.inr R _ _ = 0 :=
-    LinearMap.ext fun v ↦ by simp [hz]
-  have h₂₂ : LinearMap.snd R _ _ ∘ₗ sylvesterBlock hg p hp ∘ₗ LinearMap.inr R _ _ = .id :=
-    LinearMap.ext fun v ↦ by simp [hz]
-  rw [← det_toMatrix (bm.prod bn), ← det_toMatrix bm, toMatrix_prod_eq_fromBlocks, h₁₁, h₁₂, h₂₂,
-    map_zero, toMatrix_id, det_fromBlocks_zero₁₂, det_one, mul_one]
+  rw [← det_toMatrix (bm.prod bn), ← det_toMatrix bm, toMatrix_prod_eq_fromBlocks, h₁₁, hinr,
+    LinearMap.fst_comp_inr, LinearMap.snd_comp_inr, map_zero, toMatrix_id, det_fromBlocks_zero₁₂,
+    det_one, mul_one]
 
 end Sylvester
 
@@ -1253,25 +1240,22 @@ noncomputable def modPowEquivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) (n : 
 
 /-- On the class of a unit, `AdjoinRoot.modPowEquivPiFactors` is componentwise projection to the
 factors. -/
-lemma modPowEquivPiFactors_unit (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ) {a : AdjoinRoot f}
-    (ha : IsUnit a) (p : f.Factors) :
-    modPowEquivPiFactors hf hsq n (ha.unit : Units.ModPow (AdjoinRoot f) n) p =
-      ((ha.map (projFactor hf hsq p)).unit :
-        Units.ModPow (AdjoinRoot (p : K[X])) n) := by
-  simp only [modPowEquivPiFactors, MulEquiv.trans_apply, Units.ModPow.congr_mk,
-    Units.ModPow.piEquiv_mk]
-  exact congrArg _ (Units.ext rfl)
-
-/-- On the class of a unit, `AdjoinRoot.modPowEquivPiFactors` is componentwise projection to the
-factors (`Units.map` version of `AdjoinRoot.modPowEquivPiFactors_unit`). -/
 @[simp]
 lemma modPowEquivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ)
     (u : (AdjoinRoot f)ˣ) (p : f.Factors) :
     modPowEquivPiFactors hf hsq n (QuotientGroup.mk u) p =
       QuotientGroup.mk (Units.map (projFactor hf hsq p).toMonoidHom u) := by
-  have h := modPowEquivPiFactors_unit hf hsq n u.isUnit p
-  rw [show u.isUnit.unit = u from Units.ext rfl] at h
-  exact h.trans (congrArg QuotientGroup.mk (Units.ext rfl))
+  simp only [modPowEquivPiFactors, MulEquiv.trans_apply, Units.ModPow.congr_mk,
+    Units.ModPow.piEquiv_mk]
+  exact congrArg _ (Units.ext rfl)
+
+/-- `AdjoinRoot.modPowEquivPiFactors_mk` for the class of `ha.unit`, where `ha : IsUnit a`. -/
+lemma modPowEquivPiFactors_unit (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ) {a : AdjoinRoot f}
+    (ha : IsUnit a) (p : f.Factors) :
+    modPowEquivPiFactors hf hsq n (ha.unit : Units.ModPow (AdjoinRoot f) n) p =
+      ((ha.map (projFactor hf hsq p)).unit :
+        Units.ModPow (AdjoinRoot (p : K[X])) n) :=
+  (modPowEquivPiFactors_mk ..).trans (congrArg _ (Units.ext rfl))
 
 /-- The class of a unit of `K[X]/(f)` is trivial exactly when its components at all field
 factors are trivial. -/

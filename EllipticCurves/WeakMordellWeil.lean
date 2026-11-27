@@ -727,7 +727,7 @@ private lemma eq_two_smul_of_μ_eq_one_of_ne (hμ : (μ <| .ofAdd <| .some x y h
     rintro rfl
     simp only [map_zero, zero_mul, zero_add] at hz
     exact mk_sq_ne_mk_C_sub_X W.monic_f (by rw [natDegree_f]; norm_num)
-      (by have := natDegree_linear_le (a := s) (b := t); rw [natDegree_f]; lia) x hz.symm
+      (by rw [natDegree_f]; lia [natDegree_linear_le (a := s) (b := t)]) x hz.symm
   obtain ⟨ξ, l, m, H⟩ := W.exists_X_sub_C_mul_eq r s t hr
   rw [← map_mul] at H
   refine ⟨ξ, l, m, ?_⟩

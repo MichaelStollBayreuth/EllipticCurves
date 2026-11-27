@@ -103,18 +103,12 @@ def realEquivOfEven (hn : n ≠ 0) (he : Even n) :
 /-- For odd `n`, every real unit is an `n`-th power, so the group of
 `n`-th power classes of real units is trivial. -/
 lemma subsingleton_real_of_odd (ho : Odd n) : Subsingleton (Units.ModPow ℝ n) := by
-  have hn : n ≠ 0 := by rintro rfl; simp at ho
-  refine subsingleton_of_forall_exists_pow fun u ↦ ?_
+  have hn : n ≠ 0 := ho.pos.ne'
+  refine subsingleton_of_forall_exists_pow fun u ↦ exists_unit_eq_pow_iff.mpr ?_
   rcases lt_or_gt_of_ne u.ne_zero with hu | hu
-  · refine ⟨Units.mk0 (-((-(u : ℝ)) ^ (n⁻¹ : ℝ)))
-      (neg_ne_zero.mpr (Real.rpow_pos_of_pos (by linarith) _).ne'), ?_⟩
-    apply Units.ext
-    rw [Units.val_pow_eq_pow_val, Units.val_mk0, Odd.neg_pow ho,
-      Real.rpow_inv_natCast_pow (by linarith) hn]
-    ring
-  · refine ⟨Units.mk0 ((u : ℝ) ^ (n⁻¹ : ℝ)) (Real.rpow_pos_of_pos hu _).ne', ?_⟩
-    apply Units.ext
-    rw [Units.val_pow_eq_pow_val, Units.val_mk0, Real.rpow_inv_natCast_pow hu.le hn]
+  · refine ⟨-((-(u : ℝ)) ^ (n⁻¹ : ℝ)), ?_⟩
+    rw [ho.neg_pow, Real.rpow_inv_natCast_pow (by linarith) hn, neg_neg]
+  · exact ⟨(u : ℝ) ^ (n⁻¹ : ℝ), (Real.rpow_inv_natCast_pow hu.le hn).symm⟩
 
 end Units.ModPow
 
@@ -328,13 +322,12 @@ def etaleEquiv (hf : f ≠ 0) (hsq : Squarefree f) :
 
 end Polynomial
 
-namespace Units.ModPow
+namespace QuotientGroup
 
-open QuotientGroup
-
-/-- The isomorphism between the `n`-th power classes of units of a product and the product of
-the `n`-th power classes; the binary analogue of `mulEquivPiModRangePowMonoidHom`. -/
-def mulEquivProdModRangePow (G H : Type*) [CommGroup G] [CommGroup H] (n : ℕ) :
+/-- The isomorphism between the quotient of a product by the image of the `n`-th power map and
+the product of the quotients by the images of the `n`-th power maps on the factors; the binary
+analogue of `QuotientGroup.mulEquivPiModRangePowMonoidHom`. -/
+def mulEquivProdModRangePowMonoidHom (G H : Type*) [CommGroup G] [CommGroup H] (n : ℕ) :
     (G × H) ⧸ (powMonoidHom n).range ≃*
       (G ⧸ (powMonoidHom n).range) × (H ⧸ (powMonoidHom n).range) :=
   let φ : (G × H) →* (G ⧸ (powMonoidHom n).range) × (H ⧸ (powMonoidHom n).range) :=
@@ -349,11 +342,15 @@ def mulEquivProdModRangePow (G H : Type*) [CommGroup G] [CommGroup H] (n : ℕ) 
     exact ⟨fun ⟨w, hw⟩ ↦ ⟨⟨w.1, congrArg Prod.fst hw⟩, ⟨w.2, congrArg Prod.snd hw⟩⟩,
       fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ ⟨(a, b), Prod.ext ha hb⟩⟩
 
+end QuotientGroup
+
+namespace Units.ModPow
+
 /-- Taking `n`-th power classes of units commutes with binary products. -/
 def prodEquiv (A B : Type*) [CommMonoid A] [CommMonoid B] (n : ℕ) :
     Units.ModPow (A × B) n ≃* Units.ModPow A n × Units.ModPow B n :=
   (QuotientGroup.congr _ _ _ (MulEquiv.prodUnits.map_range_powMonoidHom n)).trans
-    (mulEquivProdModRangePow Aˣ Bˣ n)
+    (QuotientGroup.mulEquivProdModRangePowMonoidHom Aˣ Bˣ n)
 
 end Units.ModPow
 
