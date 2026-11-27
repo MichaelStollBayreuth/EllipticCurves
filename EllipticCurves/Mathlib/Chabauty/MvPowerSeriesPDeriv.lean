@@ -12,8 +12,6 @@ public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 
-@[expose] public section
-
 /-!
 # Formal partial derivatives of multivariate power series
 
@@ -29,6 +27,8 @@ product topologies over a topological ring of coefficients — each coefficient 
 distinguishes it from Mathlib's `MvPowerSeries.continuous_subst`, which assumes the
 discrete uniformity.)
 -/
+
+@[expose] public section
 
 open Filter Topology
 open scoped MvPowerSeries.WithPiTopology

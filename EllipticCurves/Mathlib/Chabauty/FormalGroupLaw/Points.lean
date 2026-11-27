@@ -9,9 +9,6 @@ module
 
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Basic
 
-@[expose] public section
-
-
 /-!
 # Points of a formal group law in the maximal ideal
 
@@ -26,6 +23,8 @@ vanishing constant term stay in `𝔪`); each monoid axiom is the corresponding 
 
 Blueprint node: `def:fgl`.
 -/
+
+@[expose] public section
 
 
 open MvPowerSeries IsLocalRing Filter Topology
@@ -55,8 +54,8 @@ def pairFam (z w : Φ.Points) : ι ⊕ ι → O :=
 lemma pairFam_mem (z w : Φ.Points) (s : ι ⊕ ι) :
     pairFam Φ z w s ∈ maximalIdeal O := by
   rcases s with j | j
-  · exact (z j).2
-  · exact (w j).2
+  · exact (z j).prop
+  · exact (w j).prop
 
 section points
 
@@ -64,7 +63,7 @@ variable [UniformSpace O] [Fact (IsAdic (maximalIdeal O))] [Finite ι]
 
 lemma hasEval_coe (z : Φ.Points) :
     MvPowerSeries.HasEval fun j : ι ↦ (z j : O) :=
-  MvPSeries.hasEval_of_mem fun j ↦ (z j).2
+  MvPSeries.hasEval_of_mem fun j ↦ (z j).prop
 
 lemma hasEval_pairFam (z w : Φ.Points) :
     MvPowerSeries.HasEval (pairFam Φ z w) :=
@@ -132,9 +131,9 @@ noncomputable instance : AddCommMonoid Φ.Points where
       with hp3def
     have hp3mem (s : ι ⊕ ι ⊕ ι) : p3 s ∈ maximalIdeal O := by
       rcases s with j | j | j
-      · exact (z j).2
-      · exact (w j).2
-      · exact (u j).2
+      · exact (z j).prop
+      · exact (w j).prop
+      · exact (u j).prop
     have hp3 : MvPowerSeries.HasEval p3 := MvPSeries.hasEval_of_mem hp3mem
     have hax := congrArg (MvPSeries.eval p3) (Φ.assoc' i)
     rw [MvPSeries.eval_subst hp3 (hasSubst_assocLeft Φ),

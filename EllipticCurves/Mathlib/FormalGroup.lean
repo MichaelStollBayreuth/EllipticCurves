@@ -1,11 +1,14 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import Mathlib
 public import EllipticCurves.Mathlib.Henselian
 public import EllipticCurves.Mathlib.AdicCompletionExtension
 public import EllipticCurves.Mathlib.SelmerGroup
-
-@[expose] public section
 
 /-!
 # Square classes of units over a local field
@@ -37,6 +40,8 @@ square-class lemmas it rests on (Mathlib-upstreaming candidates).
   `v(N_{L/K_v} z) = w(z) ^ f`, where `w` is the height-one prime of the integral closure of
   `𝒪_v` in `L` and `f` its inertia degree over `v`.
 -/
+
+@[expose] public section
 
 open IsDedekindDomain Polynomial WithZero
 
@@ -133,12 +138,12 @@ theorem IsDedekindDomain.selmerGroup.fromUnitLift_surjective {B : Type*} [CommRi
     [Algebra B L] [IsFractionRing B L] {n : ℕ} [Fact (0 < n)] :
     Function.Surjective (@fromUnitLift B _ _ L _ _ _ n _) := by
   intro x
-  obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective x.1
+  obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective x.val
   -- the valuation of `u` at the unique prime of `B` is divisible by `n`
   obtain ⟨k, hk⟩ : (n : ℤ) ∣ Multiplicative.toAdd
       ((IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero u) := by
     rw [← HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, hu]
-    exact x.2 (IsDiscreteValuationRing.maximalIdeal B) (Set.notMem_empty _)
+    exact x.prop (IsDiscreteValuationRing.maximalIdeal B) (Set.notMem_empty _)
   -- a uniformizer, as a unit of `L`
   obtain ⟨π, hπ⟩ :=
     (IsDiscreteValuationRing.maximalIdeal B).valuation_exists_uniformizer L
@@ -173,7 +178,7 @@ theorem IsDedekindDomain.selmerGroup.fromUnitLift_surjective {B : Type*} [CommRi
       fromUnit (K := L) (n := n) hb.unit := rfl
   refine Subtype.ext ?_
   rw [h1]
-  show QuotientGroup.mk (Units.map (algebraMap B L : B →* L) hb.unit) = x.1
+  change QuotientGroup.mk (Units.map (algebraMap B L : B →* L) hb.unit) = x.val
   have hunits : Units.map (algebraMap B L : B →* L) hb.unit = y :=
     Units.ext (by simpa using hby)
   have hone : (QuotientGroup.mk (πu ^ ((n : ℤ) * k)) :

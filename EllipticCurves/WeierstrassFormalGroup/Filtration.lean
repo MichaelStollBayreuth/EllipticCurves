@@ -1,11 +1,14 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import EllipticCurves.WeierstrassFormalGroup.Foundations
 public import EllipticCurves.IntegralModel
 public import EllipticCurves.VariableChange
 import all EllipticCurves.WeierstrassFormalGroup.Foundations
-
-@[expose] public section
 
 /-!
 # The formal point, the filtration, and the structure of `E(K_v)`
@@ -17,6 +20,8 @@ of order at least `2(n+1)`.  It then proves torsion-freeness of the kernel of re
 under the standard ramification condition, that every filtration step has finite index, and the
 structure theorem: `E(K_v)` has a finite-index subgroup isomorphic to `(𝒪_v, +)`.
 -/
+
+@[expose] public section
 
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
@@ -44,6 +49,8 @@ theorem formalPoint_nonsingular
   exact W.chord_point_nonsingular (coe_wEval_eq hW ht) (coe_wEval_ne_zero ht ht0)
     W.isUnit_Δ.ne_zero
 
+section
+
 variable [DecidableEq (v.adicCompletion K)]
 
 /-- The point of the kernel of reduction attached to an `𝔪`-point of the formal group of
@@ -51,7 +58,7 @@ the integral model `W₀`: the parameter `t` gives the affine point `(t/w(t), -1
 and `t = 0` gives the point at infinity. -/
 noncomputable def formalPoint (z : W₀.formalGroupLaw.Points) : W.Point :=
   if h0 : (z () : v.adicCompletionIntegers K) = 0 then 0
-  else .some _ _ (formalPoint_nonsingular hW (z ()).2 h0)
+  else .some _ _ (formalPoint_nonsingular hW (z ()).prop h0)
 
 @[simp]
 lemma formalPoint_of_param_eq_zero {z : W₀.formalGroupLaw.Points}
@@ -60,7 +67,7 @@ lemma formalPoint_of_param_eq_zero {z : W₀.formalGroupLaw.Points}
 
 lemma formalPoint_of_param_ne_zero {z : W₀.formalGroupLaw.Points}
     (h0 : (z () : v.adicCompletionIntegers K) ≠ 0) :
-    formalPoint hW z = .some _ _ (formalPoint_nonsingular hW (z ()).2 h0) :=
+    formalPoint hW z = .some _ _ (formalPoint_nonsingular hW (z ()).prop h0) :=
   dite_eq_right h0
 
 /-- The parametrization of the kernel of reduction is injective. -/
@@ -77,8 +84,8 @@ theorem formalPoint_injective : Function.Injective (formalPoint hW) := by
     · rw [formalPoint_of_param_ne_zero hW h0, formalPoint_of_param_ne_zero hW h0'] at h
       simp only [Point.some.injEq] at h
       obtain ⟨hX, hY⟩ := h
-      have hw0 := coe_wEval_ne_zero (W₀ := W₀) (z ()).2 h0
-      have hw0' := coe_wEval_ne_zero (W₀ := W₀) (z' ()).2 h0'
+      have hw0 := coe_wEval_ne_zero (W₀ := W₀) (z ()).prop h0
+      have hw0' := coe_wEval_ne_zero (W₀ := W₀) (z' ()).prop h0'
       have hw : ((W₀.wEval (z ()) : v.adicCompletionIntegers K) : v.adicCompletion K) =
           ((W₀.wEval (z' ()) : v.adicCompletionIntegers K) : v.adicCompletion K) := by
         field_simp at hY
@@ -137,7 +144,7 @@ theorem exists_formalPoint_eq_some {x y : v.adicCompletion K} (h : W.Nonsingular
     rw [huniq]
   constructor
   · rw [hrcoe]
-    show (-x / y) / (-1 / y) = x
+    change (-x / y) / (-1 / y) = x
     field_simp
   · rw [hrcoe]
     show -1 / (-1 / y) = y
@@ -157,7 +164,7 @@ theorem formalPoint_negPoint (z : W₀.formalGroupLaw.Points) :
   rcases eq_or_ne ((z ()) : v.adicCompletionIntegers K) 0 with h0 | h0
   · rw [formalPoint_of_param_eq_zero hW h0, formalPoint_of_param_eq_zero hW
       (by rw [W₀.negPoint_apply_coe, h0, W₀.iotaEval_zero]), neg_zero]
-  · have hm := (z ()).2
+  · have hm := (z ()).prop
     have hι0 : W₀.iotaEval (z () : v.adicCompletionIntegers K) ≠ 0 :=
       W₀.iotaEval_ne_zero hm h0
     rw [formalPoint_of_param_ne_zero hW h0,
@@ -237,8 +244,8 @@ private lemma formalPoint_add_of_x_ne {z z' : W₀.formalGroupLaw.Points}
       ((z' () : v.adicCompletionIntegers K) : v.adicCompletion K) *
         ((W₀.wEval (z ()) : v.adicCompletionIntegers K) : v.adicCompletion K)) :
     formalPoint hW (z + z') = formalPoint hW z + formalPoint hW z' := by
-  have hm := (z ()).2
-  have hm' := (z' ()).2
+  have hm := (z ()).prop
+  have hm' := (z' ()).prop
   -- the third root does not vanish (else the chord would be vertical)
   have hT0 : W₀.thirdRootEval (z () : v.adicCompletionIntegers K)
       (z' () : v.adicCompletionIntegers K) ≠ 0 :=
@@ -264,6 +271,8 @@ private lemma formalPoint_add_of_x_ne {z z' : W₀.formalGroupLaw.Points}
     paramPoint_add hW hm hm' h0 h0' hx hT0 hιm hι0]
   simp only [hpcoe]
 
+end
+
 include hW in
 /-- Two nonzero parameters whose points share their `x`-coordinate agree up to the formal
 inverse. -/
@@ -275,8 +284,9 @@ private lemma eq_or_eq_negPoint_of_x_cond {z z' : W₀.formalGroupLaw.Points}
       ((z' () : v.adicCompletionIntegers K) : v.adicCompletion K) *
         ((W₀.wEval (z ()) : v.adicCompletionIntegers K) : v.adicCompletion K)) :
     z' = z ∨ z' = W₀.negPoint z := by
-  have hm := (z ()).2
-  have hm' := (z' ()).2
+  classical
+  have hm := (z ()).prop
+  have hm' := (z' ()).prop
   have hWT0 := coe_wEval_ne_zero (W₀ := W₀) hm h0
   have hWT0' := coe_wEval_ne_zero (W₀ := W₀) hm' h0'
   have hns := formalPoint_nonsingular hW hm h0
@@ -299,6 +309,8 @@ private lemma eq_or_eq_negPoint_of_x_cond {z z' : W₀.formalGroupLaw.Points}
       formalPoint_of_param_ne_zero hW h0, Point.neg_some]
     simp only [Point.some.injEq]
     exact ⟨hxeq, hy⟩
+
+variable [DecidableEq (v.adicCompletion K)]
 
 include hW in
 /-- Additivity of the parametrization when the parameters are distinct and not related by
@@ -338,7 +350,7 @@ private lemma formalPoint_add_self {z : W₀.formalGroupLaw.Points}
   obtain ⟨u, hu0, hune, hunneg, hnune, hnunneg, huιu⟩ := exists_aux_point h0
   have hnu0 : ((W₀.negPoint u) () : v.adicCompletionIntegers K) ≠ 0 := by
     rw [W₀.negPoint_apply_coe]
-    exact W₀.iotaEval_ne_zero (u ()).2 hu0
+    exact W₀.iotaEval_ne_zero (u ()).prop hu0
   have c1 : formalPoint hW (z + u) = formalPoint hW z + formalPoint hW u :=
     formalPoint_add_of_ne hW h0 hu0 hune hunneg
   have c2 : formalPoint hW (z + W₀.negPoint u) =
@@ -444,10 +456,10 @@ def filtration (hW : W₀.map (algebraMap (v.adicCompletionIntegers K)
         exact hz2.1
       have hzm : (z () : v.adicCompletionIntegers K) ∈
           maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) :=
-        (param_pow_iff (z ()).2 h0 n).mpr (by rw [hx₁]; exact hP)
+        (param_pow_iff (z ()).prop h0 n).mpr (by rw [hx₁]; exact hP)
       have hzm' : (z' () : v.adicCompletionIntegers K) ∈
           maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) :=
-        (param_pow_iff (z' ()).2 h0' n).mpr (by rw [hx₂]; exact hQ)
+        (param_pow_iff (z' ()).prop h0' n).mpr (by rw [hx₂]; exact hQ)
       have hsum : Point.some x₁ y₁ h₁ + Point.some x₂ y₂ h₂ = formalPoint hW (z + z') := by
         rw [formalPoint_add hW, hz, hz']
       have hsm := add_param_mem_pow hzm hzm'
@@ -455,13 +467,10 @@ def filtration (hW : W₀.map (algebraMap (v.adicCompletionIntegers K)
       · rw [Set.mem_ofPred_eq, hsum, formalPoint_of_param_eq_zero hW hs0]
         trivial
       · rw [Set.mem_ofPred_eq, hsum, formalPoint_of_param_ne_zero hW hs0]
-        exact (param_pow_iff ((z + z') ()).2 hs0 n).mp hsm
+        exact (param_pow_iff ((z + z') ()).prop hs0 n).mp hsm
 
 variable {hW : W₀.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) = W}
   {n : ℕ}
-
-@[simp]
-lemma zero_mem_filtration : (0 : W.Point) ∈ filtration hW n := trivial
 
 @[simp]
 lemma some_mem_filtration {x y : v.adicCompletion K} {h : W.Nonsingular x y} :
@@ -476,7 +485,7 @@ theorem mem_pow_iff_formalPoint_mem_filtration (z : W₀.formalGroupLaw.Points) 
   rcases eq_or_ne (z () : v.adicCompletionIntegers K) 0 with h0 | h0
   · simp [h0]
   · rw [formalPoint_of_param_ne_zero hW h0, some_mem_filtration]
-    exact param_pow_iff (z ()).2 h0 n
+    exact param_pow_iff (z ()).prop h0 n
 
 /-- Every point of the kernel of reduction comes from a parameter in `𝔪`: the
 parametrization by the `𝔪`-points of the formal group is surjective onto
@@ -502,7 +511,7 @@ theorem exists_points_equiv_filtration :
   have hmap : ∀ z : W₀.formalGroupLaw.Points, formalPoint hW z ∈ filtration hW 0 :=
     fun z ↦ (mem_pow_iff_formalPoint_mem_filtration z 0).mp (by
       rw [pow_one]
-      exact (z ()).2)
+      exact (z ()).prop)
   let f : W₀.formalGroupLaw.Points →+ filtration hW 0 :=
     { toFun := fun z ↦ ⟨formalPoint hW z, hmap z⟩
       map_zero' := Subtype.ext (formalPoint_of_param_eq_zero hW (z := 0) (by simp))
@@ -510,7 +519,7 @@ theorem exists_points_equiv_filtration :
   refine ⟨AddEquiv.ofBijective f
     ⟨fun z z' h ↦ formalPoint_injective hW (congrArg Subtype.val h), fun P ↦ ?_⟩,
     fun z n ↦ ?_⟩
-  · obtain ⟨z, hz⟩ := formalPoint_surjective P.2
+  · obtain ⟨z, hz⟩ := formalPoint_surjective P.prop
     exact ⟨z, Subtype.ext hz⟩
   · exact mem_pow_iff_formalPoint_mem_filtration z n
 
@@ -747,10 +756,10 @@ theorem eq_zero_of_isOfFinAddOrder_of_mem_filtration {p : ℕ} (hp : p.Prime)
     have hdvd := addOrderOf_dvd_iff_nsmul_eq_zero.mpr h
     have hnpos : 0 < addOrderOf P := hord.addOrderOf_pos
     have hmul : addOrderOf P = q * (addOrderOf P / q) := (Nat.mul_div_cancel' hqdvd).symm
-    have hm0 : addOrderOf P / q ≠ 0 := fun h0 ↦ by rw [h0, mul_zero] at hmul; omega
+    have hm0 : addOrderOf P / q ≠ 0 := fun h0 ↦ by rw [h0, mul_zero] at hmul; lia
     have hle := Nat.le_of_dvd (Nat.pos_of_ne_zero hm0) hdvd
     have h2m := Nat.mul_le_mul_right (addOrderOf P / q) hq.two_le
-    omega
+    lia
   obtain ⟨θ, hθ⟩ := exists_points_equiv_filtration (hW := hW)
   have hz : q • θ.symm ⟨(addOrderOf P / q) • P, hQmem⟩ = 0 := by
     rw [← map_nsmul, show q • (⟨(addOrderOf P / q) • P, hQmem⟩ : filtration hW 0) = 0 from
@@ -785,12 +794,12 @@ private lemma relIndex_filtration_succ_ne_zero (k : ℕ) :
   obtain ⟨θ, hθ⟩ := exists_points_equiv_filtration (hW := hW)
   -- the parameter of a point of the `k`-th filtration step
   obtain ⟨par, hpar⟩ : ∃ par : filtration hW k → W₀.formalGroupLaw.Points,
-      par = fun P ↦ θ.symm ⟨P.1, filtration_anti (Nat.zero_le k) P.2⟩ := ⟨_, rfl⟩
-  have hθpar (P : filtration hW k) : ((θ (par P) : filtration hW 0) : W.Point) = P.1 := by
+      par = fun P ↦ θ.symm ⟨P.val, filtration_anti (Nat.zero_le k) P.prop⟩ := ⟨_, rfl⟩
+  have hθpar (P : filtration hW k) : ((θ (par P) : filtration hW 0) : W.Point) = P.val := by
     rw [hpar, θ.apply_symm_apply]
   have hparam (P : filtration hW k) : ((par P) () : v.adicCompletionIntegers K) ∈
       maximalIdeal (v.adicCompletionIntegers K) ^ (k + 1) :=
-    (hθ _ k).mpr (by rw [hθpar]; exact P.2)
+    (hθ _ k).mpr (by rw [hθpar]; exact P.prop)
   have hpar_add (P Q : filtration hW k) : par (P + Q) = par P + par Q := by
     simp only [hpar]
     rw [← map_add]
@@ -832,23 +841,23 @@ private lemma exists_finite_integral_cover :
   have hZcpt : IsCompact Z := by
     rw [hZdef]
     exact isCompact_integralPoints
-  have hns : ∀ p : ↥Z, W.Nonsingular p.1.1 p.1.2 := fun ⟨q, hq⟩ ↦
+  have hns : ∀ p : ↥Z, W.Nonsingular p.val.1 p.val.2 := fun ⟨q, hq⟩ ↦
     (W.equation_iff_nonsingular_of_Δ_ne_zero W.isUnit_Δ.ne_zero).mp (by
       rw [hZdef] at hq
       exact hq.1)
-  have hint : ∀ p : ↥Z, Valued.v p.1.1 ≤ 1 := fun ⟨q, hq⟩ ↦ by
+  have hint : ∀ p : ↥Z, Valued.v p.val.1 ≤ 1 := fun ⟨q, hq⟩ ↦ by
     rw [hZdef] at hq
     exact hq.2.1
   choose sfun hsfun using fun p : ↥Z ↦ exists_level_sub_mem (hns p) (hint p)
   obtain ⟨t, ht⟩ := hZcpt.elim_finite_subcover
-    (fun p : ↥Z ↦ {b : v.adicCompletion K | Valued.v (b - p.1.1) ≤ exp (-(sfun p : ℤ))} ×ˢ
-      {b : v.adicCompletion K | Valued.v (b - p.1.2) ≤ exp (-(sfun p : ℤ))})
+    (fun p : ↥Z ↦ {b : v.adicCompletion K | Valued.v (b - p.val.1) ≤ exp (-(sfun p : ℤ))} ×ˢ
+      {b : v.adicCompletion K | Valued.v (b - p.val.2) ≤ exp (-(sfun p : ℤ))})
     (fun p ↦ (isOpen_le_ball _ _).prod (isOpen_le_ball _ _))
     (fun q hq ↦ Set.mem_iUnion.mpr ⟨⟨q, hq⟩, by
       refine Set.mem_prod.mpr ⟨?_, ?_⟩ <;>
         · rw [Set.mem_ofPred, sub_self, map_zero]
           exact zero_le⟩)
-  refine ⟨(fun p : ↥Z ↦ (.some p.1.1 p.1.2 (hns p) : W.Point)) '' t,
+  refine ⟨(fun p : ↥Z ↦ (.some p.val.1 p.val.2 (hns p) : W.Point)) '' t,
     t.finite_toSet.image _, fun {x y} h hxI hyI ↦ ?_⟩
   have hqZ : (x, y) ∈ Z := by
     rw [hZdef]
@@ -866,7 +875,7 @@ theorem filtration_zero_finiteIndex (hW : W₀.map (algebraMap (v.adicCompletion
   obtain ⟨P, hPfin, hP⟩ := exists_finite_integral_cover (hW := hW)
   have := hPfin.to_subtype
   refine Finite.of_surjective (α := Option ↥P)
-    (fun o ↦ o.elim (0 : W.Point ⧸ filtration hW 0) fun p ↦ QuotientAddGroup.mk p.1)
+    (fun o ↦ o.elim (0 : W.Point ⧸ filtration hW 0) fun p ↦ QuotientAddGroup.mk p.val)
     fun c ↦ ?_
   obtain ⟨Q, rfl⟩ := QuotientAddGroup.mk_surjective c
   match Q with
@@ -909,7 +918,7 @@ theorem exists_filtration_equiv (hW : W₀.map (algebraMap (v.adicCompletionInte
         v.adicCompletionIntegers K) = π ^ n * s := by
     refine exists_pi_pow_factor hmax ((hθ _ n).mpr ?_)
     rw [θ.apply_symm_apply, AddSubgroup.coe_inclusion]
-    exact P.2
+    exact P.prop
   choose sfun hsmem hseq using hs
   have hℓmem (P : filtration hW n) : MvPSeries.eval (fun _ : Unit ↦ sfun P) lhat ∈
       maximalIdeal (v.adicCompletionIntegers K) :=

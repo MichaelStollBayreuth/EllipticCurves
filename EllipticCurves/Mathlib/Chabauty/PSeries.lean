@@ -19,8 +19,6 @@ public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import EllipticCurves.Mathlib.Chabauty.PadicInt
 
-@[expose] public section
-
 /-!
 # The p-adic kit: evaluation of power series
 
@@ -54,6 +52,8 @@ topology, so Mathlib's Weierstrass preparation
 
 Blueprint nodes: `def:eval`, `lem:eval-hom`, `thm:wprep`.
 -/
+
+@[expose] public section
 
 
 open PowerSeries IsLocalRing Filter Topology
@@ -181,6 +181,8 @@ theorem continuous_evalRingHom : Continuous (evalRingHom hz₀) := by
   rw [coe_evalRingHom]
   exact continuous_eval₂ (φ := RingHom.id O) continuous_id (hasEval_of_mem hz₀)
 
+section
+
 include hz₀
 
 theorem eval_add (h₁ h₂ : O⟦X⟧) : eval z₀ (h₁ + h₂) = eval z₀ h₁ + eval z₀ h₂ := by
@@ -195,7 +197,7 @@ theorem eval_pow (h : O⟦X⟧) (n : ℕ) : eval z₀ (h ^ n) = eval z₀ h ^ n 
 theorem eval_sub (h₁ h₂ : O⟦X⟧) : eval z₀ (h₁ - h₂) = eval z₀ h₁ - eval z₀ h₂ := by
   simpa using map_sub (evalRingHom hz₀) h₁ h₂
 
-omit hz₀
+end
 
 /-! ### Compatibility with composition -/
 

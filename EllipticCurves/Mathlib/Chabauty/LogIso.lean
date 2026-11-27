@@ -9,8 +9,6 @@ module
 
 public import EllipticCurves.Mathlib.Chabauty.ExpConverge
 
-@[expose] public section
-
 /-!
 # The logarithm isomorphism
 
@@ -31,6 +29,8 @@ with `evalT_subst`: injectivity descends `Exp ∘ Λ = id` (`exp_comp_log`, thro
 
 Blueprint node: `thm:log-iso`.
 -/
+
+@[expose] public section
 
 
 open MvPowerSeries IsLocalRing Filter Topology ChabautyColeman.MvPSeries
@@ -60,15 +60,12 @@ theorem rescale_const_eq_subst (c : K) (L : MvPowerSeries ι K) :
 
 end Helpers
 
-variable {O : Type*} [CommRing O] [IsDomain O] [IsLocalRing O] [UniformSpace O]
-  [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O] [T2Space O]
-  [IsTopologicalRing O] {ι : Type*} [Fintype ι] [DecidableEq ι]
-  {K : Type*} [Field K] [CharZero K] {f : O →+* K} {p : ℕ}
+section
 
-set_option linter.unusedSectionVars false in
-set_option linter.unusedFintypeInType false in
-set_option linter.unusedDecidableInType false in
-theorem subst_descent (hf : Function.Injective f)
+variable {O : Type*} [CommRing O] {ι : Type*}
+
+theorem subst_descent [Finite ι] {K : Type*} [Field K] {f : O →+* K} {p : ℕ}
+    (hf : Function.Injective f)
     {HL HE Hh : ι → MvPowerSeries ι O} {Lg : ι → MvPowerSeries ι K} {E : MvPowerSeries ι K} {i : ι}
     (hHL : ∀ j, MvPowerSeries.map f (HL j) = rescale (fun _ ↦ (p : K)) (Lg j))
     (hHE : MvPowerSeries.map f (HE i) = rescale (fun _ ↦ (p : K)) E)
@@ -100,37 +97,14 @@ theorem subst_descent (hf : Function.Injective f)
     _ = MvPowerSeries.map f ((p : O) • X i) := by
         rw [map_natCast_smul (MvPowerSeries.map f) O K, MvPowerSeries.map_X]
 
-set_option linter.unusedSectionVars false in
-set_option linter.unusedFintypeInType false in
-set_option linter.unusedDecidableInType false in
-theorem decay_nsmul {h : MvPowerSeries ι O} (n : ℕ)
+theorem decay_nsmul [TopologicalSpace O] [IsTopologicalRing O] {h : MvPowerSeries ι O} (n : ℕ)
     (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
     Tendsto (fun d ↦ coeff d (n • h)) cofinite (𝓝 0) := by
   simpa only [map_nsmul, smul_zero] using hh.const_smul n
 
-set_option linter.unusedSectionVars false in
-set_option linter.unusedFintypeInType false in
-set_option linter.unusedDecidableInType false in
-theorem evalT_nsmul (z : ι → O) (n : ℕ) {h : MvPowerSeries ι O}
-    (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
-    evalT z (n • h) = n • evalT z h := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [succ_nsmul, succ_nsmul, evalT_add z (decay_nsmul n hh) hh, ih]
-
-set_option linter.unusedSectionVars false in
-set_option linter.unusedFintypeInType false in
-set_option linter.unusedDecidableInType false in
-theorem evalT_natCast_smul (z : ι → O) (n : ℕ) {h : MvPowerSeries ι O}
-    (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
-    evalT z ((n : O) • h) = (n : O) • evalT z h := by
-  rw [Nat.cast_smul_eq_nsmul, evalT_nsmul z n hh, Nat.cast_smul_eq_nsmul]
-
-set_option linter.unusedSectionVars false in
-set_option linter.unusedFintypeInType false in
-set_option linter.unusedDecidableInType false in
-theorem decay_X (i : ι) :
+theorem decay_X [TopologicalSpace O] (i : ι) :
     Tendsto (fun d ↦ coeff d (X i : MvPowerSeries ι O)) cofinite (𝓝 0) := by
+  classical
   refine tendsto_nhds_of_eventually_eq ?_
   rw [eventually_cofinite]
   refine (Set.finite_singleton (Finsupp.single i 1)).subset fun d hd ↦ ?_
@@ -138,10 +112,8 @@ theorem decay_X (i : ι) :
   simp only [Set.mem_singleton_iff]
   by_contra hne; exact hd (by rw [coeff_X, ite_eq_right hne])
 
-set_option linter.unusedSectionVars false in
-set_option linter.unusedFintypeInType false in
-set_option linter.unusedDecidableInType false in
-theorem tendsto_cancel_smul {g : (ι →₀ ℕ) → O}
+theorem tendsto_cancel_smul [IsDomain O] [IsLocalRing O] [TopologicalSpace O]
+    [Fact (IsAdic (maximalIdeal O))] {p : ℕ} {g : (ι →₀ ℕ) → O}
     (hpm : maximalIdeal O = Ideal.span {(p : O)}) (hp0 : (p : O) ≠ 0)
     (hg : Tendsto (fun d ↦ (p : O) * g d) cofinite (𝓝 0)) :
     Tendsto g cofinite (𝓝 0) := by
@@ -151,6 +123,33 @@ theorem tendsto_cancel_smul {g : (ι →₀ ℕ) → O}
   rw [hpm, Ideal.span_singleton_pow, SetLike.mem_coe, Ideal.mem_span_singleton] at hd ⊢
   obtain ⟨w, hw⟩ := hd
   exact ⟨w, mul_left_cancel₀ hp0 (by rw [hw, pow_succ]; ring)⟩
+
+end
+
+section
+
+variable {O : Type*} [CommRing O] [IsLocalRing O] [UniformSpace O]
+  [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O] [T2Space O]
+  [IsTopologicalRing O] {ι : Type*}
+
+theorem evalT_nsmul (z : ι → O) (n : ℕ) {h : MvPowerSeries ι O}
+    (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
+    evalT z (n • h) = n • evalT z h := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [succ_nsmul, succ_nsmul, evalT_add z (decay_nsmul n hh) hh, ih]
+
+theorem evalT_natCast_smul (z : ι → O) (n : ℕ) {h : MvPowerSeries ι O}
+    (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
+    evalT z ((n : O) • h) = (n : O) • evalT z h := by
+  rw [Nat.cast_smul_eq_nsmul, evalT_nsmul z n hh, Nat.cast_smul_eq_nsmul]
+
+end
+
+variable {O : Type*} [CommRing O] [IsDomain O] [IsLocalRing O] [UniformSpace O]
+  [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O] [T2Space O]
+  [IsTopologicalRing O] {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {K : Type*} [Field K] [CharZero K] {f : O →+* K} {p : ℕ}
 
 open scoped Classical in
 /-- **Injectivity of the formal logarithm** on `(pO)ⁿ` (`p` odd, unramified `𝔪 = pO`).
@@ -395,7 +394,7 @@ end DescentLog
 
 section AddHom
 
-variable {O : Type*} [CommRing O] [IsDomain O] [IsLocalRing O] [UniformSpace O]
+variable {O : Type*} [CommRing O] [IsLocalRing O] [UniformSpace O]
   [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O] [T2Space O]
   [IsTopologicalRing O] {ι : Type*} [Fintype ι] [DecidableEq ι]
   {K : Type*} [Field K] [CharZero K] {f : O →+* K} {p : ℕ}
@@ -478,13 +477,13 @@ end ScaledLogDef
 
 section ScaledLogEval
 
-variable {O : Type*} [CommRing O] [IsDomain O] [IsLocalRing O] [UniformSpace O]
+variable {O : Type*} [CommRing O] [IsLocalRing O] [UniformSpace O]
   [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O] [T2Space O]
   [IsTopologicalRing O] {ι : Type*} [Fintype ι] [DecidableEq ι]
   {K : Type*} [Field K] [CharZero K] {f : O →+* K} {p : ℕ} (Φ : FormalGroupLaw O ι)
 
 /-- **Injectivity of the formal logarithm**, for the canonical scaled log. -/
-theorem evalT_scaledLog_injective (hp : p.Prime) (hp2 : p ≠ 2)
+theorem evalT_scaledLog_injective [IsDomain O] (hp : p.Prime) (hp2 : p ≠ 2)
     (hpm : maximalIdeal O = Ideal.span {(p : O)}) (hf : Function.Injective f)
     (hpmem : (p : O) ∈ maximalIdeal O) (hfp : f (p : O) ≠ 0) :
     Function.Injective
@@ -509,6 +508,14 @@ theorem evalT_scaledLog_add (hp : p.Prime)
   rw [hEq]
   exact hadd y z i
 
+end ScaledLogEval
+
+section ScaledFEval
+
+variable {O : Type*} [CommRing O] [IsLocalRing O] [UniformSpace O]
+  [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O] [T2Space O]
+  [IsTopologicalRing O] {ι : Type*} [Finite ι] (Φ : FormalGroupLaw O ι)
+
 /-! ### Evaluation of the scaled group law at scaled points -/
 
 /-- Evaluating the `p`-scaled group law and rescaling recovers the group law at the
@@ -516,6 +523,8 @@ theorem evalT_scaledLog_add (hp : p.Prime)
 theorem natCast_mul_evalT_scaledF {p : ℕ}
     (hpm : maximalIdeal O = Ideal.span {(p : O)}) (y : ι ⊕ ι → O) (j : ι) :
     (p : O) * evalT y (Φ.scaledF p j) = evalT (fun s ↦ (p : O) * y s) (Φ.F j) := by
+  classical
+  have := Fintype.ofFinite ι
   rw [show (p : O) * evalT y (Φ.scaledF p j) = evalT y ((p : O) • Φ.scaledF p j) by
     rw [evalT_natCast_smul y p (Φ.decay_scaledF hpm j), smul_eq_mul]]
   rw [evalT_eq_tsum, evalT_eq_tsum]
@@ -541,7 +550,7 @@ theorem natCast_mul_evalT_scaledF {p : ℕ}
           rw [hpp]; ring
       _ = coeff d (Φ.F j) * (d.prod fun s k ↦ ((p : O) * y s) ^ k) := by rw [hprod]
 
-end ScaledLogEval
+end ScaledFEval
 
 end ChabautyColeman.FormalGroupLaw
 

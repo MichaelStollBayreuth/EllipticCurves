@@ -1,10 +1,13 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import EllipticCurves.Mathlib.AdicValuation
 public import EllipticCurves.SelmerGroup
 public import EllipticCurves.WeierstrassFormalGroup.Reduction
-
-@[expose] public section
 
 /-!
 # Reduction of points modulo a prime of the base ring
@@ -39,6 +42,8 @@ torsion, and preservation of the order of torsion points are transported back al
   point divides the number of points of the reduction.
 -/
 
+@[expose] public section
+
 open Function IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero
 
 namespace WeierstrassCurve.Affine
@@ -52,7 +57,7 @@ the residue field `R ⧸ v.asIdeal`: the base change of `W₀` along
 `algebraMap R (R ⧸ v.asIdeal) = Ideal.Quotient.mk v.asIdeal`.  *Good reduction* of `W₀` at `v`
 is the instance hypothesis `[(redCurve v W₀).IsElliptic]`. -/
 noncomputable abbrev redCurve (W₀ : WeierstrassCurve R) : Affine (R ⧸ v.asIdeal) :=
-  ((W₀.toAffine ⁄ (R ⧸ v.asIdeal)) : WeierstrassCurve _).toAffine
+  ((W₀.toAffine⁄(R ⧸ v.asIdeal)) : WeierstrassCurve _).toAffine
 
 /-! ### The reduction map, defined over `K`
 
@@ -68,7 +73,7 @@ base change of `E` to `K_v`. -/
 lemma map_baseChange_adicCompletionIntegers :
     (W₀.map (algebraMap R (v.adicCompletionIntegers K))).map
         (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))
-      = ((E ⁄ (v.adicCompletion K)) : WeierstrassCurve _).toAffine := by
+      = ((E⁄(v.adicCompletion K)) : WeierstrassCurve _).toAffine := by
   rw [← hE]
   change _ = (W₀.map (algebraMap R K)).map (algebraMap K (v.adicCompletion K))
   rw [map_map, map_map, ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
@@ -107,7 +112,7 @@ include hE in
 lemma valuation_le_one_of_equation {x y : K} (hxy : E.Equation x y)
     (hx : v.valuation K x ≤ 1) : v.valuation K y ≤ 1 := by
   have hW := map_baseChange_adicCompletionIntegers v hE
-  have hEq : (((E ⁄ (v.adicCompletion K)) : WeierstrassCurve _).toAffine).Equation
+  have hEq : (((E⁄(v.adicCompletion K)) : WeierstrassCurve _).toAffine).Equation
       (algebraMap K (v.adicCompletion K) x) (algebraMap K (v.adicCompletion K) y) :=
     Equation.map (algebraMap K (v.adicCompletion K)) hxy
   have h := (integral_of_not_mem hW hEq (not_exp_two_le v hx)).2
@@ -201,13 +206,16 @@ discharged with `classical` in the proofs of the public ones. -/
 
 section Transport
 
-/- `𝒪_v ⧸ 𝔪_v` as an algebra over `R` (via `𝒪_v`) and over `R ⧸ v.asIdeal` (via the residue
-field isomorphism), used only in this section. -/
-noncomputable local instance : Algebra R (ResidueField (v.adicCompletionIntegers K)) :=
+/-- `𝒪_v ⧸ 𝔪_v` as an algebra over `R`, via `𝒪_v`; a local instance of this section. -/
+noncomputable local instance algebraResidueField :
+    Algebra R (ResidueField (v.adicCompletionIntegers K)) :=
   ((IsLocalRing.residue (v.adicCompletionIntegers K)).comp
     (algebraMap R (v.adicCompletionIntegers K))).toAlgebra
 
-noncomputable local instance :
+/-- `𝒪_v ⧸ 𝔪_v` as an algebra over `R ⧸ v.asIdeal`, via the residue field isomorphism
+`IsDedekindDomain.HeightOneSpectrum.residueFieldEquivAdicCompletionIntegers`; a local instance of
+this section. -/
+noncomputable local instance algebraQuotientResidueField :
     Algebra (R ⧸ v.asIdeal) (ResidueField (v.adicCompletionIntegers K)) :=
   (v.residueFieldEquivAdicCompletionIntegers (K := K)).toRingHom.toAlgebra
 
@@ -226,7 +234,7 @@ private noncomputable def residueFieldAlgHom :
 /-- The reduced curve over `R ⧸ v.asIdeal`, base changed to `𝒪_v ⧸ 𝔪_v`, is the reduction of the
 base-changed integral model. -/
 private lemma baseChange_redCurve :
-    ((W₀.toAffine ⁄ (ResidueField (v.adicCompletionIntegers K))) : WeierstrassCurve _).toAffine
+    ((W₀.toAffine⁄(ResidueField (v.adicCompletionIntegers K))) : WeierstrassCurve _).toAffine
       = adicRedCurve (W₀.map (algebraMap R (v.adicCompletionIntegers K))) := by
   change W₀.map (algebraMap R (ResidueField (v.adicCompletionIntegers K)))
     = (W₀.map (algebraMap R (v.adicCompletionIntegers K))).map
@@ -300,15 +308,15 @@ private local instance isElliptic_map_adicCompletionIntegers :
     (by rw [v.residueFieldEquivAdicCompletionIntegers_mk, h0, map_zero]; rfl))
 
 private lemma isElliptic_baseChange_adicCompletion [E.IsElliptic] :
-    (((E ⁄ (v.adicCompletion K)) : WeierstrassCurve _).toAffine).IsElliptic :=
+    (((E⁄(v.adicCompletion K)) : WeierstrassCurve _).toAffine).IsElliptic :=
   inferInstanceAs ((E.map (algebraMap K (v.adicCompletion K))).IsElliptic)
 
-variable [DecidableEq (R ⧸ v.asIdeal)] [DecidableEq K]
+variable [DecidableEq K]
 
 include hE in
 /-- **Compatibility of the two reduction maps**: reducing over `K` and transporting to the
 residue field of `𝒪_v` is reduction over `K_v` after base change of the point. -/
-private lemma adicRed_pointMap [DecidableEq (v.adicCompletion K)]
+private lemma adicRed_pointMap [DecidableEq (R ⧸ v.asIdeal)] [DecidableEq (v.adicCompletion K)]
     [DecidableEq (ResidueField (v.adicCompletionIntegers K))] (P : E.Point) :
     adicRed (map_baseChange_adicCompletionIntegers v hE)
         (E.pointMap (v.adicCompletion K) P)
@@ -341,23 +349,6 @@ private lemma adicRed_pointMap [DecidableEq (v.adicCompletion K)]
 variable [E.IsElliptic] [CharZero K]
 
 include hE in
-/-- **The reduction map is additive.** -/
-lemma red_add (P Q : E.Point) : red v hE (P + Q) = red v hE P + red v hE Q := by
-  classical
-  have := isElliptic_baseChange_adicCompletion v (E := E)
-  apply resPointHom_injective (K := K) v
-  rw [map_add, ← adicRed_pointMap v hE, ← adicRed_pointMap v hE, ← adicRed_pointMap v hE,
-    map_add, adicRed_add]
-
-include hE in
-/-- **The reduction homomorphism** `E(K) →+ Ẽ(R ⧸ v.asIdeal)` at a prime `v` of good
-reduction. -/
-noncomputable def redHom : E.Point →+ (redCurve v W₀).Point :=
-  AddMonoidHom.mk' (red v hE) (red_add v hE)
-
-@[simp] lemma coe_redHom : ⇑(redHom v hE) = red v hE := rfl
-
-include hE in
 /-- **Reduction is injective on torsion**: a torsion point of `E(K)` reducing to `0` at a prime
 `v` of good reduction is `0`, provided the residue characteristic `p` satisfies
 `(p : R) ∈ v.asIdeal` and `(p : R) ∉ v.asIdeal ^ (p - 1)` — that is, `e ≤ p - 2` for the
@@ -376,6 +367,27 @@ lemma eq_zero_of_isOfFinAddOrder_of_red_eq_zero {p : ℕ} (hp : p.Prime)
     (fun hc ↦ hpram ((natCast_mem_maximalIdeal_pow_iff (K := K) v).mp hc))
     (AddMonoidHom.isOfFinAddOrder _ hP) h0'
   exact pointMap_injective E (v.adicCompletion K) (hP0.trans (map_zero _).symm)
+
+section
+
+variable [DecidableEq (R ⧸ v.asIdeal)]
+
+include hE in
+/-- **The reduction map is additive.** -/
+lemma red_add (P Q : E.Point) : red v hE (P + Q) = red v hE P + red v hE Q := by
+  classical
+  have := isElliptic_baseChange_adicCompletion v (E := E)
+  apply resPointHom_injective (K := K) v
+  rw [map_add, ← adicRed_pointMap v hE, ← adicRed_pointMap v hE, ← adicRed_pointMap v hE,
+    map_add, adicRed_add]
+
+include hE in
+/-- **The reduction homomorphism** `E(K) →+ Ẽ(R ⧸ v.asIdeal)` at a prime `v` of good
+reduction. -/
+noncomputable def redHom : E.Point →+ (redCurve v W₀).Point :=
+  AddMonoidHom.mk' (red v hE) (red_add v hE)
+
+@[simp] lemma coe_redHom : ⇑(redHom v hE) = red v hE := rfl
 
 include hE in
 /-- If the reduction at a good prime `v` of a torsion point is annihilated by `m`, then so is
@@ -407,6 +419,8 @@ lemma addOrderOf_red {p : ℕ} (hp : p.Prime) (hpmem : (p : R) ∈ v.asIdeal)
           (AddMonoidHom.isOfFinAddOrder _ hP)
     _ = addOrderOf P := addOrderOf_injective _ (pointMap_injective E (v.adicCompletion K)) P
 
+end
+
 include hE in
 /-- The order of a torsion point of `E(K)` divides the number of points of the reduction at a
 good prime `v` (hypotheses on the residue characteristic as in
@@ -415,6 +429,7 @@ is finite, which makes `Ẽ(R ⧸ v.asIdeal)` a finite group. -/
 lemma addOrderOf_dvd_natCard_red {p : ℕ} (hp : p.Prime) (hpmem : (p : R) ∈ v.asIdeal)
     (hpram : (p : R) ∉ v.asIdeal ^ (p - 1)) {P : E.Point} (hP : IsOfFinAddOrder P) :
     addOrderOf P ∣ Nat.card (redCurve v W₀).Point := by
+  classical
   rw [← addOrderOf_red v hE hp hpmem hpram hP]
   exact addOrderOf_dvd_natCard _
 

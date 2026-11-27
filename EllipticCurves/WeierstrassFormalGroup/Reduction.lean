@@ -1,10 +1,13 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import EllipticCurves.WeierstrassFormalGroup.Filtration
 import all EllipticCurves.WeierstrassFormalGroup.Filtration
 import all EllipticCurves.WeierstrassFormalGroup.Foundations
-
-@[expose] public section
 
 /-!
 # The point-level reduction map over the completion
@@ -32,6 +35,8 @@ change `E(K) → E(K_v)`.
   residue characteristic.
 -/
 
+@[expose] public section
+
 open IsLocalRing
 
 namespace WeierstrassCurve.Affine
@@ -44,7 +49,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {W₀ : WeierstrassCurve (v.adicCompletionIntegers K)}
   (hW : W₀.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) = W)
 
-local notation:max "res" x:max => IsLocalRing.residue (v.adicCompletionIntegers K) x
+local notation:max "res " x:max => IsLocalRing.residue (v.adicCompletionIntegers K) x
 
 /-- The reduction `Ẽ` of the integral model `W₀` modulo the maximal ideal, a Weierstrass curve
 over the residue field `k_v`; under good reduction (`[W₀.IsElliptic]`, assumed for all results
@@ -227,7 +232,7 @@ private lemma valued_ficoNum_le {x₁ x₂ y₁ : v.adicCompletion K} (h₁ : Va
       = ((⟨x₁, h₁⟩ ^ 2 + ⟨x₁, h₁⟩ * ⟨x₂, h₂⟩ + ⟨x₂, h₂⟩ ^ 2
           + ⟨W.a₂, valued_a₂ hW⟩ * (⟨x₁, h₁⟩ + ⟨x₂, h₂⟩) + ⟨W.a₄, valued_a₄ hW⟩
           - ⟨W.a₁, valued_a₁ hW⟩ * ⟨y₁, hy₁⟩ : v.adicCompletionIntegers K) :
-        v.adicCompletion K) from by push_cast; ring]
+        v.adicCompletion K) by push_cast; ring]
   exact valued_coe_le_one _
 
 /-- At a nonsingular point of a Weierstrass curve, one of the two partial derivatives of the
@@ -296,6 +301,26 @@ private lemma slope_eq_div {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hc₁ : W
   · rw [W.slope_of_X_ne hxx, div_eq_div_iff (sub_ne_zero.mpr hxx) hD0, Affine.negY]
     linear_combination (W.equation_iff x₁ y₁).mp hc₁ - (W.equation_iff x₂ y₂).mp hc₂
 
+include hW in
+/-- Off the reduced anti-diagonal, the chord/tangent slope of two integral points is integral. -/
+lemma valued_slope_le {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hx₁ : Valued.v x₁ ≤ 1)
+    (hx₂ : Valued.v x₂ ≤ 1) (hy₁ : Valued.v y₁ ≤ 1) (hy₂ : Valued.v y₂ ≤ 1)
+    (hc₁ : W.Equation x₁ y₁) (hc₂ : W.Equation x₂ y₂)
+    (hne : ¬ (res (⟨x₁, hx₁⟩ : v.adicCompletionIntegers K) = res ⟨x₂, hx₂⟩ ∧
+      res ⟨y₁, hy₁⟩ = (adicRedCurve W₀).negY (res ⟨x₂, hx₂⟩) (res ⟨y₂, hy₂⟩))) :
+    Valued.v (W.slope x₁ x₂ y₁ y₂) ≤ 1 := by
+  by_cases hXeq : res (⟨x₁, hx₁⟩ : v.adicCompletionIntegers K) = res ⟨x₂, hx₂⟩
+  · have hDu := residue_sub_negY_ne_zero hW hx₂ hy₁ hy₂ (fun h ↦ hne ⟨hXeq, h⟩)
+    rw [slope_eq_div hc₁ hc₂ (ne_zero_of_residue_ne _ hDu), map_div₀,
+      valued_coe_isUnit ((residue_ne_zero_iff_isUnit _).mp hDu), div_one]
+    exact valued_ficoNum_le hW hx₁ hx₂ hy₁
+  · have hxx : x₁ ≠ x₂ := fun h ↦ hXeq (congrArg (IsLocalRing.residue _) (Subtype.ext h))
+    have hdenu : res (⟨x₁ - x₂, valued_sub_le hx₁ hx₂⟩ : v.adicCompletionIntegers K) ≠ 0 := by
+      rw [res_sub hx₁ hx₂ _]; exact sub_ne_zero.mpr hXeq
+    rw [W.slope_of_X_ne hxx, map_div₀,
+      valued_coe_isUnit ((residue_ne_zero_iff_isUnit _).mp hdenu), div_one]
+    exact valued_sub_le hy₁ hy₂
+
 variable [DecidableEq (IsLocalRing.ResidueField (v.adicCompletionIntegers K))]
 
 include hW in
@@ -333,26 +358,6 @@ lemma red_slope {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hx₁ : Valued.v x�
     rw [res_congr hℓ (W.slope_of_X_ne hxx),
       residue_div' hnum hden hdenu, res_sub hx₁ hx₂ hden, res_sub hy₁ hy₂ hnum,
       (adicRedCurve W₀).slope_of_X_ne hXeq]
-
-include hW in
-/-- Off the reduced anti-diagonal, the chord/tangent slope of two integral points is integral. -/
-lemma valued_slope_le {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hx₁ : Valued.v x₁ ≤ 1)
-    (hx₂ : Valued.v x₂ ≤ 1) (hy₁ : Valued.v y₁ ≤ 1) (hy₂ : Valued.v y₂ ≤ 1)
-    (hc₁ : W.Equation x₁ y₁) (hc₂ : W.Equation x₂ y₂)
-    (hne : ¬ (res (⟨x₁, hx₁⟩ : v.adicCompletionIntegers K) = res ⟨x₂, hx₂⟩ ∧
-      res ⟨y₁, hy₁⟩ = (adicRedCurve W₀).negY (res ⟨x₂, hx₂⟩) (res ⟨y₂, hy₂⟩))) :
-    Valued.v (W.slope x₁ x₂ y₁ y₂) ≤ 1 := by
-  by_cases hXeq : res (⟨x₁, hx₁⟩ : v.adicCompletionIntegers K) = res ⟨x₂, hx₂⟩
-  · have hDu := residue_sub_negY_ne_zero hW hx₂ hy₁ hy₂ (fun h ↦ hne ⟨hXeq, h⟩)
-    rw [slope_eq_div hc₁ hc₂ (ne_zero_of_residue_ne _ hDu), map_div₀,
-      valued_coe_isUnit ((residue_ne_zero_iff_isUnit _).mp hDu), div_one]
-    exact valued_ficoNum_le hW hx₁ hx₂ hy₁
-  · have hxx : x₁ ≠ x₂ := fun h ↦ hXeq (congrArg (IsLocalRing.residue _) (Subtype.ext h))
-    have hdenu : res (⟨x₁ - x₂, valued_sub_le hx₁ hx₂⟩ : v.adicCompletionIntegers K) ≠ 0 := by
-      rw [res_sub hx₁ hx₂ _]; exact sub_ne_zero.mpr hXeq
-    rw [W.slope_of_X_ne hxx, map_div₀,
-      valued_coe_isUnit ((residue_ne_zero_iff_isUnit _).mp hdenu), div_one]
-    exact valued_sub_le hy₁ hy₂
 
 end
 
@@ -474,7 +479,7 @@ private lemma unit_deriv {x₀ y₀ : v.adicCompletion K} (h₀ : W.Nonsingular 
       + ⟨W.a₄, valued_a₄ hW⟩) with hφ₀
   have hφint : Valued.v (W.a₁ * y₀ - (3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄)) ≤ 1 := by
     rw [show W.a₁ * y₀ - (3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄) = (φ₀ : v.adicCompletion K)
-      from by rw [hφ₀]; push_cast; ring]
+      by rw [hφ₀]; push_cast; ring]
     exact valued_coe_le_one _
   have hresψ : res (⟨y₀ - W.negY x₀ y₀, hψint⟩ : v.adicCompletionIntegers K)
       = res ⟨y₀, hy₀⟩ - (adicRedCurve W₀).negY (res ⟨x₀, hx₀⟩) (res ⟨y₀, hy₀⟩) := by
@@ -499,7 +504,7 @@ include hW in
 /-- The kernel of `adicRed` is exactly the kernel of reduction `E₁(K_v) = filtration hW 0`. -/
 lemma adicRed_eq_zero_iff {P : W.Point} : adicRed hW P = 0 ↔ P ∈ filtration hW 0 := by
   match P with
-  | .zero => exact iff_of_true rfl zero_mem_filtration
+  | .zero => exact iff_of_true rfl (zero_mem _)
   | .some x y h =>
       rw [some_mem_filtration]
       by_cases hx : exp (2 : ℤ) ≤ Valued.v x
@@ -600,9 +605,9 @@ lemma sub_mem_filtration_of_red_eq {P Q : W.Point} (hPQ : adicRed hW P = adicRed
   · have hP0 : P ∉ filtration hW 0 := fun h ↦ hQ0
       ((adicRed_eq_zero_iff hW).mp (hPQ.symm.trans ((adicRed_eq_zero_iff hW).mpr h)))
     rcases P with _ | ⟨x, y, hxy⟩
-    · exact absurd zero_mem_filtration hP0
+    · exact absurd (zero_mem _) hP0
     rcases Q with _ | ⟨x₀, y₀, h₀⟩
-    · exact absurd zero_mem_filtration hQ0
+    · exact absurd (zero_mem _) hQ0
     have hPm : ¬ exp (2 : ℤ) ≤ Valued.v x := fun hc ↦ hP0 (some_mem_filtration.mpr hc)
     have hQm : ¬ exp (2 : ℤ) ≤ Valued.v x₀ := fun hc ↦ hQ0 (some_mem_filtration.mpr hc)
     obtain ⟨hxi, hyi⟩ := integral_of_not_mem hW hxy.left hPm
@@ -625,6 +630,8 @@ lemma eq_zero_of_isOfFinAddOrder_of_adicRed_eq_zero {p : ℕ} (hp : p.Prime)
     {P : W.Point} (hP : IsOfFinAddOrder P) (h0 : adicRed hW P = 0) : P = 0 :=
   eq_zero_of_isOfFinAddOrder_of_mem_filtration hp hpmem hpram ((adicRed_eq_zero_iff hW).mp h0) hP
 
+section
+
 variable [DecidableEq (IsLocalRing.ResidueField (v.adicCompletionIntegers K))]
 
 include hW in
@@ -633,7 +640,7 @@ reductions are not opposite have an integral sum, and `adicRed` respects that su
 private lemma adicRed_add_of_reduced_ne_neg {x₁ x₂ y₁ y₂ : v.adicCompletion K}
     (h₁ : W.Nonsingular x₁ y₁) (h₂ : W.Nonsingular x₂ y₂)
     (hP : ¬ exp (2 : ℤ) ≤ Valued.v x₁) (hQ : ¬ exp (2 : ℤ) ≤ Valued.v x₂)
-    (hne : adicRed hW (.some x₁ y₁ h₁) ≠ - adicRed hW (.some x₂ y₂ h₂)) :
+    (hne : adicRed hW (.some x₁ y₁ h₁) ≠ -adicRed hW (.some x₂ y₂ h₂)) :
     ((.some x₁ y₁ h₁ : W.Point) + .some x₂ y₂ h₂ ∉ filtration hW 0) ∧
       adicRed hW (.some x₁ y₁ h₁ + .some x₂ y₂ h₂)
         = adicRed hW (.some x₁ y₁ h₁) + adicRed hW (.some x₂ y₂ h₂) := by
@@ -667,9 +674,9 @@ have `adicRed (P + Q) = adicRed P + adicRed Q`. -/
 private lemma adicRed_add_of_not_mem {P Q : W.Point} (hP : P ∉ filtration hW 0)
     (hQ : Q ∉ filtration hW 0) : adicRed hW (P + Q) = adicRed hW P + adicRed hW Q := by
   rcases P with _ | ⟨x₁, y₁, h₁⟩
-  · exact absurd zero_mem_filtration hP
+  · exact absurd (zero_mem _) hP
   rcases Q with _ | ⟨x₂, y₂, h₂⟩
-  · exact absurd zero_mem_filtration hQ
+  · exact absurd (zero_mem _) hQ
   have hPm : ¬ exp (2 : ℤ) ≤ Valued.v x₁ := fun hc ↦ hP (some_mem_filtration.mpr hc)
   have hQm : ¬ exp (2 : ℤ) ≤ Valued.v x₂ := fun hc ↦ hQ (some_mem_filtration.mpr hc)
   by_cases hop : adicRed hW (.some x₁ y₁ h₁) = - adicRed hW (.some x₂ y₂ h₂)
@@ -677,17 +684,22 @@ private lemma adicRed_add_of_not_mem {P Q : W.Point} (hP : P ∉ filtration hW 0
     exact sub_mem_filtration_of_red_eq hW (hop.trans (adicRed_neg hW _).symm)
   · exact (adicRed_add_of_reduced_ne_neg hW h₁ h₂ hPm hQm hop).2
 
+end
+
 include hW in
 /-- Adding a kernel-of-reduction point does not change the reduction. -/
 private lemma adicRed_add_of_mem_left {P : W.Point} (hP : P ∈ filtration hW 0) (Q : W.Point) :
     adicRed hW (P + Q) = adicRed hW Q := by
+  classical
   by_cases hQ : Q ∈ filtration hW 0
   · rw [(adicRed_eq_zero_iff hW).mpr (add_mem hP hQ), (adicRed_eq_zero_iff hW).mpr hQ]
   · have hPQ : P + Q ∉ filtration hW 0 := fun h ↦ hQ (by simpa using AddSubgroup.sub_mem _ h hP)
     have hnQ : -Q ∉ filtration hW 0 := fun h ↦ hQ (by simpa using neg_mem h)
     have key := adicRed_add_of_not_mem hW hPQ hnQ
-    rwa [show P + Q + -Q = P from by abel, adicRed_neg, (adicRed_eq_zero_iff hW).mpr hP, eq_comm,
+    rwa [show P + Q + -Q = P by abel, adicRed_neg, (adicRed_eq_zero_iff hW).mpr hP, eq_comm,
       add_neg_eq_zero] at key
+
+variable [DecidableEq (IsLocalRing.ResidueField (v.adicCompletionIntegers K))]
 
 include hW in
 /-- **`adicRed` is additive.** -/

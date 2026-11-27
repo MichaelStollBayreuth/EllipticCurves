@@ -14,8 +14,6 @@ public import EllipticCurves.Mathlib.Chabauty.PSeries
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 
-@[expose] public section
-
 /-!
 # The p-adic kit: multivariate evaluation
 
@@ -48,6 +46,8 @@ because the terms tend to `0` for a bounded point family; this is
 
 Blueprint nodes: `def:mv-eval`, `def:mv-evalT`.
 -/
+
+@[expose] public section
 
 
 open MvPowerSeries IsLocalRing Filter Topology
@@ -339,7 +339,7 @@ private theorem summable_subst_terms (z : τ → O) {a : σ → MvPowerSeries τ
       trivial
     rwa [eventually_cofinite] at h
   refine Set.Finite.subset (hgk.biUnion fun m _ ↦ (hEk m).image (Prod.mk m)) ?_
-  rintro ⟨m, e⟩ hp
+  intro ⟨m, e⟩ hp
   simp only [Set.mem_ofPred_eq] at hp
   simp only [Set.mem_iUnion, Set.mem_image, Set.mem_ofPred_eq, Prod.mk.injEq]
   refine ⟨m, fun hmem ↦ hp (Ideal.mul_mem_right _ _ hmem), e,

@@ -1,10 +1,13 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import Mathlib
 public import EllipticCurves.InfiniteOrder
 public import EllipticCurves.Mathlib.EllipticCurvePoint
-
-@[expose] public section
 
 /-!
 # Example: `y² = x³ - x + 1` over `ℚ` — infinite order and torsion-freeness
@@ -50,6 +53,8 @@ The reduction maps at `(3)` and `(5)` take values in the point groups over the r
 along the ring isomorphism `Int.quotientSpanNatEquivZMod` (via `Point.mapEquiv` and
 `Point.congr`).
 -/
+
+@[expose] public section
 
 open WeierstrassCurve
 
@@ -157,7 +162,7 @@ private def residueZModAlgEquiv (p : ℕ) [Fact p.Prime] :
   (Int.quotientSpanNatEquivZMod p).toIntAlgEquiv
 
 variable {W' : Affine (ZMod p)}
-  (hW' : ((W₀.toAffine ⁄ (ZMod p)) : WeierstrassCurve _).toAffine = W')
+  (hW' : ((W₀.toAffine⁄(ZMod p)) : WeierstrassCurve _).toAffine = W')
 
 /-- Transport of points of the reduced curve modulo `p` to a concrete curve over `ZMod p`. -/
 private noncomputable def resPointEquiv : (redCurve (intPrime p) W₀).Point ≃+ W'.Point :=
@@ -192,11 +197,11 @@ private lemma natCard_redCurve :
   (Nat.card_congr (resPointEquiv hW').toEquiv).trans Nat.card_eq_fintype_card
 
 private lemma baseChange_zmod_three :
-    ((W₀.toAffine ⁄ (ZMod 3)) : WeierstrassCurve _).toAffine = E3.toAffine := by
+    ((W₀.toAffine⁄(ZMod 3)) : WeierstrassCurve _).toAffine = E3.toAffine := by
   ext <;> decide +kernel
 
 private lemma baseChange_zmod_five :
-    ((W₀.toAffine ⁄ (ZMod 5)) : WeierstrassCurve _).toAffine = E5.toAffine := by
+    ((W₀.toAffine⁄(ZMod 5)) : WeierstrassCurve _).toAffine = E5.toAffine := by
   ext <;> decide +kernel
 
 /-! ### The conclusion -/

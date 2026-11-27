@@ -12,8 +12,6 @@ public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
-@[expose] public section
-
 /-!
 # Convergence of the formal exponential
 
@@ -37,6 +35,8 @@ closes the estimate. Scaling by `p^{deg d}` and using `deg d - Dexp(deg d) → �
 
 Blueprint node: `lem:exp-converge`.
 -/
+
+@[expose] public section
 
 
 open MvPowerSeries Finset Filter
@@ -230,7 +230,7 @@ private lemma coeff_prod_pow_eq_zero_of_lt {b : ι → MvPowerSeries ι K}
       _ ≤ ∑ s ∈ m.support, (b s ^ m s).order :=
           Finset.sum_le_sum fun s _ ↦ le_order_pow_of_constantCoeff_eq_zero _ (hb0 s)
       _ ≤ (∏ s ∈ m.support, b s ^ m s).order := le_order_prod _ _
-  exact (show (d.degree : ℕ∞) < (m.degree : ℕ∞) by exact_mod_cast hmd).trans_le horder
+  exact (mod_cast hmd : (d.degree : ℕ∞) < m.degree).trans_le horder
 
 section
 variable [IsLocalRing O] [Fintype ι] [DecidableEq ι]

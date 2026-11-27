@@ -1,8 +1,11 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import Mathlib
-
-@[expose] public section
 
 /-!
 # The residue map on `v`-integral elements of the fraction field
@@ -20,6 +23,8 @@ It also provides the `R`-algebra structure on `(v.valuation K).integer` and the 
 instance on `R ⧸ v.asIdeal` (the ideal is maximal).
 -/
 
+@[expose] public section
+
 namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
@@ -31,9 +36,9 @@ since maximality of a general ideal is not inferable.  Here the ideal is `v.asId
 height-one prime `v` of a Dedekind domain, whose maximality is an instance
 (`HeightOneSpectrum.isMaximal`), so the `Field` instance is keyed on `v` and safe to make global;
 be prepared to demote it to a local instance if upstream review prefers that. -/
-noncomputable instance : Field (R ⧸ v.asIdeal) := Ideal.Quotient.field _
+noncomputable instance instFieldQuotientAsIdeal : Field (R ⧸ v.asIdeal) := Ideal.Quotient.field _
 
-noncomputable instance : Algebra R (v.valuation K).integer :=
+noncomputable instance instAlgebraValuationInteger : Algebra R (v.valuation K).integer :=
   ((algebraMap R K).codRestrict (v.valuation K).integer fun r ↦ v.valuation_le_one r).toAlgebra
 
 instance : IsScalarTower R (v.valuation K).integer K :=
@@ -47,11 +52,11 @@ instance : IsScalarTower R (v.valuation K).integer K :=
 congruent to it modulo valuation `< 1`).  Implementation detail of `residueHom`; use that (and
 `residueHom_eq`) instead. -/
 noncomputable def residueAux (x : (v.valuation K).integer) : R :=
-  (v.exists_valuation_sub_lt_of_integer x.2 1).choose
+  (v.exists_valuation_sub_lt_of_integer x.prop 1).choose
 
 private lemma valuation_sub_residueAux_lt (x : (v.valuation K).integer) :
     v.valuation K (algebraMap R K (residueAux v x) - x) < 1 :=
-  lt_of_lt_of_eq (v.exists_valuation_sub_lt_of_integer x.2 1).choose_spec Units.val_one
+  lt_of_lt_of_eq (v.exists_valuation_sub_lt_of_integer x.prop 1).choose_spec Units.val_one
 
 /-- Two `R`-approximants of the same `v`-integral element agree modulo `v`. -/
 private lemma mk_eq_mk_of_close {x : (v.valuation K).integer} {a b : R}
@@ -73,7 +78,7 @@ private lemma valuation_le_one_of_close {x : (v.valuation K).integer} {a : R}
   calc v.valuation K (algebraMap R K a)
       = v.valuation K ((algebraMap R K a - x) + x) := by ring_nf
     _ ≤ max (v.valuation K (algebraMap R K a - x)) (v.valuation K x) := Valuation.map_add _ _ _
-    _ ≤ 1 := max_le ha.le x.2
+    _ ≤ 1 := max_le ha.le x.prop
 
 /-- The **residue map** on the `v`-integral elements of `K`, with values in the residue field
 `R ⧸ v.asIdeal`: the class of any `R`-approximant within valuation `< 1`.  It extends
@@ -97,7 +102,7 @@ noncomputable def residueHom : (v.valuation K).integer →+* R ⧸ v.asIdeal whe
       _ < 1 := by
           rw [map_mul, map_mul]
           refine max_lt (lt_of_le_of_lt (mul_le_of_le_one_left' ?_) hy)
-            (lt_of_le_of_lt (mul_le_of_le_one_left' y.2) hx)
+            (lt_of_le_of_lt (mul_le_of_le_one_left' y.prop) hx)
           exact valuation_le_one_of_close v hx
   map_zero' := by
     rw [mk_eq_mk_of_close v (valuation_sub_residueAux_lt v 0) (b := 0) (by simp), map_zero]

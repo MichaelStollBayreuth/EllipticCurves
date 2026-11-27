@@ -16,8 +16,6 @@ public import Mathlib.Tactic.Abel
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Ring
 
-@[expose] public section
-
 /-!
 # Compositional inverses of multivariate formal substitutions
 
@@ -28,6 +26,8 @@ so these maps form a monoid (subject to the `HasSubst` side conditions). This fi
 resulting uniqueness of compositional inverses; the construction of the inverse for a map
 with identity linear part is developed separately.
 -/
+
+@[expose] public section
 
 
 namespace MvPowerSeries
@@ -193,8 +193,8 @@ theorem coeff_subst_low {b : σ → MvPowerSeries σ R} (hb : HasSubst b)
             Finset.sum_le_sum fun s _ ↦ le_order_pow_of_constantCoeff_eq_zero _ (hb0 s)
         _ ≤ (∏ s ∈ m.support, b s ^ m s).order := le_order_prod _ _
     have hlt : (e.degree : ℕ∞) < (m.prod fun s e ↦ b s ^ e).order :=
-      calc (e.degree : ℕ∞) ≤ 1 := by exact_mod_cast he
-        _ < (m.degree : ℕ∞) := by exact_mod_cast (show 1 < m.degree by lia)
+      calc (e.degree : ℕ∞) ≤ 1 := mod_cast he
+        _ < (m.degree : ℕ∞) := mod_cast (show 1 < m.degree by lia)
         _ ≤ _ := horder
     rw [coeff_of_lt_order hlt, smul_zero]
 

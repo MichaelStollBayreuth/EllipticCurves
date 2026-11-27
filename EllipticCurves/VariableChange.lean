@@ -7,8 +7,6 @@ module
 
 public import Mathlib
 
-@[expose] public section
-
 /-!
 # Isomorphism of point groups induced by a change of variables
 
@@ -33,6 +31,8 @@ explicitly by the change of variables `C⁻¹`, not obtained from bijectivity vi
   Weierstrass curves.
 
 -/
+
+@[expose] public section
 
 namespace WeierstrassCurve.Affine
 

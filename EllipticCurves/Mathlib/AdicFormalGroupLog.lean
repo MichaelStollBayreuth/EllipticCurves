@@ -1,9 +1,12 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import EllipticCurves.Mathlib.Chabauty.LogIso
 public import EllipticCurves.Mathlib.AdicCompletionExtension
-
-@[expose] public section
 
 /-!
 # The scaled formal logarithm of a formal group law
@@ -23,6 +26,8 @@ with linear coefficient `1`, so it has an integral compositional inverse
 (`ChabautyColeman.invSubst`), and evaluation at points of the maximal ideal produces a
 group isomorphism onto `(𝔪, +)`.
 -/
+
+@[expose] public section
 
 open MvPowerSeries IsLocalRing
 
@@ -408,7 +413,7 @@ private lemma exists_integral_scaled_log {p e : ℕ} {π : v.adicCompletionInteg
           (p : v.adicCompletionIntegers K) = (((p : v.adicCompletionIntegers K) :
             v.adicCompletionIntegers K) : v.adicCompletion K) from rfl, hpe] at h1
       have hfb : Valued.v (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) b)
-          ≤ 1 := b.2
+          ≤ 1 := b.prop
       have h3 : Valued.v (coeff d ((Φ.map (algebraMap (v.adicCompletionIntegers K)
           (v.adicCompletion K))).log ())) ≤ exp ((e * multiplicity p d.degree : ℕ) : ℤ) := by
         have h4 := mul_le_mul_right (h1.le.trans hfb)
@@ -514,7 +519,7 @@ private lemma subst_scaledFC_of_isScaledLog [CharZero K] (hπ0 : π ≠ 0)
       congr 2
       conv_rhs => rw [← Nat.succ_pred_eq_of_pos hpos]
       rw [Nat.mul_succ, Nat.pred_eq_sub_one]
-      omega
+      lia
   have hInl : HasSubst fun s : Unit ↦ (X (Sum.inl s) :
       MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K)) :=
     hasSubst_of_constantCoeff_zero fun s ↦ by simp
@@ -698,7 +703,7 @@ private lemma subst_mulSeries_diffInv_mul_pderiv_int (m : ℕ) :
     show MvPowerSeries.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))
         (Φ.diffMatrix⁻¹ () ())
       = (Φ.map (algebraMap (v.adicCompletionIntegers K)
-          (v.adicCompletion K))).diffMatrix⁻¹ () () from by
+          (v.adicCompletion K))).diffMatrix⁻¹ () () by
       rw [Φ.diffMatrixInv_map]
       rfl]
   exact (Φ.map _).subst_mulSeries_diffInv_mul_pderiv m

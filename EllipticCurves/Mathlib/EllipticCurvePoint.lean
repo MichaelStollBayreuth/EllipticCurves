@@ -1,8 +1,11 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import Mathlib
-
-@[expose] public section
 
 /-!
 # Points of Weierstrass curves over finite fields: decidability and finiteness
@@ -25,20 +28,22 @@ induced by an isomorphism of base fields (the equiv version of
 identifications such as `ℤ ⧸ (p) ≃+* ZMod p`.
 -/
 
+@[expose] public section
+
 namespace WeierstrassCurve.Affine
 
 variable {R : Type*} [CommRing R] {W' : Affine R}
 
-instance [DecidableEq R] (x y : R) : Decidable (W'.Equation x y) :=
+instance instDecidableEquation [DecidableEq R] (x y : R) : Decidable (W'.Equation x y) :=
   decidable_of_iff _ (W'.equation_iff x y).symm
 
-instance [DecidableEq R] (x y : R) : Decidable (W'.Nonsingular x y) :=
+instance instDecidableNonsingular [DecidableEq R] (x y : R) : Decidable (W'.Nonsingular x y) :=
   decidable_of_iff _ (W'.nonsingular_iff x y).symm
 
 instance [Finite R] : Finite W'.Point :=
   .of_equiv (Option {xy : R × R // W'.Nonsingular xy.1 xy.2}) (nonsingularPointEquiv W').symm
 
-instance [Fintype R] [DecidableEq R] : Fintype W'.Point :=
+instance instFintypePoint [Fintype R] [DecidableEq R] : Fintype W'.Point :=
   .ofEquiv (Option {xy : R × R // W'.Nonsingular xy.1 xy.2}) (nonsingularPointEquiv W').symm
 
 namespace Point

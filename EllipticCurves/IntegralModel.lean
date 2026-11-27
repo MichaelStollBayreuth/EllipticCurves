@@ -1,8 +1,11 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import Mathlib
-
-@[expose] public section
 
 /-!
 # Integral models of Weierstrass curves over a local field
@@ -17,6 +20,8 @@ This feeds the structure theorem
 `E(K_v)` has a finite-index subgroup isomorphic to `(𝒪_v, +)`), which lives in
 `EllipticCurves.WeierstrassFormalGroup`.
 -/
+
+@[expose] public section
 
 open IsDedekindDomain
 
@@ -43,7 +48,7 @@ private lemma pow_mul_mem_adicCompletionIntegers {z : v.adicCompletion K}
     (exp_log ((Valuation.ne_zero_iff _).mpr ha0)).symm
   rw [map_mul, map_pow, map_pow, hz, ← exp_nsmul, ← exp_nsmul, hva, ← exp_add, ← exp_zero]
   refine exp_le_exp.mpr ?_
-  have h2 : (N : ℤ) ≤ ((i * N : ℕ) : ℤ) := by exact_mod_cast Nat.le_mul_of_pos_left N hi
+  have h2 : (N : ℤ) ≤ ((i * N : ℕ) : ℤ) := mod_cast Nat.le_mul_of_pos_left N hi
   push_cast at h2 ⊢
   lia
 
@@ -85,19 +90,19 @@ theorem exists_variableChange_map_eq :
     ⟨_, key W.a₃ hb₃ (i := 3) (by lia)⟩, ⟨_, key W.a₄ hb₄ (i := 4) (by lia)⟩,
     ⟨_, key W.a₆ hb₆ (i := 6) (by lia)⟩⟩, ?_⟩
   ext : 1
-  · show (z ^ N) ^ 1 * W.a₁ = (C • W).a₁
+  · change (z ^ N) ^ 1 * W.a₁ = (C • W).a₁
     rw [variableChange_a₁, ← hu 1]
     ring
-  · show (z ^ N) ^ 2 * W.a₂ = (C • W).a₂
+  · change (z ^ N) ^ 2 * W.a₂ = (C • W).a₂
     rw [variableChange_a₂, ← hu 2]
     ring
-  · show (z ^ N) ^ 3 * W.a₃ = (C • W).a₃
+  · change (z ^ N) ^ 3 * W.a₃ = (C • W).a₃
     rw [variableChange_a₃, ← hu 3]
     ring
-  · show (z ^ N) ^ 4 * W.a₄ = (C • W).a₄
+  · change (z ^ N) ^ 4 * W.a₄ = (C • W).a₄
     rw [variableChange_a₄, ← hu 4]
     ring
-  · show (z ^ N) ^ 6 * W.a₆ = (C • W).a₆
+  · change (z ^ N) ^ 6 * W.a₆ = (C • W).a₆
     rw [variableChange_a₆, ← hu 6]
     ring
 

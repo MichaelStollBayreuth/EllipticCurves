@@ -1,11 +1,14 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import Mathlib
 public import EllipticCurves.InfiniteOrderExample
 public import EllipticCurves.MordellWeil
 public import EllipticCurves.SelmerGroup
-
-@[expose] public section
 
 /-!
 # Example: the Mordell-Weil group of `y² = x³ - x + 1` over `ℚ` is infinite cyclic
@@ -36,6 +39,8 @@ the Mordell-Weil group is free of rank exactly one: `E(ℚ) ≅ ℤ`.
 * `InfiniteOrderExample.nonempty_point_addEquiv_int`: **`E(ℚ) ≅ ℤ`** — combining the rank
   bound with the Mordell-Weil theorem, torsion-freeness, and the point `(1, 1)`.
 -/
+
+@[expose] public section
 
 open WeierstrassCurve WeierstrassCurve.Affine Polynomial IsDedekindDomain NumberField
 
@@ -132,7 +137,7 @@ lemma exists_eq_discr_mul_sq (p : E.f.Factors) :
   have hdisc := AdjoinRoot.discr_powerBasis_eq_discr (K := ℚ) p.monic hder
   rw [congrArg Polynomial.discr (coe_factors_eq p), discr_f_E] at hdisc
   exact NumberField.exists_eq_discr_mul_sq (AdjoinRoot.powerBasis p.ne_zero)
-    (isIntegral_root p) (by exact_mod_cast hdisc)
+    (isIntegral_root p) (mod_cast hdisc)
 
 /-- The ring of integers of the cubic field `ℚ[x]/(x³ - x + 1)` of discriminant `-23` has
 trivial class group: the field discriminant divides `-23`, so the Minkowski bound
@@ -163,7 +168,7 @@ instance (p : E.f.Factors) : IsMulFG (E.ringOfIntegersFactor (𝓞 ℚ) p)ˣ :=
 
 /-- `-1` is not a square in `ℚ`. -/
 lemma not_isSquare_neg_one : ¬ IsSquare (-1 : ℚ) := by
-  rintro ⟨r, hr⟩
+  intro ⟨r, hr⟩
   nlinarith [mul_self_nonneg r]
 
 /-- **The 2-Selmer group of `E : y² = x³ - x + 1` over `ℚ` has order at most `2`.** -/

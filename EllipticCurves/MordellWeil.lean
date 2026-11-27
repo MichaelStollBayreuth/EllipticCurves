@@ -9,8 +9,6 @@ public import Mathlib
 public import EllipticCurves.VariableChange
 public import EllipticCurves.WeakMordellWeil
 
-@[expose] public section
-
 /-!
 # The Mordell-Weil Theorem
 
@@ -34,6 +32,8 @@ naïve height `WeierstrassCurve.Affine.Point.naiveHeight` provides the required 
 function, via the *approximate parallelogram law*
 `WeierstrassCurve.Affine.approx_parallelogram_law` and the Northcott property.
 -/
+
+@[expose] public section
 
 /-
 We work with affine points; this seems to be quite a bit less painful

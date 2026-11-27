@@ -1,9 +1,12 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import Mathlib
 public import EllipticCurves.ReductionAtPrime
-
-@[expose] public section
 
 /-!
 # An infinite-order certificate via reduction at two primes
@@ -31,6 +34,8 @@ torsion.
   when the point counts of finitely many good reductions have gcd `1`; with the two-prime
   version `WeierstrassCurve.Affine.isAddTorsionFree_of_coprime_natCard_red`.
 -/
+
+@[expose] public section
 
 open Function IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
 
@@ -91,7 +96,6 @@ theorem isAddTorsionFree_of_gcd_natCard_red_eq_one {ι : Type*} {s : Finset ι}
 of points of two good reductions (hypotheses as in `not_isOfFinAddOrder_of_coprime_red`) are
 coprime. -/
 theorem isAddTorsionFree_of_coprime_natCard_red {v w : HeightOneSpectrum R}
-    [DecidableEq (R ⧸ v.asIdeal)] [DecidableEq (R ⧸ w.asIdeal)]
     {W₀ W₀' : WeierstrassCurve R} [(redCurve v W₀).IsElliptic] [(redCurve w W₀').IsElliptic]
     (hE : W₀.map (algebraMap R K) = E) (hE' : W₀'.map (algebraMap R K) = E)
     {p : ℕ} (hp : p.Prime) (hpmem : (p : R) ∈ v.asIdeal)

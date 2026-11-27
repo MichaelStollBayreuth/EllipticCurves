@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import Mathlib
@@ -726,7 +731,7 @@ theorem subst_unitR_thirdRootSeries :
     PowerSeries.C W.a₄ * L ^ 2 + PowerSeries.C W.a₆ * L ^ 3) 1 with hd
   have hUnit2 : (1 + PowerSeries.C W.a₂ * L + PowerSeries.C W.a₄ * L ^ 2 +
       PowerSeries.C W.a₆ * L ^ 3) * d = 1 :=
-    MvPowerSeries.mul_invOfUnit _ 1 (by exact_mod_cast hD1')
+    MvPowerSeries.mul_invOfUnit _ 1 (mod_cast hD1')
   have hUnit1 := W.mul_invOfUnit_uSeries
   clear_value L d
   refine (W.isUnit_uSeries.mul (IsUnit.of_mul_eq_one _ hUnit2)).mul_left_cancel ?_
@@ -929,7 +934,7 @@ theorem map_inverseSeries :
       from W.map_uSeries φ]
     exact (W.map φ).constantCoeff_uSeries
   have h := ringHom_invOfUnit (PowerSeries.map φ) (σ' := Unit) (τ' := Unit) (D := W.uSeries)
-    (by exact W.constantCoeff_uSeries) hD'
+    W.constantCoeff_uSeries hD'
   rw [map_neg, map_mul, PowerSeries.map_X, h, W.map_uSeries φ]
 
 theorem map_addSeries :
