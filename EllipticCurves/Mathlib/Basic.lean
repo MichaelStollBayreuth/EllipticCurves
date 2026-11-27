@@ -220,7 +220,7 @@ theorem Matrix.det_blockDiagonal' {ι : Type*} [Fintype ι] [DecidableEq ι] {η
   rw [← Matrix.det_reindex_self e]
   congr 1
   ext j j'
-  simp [e, Matrix.toSquareBlock_def]
+  simp [e]
 
 /-- The determinant of a component-wise endomorphism of a finite product of finite free modules
 is the product of the determinants of the components. Dependent version of `LinearMap.det_pi`. -/
@@ -839,31 +839,21 @@ lemma det_sylvesterBlock (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n) :
     LinearMap.det (sylvesterBlock hg p hp) = LinearMap.det (mulModByMonic hg p) := by
   set bm := degreeLT.basis R g.natDegree
   set bn := degreeLT.basis R n
-  have hinl j : (bm.prod bn) (Sum.inl j) = (bm j, 0) :=
-    Prod.ext (Basis.prod_apply_inl_fst ..) (Basis.prod_apply_inl_snd ..)
-  have hinr j : (bm.prod bn) (Sum.inr j) = (0, bn j) :=
-    Prod.ext (Basis.prod_apply_inr_fst ..) (Basis.prod_apply_inr_snd ..)
-  -- the upper-left block is `mulModByMonic hg p`, and `B` fixes `{0} × R[X]_n` pointwise
-  have hfst u : (sylvesterBlock hg p hp (u, 0)).1 = mulModByMonic hg p u :=
-    Subtype.ext <| by rw [coe_sylvesterBlock_apply_fst, mulModByMonic_apply_coe]
+  -- `B` fixes `{0} × R[X]_n` pointwise, and its upper-left block is `mulModByMonic hg p`
   have hz (v : degreeLT R n) :
       sylvesterBlock hg p hp ((0 : degreeLT R g.natDegree), v) = (0, v) :=
     Prod.ext (Subtype.ext <| by simp [coe_sylvesterBlock_apply_fst])
       (Subtype.ext <| by simp [coe_sylvesterBlock_apply_snd])
-  rw [← det_toMatrix (bm.prod bn), ← det_toMatrix bm]
-  have hmat : toMatrix (bm.prod bn) (bm.prod bn) (sylvesterBlock hg p hp) =
-      fromBlocks (toMatrix bm bm (mulModByMonic hg p)) 0
-        (.of fun i j ↦ bn.repr (sylvesterBlock hg p hp (bm j, 0)).2 i) 1 := by
-    ext i j
-    rcases i with i | i <;> rcases j with j | j
-    · rw [toMatrix_apply, hinl, Basis.prod_repr_inl, fromBlocks_apply₁₁, toMatrix_apply, hfst]
-    · rw [toMatrix_apply, hinr, hz, Basis.prod_repr_inl, fromBlocks_apply₁₂]
-      simp
-    · rw [toMatrix_apply, hinl, Basis.prod_repr_inr, fromBlocks_apply₂₁, of_apply]
-    · rw [toMatrix_apply, hinr, hz, Basis.prod_repr_inr, fromBlocks_apply₂₂,
-        Basis.repr_self, Matrix.one_apply, Finsupp.single_apply]
-      exact if_congr eq_comm rfl rfl
-  rw [hmat, det_fromBlocks_zero₁₂, det_one, mul_one]
+  have h₁₁ : LinearMap.fst R _ _ ∘ₗ sylvesterBlock hg p hp ∘ₗ LinearMap.inl R _ _ =
+      mulModByMonic hg p :=
+    LinearMap.ext fun u ↦ Subtype.ext <| by
+      simp [coe_sylvesterBlock_apply_fst, mulModByMonic_apply_coe]
+  have h₁₂ : LinearMap.fst R _ _ ∘ₗ sylvesterBlock hg p hp ∘ₗ LinearMap.inr R _ _ = 0 :=
+    LinearMap.ext fun v ↦ by simp [hz]
+  have h₂₂ : LinearMap.snd R _ _ ∘ₗ sylvesterBlock hg p hp ∘ₗ LinearMap.inr R _ _ = .id :=
+    LinearMap.ext fun v ↦ by simp [hz]
+  rw [← det_toMatrix (bm.prod bn), ← det_toMatrix bm, toMatrix_prod_eq_fromBlocks, h₁₁, h₁₂, h₂₂,
+    map_zero, toMatrix_id, det_fromBlocks_zero₁₂, det_one, mul_one]
 
 end Sylvester
 

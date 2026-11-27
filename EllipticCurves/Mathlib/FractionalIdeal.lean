@@ -205,16 +205,9 @@ principal, with a nonzero generator. -/
 lemma _root_.IsDedekindDomain.HeightOneSpectrum.exists_pow_eq_span [Finite (ClassGroup R)]
     (v : HeightOneSpectrum R) :
     ∃ (n : ℕ) (π : R), 0 < n ∧ π ≠ 0 ∧ v.asIdeal ^ n = Ideal.span {π} := by
-  set m := orderOf v.classGroupMk with hm
-  refine ⟨m, ?_⟩
-  have h1 : v.classGroupMk ^ m = 1 := pow_orderOf_eq_one _
-  have hpow : (⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩ : (Ideal R)⁰) ^ m =
-      ⟨v.asIdeal ^ m, pow_mem (mem_nonZeroDivisors_of_ne_zero v.ne_bot) m⟩ :=
-    Subtype.ext (SubmonoidClass.coe_pow _ m)
-  rw [HeightOneSpectrum.classGroupMk, ← map_pow, hpow] at h1
-  obtain ⟨π, hπ⟩ := (ClassGroup.mk0_eq_one_iff _).mp h1
+  obtain ⟨π, hπ⟩ := ClassGroup.isPrincipal_pow_card v.asIdeal
   rw [Ideal.submodule_span_eq] at hπ
-  refine ⟨π, by rw [hm]; exact orderOf_pos _, ?_, hπ⟩
+  refine ⟨Nat.card (ClassGroup R), π, Nat.card_pos, ?_, hπ⟩
   rintro rfl
   exact pow_ne_zero _ v.ne_bot (hπ.trans (by simp))
 
