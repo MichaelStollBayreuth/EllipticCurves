@@ -395,7 +395,7 @@ lemma nthRootClass_apply (n : ℕ) (u : unitsNDivisible R K n) :
 vanishes exactly when `u` is a unit of `R` times an `n`-th power. -/
 lemma nthRootClass_eq_one_iff {n : ℕ} (hn : n ≠ 0) (u : unitsNDivisible R K n) :
     nthRootClass R K n u = 1 ↔
-      ∃ (a : Rˣ) (w : Kˣ), Units.map (algebraMap R K : R →* K) a * w ^ n = (u : Kˣ) := by
+      ∃ (a : Rˣ) (w : Kˣ), (u : Kˣ) = Units.map (algebraMap R K : R →* K) a * w ^ n := by
   rw [nthRootClass_apply, ClassGroup.mk_eq_one_iff_exists]
   constructor
   · intro ⟨w, hw⟩
@@ -412,7 +412,7 @@ lemma nthRootClass_eq_one_iff {n : ℕ} (hn : n ≠ 0) (u : unitsNDivisible R K 
     have hcu : count K v ((toPrincipalIdeal R K (u : Kˣ) : (FractionalIdeal R⁰ K)ˣ) :
         FractionalIdeal R⁰ K) = n * count K v
           ((toPrincipalIdeal R K w : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) := by
-      rw [← hw, map_mul, map_pow, Units.val_mul, Units.val_pow_eq_pow_val,
+      rw [hw, map_mul, map_pow, Units.val_mul, Units.val_pow_eq_pow_val,
         count_mul K v (Units.ne_zero _) (pow_ne_zero _ (Units.ne_zero _)), count_pow,
         (toPrincipalIdeal_eq_one_iff _).mpr ⟨a, rfl⟩, Units.val_one, count_one, zero_add]
     rw [nthRootHom_apply, count_nthRootFun, coe_unitsNDivisibleToNDivisible, hcu,

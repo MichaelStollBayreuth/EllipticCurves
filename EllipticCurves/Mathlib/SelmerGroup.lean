@@ -400,8 +400,7 @@ unit group: `2 ^ (r + 1)`, where `r` is the rank of `Rˣ`. -/
 theorem Units.card_modPow_two (R : Type*) [CommRing R] [IsDomain R] [IsMulFG Rˣ]
     (h2 : ringChar R ≠ 2) :
     Nat.card (Units.ModPow R 2) = 2 ^ (finrank ℤ (Additive Rˣ) + 1) := by
-  rw [Units.ModPow, CommGroup.card_modPow Rˣ two_ne_zero, Units.card_ker_powMonoidHom_two R h2,
-    pow_succ]
+  rw [CommGroup.card_modPow Rˣ two_ne_zero, Units.card_ker_powMonoidHom_two R h2, pow_succ]
 
 open Module in
 /-- A nontrivial finitely generated torsion-free commutative group of rank at most `1` is
@@ -722,9 +721,8 @@ lemma ker_selmerGroupFromUnits_le [NeZero n] :
   intro u hu
   rw [MonoidHom.mem_ker] at hu ⊢
   have : (QuotientGroup.mk (u : Kˣ) : Units.ModPow K n) = 1 := congrArg Subtype.val hu
-  obtain ⟨w, hw⟩ := (QuotientGroup.eq_one_iff _).mp this
-  exact (nthRootClass_eq_one_iff _ _ (NeZero.ne n) u).mpr ⟨1, w, by
-    rw [map_one, one_mul]; exact hw⟩
+  obtain ⟨w, hw⟩ := Units.ModPow.mk_eq_one_iff.mp this
+  exact (nthRootClass_eq_one_iff _ _ (NeZero.ne n) u).mpr ⟨1, w, by rwa [map_one, one_mul]⟩
 
 /-- The right-hand map of the fundamental exact sequence: a Selmer class is sent to the ideal
 class of the `n`-th root of the principal ideal `(u)` of any representative `u`, in the class
@@ -765,8 +763,7 @@ theorem ker_toSClassGroup [NeZero n] :
   simp only [MonoidHom.mem_range, Subtype.ext_iff, coe_sUnitToSelmer, coe_selmerGroupFromUnits,
     eq_comm (b := (QuotientGroup.mk (u : Kˣ) : Units.ModPow K n)), Units.ModPow.mk_eq_mk_iff]
   refine (S.unitEquivUnitsInteger K).symm.toEquiv.exists_congr fun a ↦ exists_congr fun w ↦ ?_
-  simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, coe_unitEquivUnitsInteger_symm,
-    eq_comm (a := (u : Kˣ))]
+  simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, coe_unitEquivUnitsInteger_symm]
 
 /-- Exactness of the fundamental exact sequence on the right: the image of
 `IsDedekindDomain.toSClassGroup` is the `n`-torsion of the class group of the `S`-integers.

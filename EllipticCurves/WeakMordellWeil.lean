@@ -420,9 +420,7 @@ end
 /-- The group of square classes of units of `W.A`. -/
 abbrev M := Units.ModPow W.A 2
 
-lemma M.sq_eq_one (m : W.M) : m ^ 2 = 1 := Units.ModPow.pow_eq_one m
-
-lemma M.mul_self (m : W.M) : m * m = 1 := by rw [← sq, sq_eq_one]
+lemma M.mul_self (m : W.M) : m * m = 1 := by rw [← sq, Units.ModPow.pow_eq_one]
 
 @[simp] lemma M.inv_eq_self (m : W.M) : m⁻¹ = m := inv_eq_of_mul_eq_one_right (M.mul_self m)
 
@@ -650,7 +648,7 @@ lemma μ_apply (P : W.Point) : μ (.ofAdd P) = μ₀ P := rfl
 
 @[simp]
 lemma μ₀_two_nsmul (P : W.Point) : W.μ₀ (2 • P) = 1 := by
-  rw [← μ_apply, ofAdd_nsmul, map_pow, M.sq_eq_one]
+  rw [← μ_apply, ofAdd_nsmul, map_pow, Units.ModPow.pow_eq_one]
 
 /-!
 ### Step 4: show that `μ` has kernel `2 • W(K)`.

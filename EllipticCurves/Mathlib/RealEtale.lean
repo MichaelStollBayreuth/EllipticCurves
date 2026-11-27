@@ -366,7 +366,7 @@ def modPowEtaleEquiv (hf : f ≠ 0) (hsq : Squarefree f) :
   have : Subsingleton (Units.ModPow ℂ 2) := Units.ModPow.subsingleton_of_isAlgClosed ℂ two_ne_zero
   have : Subsingleton (Units.ModPow ({p : f.Factors // (p : ℝ[X]).natDegree = 2} → ℂ) 2) :=
     (Units.ModPow.piEquiv (fun _ : {p : f.Factors // (p : ℝ[X]).natDegree = 2} ↦ ℂ)
-      2).toEquiv.subsingleton_congr.mpr inferInstance
+      2).toEquiv.subsingleton
   have : Unique (Units.ModPow ({p : f.Factors // (p : ℝ[X]).natDegree = 2} → ℂ) 2) :=
     uniqueOfSubsingleton 1
   (Units.ModPow.congr (etaleEquiv hf hsq).toMulEquiv 2).trans <|

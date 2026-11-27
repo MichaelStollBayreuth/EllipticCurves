@@ -2016,13 +2016,8 @@ private lemma normM_scalarClass (c : 𝒪_[v]ˣ) :
 private lemma normM_scalarClass_ne_one {c : 𝒪_[v]ˣ}
     (hc : ¬ IsSquare (algebraMap 𝒪_[v] F_[v] (c : 𝒪_[v]))) :
     normM (W := 𝕎[v]) (W.scalarClass v c) ≠ 1 := by
-  rw [W.normM_scalarClass v c]
-  intro h
-  obtain ⟨w, hw⟩ := (QuotientGroup.eq_one_iff _).mp h
-  rw [powMonoidHom_apply, sq] at hw
-  refine hc ⟨(w : F_[v]ˣ), ?_⟩
-  simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Units.val_mul]
-    using congrArg Units.val hw.symm
+  rw [W.normM_scalarClass v c, Ne, Units.ModPow.mk_eq_one_iff_isSquare]
+  simpa using hc
 
 variable {v}
 
