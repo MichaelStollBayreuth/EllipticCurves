@@ -418,9 +418,9 @@ end
 -/
 
 /-- The group of square classes of units of `W.A`. -/
-abbrev M : Type _ := Units.modPow W.A 2
+abbrev M := Units.ModPow W.A 2
 
-lemma M.sq_eq_one (m : W.M) : m ^ 2 = 1 := Units.modPow.pow_eq_one m
+lemma M.sq_eq_one (m : W.M) : m ^ 2 = 1 := Units.ModPow.pow_eq_one m
 
 lemma M.mul_self (m : W.M) : m * m = 1 := by rw [← sq, sq_eq_one]
 
@@ -537,6 +537,13 @@ section μ₀_helper_lemmas
 
 open Point
 
+-- The class of a product of three units is trivial exactly when the product is an `n`-th power.
+private lemma unit_mul_unit_mul_unit_eq_one_iff {α : Type*} [CommMonoid α] {a b c : α} {n : ℕ}
+    (ha : IsUnit a) (hb : IsUnit b) (hc : IsUnit c) :
+    (ha.unit : Units.ModPow α n) * hb.unit * hc.unit = 1 ↔ ∃ z, a * b * c = z ^ n := by
+  simp only [← QuotientGroup.mk_mul, ← IsUnit.unit_mul,
+    Units.ModPow.mk_eq_one_iff_exists_val_eq_pow, IsUnit.unit_spec]
+
 lemma μ₀_mul_eq_one (P : W.Point) : W.μ₀ P * W.μ₀ (-P) = 1 := by
   match P with
   | 0 => simp
@@ -554,7 +561,7 @@ private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_eval_f_eq_zero (h₁ : W.f
   have h₃ : W.f.eval xR = 0 := by rw [hf]; simp
   obtain ⟨hfcP, hfcQ, hfcR⟩ := W.fCofactor_eq_of_f_eq hf
   rw [μX_of_eval_f_eq_zero h₁, μX_of_eval_f_eq_zero h₂, μX_of_eval_f_eq_zero h₃,
-    Units.modPow.unit_mul_unit_mul_unit_eq_one_iff]
+    unit_mul_unit_mul_unit_eq_one_iff]
   simp only [hfcP, hfcQ, hfcR,
     show ∀ (a b c : K), C a - X + (X - C b) * (X - C c) =
       (X - C b) * (X - C c) - (X - C a) by intro a b c; ring]
@@ -568,7 +575,7 @@ private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_ne_of_ne (h : W.f.eval xP 
     (hQ₀ : W.f.eval xQ ≠ 0) (hR₀ : W.f.eval xR ≠ 0) :
     W.μX xP * W.μX xQ * W.μX xR = 1 := by
   rw [μX_of_eval_f_eq_zero h, μX_of_eval_f_ne_zero hQ₀, μX_of_eval_f_ne_zero hR₀,
-    Units.modPow.unit_mul_unit_mul_unit_eq_one_iff]
+    unit_mul_unit_mul_unit_eq_one_iff]
   obtain ⟨pol, hpol, hpol₁⟩ := Point.exists_eq_f_sub_sq_of_add_add_eq_zero hP hQ hR hPQR
   obtain ⟨γ, rfl⟩ : ∃ γ, pol = C γ * (X - C xP) := by
     apply_fun (·.eval xP) at hpol
@@ -609,12 +616,12 @@ lemma μX_mul_mul_eq_one : W.μX xP * W.μX xQ * W.μX xR = 1 := by
     rw [add_comm, ← add_assoc] at hPQR
     exact μX_mul_mul_eq_one_of_eval_f_eq_zero hR hP hQ hPQR HR
   rw [μX_of_eval_f_ne_zero HP, μX_of_eval_f_ne_zero HQ, μX_of_eval_f_ne_zero HR,
-    Units.modPow.unit_mul_unit_mul_unit_eq_one_iff]
+    unit_mul_unit_mul_unit_eq_one_iff]
   obtain ⟨pol, hpol, hpol₁⟩ := Point.exists_eq_f_sub_sq_of_add_add_eq_zero hP hQ hR hPQR
   simp only [← map_mul, hpol, neg_sub,
     show (C xP - X) * (C xQ - X) * (C xR - X) = -((X - C xP) * (X - C xQ) * (X - C xR))
       by algebra]
-  simp
+  exact ⟨AdjoinRoot.mk W.f pol, by simp⟩
 
 end μ₀_helper_lemmas
 
@@ -712,19 +719,20 @@ include h
 private lemma eq_two_smul_of_μ_eq_one_of_ne (hμ : (μ <| .ofAdd <| .some x y h) = 1)
     (hx : W.f.eval x ≠ 0) : ∃ P : W.Point, .some x y h = 2 • P := by
   rw [exists_eq_two_smul_iff']
-  rw [μ_apply, μ₀_some, μX_of_eval_f_ne_zero hx, Units.modPow.unit_eq_one_iff] at hμ
+  rw [μ_apply, μ₀_some, μX_of_eval_f_ne_zero hx, Units.ModPow.mk_eq_one_iff_exists_val_eq_pow,
+    IsUnit.unit_spec] at hμ
   obtain ⟨z, hz⟩ := hμ
   obtain ⟨r, s, t, rfl⟩ := W.exists_mk_eq z
   have hr : r ≠ 0 := by
     rintro rfl
     simp only [map_zero, zero_mul, zero_add] at hz
     exact mk_sq_ne_mk_C_sub_X W.monic_f (by rw [natDegree_f]; norm_num)
-      (by have := natDegree_linear_le (a := s) (b := t); rw [natDegree_f]; lia) x hz
+      (by have := natDegree_linear_le (a := s) (b := t); rw [natDegree_f]; lia) x hz.symm
   obtain ⟨ξ, l, m, H⟩ := W.exists_X_sub_C_mul_eq r s t hr
   rw [← map_mul] at H
   refine ⟨ξ, l, m, ?_⟩
   apply_fun (fun p ↦ AdjoinRoot.mk W.f (X - C ξ) ^ 2 * p) at hz
-  rw [← neg_inj, eq_comm, ← map_pow, ← map_mul, ← map_neg] at hz
+  rw [← neg_inj, ← map_pow, ← map_mul, ← map_neg] at hz
   conv_rhs at hz => rw [← map_pow, ← map_mul, ← mul_pow, map_pow, H, ← map_pow, ← map_neg]
   convert hz
   ring
@@ -732,7 +740,8 @@ private lemma eq_two_smul_of_μ_eq_one_of_ne (hμ : (μ <| .ofAdd <| .some x y h
 private lemma eq_two_smul_of_μ_eq_one_of_eq (hμ : (μ <| .ofAdd <| .some x y h) = 1)
     (hx : W.f.eval x = 0) : ∃ P : W.Point, .some x y h = 2 • P := by
   rw [exists_eq_two_smul_iff']
-  rw [μ_apply, μ₀_some, μX_of_eval_f_eq_zero hx, Units.modPow.unit_eq_one_iff] at hμ
+  rw [μ_apply, μ₀_some, μX_of_eval_f_eq_zero hx, Units.ModPow.mk_eq_one_iff_exists_val_eq_pow,
+    IsUnit.unit_spec] at hμ
   obtain ⟨z, hz⟩ := hμ
   obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective z
   obtain ⟨r, s, hrs⟩ := W.exists_mk_eq' (AdjoinRoot.mk (W.fCofactor x) p)
@@ -740,7 +749,7 @@ private lemma eq_two_smul_of_μ_eq_one_of_eq (hμ : (μ <| .ofAdd <| .some x y h
   have hdvd : W.fCofactor x ∣ W.f := ⟨X - C x, W.f_eq_mul_of_eval_eq_zero hx⟩
   have hz' : AdjoinRoot.mk (W.fCofactor x) (p ^ 2) =
       AdjoinRoot.mk (W.fCofactor x) (C x - X + W.fCofactor x) :=
-    AdjoinRoot.mk_eq_mk.mpr <| hdvd.trans hz
+    (AdjoinRoot.mk_eq_mk.mpr <| hdvd.trans hz).symm
   rw [map_pow, hrs, map_add _ _ (fCofactor ..), AdjoinRoot.mk_self, add_zero] at hz'
   have hr₀ : r ≠ 0 := by
     rintro rfl
@@ -791,10 +800,9 @@ package.
 Number fields are *not* needed until Step 7.
 
 `Mathlib.RingTheory.DedekindDomain.SelmerGroup` already defines, for a Dedekind domain `R` with
-fraction field `K`, the group `IsDedekindDomain.selmerGroup : Subgroup (Units.modPow K n)`,
-namely the classes whose valuation is `≡ 0 mod n` at every `v ∉ S`. Note that its ambient group
-is literally our `Units.modPow K n` (that file has it only as a local notation). So the target
-`A(S,2)` should be assembled out of `selmerGroup`s, not defined from scratch.
+fraction field `K`, the group `IsDedekindDomain.selmerGroup : Subgroup (Units.ModPow K n)`,
+namely the classes whose valuation is `≡ 0 mod n` at every `v ∉ S`. So the target `A(S,2)` should
+be assembled out of `selmerGroup`s, not defined from scratch.
 
 The obstruction is that `A = AdjoinRoot f` is an étale algebra, not a field, so it has no
 `HeightOneSpectrum`. The way around this is the decomposition of `A` into a product of fields,
@@ -802,7 +810,7 @@ provided by `EllipticCurves.Mathlib.Basic`: as `f` is separable, `AdjoinRoot.equ
 `A ≃ₐ[K] ((p : W.f.Factors) → AdjoinRoot p)`, a finite product of finite separable field
 extensions of `K` indexed by the monic irreducible factors `p` of `f`, and correspondingly
 `AdjoinRoot.modPowEquivPiFactors` gives
-`W.M = Units.modPow A 2 ≃* ((p : W.f.Factors) → Units.modPow (AdjoinRoot p) 2)`.
+`W.M = Units.ModPow A 2 ≃* ((p : W.f.Factors) → Units.ModPow (AdjoinRoot p) 2)`.
 Each factor carries `Field`, `Algebra K` and `FiniteDimensional K` instances, and
 `Polynomial.Factors.separable` supplies separability.
 
@@ -1421,13 +1429,13 @@ variable (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFraction
 /-- The `2`-Selmer group of the field factor `AdjoinRoot p` of `W.A`, relative to the primes of
 its ring of integers lying above the primes in `S`. -/
 noncomputable def selmerGroupFactor (p : W.f.Factors) :
-    Subgroup (Units.modPow (𝕃 p) 2) :=
+    Subgroup (Units.ModPow (𝕃 p) 2) :=
   IsDedekindDomain.selmerGroupAbove R (W.ringOfIntegersFactor R p) (𝕃 p) S 2
 
 /-- `A(S,2)` in the product decomposition: the product of the `2`-Selmer groups of the field
 factors of `W.A`. -/
 noncomputable def selmerGroupPi :
-    Subgroup ((p : W.f.Factors) → Units.modPow (𝕃 p) 2) :=
+    Subgroup ((p : W.f.Factors) → Units.ModPow (𝕃 p) 2) :=
   Subgroup.pi Set.univ (W.selmerGroupFactor R S)
 
 /-- `A(S,2)`, as a subgroup of `W.M`: the classes whose image in each field factor lies in the
@@ -1464,7 +1472,7 @@ The two cases are split off as `WeierstrassCurve.Affine.mem_selmerGroupFactor_of
 /-- Membership of the class of a unit in the `2`-Selmer group of a field factor: its valuation
 is even at every prime of the ring of integers not lying above `S`. -/
 lemma mem_selmerGroupFactor_unit_iff (p : W.f.Factors) (u : (𝕃 p)ˣ) :
-    (QuotientGroup.mk u : Units.modPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p ↔
+    (QuotientGroup.mk u : Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p ↔
       ∀ w : HeightOneSpectrum (W.ringOfIntegersFactor R p),
         w ∉ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S →
           (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) :=
@@ -1492,7 +1500,7 @@ lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
     (hx : W.f.eval x ≠ 0) (p : W.f.Factors) :
     (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
       (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p)).unit :
-        Units.modPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
+        Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
   rw [W.mem_selmerGroupFactor_unit_iff R S p]
   intro w hw
   have hv := W.under_notMem_of_notMem_primesAbove R p hw
@@ -1510,7 +1518,7 @@ lemma mem_selmerGroupFactor_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0)
     (p : W.f.Factors) :
     (((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
       (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p)).unit :
-        Units.modPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
+        Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
   rw [W.mem_selmerGroupFactor_unit_iff R S p]
   intro w hw
   have hv := W.under_notMem_of_notMem_primesAbove R p hw

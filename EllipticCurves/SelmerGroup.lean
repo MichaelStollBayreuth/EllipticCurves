@@ -17,7 +17,7 @@ Let `E : y² = x³ + a₂x² + a₄x + a₆` be an elliptic curve over a field `
 let `A = K[X]/(f)` be its étale algebra and `μ : E(K) → Aˣ/(Aˣ)²` the `x - T` descent map of
 `EllipticCurves.WeakMordellWeil`. For a field extension `L/K` (think: a completion of
 `K`), everything base-changes, and we obtain a *local condition*
-`W.localCondition L ≤ Units.modPow W.A 2`: the classes whose image in `Aₗˣ/(Aₗˣ)²` lies in the
+`W.localCondition L ≤ Units.ModPow W.A 2`: the classes whose image in `Aₗˣ/(Aₗˣ)²` lies in the
 image of the local descent map `μ_L`.
 
 The **2-Selmer group** of `E` is the subgroup of `ker (norm : Aˣ/(Aˣ)² → Kˣ/(Kˣ)²)` cut out by
@@ -224,7 +224,7 @@ theorem card_ker_nsmul_two :
 ### Step 5: show that `im μ` is contained in the kernel of the norm map.
 
 The norm `Algebra.norm K : W.A →* K` sends units to units, hence induces a homomorphism
-`normM : W.M →* Units.modPow K 2` on square classes. We must show `normM ∘ μ = 1`.
+`normM : W.M →* Units.ModPow K 2` on square classes. We must show `normM ∘ μ = 1`.
 
 Writing `f = (X - θ₁) * (X - θ₂) * (X - θ₃)` over a splitting field, the two cases are:
 
@@ -244,15 +244,17 @@ about `AdjoinRoot g` for monic `g` and looks worth upstreaming.
 section Step5
 
 /-- The norm map on square classes, induced by `Algebra.norm K : W.A →* K`. -/
-noncomputable def normM : W.M →* Units.modPow K 2 :=
-  Units.modPow.map (Algebra.norm K) 2
+noncomputable def normM : W.M →* Units.ModPow K 2 :=
+  Units.ModPow.map (Algebra.norm K) 2
 
 /-- The image of `μX` lies in the kernel of the norm map on square classes. -/
 lemma normM_μX_eq_one {x y : K} (h : W.Equation x y) : W.normM (W.μX x) = 1 := by
   rcases eq_or_ne (W.f.eval x) 0 with hx | hx
-  · rw [μX_of_eval_f_eq_zero hx, normM, Units.modPow.map_unit, Units.modPow.unit_eq_one_iff]
-    exact ⟨3 * x ^ 2 + 2 * W.a₂ * x + W.a₄, (W.norm_mk_C_sub_X_add_fCofactor hx).symm⟩
-  · rw [μX_of_eval_f_ne_zero hx, normM, Units.modPow.map_unit, Units.modPow.unit_eq_one_iff]
+  · rw [μX_of_eval_f_eq_zero hx, normM, Units.ModPow.map_unit,
+      Units.ModPow.mk_eq_one_iff_exists_val_eq_pow, IsUnit.unit_spec]
+    exact ⟨3 * x ^ 2 + 2 * W.a₂ * x + W.a₄, W.norm_mk_C_sub_X_add_fCofactor hx⟩
+  · rw [μX_of_eval_f_ne_zero hx, normM, Units.ModPow.map_unit,
+      Units.ModPow.mk_eq_one_iff_exists_val_eq_pow, IsUnit.unit_spec]
     exact ⟨y, by rw [W.norm_mk_C_sub_X, (equation_iff_eval_f_eq_sq W x y).mp h]⟩
 
 @[simp]
@@ -314,7 +316,7 @@ lemma normM_neg_one : W.normM (QuotientGroup.mk (-1 : W.Aˣ)) = QuotientGroup.mk
   have hnorm : Algebra.norm K (-1 : W.A) = -1 := by
     rw [show (-1 : W.A) = algebraMap K W.A (-1) by simp, Algebra.norm_algebraMap, W.finrank_A]
     norm_num
-  rw [normM, Units.modPow.map_mk]
+  rw [normM, Units.ModPow.map_mk]
   congr 1
   ext
   rw [Units.coe_map]
@@ -324,7 +326,7 @@ lemma normM_neg_one : W.normM (QuotientGroup.mk (-1 : W.Aˣ)) = QuotientGroup.mk
 norm class. -/
 lemma normM_neg_one_ne_one (h : ¬ IsSquare (-1 : K)) :
     W.normM (QuotientGroup.mk (-1 : W.Aˣ)) ≠ 1 := by
-  rw [W.normM_neg_one, Ne, Units.modPow.mk_eq_one_iff_isSquare]
+  rw [W.normM_neg_one, Ne, Units.ModPow.mk_eq_one_iff_isSquare]
   simpa using h
 
 open WithZero in
@@ -465,8 +467,8 @@ end SelmerGroupA
 
 For a field extension `L/K`, the curve base-changes to `W⁄L` (Mathlib's
 `WeierstrassCurve.baseChange`), the étale algebra to `(W⁄L).A = L[X]/(f)`, and the `x - T` map
-to `μ : (W⁄L).Point → Units.modPow (W⁄L).A 2`. The local condition at `L` is the preimage in
-`Units.modPow W.A 2` of the image of the local `x - T` map.
+to `μ : (W⁄L).Point → Units.ModPow (W⁄L).A 2`. The local condition at `L` is the preimage in
+`Units.ModPow W.A 2` of the image of the local `x - T` map.
 -/
 
 section BaseChange
@@ -529,8 +531,8 @@ lemma mapA_mk (p : K[X]) :
   AdjoinRoot.map_mk _ _ _
 
 /-- The base-change map on square classes of units of the étale algebra. -/
-noncomputable def localRes : W.M →* Units.modPow (W⁄L).toAffine.A 2 :=
-  Units.modPow.map (W.mapA L).toMonoidHom 2
+noncomputable def localRes : W.M →* Units.ModPow (W⁄L).toAffine.A 2 :=
+  Units.ModPow.map (W.mapA L).toMonoidHom 2
 
 @[simp]
 lemma localRes_mk (u : W.Aˣ) :
@@ -538,11 +540,10 @@ lemma localRes_mk (u : W.Aˣ) :
       QuotientGroup.mk (Units.map (W.mapA L).toMonoidHom u) :=
   rfl
 
-@[simp]
 lemma localRes_unit {a : W.A} (ha : IsUnit a) :
     W.localRes L (ha.unit : W.M) =
-      ((ha.map (W.mapA L).toMonoidHom).unit : Units.modPow (W⁄L).toAffine.A 2) := by
-  rw [localRes, Units.modPow.map_unit]
+      ((ha.map (W.mapA L).toMonoidHom).unit : Units.ModPow (W⁄L).toAffine.A 2) := by
+  rw [localRes, Units.ModPow.map_unit]
 
 /-- The norm of the étale algebra is compatible with base change: the norm of `f` and `p` is
 the resultant of the two polynomials, and resultants commute with ring homomorphisms. -/
@@ -557,9 +558,9 @@ lemma norm_mapA (a : W.A) :
 /-- The norm map on square classes is compatible with base change. -/
 lemma normM_localRes (m : W.M) :
     normM (W := (W⁄L).toAffine) (W.localRes L m) =
-      Units.modPow.map (algebraMap K L).toMonoidHom 2 (W.normM m) := by
+      Units.ModPow.map (algebraMap K L).toMonoidHom 2 (W.normM m) := by
   obtain ⟨u, rfl⟩ := QuotientGroup.mk'_surjective _ m
-  simp only [QuotientGroup.mk'_apply, localRes_mk, normM, Units.modPow.map_mk]
+  simp only [QuotientGroup.mk'_apply, localRes_mk, normM, Units.ModPow.map_mk]
   exact congrArg _ (Units.ext (by simpa using W.norm_mapA L u))
 
 -- Base change of the étale algebra along an isomorphism of fields is an isomorphism:
@@ -636,10 +637,10 @@ theorem card_range_μ_of_isAlgClosed [IsAlgClosed L] :
     Nat.card (μ (W := (W⁄L).toAffine)).range = 1 := by
   -- every unit of a field factor of the étale algebra is a square
   have hfac (p : (W⁄L).toAffine.f.Factors) :
-      Subsingleton (Units.modPow (AdjoinRoot (p : L[X])) 2) :=
-    Units.modPow.subsingleton_of_isAlgClosed_of_isIntegral L _ two_ne_zero
+      Subsingleton (Units.ModPow (AdjoinRoot (p : L[X])) 2) :=
+    Units.ModPow.subsingleton_of_isAlgClosed_of_isIntegral L _ two_ne_zero
   -- hence the ambient group of square classes, and with it the image of `μ`, is trivial
-  have hsub : Subsingleton (Units.modPow (W⁄L).toAffine.A 2) :=
+  have hsub : Subsingleton (Units.ModPow (W⁄L).toAffine.A 2) :=
     (AdjoinRoot.modPowEquivPiFactors (W⁄L).toAffine.f_ne_zero
       (W⁄L).toAffine.squarefree_f 2).toEquiv.subsingleton
   exact Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, ⟨1⟩⟩
@@ -712,7 +713,7 @@ private lemma range_μ_of_bijective_algebraMap (h : Function.Bijective (algebraM
 image size as the global one (via the induced isomorphism of the étale algebras). -/
 theorem card_range_μ_of_bijective_algebraMap (h : Function.Bijective (algebraMap K L)) :
     Nat.card (μ (W := (W⁄L).toAffine)).range = Nat.card (μ (W := W)).range := by
-  have hM := Units.modPow.bijective_map (φ := (W.mapA L).toMonoidHom)
+  have hM := Units.ModPow.bijective_map (φ := (W.mapA L).toMonoidHom)
     (W.bijective_mapA_of_bijective_algebraMap L h) 2
   rw [W.range_μ_of_bijective_algebraMap L h,
     Nat.card_congr (Subgroup.equivMapOfInjective (μ.range) (W.localRes L) hM.1).symm.toEquiv]
@@ -815,7 +816,7 @@ private lemma unit_class_ne_one_of_evalRoot_neg {a : W'.A} (ha : IsUnit a) {e : 
 private lemma prod_modPowEtaleEquiv_μ_eq_one {t : W'.M} (ht : t ∈ (μ (W := W')).range) :
     (∏ e, modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f t e) = 1 := by
   rw [Polynomial.prod_modPowEtaleEquiv]
-  exact (congrArg (Units.modPow.realEquivOfEven two_ne_zero even_two)
+  exact (congrArg (Units.ModPow.realEquivOfEven two_ne_zero even_two)
     (MonoidHom.mem_ker.mp (range_μ_le_ker_normM ht))).trans (map_one _)
 
 -- Smallest-root kernel: the sign entry, at the smallest real root `e₀`, of the descent class of
@@ -971,7 +972,7 @@ theorem card_range_μ [IsAddFG W.Point] :
     ← Subgroup.index_eq_card, AddSubgroup.index_toSubgroup,
     AddSubgroup.index_range_nsmul_of_fg _ two_ne_zero]
 
-/-- **The rank bound from a 2-Selmer group**: any subgroup of `Units.modPow W.A 2` that is
+/-- **The rank bound from a 2-Selmer group**: any subgroup of `Units.ModPow W.A 2` that is
 finite and contains the image of `μ` bounds the rank of `E(K)` from above, via
 `2 ^ rank E(K) * #E(K)[2] ≤ #S`. Applies in particular to `S = W.selmerGroup₂ R Loc`
 (`range_μ_le_selmerGroup₂`) once the latter is known to be finite. -/
@@ -1672,7 +1673,7 @@ private lemma mem_selmerGroupFactor_empty_of_eval_f_eq_zero (hW : W.IsIntegralAt
     (q : 𝕎[v].f.Factors) :
     (((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
       (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).unit :
-        Units.modPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
+        Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
   rw [𝕎[v].mem_selmerGroupFactor_unit_iff 𝒪_[v] ∅ q]
   intro w _
   set u := ((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
@@ -1695,7 +1696,7 @@ private lemma mem_selmerGroupFactor_empty_of_eval_f_ne_zero (hW : W.IsIntegralAt
     (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0) (q : 𝕎[v].f.Factors) :
     (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
       (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).unit :
-        Units.modPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
+        Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
   rw [𝕎[v].mem_selmerGroupFactor_unit_iff 𝒪_[v] ∅ q]
   intro w _
   obtain ⟨q₀, he, hother⟩ := W.exists_critical_factor v hW hd
@@ -1800,7 +1801,7 @@ theorem mem_selmerGroupA_of_forall_localRes {S : Set (HeightOneSpectrum (𝓞 F)
 ### The size of the local images
 
 For a completion `F_v`, the image of the local descent map
-`μ_v : E(F_v)/2E(F_v) ↪ Units.modPow A_v 2` has order `#E(F_v)[2] · ‖2‖_v⁻¹`. This comes in
+`μ_v : E(F_v)/2E(F_v) ↪ Units.ModPow A_v 2` has order `#E(F_v)[2] · ‖2‖_v⁻¹`. This comes in
 three flavors: at a finite place `‖2‖_v⁻¹ = (#𝔽_v)^(v(2))` (so the factor is `1` when the
 residue characteristic is odd), at a real place `‖2‖_v⁻¹ = 1/2`, and at a complex place
 `‖2‖_v⁻¹ = 1/4` (so the image is trivial). These formulas certify that a candidate list of
@@ -1964,7 +1965,7 @@ private lemma two_pow_le_card_linear_factors :
 
 /-- The class of (the image of) a unit of `𝒪_v` in the square classes of the étale algebra
 of the base-changed curve. -/
-private noncomputable def scalarClass (c : 𝒪_[v]ˣ) : Units.modPow 𝕎[v].A 2 :=
+private noncomputable def scalarClass (c : 𝒪_[v]ˣ) : Units.ModPow 𝕎[v].A 2 :=
   QuotientGroup.mk (Units.map (algebraMap F_[v] 𝕎[v].A).toMonoidHom
     (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c))
 
@@ -1998,7 +1999,7 @@ private lemma valuation_projFactor_scalar (q : 𝕎[v].f.Factors)
 private lemma normM_scalarClass (c : 𝒪_[v]ˣ) :
     normM (W := 𝕎[v]) (W.scalarClass v c) =
       QuotientGroup.mk (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c) := by
-  rw [scalarClass, normM, Units.modPow.map_mk]
+  rw [scalarClass, normM, Units.ModPow.map_mk]
   have ha : Units.map (Algebra.norm F_[v])
       (Units.map (algebraMap F_[v] 𝕎[v].A).toMonoidHom
         (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)) =
@@ -2088,13 +2089,13 @@ private lemma finite_selmerGroupA_adicCompletionIntegers (h2 : (2 : 𝓞 F) ∉ 
 -- unit (which exists, `exists_unit_not_isSquare`) is unramified with nontrivial norm.
 private lemma two_mul_card_inf_ker_le (h2 : (2 : 𝓞 F) ∉ v.asIdeal) :
     2 * Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
-        Subgroup (Units.modPow 𝕎[v].A 2)) ≤
+        Subgroup (Units.ModPow 𝕎[v].A 2)) ≤
       Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅) := by
   have hfinA := W.finite_selmerGroupA_adicCompletionIntegers h2
   -- the norm homomorphism restricted to `A(∅, 2)`
   set φ := (normM (W := 𝕎[v])).domRestrict (𝕎[v].selmerGroupA 𝒪_[v] ∅)
   have hT : Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
-      Subgroup (Units.modPow 𝕎[v].A 2)) = Nat.card φ.ker := by
+      Subgroup (Units.ModPow 𝕎[v].A 2)) = Nat.card φ.ker := by
     change _ = Nat.card ((normM (W := 𝕎[v])).ker.subgroupOf (𝕎[v].selmerGroupA 𝒪_[v] ∅))
     rw [← Subgroup.inf_subgroupOf_left]
     exact (Nat.card_congr (Subgroup.subgroupOfEquivOfLe inf_le_left).toEquiv).symm
@@ -2108,7 +2109,7 @@ private lemma two_mul_card_inf_ker_le (h2 : (2 : 𝓞 F) ∉ v.asIdeal) :
         ⟨⟨W.scalarClass v c, W.scalarClass_mem_selmerGroupA (v := v) c⟩, rfl⟩⟩,
       fun h ↦ W.normM_scalarClass_ne_one v hc (Subtype.ext_iff.mp h).symm⟩
   calc 2 * Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
-      Subgroup (Units.modPow 𝕎[v].A 2))
+      Subgroup (Units.ModPow 𝕎[v].A 2))
       = 2 * Nat.card φ.ker := by rw [hT]
     _ ≤ Nat.card φ.range * Nat.card φ.ker := Nat.mul_le_mul_right _ hrange2
     _ = Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅) := by
@@ -2124,7 +2125,7 @@ open WithZero
 private lemma card_inf_ker_le_card_range_μ {v : HeightOneSpectrum (𝓞 F)}
     [DecidableEq F_[v]] (h2 : (2 : 𝓞 F) ∉ v.asIdeal) :
     Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
-      Subgroup (Units.modPow 𝕎[v].A 2)) ≤ Nat.card (μ (W := 𝕎[v])).range := by
+      Subgroup (Units.ModPow 𝕎[v].A 2)) ≤ Nat.card (μ (W := 𝕎[v])).range := by
   -- there is at least one factor
   have hg1 : 1 ≤ Nat.card 𝕎[v].f.Factors :=
     Nat.one_le_iff_ne_zero.mpr <| Nat.card_ne_zero.mpr
@@ -2135,7 +2136,7 @@ private lemma card_inf_ker_le_card_range_μ {v : HeightOneSpectrum (𝓞 F)}
     2 * 2 ^ (Nat.card 𝕎[v].f.Factors - 1) by
       rw [← pow_succ', Nat.sub_add_cancel hg1]] at h1
   calc Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
-      Subgroup (Units.modPow 𝕎[v].A 2))
+      Subgroup (Units.ModPow 𝕎[v].A 2))
       ≤ 2 ^ (Nat.card 𝕎[v].f.Factors - 1) := by lia
     _ ≤ Nat.card {q : 𝕎[v].f.Factors // (q : F_[v][X]).natDegree = 1} + 1 :=
         W.two_pow_le_card_linear_factors (v := v)
@@ -2166,7 +2167,7 @@ theorem selmerGroupA_inf_ker_normM_eq_range_μ {v : HeightOneSpectrum (𝓞 F)} 
       range_μ_le_ker_normM
   have hfinA := W.finite_selmerGroupA_adicCompletionIntegers h2
   have hfinT : Finite (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
-      Subgroup (Units.modPow 𝕎[v].A 2)) :=
+      Subgroup (Units.ModPow 𝕎[v].A 2)) :=
     Finite.of_injective _ (Subgroup.inclusion_injective inf_le_left)
   exact (Subgroup.eq_of_le_of_card_ge hle (W.card_inf_ker_le_card_range_μ h2)).symm
 

@@ -10,7 +10,9 @@ It grew out of the [Heights](https://github.com/MichaelStollBayreuth/Heights) pr
 off from it once it became independent of the heights implementation there: the general theory of
 height functions (admissible absolute values, the Northcott property, heights on projective space,
 heights under polynomial maps) has meanwhile been upstreamed to Mathlib
-(`Mathlib.NumberTheory.Height`), and this repository builds on it.
+(`Mathlib.NumberTheory.Height`), and this repository builds on it. The group `Units.ModPow` of
+units modulo `n`-th powers, the first piece of this repository's general material to be
+upstreamed, is in Mathlib as well (`Mathlib.GroupTheory.QuotientGroup.UnitsModPow`, PR #44614).
 
 Everything under [`EllipticCurves/Mathlib/`](EllipticCurves/Mathlib) is general-purpose support
 that has nothing intrinsically to do with the elliptic-curve application and is intended for
@@ -62,7 +64,7 @@ The proof follows the classical route:
 
 * The **2-Selmer group** of an elliptic curve is set up in
   [`SelmerGroup.lean`](EllipticCurves/SelmerGroup.lean): the local conditions
-  `W.localCondition L ≤ Units.modPow W.A 2` at the completions of `K`, the Selmer group
+  `W.localCondition L ≤ Units.ModPow W.A 2` at the completions of `K`, the Selmer group
   `W.selmerGroup₂` as a subgroup of the square classes of the étale algebra cut out by them, and:
   * `range_μ_le_selmerGroup₂` together with `ker μ = 2E(K)` bounds `E(K)/2E(K)` by the Selmer group;
   * `card_range_μ` gives `#(im μ) = 2^(rank E(K)) · #E(K)[2]`, whence the rank bound
@@ -205,13 +207,13 @@ Beyond the formal-group files above, [`EllipticCurves/Mathlib/`](EllipticCurves/
   is finite when `S` is finite, `Cl(R)` is finite and `R^×` is finitely generated
   (`finite_selmerGroup`; a `TODO` in Mathlib), together with the version for étale algebras. On the
   way, Dirichlet's `S`-unit theorem (`𝒪_S^×` finitely generated, of rank `rank R^× + #S`).
-* [`Basic.lean`](EllipticCurves/Mathlib/Basic.lean): general-purpose ingredients, e.g. the group
-  `Units.modPow A n` of units modulo `n`-th powers, the decomposition of an étale algebra
-  `K[X]/(f)` (for `f` squarefree) into a product of field factors, norms on `AdjoinRoot` via
-  resultants (`AdjoinRoot.norm_mk_eq_resultant`) and as products over the field factors
-  (`AdjoinRoot.norm_eq_prod_norm_projFactor`, via a dependent-family version of
-  `Algebra.norm_pi`), the discriminant of a polynomial with a split-off root
-  (`Polynomial.discr_X_sub_C_mul`), and the primes of an extension lying above a set of primes.
+* [`Basic.lean`](EllipticCurves/Mathlib/Basic.lean): general-purpose ingredients, e.g. the
+  decomposition of an étale algebra `K[X]/(f)` (for `f` squarefree) into a product of field
+  factors, norms on `AdjoinRoot` via resultants (`AdjoinRoot.norm_mk_eq_resultant`) and as
+  products over the field factors (`AdjoinRoot.norm_eq_prod_norm_projFactor`, via a
+  dependent-family version of `Algebra.norm_pi`), the discriminant of a polynomial with a
+  split-off root (`Polynomial.discr_X_sub_C_mul`), and the primes of an extension lying above a
+  set of primes.
 * [`EllipticCurvePoint.lean`](EllipticCurves/Mathlib/EllipticCurvePoint.lean): decidability of
   the (non)singular-point predicates of a Weierstrass curve, `Finite`/`Fintype` instances for the
   point group over a finite ring (making point counts over `ZMod p` computable by `decide`), and

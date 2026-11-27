@@ -399,8 +399,8 @@ open Module in
 unit group: `2 ^ (r + 1)`, where `r` is the rank of `Rˣ`. -/
 theorem Units.card_modPow_two (R : Type*) [CommRing R] [IsDomain R] [IsMulFG Rˣ]
     (h2 : ringChar R ≠ 2) :
-    Nat.card (Units.modPow R 2) = 2 ^ (finrank ℤ (Additive Rˣ) + 1) := by
-  rw [Units.modPow, CommGroup.card_modPow Rˣ two_ne_zero, Units.card_ker_powMonoidHom_two R h2,
+    Nat.card (Units.ModPow R 2) = 2 ^ (finrank ℤ (Additive Rˣ) + 1) := by
+  rw [Units.ModPow, CommGroup.card_modPow Rˣ two_ne_zero, Units.card_ker_powMonoidHom_two R h2,
     pow_succ]
 
 open Module in
@@ -657,7 +657,7 @@ noncomputable def sUnitToSelmer : S.unit K →* selmerGroup (K := K) (S := S) (n
 
 @[simp]
 lemma coe_sUnitToSelmer (x : S.unit K) :
-    (sUnitToSelmer K S n x : Units.modPow K n) = QuotientGroup.mk (x : Kˣ) :=
+    (sUnitToSelmer K S n x : Units.ModPow K n) = QuotientGroup.mk (x : Kˣ) :=
   rfl
 
 /-- The left-hand map of the fundamental exact sequence: an `S`-unit modulo `n`-th powers of
@@ -690,7 +690,7 @@ lemma SInteger.valuationOfNeZero_heightOneSpectrumEquiv (v : {v : HeightOneSpect
 /-- The class of `u` lies in the Selmer group `K(S,n)` exactly when
 the principal fractional ideal `(u)` of the `S`-integers is `n`-divisible. -/
 lemma mem_selmerGroup_iff_unitsNDivisible (u : Kˣ) :
-    (QuotientGroup.mk u : Units.modPow K n) ∈ selmerGroup (R := R) (K := K) (S := S) (n := n) ↔
+    (QuotientGroup.mk u : Units.ModPow K n) ∈ selmerGroup (R := R) (K := K) (S := S) (n := n) ↔
       u ∈ unitsNDivisible (S.integer K) K n := by
   rw [mem_unitsNDivisible, ← (SInteger.heightOneSpectrumEquiv K S).forall_congr_right,
     Subtype.forall]
@@ -706,7 +706,7 @@ noncomputable def selmerGroupFromUnits :
     fun u hu ↦ (mem_selmerGroup_iff_unitsNDivisible K S n u).mpr hu
 
 @[simp] lemma coe_selmerGroupFromUnits (u : unitsNDivisible (S.integer K) K n) :
-    (selmerGroupFromUnits K S n u : Units.modPow K n) = QuotientGroup.mk (u : Kˣ) := rfl
+    (selmerGroupFromUnits K S n u : Units.ModPow K n) = QuotientGroup.mk (u : Kˣ) := rfl
 
 lemma selmerGroupFromUnits_surjective :
     Function.Surjective (selmerGroupFromUnits K S n) := by
@@ -721,7 +721,7 @@ lemma ker_selmerGroupFromUnits_le [NeZero n] :
     (selmerGroupFromUnits K S n).ker ≤ (nthRootClass (S.integer K) K n).ker := by
   intro u hu
   rw [MonoidHom.mem_ker] at hu ⊢
-  have : (QuotientGroup.mk (u : Kˣ) : Units.modPow K n) = 1 := congrArg Subtype.val hu
+  have : (QuotientGroup.mk (u : Kˣ) : Units.ModPow K n) = 1 := congrArg Subtype.val hu
   obtain ⟨w, hw⟩ := (QuotientGroup.eq_one_iff _).mp this
   exact (nthRootClass_eq_one_iff _ _ (NeZero.ne n) u).mpr ⟨1, w, by
     rw [map_one, one_mul]; exact hw⟩
@@ -763,7 +763,7 @@ theorem ker_toSClassGroup [NeZero n] :
   rw [MonoidHom.mem_ker, toSClassGroup_selmerGroupFromUnits,
     nthRootClass_eq_one_iff _ _ (NeZero.ne n)]
   simp only [MonoidHom.mem_range, Subtype.ext_iff, coe_sUnitToSelmer, coe_selmerGroupFromUnits,
-    Units.modPow.mk_eq_mk_iff]
+    eq_comm (b := (QuotientGroup.mk (u : Kˣ) : Units.ModPow K n)), Units.ModPow.mk_eq_mk_iff]
   refine (S.unitEquivUnitsInteger K).symm.toEquiv.exists_congr fun a ↦ exists_congr fun w ↦ ?_
   simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, coe_unitEquivUnitsInteger_symm,
     eq_comm]
@@ -855,10 +855,10 @@ theorem card_selmerGroup_le [NeZero n] [IsMulFG Rˣ] (hS : S.Finite)
 finitely generated units, then `K(∅,n)` is at most as large as `Rˣ/(Rˣ)ⁿ`. -/
 theorem card_selmerGroup_empty_le [NeZero n] [IsMulFG Rˣ] [Subsingleton (ClassGroup R)] :
     Nat.card (selmerGroup (K := K) (S := (∅ : Set (HeightOneSpectrum R))) (n := n)) ≤
-      Nat.card (Units.modPow R n) := by
+      Nat.card (Units.ModPow R n) := by
   refine (card_selmerGroup_le K ∅ n Set.finite_empty).trans_eq ?_
-  exact Nat.card_congr
-    (QuotientGroup.congrRangePowMonoidHom (unitsEquivEmptyUnit K (R := R)).symm n).toEquiv
+  exact Nat.card_congr (QuotientGroup.congr _ _ _
+    ((unitsEquivEmptyUnit K (R := R)).symm.map_range_powMonoidHom n)).toEquiv
 
 /-!
 ### Selmer groups of finite étale algebras
@@ -884,10 +884,10 @@ variable {ι : Type*} (L : ι → Type*) [(i : ι) → Field (L i)]
   (S : (i : ι) → Set (HeightOneSpectrum (B i))) (n : ℕ)
 
 /-- The product of the Selmer groups of the field factors. -/
-noncomputable def selmerGroupPi : Subgroup ((i : ι) → Units.modPow (L i) n) :=
+noncomputable def selmerGroupPi : Subgroup ((i : ι) → Units.ModPow (L i) n) :=
   Subgroup.pi Set.univ fun i ↦ selmerGroup (R := B i) (K := L i) (S := S i) (n := n)
 
-lemma mem_selmerGroupPi_iff (x : (i : ι) → Units.modPow (L i) n) :
+lemma mem_selmerGroupPi_iff (x : (i : ι) → Units.ModPow (L i) n) :
     x ∈ selmerGroupPi L B S n ↔
       ∀ i, x i ∈ selmerGroup (R := B i) (K := L i) (S := S i) (n := n) := by
   simp [selmerGroupPi, Subgroup.mem_pi]
@@ -907,12 +907,12 @@ variable {A : Type*} [CommRing A]
 /-- The Selmer group of the étale algebra `A`, transported along a decomposition of `A` into a
 product of fields. -/
 noncomputable def selmerGroupOfEquiv
-    (e : Units.modPow A n ≃* ((i : ι) → Units.modPow (L i) n)) :
-    Subgroup (Units.modPow A n) :=
+    (e : Units.ModPow A n ≃* ((i : ι) → Units.ModPow (L i) n)) :
+    Subgroup (Units.ModPow A n) :=
   (selmerGroupPi L B S n).comap e.toMonoidHom
 
-lemma mem_selmerGroupOfEquiv_iff (e : Units.modPow A n ≃* ((i : ι) → Units.modPow (L i) n))
-    (x : Units.modPow A n) :
+lemma mem_selmerGroupOfEquiv_iff (e : Units.ModPow A n ≃* ((i : ι) → Units.ModPow (L i) n))
+    (x : Units.ModPow A n) :
     x ∈ selmerGroupOfEquiv L B S n e ↔
       ∀ i, e x i ∈ selmerGroup (R := B i) (K := L i) (S := S i) (n := n) := by
   simp [selmerGroupOfEquiv, selmerGroupPi, Subgroup.mem_pi]
@@ -920,7 +920,7 @@ lemma mem_selmerGroupOfEquiv_iff (e : Units.modPow A n ≃* ((i : ι) → Units.
 /-- The Selmer group of a finite étale algebra is finite. -/
 theorem finite_selmerGroupOfEquiv [Finite ι] [(i : ι) → Finite (ClassGroup (B i))]
     [(i : ι) → IsMulFG (B i)ˣ] (hS : ∀ i, (S i).Finite) [NeZero n]
-    (e : Units.modPow A n ≃* ((i : ι) → Units.modPow (L i) n)) :
+    (e : Units.ModPow A n ≃* ((i : ι) → Units.ModPow (L i) n)) :
     Finite (selmerGroupOfEquiv L B S n e) := by
   have := finite_selmerGroupPi L B S n hS
   exact .of_injective (fun x ↦ (⟨e x.1, x.2⟩ : selmerGroupPi L B S n))

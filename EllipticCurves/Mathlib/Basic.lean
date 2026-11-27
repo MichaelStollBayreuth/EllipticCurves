@@ -32,9 +32,9 @@ that have nothing to do with elliptic curves and look like candidates for Mathli
   of the `S`-integers and `S`-units in `S`. (`Mathlib.RingTheory.DedekindDomain.SelmerGroup` has a
   `TODO` about the `Multiplicative`/`Additive` defeq abuse in
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod` and provides no API for it.)
-* `Units.modPow`, the group of `n`-th power classes of units, which
-  `Mathlib.RingTheory.DedekindDomain.SelmerGroup` has only as a local notation, together
-  with `map`, `congr` and `piEquiv`.
+* `Units.ModPow.subsingleton_of_isAlgClosed` and
+  `Units.ModPow.subsingleton_of_isAlgClosed_of_isIntegral`: the group of `n`-th power classes of
+  units is trivial over an algebraically closed field and over a domain integral over one.
 * Division with remainder by a monic polynomial: `Polynomial.Monic.divByMonic_mul_add`,
   `Polynomial.Monic.modByMonic_mul_add`, `Polynomial.modByMonic_mem_degreeLT`,
   `Polynomial.divByMonic_mem_degreeLT`.
@@ -118,15 +118,6 @@ section Units
 
 variable {α : Type*} [Monoid α]
 
-@[to_additive]
-lemma IsUnit.exists_pow_eq_unit_iff {a : α} (h : IsUnit a) (n : ℕ) :
-    (∃ x, x ^ n = h.unit) ↔ ∃ x, x ^ n = a := by
-  refine ⟨fun ⟨x, hx⟩ ↦ ⟨x, ?_⟩, fun ⟨x, hx⟩ ↦ ?_⟩
-  · simpa using congrArg Units.val hx
-  · cases n with
-    | zero => exact ⟨1, Units.ext (by simpa using hx)⟩
-    | succ _ => exact ⟨(isUnit_pow_succ_iff.mp (hx ▸ h)).unit, Units.ext hx⟩
-
 /-- A multiplicative equivalence preserves squarefreeness. -/
 theorem Squarefree.map {β : Type*} [Monoid β] (e : α ≃* β) {r : α} (h : Squarefree r) :
     Squarefree (e r) := by
@@ -137,7 +128,7 @@ theorem Squarefree.map {β : Type*} [Monoid β] (e : α ≃* β) {r : α} (h : S
 
 end Units
 
-section modPow
+section ModPow
 
 /-- Algebraic closedness transfers along a ring isomorphism. This is
 `IsAlgClosed.of_ringEquiv` without its restriction of both fields to a common universe
@@ -153,152 +144,31 @@ lemma IsAlgClosed.of_ringEquiv' {k K : Type*} [Field k] [Field K] [IsAlgClosed k
     show (e.symm : K →+* k) (e z) = z from e.symm_apply_apply z]
   exact hz
 
-/-- The group of `n`-th power classes of units of `α`. This is the group underlying the
-Selmer groups of `Mathlib.RingTheory.DedekindDomain.SelmerGroup`, where it only exists
-as a local notation. -/
-abbrev Units.modPow (α : Type*) [CommMonoid α] (n : ℕ) : Type _ :=
-  αˣ ⧸ (powMonoidHom n : αˣ →* αˣ).range
-
-/-- A multiplicative equivalence of commutative groups induces one on the quotients by the
-subgroups of `n`-th powers. -/
-def QuotientGroup.congrRangePowMonoidHom {G H : Type*} [CommGroup G] [CommGroup H]
-    (e : G ≃* H) (n : ℕ) :
-    G ⧸ (powMonoidHom n : G →* G).range ≃* H ⧸ (powMonoidHom n : H →* H).range :=
-  QuotientGroup.congr _ _ e <| by
-    ext x
-    simp only [Subgroup.mem_map, MonoidHom.mem_range, powMonoidHom_apply]
-    refine ⟨?_, ?_⟩
-    · rintro ⟨_, ⟨u, rfl⟩, rfl⟩
-      exact ⟨e u, by simp⟩
-    · rintro ⟨u, rfl⟩
-      exact ⟨e.symm u ^ n, ⟨_, rfl⟩, by simp⟩
-
-namespace Units.modPow
-
-variable {α β : Type*} [CommMonoid α] [CommMonoid β] {a b c : α}
-
-open QuotientGroup
-
-lemma unit_eq_one_iff (ha : IsUnit a) (n : ℕ) :
-    (ha.unit : Units.modPow α n) = 1 ↔ ∃ z, z ^ n = a := by
-  simp [IsUnit.exists_pow_eq_unit_iff]
-
-lemma unit_mul_unit_mul_unit_eq_one_iff (ha : IsUnit a) (hb : IsUnit b) (hc : IsUnit c) (n : ℕ) :
-    (ha.unit : Units.modPow α n) * hb.unit * hc.unit = 1 ↔ ∃ z, z ^ n = a * b * c := by
-  simp only [← mk_mul, ← IsUnit.unit_mul]
-  exact unit_eq_one_iff ((ha.mul hb).mul hc) n
-
-lemma mk_eq_one_iff {u : αˣ} (n : ℕ) :
-    (QuotientGroup.mk u : Units.modPow α n) = 1 ↔ ∃ w : αˣ, w ^ n = u := by
-  simp
-
-lemma mk_eq_mk_iff {u v : αˣ} (n : ℕ) :
-    (QuotientGroup.mk u : Units.modPow α n) = QuotientGroup.mk v ↔ ∃ w : αˣ, v = u * w ^ n := by
-  simp only [QuotientGroup.eq, MonoidHom.mem_range, powMonoidHom_apply]
-  exact ⟨fun ⟨w, hw⟩ ↦ ⟨w, by rw [hw]; group⟩, fun ⟨w, hw⟩ ↦ ⟨w, by rw [hw]; group⟩⟩
-
-/-- The class of a unit is trivial in `Units.modPow α 2` exactly when the unit is a square
-in `α`. -/
-lemma mk_eq_one_iff_isSquare {u : αˣ} :
-    (QuotientGroup.mk u : Units.modPow α 2) = 1 ↔ IsSquare (u : α) := by
-  rw [mk_eq_one_iff]
-  refine ⟨fun ⟨w, hw⟩ ↦ ⟨w, by rw [← hw]; push_cast [sq]; rfl⟩, fun ⟨s, hs⟩ ↦ ?_⟩
-  have hsu : IsUnit s := isUnit_of_mul_isUnit_left (hs ▸ u.isUnit)
-  exact ⟨hsu.unit, Units.ext (by rw [Units.val_pow_eq_pow_val, IsUnit.unit_spec, sq, ← hs])⟩
-
-@[simp]
-lemma pow_eq_one {n : ℕ} (m : Units.modPow α n) : m ^ n = 1 := by
-  obtain ⟨u, rfl⟩ := mk'_surjective _ m
-  rw [mk'_apply, ← mk_pow]
-  exact (mk_eq_one_iff n).mpr ⟨u, rfl⟩
-
-/-- If every unit of `α` is an `n`-th power, then the group of `n`-th power classes of units
-is trivial. -/
-lemma subsingleton_of_forall_exists_pow {n : ℕ} (h : ∀ u : αˣ, ∃ w : αˣ, w ^ n = u) :
-    Subsingleton (Units.modPow α n) := by
-  refine ⟨fun a b ↦ ?_⟩
-  induction a using QuotientGroup.induction_on with
-  | H u =>
-    induction b using QuotientGroup.induction_on with
-    | H w => rw [(mk_eq_one_iff n).mpr (h u), (mk_eq_one_iff n).mpr (h w)]
+namespace Units.ModPow
 
 /-- Over an algebraically closed field, the group of `n`-th power classes of units is trivial
 (for `n ≠ 0`). -/
 lemma subsingleton_of_isAlgClosed (K : Type*) [Field K] [IsAlgClosed K] {n : ℕ} (hn : n ≠ 0) :
-    Subsingleton (Units.modPow K n) := by
+    Subsingleton (ModPow K n) := by
   refine subsingleton_of_forall_exists_pow fun u ↦ ?_
   obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (u : K) (Nat.pos_of_ne_zero hn)
   have hz0 : z ≠ 0 := fun h0 ↦ u.ne_zero (by rw [← hz, h0, zero_pow hn])
   exact ⟨Units.mk0 z hz0, Units.ext (by simp [hz])⟩
 
-/-- A monoid homomorphism `α →* β` induces a homomorphism on `n`-th power classes of units. -/
-def map (φ : α →* β) (n : ℕ) : Units.modPow α n →* Units.modPow β n :=
-  QuotientGroup.map _ _ (Units.map φ) <| by
-    rintro _ ⟨u, rfl⟩
-    exact ⟨Units.map φ u, by simp [powMonoidHom]⟩
-
-@[simp]
-lemma map_mk (φ : α →* β) (n : ℕ) (u : αˣ) :
-    map φ n (QuotientGroup.mk u) = QuotientGroup.mk (Units.map φ u) :=
-  rfl
-
-@[simp]
-lemma map_id (n : ℕ) : map (MonoidHom.id α) n = MonoidHom.id (Units.modPow α n) := by
-  ext
-  simp
-
-lemma map_comp {γ : Type*} [CommMonoid γ] (ψ : β →* γ) (φ : α →* β) (n : ℕ) :
-    (map ψ n).comp (map φ n) = map (ψ.comp φ) n := by
-  ext
-  simp
-
-@[simp]
-lemma map_unit (φ : α →* β) (n : ℕ) (ha : IsUnit a) :
-    map φ n (ha.unit : Units.modPow α n) = ((ha.map φ).unit : Units.modPow β n) := by
-  rw [map, ← mk'_apply, map_mk']
-  exact congrArg _ (Units.ext rfl)
-
-/-- A multiplicative equivalence `α ≃* β` induces one on `n`-th power classes of units. -/
-def congr (e : α ≃* β) (n : ℕ) : Units.modPow α n ≃* Units.modPow β n :=
-  congrRangePowMonoidHom (Units.mapEquiv e) n
-
 /-- The group of `n`-th power classes of units of a domain that is integral over an algebraically
 closed field is trivial (for `n ≠ 0`) — the algebra map is then bijective, so this extends
-`Units.modPow.subsingleton_of_isAlgClosed`; e.g., it applies to the residue fields `L[X]/(p)` of
+`Units.ModPow.subsingleton_of_isAlgClosed`; e.g., it applies to the residue fields `L[X]/(p)` of
 an étale algebra over an algebraically closed field. -/
 lemma subsingleton_of_isAlgClosed_of_isIntegral (k K : Type*) [Field k] [IsAlgClosed k]
     [CommRing K] [IsDomain K] [Algebra k K] [Algebra.IsIntegral k K] {n : ℕ} (hn : n ≠ 0) :
-    Subsingleton (Units.modPow K n) :=
-  have : Subsingleton (Units.modPow k n) := subsingleton_of_isAlgClosed k hn
+    Subsingleton (ModPow K n) :=
+  have : Subsingleton (ModPow k n) := subsingleton_of_isAlgClosed k hn
   (congr (RingEquiv.ofBijective (algebraMap k K)
     IsAlgClosed.algebraMap_bijective_of_isIntegral).toMulEquiv n).symm.toEquiv.subsingleton
 
-/-- The map on `n`-th power classes of units induced by a bijective homomorphism is
-bijective. -/
-lemma bijective_map {φ : α →* β} (hφ : Function.Bijective φ) (n : ℕ) :
-    Function.Bijective (map φ n) := by
-  have h : ⇑(map φ n) = ⇑(congr (MulEquiv.ofBijective φ hφ) n) := by
-    ext m
-    induction m using QuotientGroup.induction_on with
-    | H u => rfl
-  rw [h]
-  exact (congr (MulEquiv.ofBijective φ hφ) n).bijective
+end Units.ModPow
 
-/-- Taking `n`-th power classes of units commutes with products. -/
-noncomputable def piEquiv {ι : Type*} (α : ι → Type*) [(i : ι) → CommMonoid (α i)] (n : ℕ) :
-    Units.modPow ((i : ι) → α i) n ≃* ((i : ι) → Units.modPow (α i) n) :=
-  (congrRangePowMonoidHom MulEquiv.piUnits n).trans <|
-    mulEquivPiModRangePowMonoidHom (fun i ↦ (α i)ˣ) n
-
-@[simp]
-lemma piEquiv_mk {ι : Type*} (α : ι → Type*) [(i : ι) → CommMonoid (α i)] (n : ℕ)
-    (u : ((i : ι) → α i)ˣ) (i : ι) :
-    piEquiv α n (QuotientGroup.mk u) i = QuotientGroup.mk (MulEquiv.piUnits u i) := by
-  simp [piEquiv, congrRangePowMonoidHom, mulEquivPiModRangePowMonoidHom_apply]
-
-end Units.modPow
-
-end modPow
+end ModPow
 
 section Ideal
 
@@ -503,7 +373,7 @@ lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk (v : HeightOneS
       Multiplicative.ofAdd ((Multiplicative.toAdd (v.valuationOfNeZero u) : ℤ) : ZMod n) :=
   rfl
 
-/-- The class of a unit `u` in `Units.modPow K n` has trivial image under the `v`-adic valuation
+/-- The class of a unit `u` in `Units.ModPow K n` has trivial image under the `v`-adic valuation
 mod `n` exactly when the `v`-adic valuation of `u` is divisible by `n`. -/
 lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff
     (v : HeightOneSpectrum R) (n : ℕ) (u : Kˣ) :
@@ -599,12 +469,12 @@ lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_finite [Algebra.IsIntegral 
 is a set of primes of `R`: the classes of `Lˣ` modulo `n`-th powers whose valuation is divisible
 by `n` at every prime of `B` not lying above `S`. -/
 def IsDedekindDomain.selmerGroupAbove (L : Type*) [Field L] [Algebra B L] [IsFractionRing B L]
-    (S : Set (HeightOneSpectrum R)) (n : ℕ) : Subgroup (Units.modPow L n) :=
+    (S : Set (HeightOneSpectrum R)) (n : ℕ) : Subgroup (Units.ModPow L n) :=
   selmerGroup (R := B) (K := L) (S := HeightOneSpectrum.primesAbove R B S) (n := n)
 
 set_option linter.unusedSectionVars false in
 lemma IsDedekindDomain.mem_selmerGroupAbove_iff (L : Type*) [Field L] [Algebra B L]
-    [IsFractionRing B L] (S : Set (HeightOneSpectrum R)) (n : ℕ) (x : Units.modPow L n) :
+    [IsFractionRing B L] (S : Set (HeightOneSpectrum R)) (n : ℕ) (x : Units.ModPow L n) :
     x ∈ selmerGroupAbove R B L S n ↔
       ∀ w ∉ HeightOneSpectrum.primesAbove R B S, w.valuationOfNeZeroMod n x = 1 :=
   Iff.rfl
@@ -1386,22 +1256,20 @@ lemma projFactor_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factor
 /-- The `n`-th power classes of units of `K[X]/(f)` are the product of those of its
 field factors. -/
 noncomputable def modPowEquivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ) :
-    Units.modPow (AdjoinRoot f) n ≃*
-      ((p : f.Factors) → Units.modPow (AdjoinRoot (p : K[X])) n) :=
-  (Units.modPow.congr (equivPiFactors hf hsq).toMulEquiv n).trans <|
-    Units.modPow.piEquiv (fun p : f.Factors ↦ AdjoinRoot (p : K[X])) n
+    Units.ModPow (AdjoinRoot f) n ≃*
+      ((p : f.Factors) → Units.ModPow (AdjoinRoot (p : K[X])) n) :=
+  (Units.ModPow.congr (equivPiFactors hf hsq).toMulEquiv n).trans <|
+    Units.ModPow.piEquiv (fun p : f.Factors ↦ AdjoinRoot (p : K[X])) n
 
 /-- On the class of a unit, `AdjoinRoot.modPowEquivPiFactors` is componentwise projection to the
 factors. -/
-@[simp]
 lemma modPowEquivPiFactors_unit (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ) {a : AdjoinRoot f}
     (ha : IsUnit a) (p : f.Factors) :
-    modPowEquivPiFactors hf hsq n (ha.unit : Units.modPow (AdjoinRoot f) n) p =
+    modPowEquivPiFactors hf hsq n (ha.unit : Units.ModPow (AdjoinRoot f) n) p =
       ((ha.map (projFactor hf hsq p)).unit :
-        Units.modPow (AdjoinRoot (p : K[X])) n) := by
-  simp only [modPowEquivPiFactors, MulEquiv.trans_apply, Units.modPow.congr,
-    QuotientGroup.congrRangePowMonoidHom, QuotientGroup.congr_mk, Units.modPow.piEquiv,
-    QuotientGroup.mulEquivPiModRangePowMonoidHom_apply]
+        Units.ModPow (AdjoinRoot (p : K[X])) n) := by
+  simp only [modPowEquivPiFactors, MulEquiv.trans_apply, Units.ModPow.congr_mk,
+    Units.ModPow.piEquiv_mk]
   exact congrArg _ (Units.ext rfl)
 
 /-- On the class of a unit, `AdjoinRoot.modPowEquivPiFactors` is componentwise projection to the
@@ -1419,10 +1287,10 @@ lemma modPowEquivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ)
 factors are trivial. -/
 lemma modPow_mk_eq_one_iff_forall_factors (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ)
     (u : (AdjoinRoot f)ˣ) :
-    (QuotientGroup.mk u : Units.modPow (AdjoinRoot f) n) = 1 ↔
+    (QuotientGroup.mk u : Units.ModPow (AdjoinRoot f) n) = 1 ↔
       ∀ p : f.Factors,
         (QuotientGroup.mk (Units.map (projFactor hf hsq p).toMonoidHom u) :
-          Units.modPow (AdjoinRoot (p : K[X])) n) = 1 := by
+          Units.ModPow (AdjoinRoot (p : K[X])) n) = 1 := by
   rw [← map_eq_one_iff (modPowEquivPiFactors hf hsq n) (modPowEquivPiFactors hf hsq n).injective,
     funext_iff]
   exact forall_congr' fun p ↦ by rw [modPowEquivPiFactors_mk, Pi.one_apply]

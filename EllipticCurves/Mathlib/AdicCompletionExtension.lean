@@ -359,7 +359,7 @@ instance henselianLocalRing_adicCompletionIntegers :
     (IsAdicComplete.henselianRing _
       (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K))).is_henselian f hf a₀ h₁ (h₂.map _)
 
-/-- `Units.modPow`-friendly form: the valuation of the height-one prime of `𝒪_v` at the
+/-- `Units.ModPow`-friendly form: the valuation of the height-one prime of `𝒪_v` at the
 image of a unit of `K` is the `v`-adic valuation of the unit. -/
 theorem valuationOfNeZero_maximalIdeal_adicCompletionIntegers (v : HeightOneSpectrum R)
     (u : Kˣ) :
