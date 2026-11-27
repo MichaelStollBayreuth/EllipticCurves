@@ -1,9 +1,12 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import EllipticCurves.WeierstrassFormalGroup.Eval
 import all EllipticCurves.WeierstrassFormalGroup.Eval
-
-@[expose] public section
 
 /-!
 # Valuation estimates for the integral model of a Weierstrass curve
@@ -15,6 +18,8 @@ parameter-level vanishing of torsion in the kernel of reduction (`points_eq_zero
 the scaled formal logarithm), and the compactness and finite-quotient facts used downstream for
 the finite-index statements.
 -/
+
+@[expose] public section
 
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
@@ -35,7 +40,7 @@ private lemma algebraMap_eq_coe (x : v.adicCompletionIntegers K) :
       (x : v.adicCompletion K) := rfl
 
 private lemma valued_coe_le_one (x : v.adicCompletionIntegers K) :
-    Valued.v ((x : v.adicCompletionIntegers K) : v.adicCompletion K) ≤ 1 := x.2
+    Valued.v ((x : v.adicCompletionIntegers K) : v.adicCompletion K) ≤ 1 := x.prop
 
 /-- The valuation of (the coercion of) a unit of `𝒪_v` is `1`. -/
 private lemma valued_coe_isUnit {a : v.adicCompletionIntegers K} (ha : IsUnit a) :
@@ -467,7 +472,7 @@ private lemma exists_aux_param [CharZero K] {t : v.adicCompletionIntegers K}
     have h := valued_coe_le_one (2 : v.adicCompletionIntegers K)
     rwa [h2v, ← exp_zero, exp_le_exp] at h
   obtain ⟨k, hkdef⟩ : ∃ k : ℕ, (k : ℤ) = max (-m) (-c) + 1 :=
-    ⟨(max (-m) (-c) + 1).toNat, Int.toNat_of_nonneg (by omega)⟩
+    ⟨(max (-m) (-c) + 1).toNat, Int.toNat_of_nonneg (by lia)⟩
   obtain ⟨s, hsdef⟩ : ∃ s : v.adicCompletionIntegers K, s = π ^ k := ⟨_, rfl⟩
   have hsv : Valued.v ((s : v.adicCompletionIntegers K) : v.adicCompletion K) =
       exp (-(k : ℤ)) := by
@@ -476,8 +481,8 @@ private lemma exists_aux_param [CharZero K] {t : v.adicCompletionIntegers K}
     rw [map_pow, hπv, ← exp_nsmul, nsmul_eq_mul]
     congr 1
     ring
-  have hks : -(k : ℤ) < m := by omega
-  have hkc : -(k : ℤ) < c := by omega
+  have hks : -(k : ℤ) < m := by lia
+  have hkc : -(k : ℤ) < c := by lia
   have hsm : s ∈ maximalIdeal (v.adicCompletionIntegers K) :=
     mem_maximalIdeal_iff.mpr (by rw [hsv, exp_le_exp]; lia)
   have hs0 : s ≠ 0 := by
@@ -503,7 +508,7 @@ private lemma exists_aux_point [CharZero K] {z : W₀.formalGroupLaw.Points}
     ∃ u : W₀.formalGroupLaw.Points, (u () : v.adicCompletionIntegers K) ≠ 0 ∧
       u ≠ z ∧ u ≠ W₀.negPoint z ∧ W₀.negPoint u ≠ z ∧ W₀.negPoint u ≠ W₀.negPoint z ∧
       (u () : v.adicCompletionIntegers K) ≠ W₀.iotaEval (u ()) := by
-  obtain ⟨s, hsm, hs0, hst, hsιt, hsιs⟩ := exists_aux_param (z ()).2 h0
+  obtain ⟨s, hsm, hs0, hst, hsιt, hsιs⟩ := exists_aux_param (z ()).prop h0
   -- naming the point gives it the type `Points` syntactically, so `rw` can pass through
   -- `negPoint u` (a term of type `Unit → maximalIdeal _` is only defeq to `Points`)
   set u : W₀.formalGroupLaw.Points := fun _ ↦ ⟨s, hsm⟩
@@ -514,7 +519,7 @@ private lemma exists_aux_point [CharZero K] {z : W₀.formalGroupLaw.Points}
     exact fun h ↦ hsιt ((W₀.iotaEval_iotaEval hsm).symm.trans (congrArg _ h))
   · rw [W₀.negPoint_apply_coe, W₀.negPoint_apply_coe]
     exact fun h ↦ hst (((W₀.iotaEval_iotaEval hsm).symm.trans (congrArg _ h)).trans
-      (W₀.iotaEval_iotaEval (z ()).2))
+      (W₀.iotaEval_iotaEval (z ()).prop))
 
 /-- The valuation of the `x`-coordinate `t/w(t)` is `v(t)⁻²`. -/
 theorem valued_formalPoint_x
@@ -545,7 +550,7 @@ private lemma add_param_mem_pow {z z' : W₀.formalGroupLaw.Points} {n : ℕ}
     ((z + z') () : v.adicCompletionIntegers K) ∈
       maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) := by
   rw [W₀.add_apply_coe_eq_addEval]
-  refine MvPSeries.eval_mem_maximalIdeal_pow (hasEval_pairElim (z ()).2 (z' ()).2)
+  refine MvPSeries.eval_mem_maximalIdeal_pow (hasEval_pairElim (z ()).prop (z' ()).prop)
     (by rintro (j | j) <;> assumption) W₀.addSeries ?_
   rw [W₀.constantCoeff_addSeries]
   exact zero_mem _
@@ -572,7 +577,7 @@ private lemma points_eq_zero_of_nsmul_prime_ne {p q : ℕ} (hp : p.Prime) (hq : 
     (hpmem : (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K))
     (hqp : q ≠ p) {z : W₀.formalGroupLaw.Points} (hz : q • z = 0) : z = 0 := by
   by_contra hz0
-  obtain ⟨k, hk1, hkv⟩ := ChabautyColeman.exists_valued_eq_exp_neg (z ()).2
+  obtain ⟨k, hk1, hkv⟩ := ChabautyColeman.exists_valued_eq_exp_neg (z ()).prop
     (points_ne_zero_param hz0)
   have htk : (z () : v.adicCompletionIntegers K) ∈
       maximalIdeal (v.adicCompletionIntegers K) ^ k :=
@@ -628,25 +633,25 @@ private lemma exists_mulSeries_split [CharZero K] {p : ℕ} (hp : p.Prime)
           W₀.formalGroupLaw.constantCoeff_mulSeries p,
           ite_eq_right (show ¬((0 : Unit →₀ ℕ) = Finsupp.single () 1) from fun hc ↦
             one_ne_zero (Finsupp.single_eq_zero.mp hc.symm)),
-          ite_eq_right (show ¬(2 ≤ (0 : Unit →₀ ℕ) () ∧ ¬ p ∣ (0 : Unit →₀ ℕ) ()) from by simp),
-          ite_eq_right (show ¬(2 ≤ (0 : Unit →₀ ℕ) () ∧ p ∣ (0 : Unit →₀ ℕ) ()) from by simp)]
+          ite_eq_right (show ¬(2 ≤ (0 : Unit →₀ ℕ) () ∧ ¬ p ∣ (0 : Unit →₀ ℕ) ()) by simp),
+          ite_eq_right (show ¬(2 ≤ (0 : Unit →₀ ℕ) () ∧ p ∣ (0 : Unit →₀ ℕ) ()) by simp)]
         ring
       · have hd1 : d = Finsupp.single () 1 := hd.trans (by rw [h1])
         subst hd1
         rw [ChabautyColeman.coeff_single_mulSeries, ite_eq_left rfl,
           ite_eq_right (show ¬(2 ≤ (Finsupp.single () 1 : Unit →₀ ℕ) () ∧
-            ¬ p ∣ (Finsupp.single () 1 : Unit →₀ ℕ) ()) from by simp),
+            ¬ p ∣ (Finsupp.single () 1 : Unit →₀ ℕ) ()) by simp),
           ite_eq_right (show ¬(2 ≤ (Finsupp.single () 1 : Unit →₀ ℕ) () ∧
-            p ∣ (Finsupp.single () 1 : Unit →₀ ℕ) ()) from by simp)]
+            p ∣ (Finsupp.single () 1 : Unit →₀ ℕ) ()) by simp)]
         ring
     · rw [ite_eq_right (show ¬(d = Finsupp.single () 1) from fun hc ↦ by
         rw [hc, Finsupp.single_eq_same] at h2; lia), mul_zero]
       rcases Classical.em (p ∣ d ()) with hdvd | hdvd
-      · rw [ite_eq_right (show ¬(2 ≤ d () ∧ ¬ p ∣ d ()) from by tauto),
+      · rw [ite_eq_right (show ¬(2 ≤ d () ∧ ¬ p ∣ d ()) by tauto),
           ite_eq_left (⟨h2, hdvd⟩ : 2 ≤ d () ∧ p ∣ d ())]
         ring
       · rw [ite_eq_left (⟨h2, hdvd⟩ : 2 ≤ d () ∧ ¬ p ∣ d ()),
-          ite_eq_right (show ¬(2 ≤ d () ∧ p ∣ d ()) from by tauto)]
+          ite_eq_right (show ¬(2 ≤ d () ∧ p ∣ d ()) by tauto)]
         ring
   · intro d
     rw [hA]
@@ -655,10 +660,10 @@ private lemma exists_mulSeries_split [CharZero K] {p : ℕ} (hp : p.Prime)
     · exact zero_mem _
   · intro d hlow
     rw [hdeg] at hlow
-    rw [hA, ite_eq_right fun hc ↦ absurd hc.1 (by omega)]
+    rw [hA, ite_eq_right fun hc ↦ absurd hc.1 (by lia)]
   · intro d hlow
     rw [hdeg] at hlow
-    rw [hB, ite_eq_right fun hc ↦ absurd (Nat.le_of_dvd (by omega) hc.2) (by omega)]
+    rw [hB, ite_eq_right fun hc ↦ absurd (Nat.le_of_dvd (by lia) hc.2) (by lia)]
 
 /-- The absolute ramification index of the residue characteristic: `v(p) = exp(-e)` with
 `1 ≤ e`, and `e ≤ p - 2` under the ramification condition `p ∉ 𝔪^(p-1)`. -/
@@ -682,7 +687,7 @@ private lemma exists_ramificationBound [CharZero K] {p : ℕ} (hp : p.Prime)
   exact hpram ((v.mem_maximalIdeal_pow_iff (K := K)).mpr (by
     rw [hev, exp_le_exp]
     have := hp.two_le
-    omega))
+    lia))
 
 /-- A point of the formal group killed by the residue characteristic `p` is trivial
 under the ramification condition `p ∉ 𝔪^(p-1)` (that is, `e < p − 1`): the value
@@ -693,7 +698,7 @@ private lemma points_eq_zero_of_nsmul_residueChar [CharZero K] {p : ℕ} (hp : p
       maximalIdeal (v.adicCompletionIntegers K) ^ (p - 1))
     {z : W₀.formalGroupLaw.Points} (hz : p • z = 0) : z = 0 := by
   by_contra hz0
-  obtain ⟨k, hk1, hkv⟩ := ChabautyColeman.exists_valued_eq_exp_neg (z ()).2
+  obtain ⟨k, hk1, hkv⟩ := ChabautyColeman.exists_valued_eq_exp_neg (z ()).prop
     (points_ne_zero_param hz0)
   have htk : (z () : v.adicCompletionIntegers K) ∈
       maximalIdeal (v.adicCompletionIntegers K) ^ k :=
@@ -705,7 +710,7 @@ private lemma points_eq_zero_of_nsmul_residueChar [CharZero K] {p : ℕ} (hp : p
     rw [← W₀.nsmul_apply_coe_eq_eval, hz, FormalGroupLaw.zero_apply_coe]
   obtain ⟨A, B, hsplit, hAmem, hAlow, hBlow⟩ := exists_mulSeries_split (W₀ := W₀) hp hpmem
   have hE : MvPowerSeries.HasEval (fun _ : Unit ↦ (z () : v.adicCompletionIntegers K)) :=
-    MvPSeries.hasEval_of_mem fun _ ↦ (z ()).2
+    MvPSeries.hasEval_of_mem fun _ ↦ (z ()).prop
   have hevalA := MvPSeries.eval_mem_maximalIdeal_pow_add_mul hE (a := e) (c := 2)
     (fun _ ↦ htk) A (fun d ↦ le_iff_mem_imp_mem.mp
       ((Ideal.span_singleton_le_iff_mem _).mpr hpe) (hAmem d)) hAlow
@@ -717,12 +722,12 @@ private lemma points_eq_zero_of_nsmul_residueChar [CharZero K] {p : ℕ} (hp : p
         maximalIdeal (v.adicCompletionIntegers K) ^ (e + k + 1) :=
       Ideal.pow_le_pow_right (by
         have h2 := hp.two_le
-        have hmul : p - 1 ≤ (p - 1) * k := Nat.le_mul_of_pos_right _ (by omega)
+        have hmul : p - 1 ≤ (p - 1) * k := Nat.le_mul_of_pos_right _ (by lia)
         have hdist : (p - 1) * k = p * k - k := by rw [Nat.sub_mul, one_mul]
-        omega)
+        lia)
     have hale : maximalIdeal (v.adicCompletionIntegers K) ^ (e + 2 * k) ≤
         maximalIdeal (v.adicCompletionIntegers K) ^ (e + k + 1) :=
-      Ideal.pow_le_pow_right (by omega)
+      Ideal.pow_le_pow_right (by lia)
     have hsum := congrArg (MvPSeries.eval
       (fun _ : Unit ↦ (z () : v.adicCompletionIntegers K))) hsplit
     rw [h0, MvPSeries.eval_add hE, MvPSeries.eval_add hE, MvPSeries.eval_mul hE,
@@ -736,7 +741,7 @@ private lemma points_eq_zero_of_nsmul_residueChar [CharZero K] {p : ℕ} (hp : p
   have hle := (v.mem_maximalIdeal_pow_iff (K := K)).mp hpt
   rw [MulMemClass.coe_mul, map_mul, hev, hkv, ← exp_add, exp_le_exp] at hle
   push_cast at hle
-  omega
+  lia
 
 /-- Division by a uniformizer: the maximal ideal of `𝒪_v` is additively isomorphic to
 `𝒪_v` itself. -/
@@ -810,7 +815,7 @@ private lemma isCompact_integerSet [Finite (R ⧸ v.asIdeal)] :
     rw [(Valued.hasBasis_uniformity _ _).totallyBounded_iff]
     intro γ _
     obtain ⟨m, hm⟩ : ∃ m : ℤ,
-        exp m < MonoidWithZeroHom.ValueGroup₀.embedding γ.1 := by
+        exp m < MonoidWithZeroHom.ValueGroup₀.embedding γ.val := by
       obtain ⟨a, ha⟩ :=
         WithZero.ne_zero_iff_exists.mp (MonoidWithZeroHom.ValueGroup₀.embedding_unit_ne_zero γ)
       refine ⟨Multiplicative.toAdd a - 1, ?_⟩

@@ -10,8 +10,6 @@ public import EllipticCurves.Mathlib.FractionalIdeal
 public import EllipticCurves.Mathlib.SIntegers
 public import Mathlib
 
-@[expose] public section
-
 /-!
 # Finiteness of Selmer groups
 
@@ -92,6 +90,8 @@ is the `n`-torsion subgroup (`IsDedekindDomain.range_toSClassGroup`), as the seq
   finite.
 -/
 
+@[expose] public section
+
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum FractionalIdeal
 
 open scoped nonZeroDivisors
@@ -140,7 +140,7 @@ theorem Subgroup.two_mul_card_inf_ker_le {G H : Type*} [Group G] [Group H] {X : 
   set ψ := φ.comp X.subtype with hψ
   have : Finite ψ.range := Finite.of_surjective _ ψ.rangeRestrict_surjective
   have hker : Nat.card ψ.ker = Nat.card (X ⊓ φ.ker : Subgroup G) :=
-    Nat.card_congr ⟨fun a ↦ ⟨a.1, a.1.2, a.2⟩, fun a ↦ ⟨⟨a.1, a.2.1⟩, a.2.2⟩,
+    Nat.card_congr ⟨fun a ↦ ⟨a.val, a.val.prop, a.prop⟩, fun a ↦ ⟨⟨a.val, a.prop.1⟩, a.prop.2⟩,
       fun a ↦ rfl, fun a ↦ rfl⟩
   have hrange : 2 ≤ Nat.card ψ.range := by
     have : Nontrivial ψ.range :=
@@ -186,7 +186,7 @@ private lemma relIndex_range_comp_subtype {G : Type*} [AddCommGroup G]
       QuotientAddGroup.eq_zero_iff]
     constructor
     · intro ⟨u, hu⟩
-      refine AddSubgroup.mem_sup.mpr ⟨g - u, ?_, u, u.2, by abel⟩
+      refine AddSubgroup.mem_sup.mpr ⟨g - u, ?_, u, u.prop, by abel⟩
       rw [AddMonoidHom.mem_ker, map_sub]
       have : φG (u : G) = φG g := hu
       rw [this, sub_self]
@@ -194,7 +194,7 @@ private lemma relIndex_range_comp_subtype {G : Type*} [AddCommGroup G]
       obtain ⟨k, hk, u, hu, rfl⟩ := AddSubgroup.mem_sup.mp hg
       refine ⟨⟨u, hu⟩, ?_⟩
       have hk0 : φG k = 0 := hk
-      show φG (u : G) = φG (k + u)
+      change φG (u : G) = φG (k + u)
       rw [map_add, hk0, zero_add]
   calc B.relIndex φG.range
       = Nat.card (φG.range ⧸ B.addSubgroupOf φG.range) := rfl
@@ -217,8 +217,8 @@ private lemma relIndex_sup_ker_mul_card_ker {G : Type*} [AddCommGroup G]
     Nat.card_congr (QuotientAddGroup.quotientInfEquivSumNormalQuotient φG.ker U).toEquiv
   have h3 : Nat.card (U.addSubgroupOf φG.ker) = Nat.card φU.ker :=
     Nat.card_congr
-      ⟨fun x ↦ ⟨⟨(x : G), x.2⟩, Subtype.ext (x : φG.ker).2⟩,
-        fun y ↦ ⟨⟨(y : U), congrArg Subtype.val y.2⟩, (y : U).2⟩,
+      ⟨fun x ↦ ⟨⟨(x : G), x.prop⟩, Subtype.ext (x : φG.ker).prop⟩,
+        fun y ↦ ⟨⟨(y : U), congrArg Subtype.val y.prop⟩, (y : U).prop⟩,
         fun x ↦ rfl, fun y ↦ rfl⟩
   rw [← h2, ← h3]
   exact (AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup _).symm
@@ -243,7 +243,7 @@ theorem AddSubgroup.index_range_nsmul_mul_card_ker {G : Type*} [AddCommGroup G]
     exact ⟨u, rfl⟩
   have hBU : B ≤ U := by
     rintro _ ⟨u, rfl⟩
-    exact U.nsmul_mem u.2 n
+    exact U.nsmul_mem u.prop n
   have hUC : U ≤ C := le_sup_right
   -- `B.relIndex U` is the index of `nU` in `U`
   have hrBU : B.relIndex U = φU.range.index := by
@@ -335,11 +335,11 @@ theorem AddSubgroup.index_range_nsmul_of_fg (G : Type*) [AddCommGroup G] [IsAddF
       set π := LinearMap.fst ℤ (Fin r →₀ ℤ) (⨁ i, ZMod (p i ^ e i)) with hπ
       have h0 : Module.rank ℤ (LinearMap.ker π) = 0 := by
         have e2 : LinearMap.ker π ≃ₗ[ℤ] ⨁ i, ZMod (p i ^ e i) :=
-          { toFun x := x.1.2
+          { toFun x := x.val.2
             map_add' _ _ := rfl
             map_smul' _ _ := rfl
             invFun t := ⟨(0, t), rfl⟩
-            left_inv x := Subtype.ext (Prod.ext (x.2 : x.1.1 = 0).symm rfl)
+            left_inv x := Subtype.ext (Prod.ext (x.prop : x.val.1 = 0).symm rfl)
             right_inv t := rfl }
         rw [e2.rank_eq]
         exact Module.rank_eq_zero_of_finite ℤ _
@@ -455,8 +455,8 @@ theorem ker_sUnitValuation :
   · by_cases hv : v ∈ S
     · simpa using (v.valuationOfNeZero_eq_iff (x : Kˣ) 1).mp (hx ⟨v, hv⟩)
     · exact x.property v hv
-  · exact (v.1.valuationOfNeZero_eq_iff (x : Kˣ) 1).mpr (by
-      simpa using hx v.1 (Set.notMem_empty _))
+  · exact (v.val.valuationOfNeZero_eq_iff (x : Kˣ) 1).mpr (by
+      simpa using hx v.val (Set.notMem_empty _))
 
 variable (R) in
 /-- The `∅`-units of `K` are the units of `R`. -/
@@ -533,7 +533,7 @@ lemma mem_ker_sUnitLog_iff (x : Additive (S.unit K)) :
       congrFun hx w
     simpa using toAdd_eq_zero.mp h2
   · ext w
-    show Multiplicative.toAdd (sUnitValuation K S (Additive.toMul x) w) = 0
+    change Multiplicative.toAdd (sUnitValuation K S (Additive.toMul x) w) = 0
     rw [hx]
     rfl
 
@@ -545,10 +545,11 @@ noncomputable def sUnitLogKerEquiv : ↥(LinearMap.ker (sUnitLog K S)) ≃ₗ[�
         (MulEquiv.subgroupCongr (ker_sUnitValuation K S)).symm)).symm
   AddEquiv.toIntLinearEquiv <|
     AddEquiv.trans
-      { toFun := fun x ↦ Additive.ofMul (⟨Additive.toMul x.1, (mem_ker_sUnitLog_iff K S _).mp x.2⟩ :
-          ↥(MonoidHom.ker (sUnitValuation K S)))
+      { toFun := fun x ↦ Additive.ofMul
+          (⟨Additive.toMul x.val, (mem_ker_sUnitLog_iff K S _).mp x.prop⟩ :
+            ↥(MonoidHom.ker (sUnitValuation K S)))
         invFun := fun y ↦ ⟨Additive.ofMul ((Additive.toMul y : _) : S.unit K),
-          (mem_ker_sUnitLog_iff K S _).mpr (Additive.toMul y).2⟩
+          (mem_ker_sUnitLog_iff K S _).mpr (Additive.toMul y).prop⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl }
@@ -568,12 +569,12 @@ lemma exists_sUnit_valuation_single (v : S) :
   -- `π` is a unit at every prime other than `v`, in particular an `S`-unit
   have hmem : Units.mk0 (algebraMap R K π) hπK ∈ S.unit K := fun w hw ↦
     HeightOneSpectrum.valuation_algebraMap_eq_one_of_pow_eq_span
-      (fun hc ↦ hw (by rw [hc]; exact v.2)) hπ
+      (fun hc ↦ hw (by rw [hc]; exact v.prop)) hπ
   -- its valuation vector is `-h` at `v` and `0` elsewhere
   have hval (w : S) : Multiplicative.toAdd
       (sUnitValuation K S ⟨Units.mk0 (algebraMap R K π) hπK, hmem⟩ w) =
         -(if (w : HeightOneSpectrum R) = v then (h : ℤ) else 0) := by
-    show Multiplicative.toAdd
+    change Multiplicative.toAdd
       ((w : HeightOneSpectrum R).valuationOfNeZero (Units.mk0 (algebraMap R K π) hπK)) = _
     rw [toAdd_valuationOfNeZero, Units.val_mk0, ← coeIdeal_span_singleton, ← hπ, coeIdeal_pow,
       count_pow, count_maximal]
@@ -895,7 +896,7 @@ theorem finite_selmerGroupPi [Finite ι] [(i : ι) → Finite (ClassGroup (B i))
     Finite (selmerGroupPi L B S n) := by
   have (i : ι) : Finite (selmerGroup (R := B i) (K := L i) (S := S i) (n := n)) :=
     finite_selmerGroup (B i) (L i) (S i) n (hS i)
-  exact .of_injective (fun x i ↦ (⟨x.1 i, (mem_selmerGroupPi_iff L B S n x.1).mp x.2 i⟩ :
+  exact .of_injective (fun x i ↦ (⟨x.val i, (mem_selmerGroupPi_iff L B S n x.val).mp x.prop i⟩ :
     selmerGroup (R := B i) (K := L i) (S := S i) (n := n)))
     fun x y hxy ↦ Subtype.ext <| funext fun i ↦ congrArg Subtype.val (congrFun hxy i)
 
@@ -920,7 +921,7 @@ theorem finite_selmerGroupOfEquiv [Finite ι] [(i : ι) → Finite (ClassGroup (
     (e : Units.ModPow A n ≃* ((i : ι) → Units.ModPow (L i) n)) :
     Finite (selmerGroupOfEquiv L B S n e) := by
   have := finite_selmerGroupPi L B S n hS
-  exact .of_injective (fun x ↦ (⟨e x.1, x.2⟩ : selmerGroupPi L B S n))
+  exact .of_injective (fun x ↦ (⟨e x.val, x.prop⟩ : selmerGroupPi L B S n))
     fun x y hxy ↦ Subtype.ext <| e.injective <| congrArg Subtype.val hxy
 
 end Etale

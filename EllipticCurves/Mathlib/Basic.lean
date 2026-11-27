@@ -7,8 +7,6 @@ module
 
 public import Mathlib
 
-@[expose] public section
-
 /-!
 # Material for Mathlib
 
@@ -70,6 +68,8 @@ that have nothing to do with elliptic curves and look like candidates for Mathli
   `AdjoinRoot.finrank_eq_natDegree`, and the `IsPrincipalIdealRing (𝓞 ℚ)` instance.
 -/
 
+@[expose] public section
+
 section Group
 
 variable {G H : Type*} [Group G] [Group H]
@@ -101,7 +101,7 @@ lemma MonoidHom.coe_ofMapMulMulEqOne {f : G → H} (hf₁ : f 1 = 1)
 @[to_additive]
 lemma Subgroup.finite_comap_of_injective {f : G →* H} (hf : Function.Injective f)
     (S : Subgroup H) [Finite S] : Finite (S.comap f) :=
-  .of_injective (fun x ↦ (⟨f x, x.2⟩ : S)) fun _ _ h ↦
+  .of_injective (fun x ↦ (⟨f x, x.prop⟩ : S)) fun _ _ h ↦
     Subtype.ext <| hf <| congrArg Subtype.val h
 
 /-- A product of finitely many finite subgroups is finite. -/
@@ -109,7 +109,7 @@ lemma Subgroup.finite_comap_of_injective {f : G →* H} (hf : Function.Injective
 instance Subgroup.instFinitePi {ι : Type*} [Finite ι] {G : ι → Type*} [(i : ι) → Group (G i)]
     {S : (i : ι) → Subgroup (G i)} [(i : ι) → Finite (S i)] :
     Finite (Subgroup.pi Set.univ S) :=
-  .of_injective (fun x i ↦ (⟨x.1 i, x.2 i (Set.mem_univ i)⟩ : S i)) fun _ _ h ↦
+  .of_injective (fun x i ↦ (⟨x.val i, x.prop i (Set.mem_univ i)⟩ : S i)) fun _ _ h ↦
     Subtype.ext <| funext fun i ↦ congrArg Subtype.val (congrFun h i)
 
 end Group
@@ -206,7 +206,7 @@ theorem Matrix.det_blockDiagonal' {ι : Type*} [Fintype ι] [DecidableEq ι] {η
   rw [hbt.det_fintype]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   let e : {x : Σ i, η i // x.fst = k} ≃ η k :=
-    { toFun := fun x ↦ x.2 ▸ x.1.2
+    { toFun := fun x ↦ x.prop ▸ x.val.2
       invFun := fun j ↦ ⟨⟨k, j⟩, rfl⟩
       left_inv := fun ⟨⟨k', j⟩, h⟩ ↦ by subst h; rfl
       right_inv := fun j ↦ rfl }
@@ -395,7 +395,7 @@ lemma IsDedekindDomain.HeightOneSpectrum.exp_neg_one_le_valuation_algebraMap
   rw [intValuation_le_exp_iff_le_emultiplicity, not_le] at h2
   rw [show (-1 : ℤ) = -((1 : ℕ) : ℤ) by norm_num,
     exp_le_intValuation_iff_emultiplicity_le]
-  exact Order.le_of_lt_succ (by exact_mod_cast h2)
+  exact Order.le_of_lt_succ (mod_cast h2)
 
 /-- In a principal ideal domain, a squarefree element lies in no square of a maximal ideal. -/
 lemma IsDedekindDomain.HeightOneSpectrum.notMem_pow_two_of_squarefree
@@ -408,75 +408,6 @@ lemma IsDedekindDomain.HeightOneSpectrum.notMem_pow_two_of_squarefree
   exact v.isPrime.ne_top <| by
     rw [hp, Ideal.submodule_span_eq, Ideal.span_singleton_eq_top]
     exact hunit
-
-variable (R) (B : Type*) [CommRing B] [IsDedekindDomain B] [Algebra R B]
-
-/-- The primes of `B` lying above a set `S` of primes of `R`. -/
-def IsDedekindDomain.HeightOneSpectrum.primesAbove (S : Set (HeightOneSpectrum R)) :
-    Set (HeightOneSpectrum B) :=
-  {w | ∃ v ∈ S, v.asIdeal = w.asIdeal.under R}
-
--- The `IsDedekindDomain` instances are needed to *state* this (they are parameters of
--- `HeightOneSpectrum`), but are erased from the proof term (`nolint unusedArguments`),
--- which makes the linter fire spuriously.
-set_option linter.unusedSectionVars false in
-lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_mono {S T : Set (HeightOneSpectrum R)}
-    (hST : S ⊆ T) : primesAbove R B S ⊆ primesAbove R B T :=
-  fun _ ⟨v, hv, hva⟩ ↦ ⟨v, hST hv, hva⟩
-
--- as for `primesAbove_mono`, the `IsDedekindDomain` instances are needed for the statement
-set_option linter.unusedSectionVars false in
-@[simp]
-lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_empty :
-    primesAbove R B (∅ : Set (HeightOneSpectrum R)) = ∅ := by
-  ext w
-  simp [primesAbove]
-
-instance IsDedekindDomain.HeightOneSpectrum.instLiesOverUnder [Algebra.IsIntegral R B]
-    (w : HeightOneSpectrum B) :
-    w.asIdeal.LiesOver (w.under R).asIdeal :=
-  Ideal.over_under ..
-
-lemma IsDedekindDomain.HeightOneSpectrum.mem_primesAbove_iff [Algebra.IsIntegral R B]
-    (S : Set (HeightOneSpectrum R)) (w : HeightOneSpectrum B) :
-    w ∈ primesAbove R B S ↔ w.under R ∈ S := by
-  refine ⟨fun ⟨v, hv, hva⟩ ↦ ?_, fun hw ↦ ⟨w.under R, hw, rfl⟩⟩
-  rwa [show w.under R = v from HeightOneSpectrum.ext hva.symm]
-
-/-- Only finitely many primes of `B` lie above a finite set of primes of `R`: each fiber
-injects into `Ideal.primesOver`, which is finite for a Dedekind extension. -/
-lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_finite [Algebra.IsIntegral R B]
-    [Module.IsTorsionFree R B] {S : Set (HeightOneSpectrum R)} (hS : S.Finite) :
-    (primesAbove R B S).Finite := by
-  have hsub : primesAbove R B S ⊆
-      ⋃ v ∈ S, {w : HeightOneSpectrum B | w.asIdeal ∈ v.asIdeal.primesOver B} :=
-    fun w ⟨v, hv, hva⟩ ↦ Set.mem_biUnion hv ⟨w.isPrime, ⟨hva⟩⟩
-  refine (hS.biUnion fun v _ ↦ ?_).subset hsub
-  have := v.isMaximal
-  exact (IsDedekindDomain.primesOver_finite v.asIdeal B).preimage
-    (fun a _ b _ hab ↦ HeightOneSpectrum.ext hab)
-
-/-- The `S`-Selmer group of `L`, where `B` is a Dedekind domain with fraction field `L` and `S`
-is a set of primes of `R`: the classes of `Lˣ` modulo `n`-th powers whose valuation is divisible
-by `n` at every prime of `B` not lying above `S`. -/
-def IsDedekindDomain.selmerGroupAbove (L : Type*) [Field L] [Algebra B L] [IsFractionRing B L]
-    (S : Set (HeightOneSpectrum R)) (n : ℕ) : Subgroup (Units.ModPow L n) :=
-  selmerGroup (R := B) (K := L) (S := HeightOneSpectrum.primesAbove R B S) (n := n)
-
-set_option linter.unusedSectionVars false in
-lemma IsDedekindDomain.mem_selmerGroupAbove_iff (L : Type*) [Field L] [Algebra B L]
-    [IsFractionRing B L] (S : Set (HeightOneSpectrum R)) (n : ℕ) (x : Units.ModPow L n) :
-    x ∈ selmerGroupAbove R B L S n ↔
-      ∀ w ∉ HeightOneSpectrum.primesAbove R B S, w.valuationOfNeZeroMod n x = 1 :=
-  Iff.rfl
-
--- as for `mem_selmerGroupAbove_iff`, the instances are needed for the statement only
-set_option linter.unusedSectionVars false in
-lemma IsDedekindDomain.selmerGroupAbove_empty (L : Type*) [Field L] [Algebra B L]
-    [IsFractionRing B L] (n : ℕ) :
-    selmerGroupAbove R B L (∅ : Set (HeightOneSpectrum R)) n =
-      selmerGroup (R := B) (K := L) (S := (∅ : Set (HeightOneSpectrum B))) (n := n) := by
-  rw [selmerGroupAbove, HeightOneSpectrum.primesAbove_empty]
 
 namespace IsDiscreteValuationRing
 
@@ -496,7 +427,7 @@ end IsDiscreteValuationRing
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
-variable {B C : Type*} [CommRing B] [IsDedekindDomain B] [CommRing C] [IsDedekindDomain C]
+variable {B C : Type*} [CommRing B] [CommRing C]
 
 /-- The height-one prime of `B` obtained by contracting a height-one prime along a ring
 homomorphism `ψ : B →+* C`, given that the contraction is nonzero. -/
@@ -506,16 +437,14 @@ def comapOfNeBot (ψ : B →+* C) (w : HeightOneSpectrum C) (hne : w.asIdeal.com
   isPrime := w.isPrime.comap ψ
   ne_bot := hne
 
--- the `IsDedekindDomain` instances are needed to state this, but the proof (`rfl`) erases them
-set_option linter.unusedSectionVars false in
 @[simp]
 lemma comapOfNeBot_asIdeal (ψ : B →+* C) (w : HeightOneSpectrum C)
     (hne : w.asIdeal.comap ψ ≠ ⊥) :
     (comapOfNeBot ψ w hne).asIdeal = w.asIdeal.comap ψ :=
   rfl
 
-variable {L N : Type*} [Field L] [Algebra B L] [IsFractionRing B L]
-  [Field N] [Algebra C N] [IsFractionRing C N]
+variable [IsDedekindDomain B] [IsDedekindDomain C] {L N : Type*} [Field L] [Algebra B L]
+  [IsFractionRing B L] [Field N] [Algebra C N] [IsFractionRing C N]
 
 /-- The `w`-adic valuation of `φ u` is the valuation of `u` at the contracted prime, raised
 to a fixed positive power (the ramification index), for an embedding `φ` of fraction fields
@@ -569,6 +498,80 @@ theorem comap_maximalIdeal_adicCompletionIntegers (v : HeightOneSpectrum R) :
 end IsDedekindDomain.HeightOneSpectrum
 
 end DedekindDomain
+
+section PrimesAbove
+
+open IsDedekindDomain
+
+variable (R : Type*) [CommRing R] (B : Type*) [CommRing B] [Algebra R B]
+
+/-- The primes of `B` lying above a set `S` of primes of `R`. -/
+def IsDedekindDomain.HeightOneSpectrum.primesAbove (S : Set (HeightOneSpectrum R)) :
+    Set (HeightOneSpectrum B) :=
+  {w | ∃ v ∈ S, v.asIdeal = w.asIdeal.under R}
+
+lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_mono {S T : Set (HeightOneSpectrum R)}
+    (hST : S ⊆ T) : primesAbove R B S ⊆ primesAbove R B T :=
+  fun _ ⟨v, hv, hva⟩ ↦ ⟨v, hST hv, hva⟩
+
+@[simp]
+lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_empty :
+    primesAbove R B (∅ : Set (HeightOneSpectrum R)) = ∅ := by
+  ext w
+  simp [primesAbove]
+
+section
+
+variable [IsDedekindDomain R] [IsDedekindDomain B]
+
+instance IsDedekindDomain.HeightOneSpectrum.instLiesOverUnder [Algebra.IsIntegral R B]
+    (w : HeightOneSpectrum B) :
+    w.asIdeal.LiesOver (w.under R).asIdeal :=
+  Ideal.over_under ..
+
+lemma IsDedekindDomain.HeightOneSpectrum.mem_primesAbove_iff [Algebra.IsIntegral R B]
+    (S : Set (HeightOneSpectrum R)) (w : HeightOneSpectrum B) :
+    w ∈ primesAbove R B S ↔ w.under R ∈ S := by
+  refine ⟨fun ⟨v, hv, hva⟩ ↦ ?_, fun hw ↦ ⟨w.under R, hw, rfl⟩⟩
+  rwa [show w.under R = v from HeightOneSpectrum.ext hva.symm]
+
+/-- Only finitely many primes of `B` lie above a finite set of primes of `R`: each fiber
+injects into `Ideal.primesOver`, which is finite for a Dedekind extension. -/
+lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_finite [Algebra.IsIntegral R B]
+    [Module.IsTorsionFree R B] {S : Set (HeightOneSpectrum R)} (hS : S.Finite) :
+    (primesAbove R B S).Finite := by
+  have hsub : primesAbove R B S ⊆
+      ⋃ v ∈ S, {w : HeightOneSpectrum B | w.asIdeal ∈ v.asIdeal.primesOver B} :=
+    fun w ⟨v, hv, hva⟩ ↦ Set.mem_biUnion hv ⟨w.isPrime, ⟨hva⟩⟩
+  refine (hS.biUnion fun v _ ↦ ?_).subset hsub
+  have := v.isMaximal
+  exact (IsDedekindDomain.primesOver_finite v.asIdeal B).preimage
+    (fun a _ b _ hab ↦ HeightOneSpectrum.ext hab)
+
+end
+
+variable [IsDedekindDomain B]
+
+/-- The `S`-Selmer group of `L`, where `B` is a Dedekind domain with fraction field `L` and `S`
+is a set of primes of `R`: the classes of `Lˣ` modulo `n`-th powers whose valuation is divisible
+by `n` at every prime of `B` not lying above `S`. -/
+def IsDedekindDomain.selmerGroupAbove (L : Type*) [Field L] [Algebra B L] [IsFractionRing B L]
+    (S : Set (HeightOneSpectrum R)) (n : ℕ) : Subgroup (Units.ModPow L n) :=
+  selmerGroup (R := B) (K := L) (S := HeightOneSpectrum.primesAbove R B S) (n := n)
+
+lemma IsDedekindDomain.mem_selmerGroupAbove_iff (L : Type*) [Field L] [Algebra B L]
+    [IsFractionRing B L] (S : Set (HeightOneSpectrum R)) (n : ℕ) (x : Units.ModPow L n) :
+    x ∈ selmerGroupAbove R B L S n ↔
+      ∀ w ∉ HeightOneSpectrum.primesAbove R B S, w.valuationOfNeZeroMod n x = 1 :=
+  Iff.rfl
+
+lemma IsDedekindDomain.selmerGroupAbove_empty (L : Type*) [Field L] [Algebra B L]
+    [IsFractionRing B L] (n : ℕ) :
+    selmerGroupAbove R B L (∅ : Set (HeightOneSpectrum R)) n =
+      selmerGroup (R := B) (K := L) (S := (∅ : Set (HeightOneSpectrum B))) (n := n) := by
+  rw [selmerGroupAbove, HeightOneSpectrum.primesAbove_empty]
+
+end PrimesAbove
 
 namespace Polynomial
 
@@ -799,7 +802,7 @@ lemma coe_sylvesterEquivOne_symm (hg : g.Monic) (n : ℕ)
   have hq : ((sylvesterEquivOne hg n w : degreeLT R (g.natDegree + n)) : R[X]) =
       g * (w.2 : R[X]) + (w.1 : R[X]) := by
     simp [sylvesterEquivOne]
-  have h : (w.1 : R[X]).degree < g.degree := (mem_degreeLT_natDegree_iff hg.ne_zero).mp w.1.2
+  have h : (w.1 : R[X]).degree < g.degree := (mem_degreeLT_natDegree_iff hg.ne_zero).mp w.1.prop
   rw [symm_apply_apply, hq]
   refine ⟨?_, ?_⟩
   · rw [hg.modByMonic_mul_add, (modByMonic_eq_self_iff hg).mpr h]
@@ -1037,11 +1040,11 @@ abbrev Factors (f : K[X]) : Type _ := {p : K[X] // p.Monic ∧ Irreducible p ∧
 
 namespace Factors
 
-lemma monic (p : f.Factors) : (p : K[X]).Monic := p.2.1
+lemma monic (p : f.Factors) : (p : K[X]).Monic := p.prop.1
 
-lemma irreducible (p : f.Factors) : Irreducible (p : K[X]) := p.2.2.1
+lemma irreducible (p : f.Factors) : Irreducible (p : K[X]) := p.prop.2.1
 
-lemma dvd (p : f.Factors) : (p : K[X]) ∣ f := p.2.2.2
+lemma dvd (p : f.Factors) : (p : K[X]) ∣ f := p.prop.2.2
 
 /-- If `f` itself is monic and irreducible, then its only factor is `f`. -/
 lemma coe_eq (hf : Irreducible f) (hmon : f.Monic) (p : f.Factors) : (p : K[X]) = f :=
@@ -1085,18 +1088,18 @@ noncomputable def linearEquivRoots :
     {p : f.Factors // (p : K[X]).natDegree = 1} ≃ {x : K // f.eval x = 0} where
   toFun p := ⟨-((p : f.Factors) : K[X]).coeff 0,
     eval_eq_zero_of_dvd_of_eval_eq_zero (p : f.Factors).dvd <| by
-      conv_lhs => rw [(p : f.Factors).monic.eq_X_add_C p.2]
+      conv_lhs => rw [(p : f.Factors).monic.eq_X_add_C p.prop]
       simp⟩
   invFun x := ⟨⟨X - C (x : K), monic_X_sub_C _, irreducible_X_sub_C _,
-    dvd_iff_isRoot.mpr x.2⟩, natDegree_X_sub_C _⟩
+    dvd_iff_isRoot.mpr x.prop⟩, natDegree_X_sub_C _⟩
   left_inv p := by
     refine Subtype.ext (Subtype.ext ?_)
-    show X - C (-((p : f.Factors) : K[X]).coeff 0) = _
-    conv_rhs => rw [(p : f.Factors).monic.eq_X_add_C p.2]
+    change X - C (-((p : f.Factors) : K[X]).coeff 0) = _
+    conv_rhs => rw [(p : f.Factors).monic.eq_X_add_C p.prop]
     rw [map_neg, sub_neg_eq_add]
   right_inv x := by
     refine Subtype.ext ?_
-    show -(X - C (x : K)).coeff 0 = _
+    change -(X - C (x : K)).coeff 0 = _
     simp
 
 lemma isCoprime {p q : f.Factors} (hne : p ≠ q) : IsCoprime (p : K[X]) (q : K[X]) :=
@@ -1310,7 +1313,7 @@ theorem isIntegralClosure_int_integralClosure :
     IsIntegralClosure (integralClosure (𝓞 K) L) ℤ L := by
   refine ⟨Subtype.val_injective, fun {x} ↦ ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩⟩
   · exact ⟨⟨x, IsIntegral.tower_top (A := 𝓞 K) hx⟩, rfl⟩
-  · have hyint : IsIntegral (𝓞 K) (y : L) := y.2
+  · have hyint : IsIntegral (𝓞 K) (y : L) := y.prop
     have := isIntegral_trans (R := ℤ) (y : L) hyint
     rwa [show (y : L) = x from hy] at this
 
@@ -1442,7 +1445,7 @@ theorem NumberField.RingOfIntegers.isPrincipalIdealRing_of_finrank_eq_three_of_a
   refine isPrincipalIdealRing_of_abs_discr_lt ?_
   have h2 := InfinitePlace.card_add_two_mul_card_eq_rank K
   rw [h3] at h2
-  have hd' : (|discr K| : ℝ) ≤ 49 := by exact_mod_cast hd
+  have hd' : (|discr K| : ℝ) ≤ 49 := mod_cast hd
   have hpi := Real.pi_gt_d4
   set s := InfinitePlace.nrComplexPlaces K
   have hs : s ≤ 1 := by lia

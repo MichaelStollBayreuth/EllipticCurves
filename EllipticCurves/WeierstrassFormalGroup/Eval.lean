@@ -1,8 +1,11 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import EllipticCurves.WeierstrassFormalGroup.GroupLaw
-
-@[expose] public section
 
 /-!
 # Evaluation of the formal group series of a Weierstrass curve
@@ -15,6 +18,8 @@ factorization `w(t) = t³·v(t)` with `v(t) ≡ 1 mod 𝔪`, the uniqueness of s
 fixed-point equation in `𝔪`, the evaluated chord data (`W.slopeEval`, `W.interceptEval`,
 `W.thirdRootEval`, `W.addEval`), and the formal inverse `W.negPoint` on the `𝔪`-points.
 -/
+
+@[expose] public section
 
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
@@ -70,7 +75,6 @@ lemma isUnit_chordCoeff {Λ : O} (hΛ : Λ ∈ maximalIdeal O) :
 
 variable [UniformSpace O] [Fact (IsAdic (maximalIdeal O))]
 
-omit W in
 private lemma hasEval_pairElim {t₁ t₂ : O} (h₁ : t₁ ∈ maximalIdeal O)
     (h₂ : t₂ ∈ maximalIdeal O) :
     MvPowerSeries.HasEval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂ : Unit ⊕ Unit → O) :=
@@ -78,11 +82,10 @@ private lemma hasEval_pairElim {t₁ t₂ : O} (h₁ : t₁ ∈ maximalIdeal O)
 
 variable [IsUniformAddGroup O] [CompleteSpace O] [T2Space O] [IsTopologicalRing O]
 
-omit W in
 /-- The value at points of `𝔪^k` of a series whose constant coefficient lies in `𝔪^k`
 lies in `𝔪^k`. -/
 theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow
-    {σ : Type*} [Finite σ] {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀) {k : ℕ}
+    {σ : Type*} {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀) {k : ℕ}
     (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ k) (h : MvPowerSeries σ O)
     (hcc : MvPowerSeries.constantCoeff h ∈ maximalIdeal O ^ k) :
     MvPSeries.eval z₀ h ∈ maximalIdeal O ^ k := by
@@ -101,11 +104,10 @@ theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow
   have hsum := tsum_mem (IsAdic.isClosed_pow (I := maximalIdeal O) Fact.out k) hval
   rwa [htot.tsum_eq] at hsum
 
-omit W in
 /-- The value at points of `𝔪^j` of a series whose coefficients vanish below total degree
 `c` lies in `𝔪^(c·j)`. -/
 theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow_mul
-    {σ : Type*} [Finite σ] {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀) {j c : ℕ}
+    {σ : Type*} {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀) {j c : ℕ}
     (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ j) (h : MvPowerSeries σ O)
     (hcoeff : ∀ d : σ →₀ ℕ, d.degree < c → MvPowerSeries.coeff d h = 0) :
     MvPSeries.eval z₀ h ∈ maximalIdeal O ^ (c * j) := by
@@ -135,11 +137,10 @@ theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow_mul
   have hsum := tsum_mem (IsAdic.isClosed_pow (I := maximalIdeal O) Fact.out (c * j)) hval
   rwa [htot.tsum_eq] at hsum
 
-omit W in
 /-- The value at points of `𝔪^j` of a series whose coefficients lie in `𝔪^a` and vanish
 below total degree `c` lies in `𝔪^(a + c·j)`. -/
 theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow_add_mul
-    {σ : Type*} [Finite σ] {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀) {j a c : ℕ}
+    {σ : Type*} {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀) {j a c : ℕ}
     (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ j) (h : MvPowerSeries σ O)
     (hcoeff : ∀ d : σ →₀ ℕ, MvPowerSeries.coeff d h ∈ maximalIdeal O ^ a)
     (hlow : ∀ d : σ →₀ ℕ, d.degree < c → MvPowerSeries.coeff d h = 0) :
@@ -179,6 +180,8 @@ noncomputable def vEval (t : O) : O := MvPSeries.eval (fun _ : Unit ↦ t) W.vSe
 
 variable {t : O} (ht : t ∈ maximalIdeal O)
 
+section
+
 include ht
 
 theorem wEval_mem : W.wEval t ∈ maximalIdeal O :=
@@ -213,13 +216,16 @@ theorem vEval_sub_one_mem : W.vEval t - 1 ∈ maximalIdeal O := by
 theorem isUnit_vEval : IsUnit (W.vEval t) :=
   IsLocalRing.isUnit_of_sub_one_mem_maximalIdeal (W.vEval_sub_one_mem ht)
 
-omit ht in
-theorem wEval_ne_zero [IsDomain O] (ht : t ∈ maximalIdeal O) (ht0 : t ≠ 0) :
-    W.wEval t ≠ 0 := by
+theorem wEval_ne_zero [IsDomain O] (ht0 : t ≠ 0) : W.wEval t ≠ 0 := by
   rw [W.wEval_eq_cube_mul ht]
   exact mul_ne_zero (pow_ne_zero 3 ht0) (W.isUnit_vEval ht).ne_zero
 
-omit ht
+end
+
+@[simp]
+theorem wEval_zero : W.wEval 0 = 0 := by
+  rw [W.wEval_eq_cube_mul (zero_mem _)]
+  ring
 
 /-!
 ### Evaluation of the chord data
@@ -238,6 +244,8 @@ noncomputable def duEval (t : O) : O :=
 
 /-- The value of the formal inverse series `ι` at a parameter `t`. -/
 noncomputable def iotaEval (t : O) : O := MvPSeries.eval (fun _ : Unit ↦ t) W.inverseSeries
+
+section
 
 include ht
 
@@ -301,7 +309,6 @@ theorem eq_two_of_iotaEval_self [NoZeroDivisors O] (ht0 : t ≠ 0) (h : t = W.io
   rw [hu1] at h'
   linear_combination h'
 
-omit W in
 /-- Evaluation of a one-variable substitution is evaluation at the value. -/
 theorem eval_subst_single {f : PowerSeries O} (hf : PowerSeries.constantCoeff f = 0)
     (g : PowerSeries O) :
@@ -327,7 +334,12 @@ theorem iotaEval_iotaEval : W.iotaEval (W.iotaEval t) = t := by
     MvPSeries.eval_X] at h
   exact h
 
-omit ht
+end
+
+@[simp]
+theorem iotaEval_zero : W.iotaEval 0 = 0 := by
+  rw [W.iotaEval_eq (zero_mem _)]
+  ring
 
 /-- The value of the slope series at a pair of parameters. -/
 noncomputable def slopeEval (t₁ t₂ : O) : O :=
@@ -347,9 +359,10 @@ noncomputable def addEval (t₁ t₂ : O) : O :=
 
 variable {t₁ t₂ : O} (h₁ : t₁ ∈ maximalIdeal O) (h₂ : t₂ ∈ maximalIdeal O)
 
+section
+
 include h₁ h₂
 
-omit W in
 /-- Evaluating a substituted one-variable series at a pair is evaluation at the value. -/
 private lemma eval_pair_subst_single {q : MvPowerSeries (Unit ⊕ Unit) O}
     (hq : MvPowerSeries.constantCoeff q = 0) (g : PowerSeries O) :
@@ -360,7 +373,6 @@ private lemma eval_pair_subst_single {q : MvPowerSeries (Unit ⊕ Unit) O}
   MvPSeries.eval_subst (hasEval_pairElim h₁ h₂)
     (MvPowerSeries.hasSubst_of_constantCoeff_zero fun _ ↦ hq) g
 
-omit W in
 /-- Evaluating a renamed one-variable series at a pair evaluates at the matching entry. -/
 private lemma eval_pair_rename (c : Unit → Unit ⊕ Unit) (g : PowerSeries O) :
     MvPSeries.eval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂) (MvPowerSeries.rename c g) =
@@ -466,7 +478,30 @@ theorem addEval_eq : W.addEval t₁ t₂ = W.iotaEval (W.thirdRootEval t₁ t₂
   rw [eval_pair_subst_single h₁ h₂ W.constantCoeff_thirdRootSeries] at h
   exact h
 
-omit h₁ h₂ in
+/-- The symmetric evaluated intercept identity: `ν̂ = w(t₂) - λ̂·t₂`. -/
+theorem interceptEval_eq' :
+    W.interceptEval t₁ t₂ = W.wEval t₂ - W.slopeEval t₁ t₂ * t₂ := by
+  have h := congrArg (MvPSeries.evalRingHom (hasEval_pairElim h₁ h₂)) W.interceptSeries_eq
+  simp only [map_sub, map_mul, MvPSeries.evalRingHom_apply, MvPSeries.eval_X] at h
+  rw [eval_pair_rename h₁ h₂] at h
+  simp only [Sum.elim_inr] at h
+  exact h
+
+/-- The third root does not vanish when the two points have distinct `x`-coordinates
+(else the chord would be vertical). -/
+theorem thirdRootEval_ne_zero [IsDomain O] (hx : t₁ * W.wEval t₂ ≠ t₂ * W.wEval t₁) :
+    W.thirdRootEval t₁ t₂ ≠ 0 := by
+  intro h
+  have honl := W.wEval_thirdRootEval h₁ h₂
+  rw [h, mul_zero, zero_add, W.wEval_zero] at honl
+  refine hx ?_
+  have hν : W.interceptEval t₁ t₂ * (t₂ - t₁) = t₂ * W.wEval t₁ - t₁ * W.wEval t₂ := by
+    linear_combination t₂ * W.interceptEval_eq h₁ h₂ - t₁ * W.interceptEval_eq' h₁ h₂
+  rw [← honl, zero_mul] at hν
+  linear_combination hν
+
+end
+
 /-- The addition series deviates from `t₁ + t₂` by `𝔪^(2j)` when both parameters lie in
 `𝔪^j`: the formal group law is `t₁ + t₂` to first order. -/
 theorem addEval_sub_add_mem {j : ℕ} (hj : j ≠ 0) (h₁ : t₁ ∈ maximalIdeal O ^ j)
@@ -484,41 +519,7 @@ theorem addEval_sub_add_mem {j : ℕ} (hj : j ≠ 0) (h₁ : t₁ ∈ maximalIde
   exact MvPSeries.eval_mem_maximalIdeal_pow_mul hE (by rintro (u | u) <;> assumption) _
     (fun d hd ↦ W.coeff_addSeries_sub_of_degree_lt hd)
 
-/-- The symmetric evaluated intercept identity: `ν̂ = w(t₂) - λ̂·t₂`. -/
-theorem interceptEval_eq' :
-    W.interceptEval t₁ t₂ = W.wEval t₂ - W.slopeEval t₁ t₂ * t₂ := by
-  have h := congrArg (MvPSeries.evalRingHom (hasEval_pairElim h₁ h₂)) W.interceptSeries_eq
-  simp only [map_sub, map_mul, MvPSeries.evalRingHom_apply, MvPSeries.eval_X] at h
-  rw [eval_pair_rename h₁ h₂] at h
-  simp only [Sum.elim_inr] at h
-  exact h
-
-omit h₁ h₂ in
-@[simp]
-theorem wEval_zero : W.wEval 0 = 0 := by
-  rw [W.wEval_eq_cube_mul (zero_mem _)]
-  ring
-
-omit h₁ h₂ in
-@[simp]
-theorem iotaEval_zero : W.iotaEval 0 = 0 := by
-  rw [W.iotaEval_eq (zero_mem _)]
-  ring
-
-/-- The third root does not vanish when the two points have distinct `x`-coordinates
-(else the chord would be vertical). -/
-theorem thirdRootEval_ne_zero [IsDomain O] (hx : t₁ * W.wEval t₂ ≠ t₂ * W.wEval t₁) :
-    W.thirdRootEval t₁ t₂ ≠ 0 := by
-  intro h
-  have honl := W.wEval_thirdRootEval h₁ h₂
-  rw [h, mul_zero, zero_add, W.wEval_zero] at honl
-  refine hx ?_
-  have hν : W.interceptEval t₁ t₂ * (t₂ - t₁) = t₂ * W.wEval t₁ - t₁ * W.wEval t₂ := by
-    linear_combination t₂ * W.interceptEval_eq h₁ h₂ - t₁ * W.interceptEval_eq' h₁ h₂
-  rw [← honl, zero_mul] at hν
-  linear_combination hν
-
-omit h₂ in
+include h₁ in
 /-- The evaluated formal inverse identity: `F(t, ι(t)) = 0`. -/
 theorem addEval_iotaEval : W.addEval t₁ (W.iotaEval t₁) = 0 := by
   have hE : MvPowerSeries.HasEval fun _ : Unit ↦ t₁ := MvPSeries.hasEval_of_mem fun _ ↦ h₁
@@ -538,11 +539,9 @@ theorem addEval_iotaEval : W.addEval t₁ (W.iotaEval t₁) = 0 := by
     · rfl] at h
   exact h
 
-omit h₁ h₂
-
 /-- The formal inverse on the `𝔪`-points of the formal group of a Weierstrass curve. -/
 noncomputable def negPoint (z : W.formalGroupLaw.Points) : W.formalGroupLaw.Points :=
-  fun _ ↦ ⟨W.iotaEval (z ()), W.iotaEval_mem (z ()).2⟩
+  fun _ ↦ ⟨W.iotaEval (z ()), W.iotaEval_mem (z ()).prop⟩
 
 @[simp]
 theorem negPoint_apply_coe (z : W.formalGroupLaw.Points) :
@@ -563,7 +562,7 @@ theorem nsmul_apply_coe_eq_eval (z : W.formalGroupLaw.Points) (m : ℕ) :
       FormalGroupLaw.zero_apply_coe]
   | succ m ih =>
     have hE : MvPowerSeries.HasEval (fun _ : Unit ↦ (z () : O)) :=
-      MvPSeries.hasEval_of_mem fun _ ↦ (z ()).2
+      MvPSeries.hasEval_of_mem fun _ ↦ (z ()).prop
     rw [succ_nsmul', add_apply_coe_eq_addEval, ih, FormalGroupLaw.mulSeries_succ,
       MvPSeries.eval_subst hE (W.formalGroupLaw.hasSubst_mulSeries_pair m), addEval]
     congr 1
@@ -606,7 +605,7 @@ theorem add_negPoint (z : W.formalGroupLaw.Points) : z + W.negPoint z = 0 := by
   funext i
   refine Subtype.ext ?_
   rw [show ((z + W.negPoint z) i : O) = W.addEval (z ()) (W.iotaEval (z ())) from rfl,
-    W.addEval_iotaEval (z ()).2]
+    W.addEval_iotaEval (z ()).prop]
   rfl
 
 end WeierstrassCurve

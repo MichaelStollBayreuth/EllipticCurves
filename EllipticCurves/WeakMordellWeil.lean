@@ -9,8 +9,6 @@ public import EllipticCurves.Mathlib.Basic
 public import EllipticCurves.Mathlib.SelmerGroup
 public import Mathlib
 
-@[expose] public section
-
 /-!
 # The Weak Mordell-Weil Theorem
 
@@ -65,6 +63,8 @@ The material about `μ` that the finiteness proof does not use — the norm comp
 the `2`-torsion of `E(K)`, the refined sets of bad primes and the cardinality bound for `A(S,2)` —
 lives in `EllipticCurves.SelmerGroup`.
 -/
+
+@[expose] public section
 
 /-!
 ### Two commutative-ring identities
@@ -188,7 +188,6 @@ lemma equation_iff_eval_f_eq_sq [W.IsCharNeTwoNF] (x y : K) :
   rw [equation_iff x y, eq_comm]
   simp [f]
 
-@[simp]
 lemma negY_of_isCharNeTwoNF [W.IsCharNeTwoNF] (x y : K) : W.negY x y = -y := by
   rw [negY, a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF]
   ring
@@ -224,7 +223,8 @@ lemma eval_fCofactor_self (x : K) :
   ring
 
 lemma fCofactor_mul_eq (x : K) : W.fCofactor x * (X - C x) = W.f - C (W.f.eval x) := by
-  simp [fCofactor, f]
+  simp only [fCofactor, f, eval_add, eval_pow, eval_X, eval_mul, eval_C, map_add, map_pow, map_mul,
+    add_sub_add_right_eq_sub]
   algebra
 
 /-- Dividing `W.fCofactor x` by `X - C x` once more leaves the remainder
@@ -303,7 +303,7 @@ lemma deriv_f_ne_zero [W.IsElliptic] [W.IsCharNeTwoNF] {x : K} (hx : W.f.eval x 
   exact left_ne_zero_of_mul (h ▸ W.discr_f_ne_zero)
 
 /-- The étale algebra associated to a Weierstrass curve with `a₁ = a₃ = 0`. -/
-abbrev A : Type _ := AdjoinRoot W.f
+abbrev A := AdjoinRoot W.f
 
 lemma finrank_A : Module.finrank K W.A = 3 := by
   rw [(AdjoinRoot.powerBasis W.f_ne_zero).finrank, AdjoinRoot.powerBasis_dim, natDegree_f]
@@ -327,7 +327,7 @@ lemma exists_X_sub_C_mul_eq (r s t : K) (hr : r ≠ 0) :
   grobner
 
 /-- The étale algebra associated to the cofactor of `f`. -/
-abbrev A' (x : K) : Type _ := AdjoinRoot (W.fCofactor x)
+abbrev A' (x : K) := AdjoinRoot (W.fCofactor x)
 
 lemma exists_mk_eq' {x : K} (a : W.A' x) :
     ∃ r s, a = AdjoinRoot.mk (W.fCofactor x) (C r * X + C s) := by
@@ -437,11 +437,11 @@ noncomputable def μX (x : K) : W.M :=
     then (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit
     else (isUnit_mk_sub_X_of_eval_f_ne_zero hx).unit
 
-@[simp] lemma μX_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0) :
+lemma μX_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0) :
     W.μX x = (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit := by
   simp only [μX, dite_eq_left hx]
 
-@[simp] lemma μX_of_eval_f_ne_zero {x : K} (hx : W.f.eval x ≠ 0) :
+lemma μX_of_eval_f_ne_zero {x : K} (hx : W.f.eval x ≠ 0) :
     W.μX x = (isUnit_mk_sub_X_of_eval_f_ne_zero hx).unit := by
   simp only [μX, dite_eq_right hx]
 

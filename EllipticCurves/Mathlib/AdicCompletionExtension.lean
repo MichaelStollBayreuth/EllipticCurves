@@ -1,9 +1,12 @@
+/-
+Copyright (c) 2025 Kevin Buzzard. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kevin Buzzard, Andrew Yang, Matthew Jasper, Michael Stoll
+-/
 module
 
 public import Mathlib
 public import EllipticCurves.Mathlib.Basic
-
-@[expose] public section
 
 /-!
 # Extension of adic completions along an extension of Dedekind domains
@@ -34,6 +37,8 @@ The completion-extension material is adapted from the FLT project
 Matthew Jasper, ported to build on Mathlib's `valuation_liesOver` and
 `uniformContinuous_algebraMap_liesOver`.
 -/
+
+@[expose] public section
 
 open Polynomial IsDedekindDomain WithZero
 
@@ -154,7 +159,7 @@ theorem exists_valued_sub_lt_one (x : v.adicCompletionIntegers K) :
             + (x : v.adicCompletion K)) := by ring_nf
       _ ≤ max (Valued.v (algebraMap K (v.adicCompletion K) z - (x : v.adicCompletion K)))
             (Valued.v (x : v.adicCompletion K)) := Valuation.map_add _ _ _
-      _ ≤ 1 := max_le hwball.le x.2
+      _ ≤ 1 := max_le hwball.le x.prop
   -- approximate the element of `K` by an element of `R`
   obtain ⟨a, ha⟩ := v.exists_valuation_sub_lt_of_integer hz1 1
   refine ⟨a, ?_⟩
@@ -258,7 +263,7 @@ theorem exists_unit_not_isSquare [Finite (R ⧸ v.asIdeal)] (hv2 : (2 : R) ∉ v
   have hlog := congrArg WithZero.log hx1
   rw [WithZero.log_mul hd0 hd0, WithZero.log_one] at hlog
   have hd1 : Valued.v d = 1 := by
-    have hz : WithZero.log (Valued.v d) = 0 := by omega
+    have hz : WithZero.log (Valued.v d) = 0 := by lia
     rw [← WithZero.exp_log hd0, hz, WithZero.exp_zero]
   -- hence it lies in the ring of integers, and reduces to a square root of the non-square
   have hdmem : d ∈ v.adicCompletionIntegers K := (mem_adicCompletionIntegers R K v).mpr hd1.le
@@ -326,7 +331,7 @@ theorem isAdic_maximalIdeal_adicCompletionIntegers :
     obtain ⟨t, ht, hts⟩ := mem_nhds_subtype _ _ _ |>.mp hs
     rw [ZeroMemClass.coe_zero] at ht
     obtain ⟨γ, hγ⟩ := Valued.mem_nhds_zero.mp ht
-    obtain ⟨m, hm⟩ : ∃ m : ℤ, exp m < MonoidWithZeroHom.ValueGroup₀.embedding γ.1 := by
+    obtain ⟨m, hm⟩ : ∃ m : ℤ, exp m < MonoidWithZeroHom.ValueGroup₀.embedding γ.val := by
       obtain ⟨a, ha⟩ :=
         WithZero.ne_zero_iff_exists.mp (MonoidWithZeroHom.ValueGroup₀.embedding_unit_ne_zero γ)
       refine ⟨Multiplicative.toAdd a - 1, ?_⟩
@@ -460,7 +465,7 @@ lemma valued_adicCompletionExtension (x : v.adicCompletion K) :
 lemma adicCompletionExtension_mem_adicCompletionIntegers (x : v.adicCompletionIntegers K) :
     adicCompletionExtension K L v w (x : v.adicCompletion K) ∈ w.adicCompletionIntegers L := by
   rw [mem_adicCompletionIntegers, valued_adicCompletionExtension]
-  exact pow_le_one' x.2 _
+  exact pow_le_one' x.prop _
 
 /-- The restriction of `adicCompletionExtension` to the rings of integers. -/
 noncomputable def adicCompletionIntegersExtension :

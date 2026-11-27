@@ -7,8 +7,6 @@ module
 
 public import Mathlib
 
-@[expose] public section
-
 /-!
 # Finite algebras over Henselian local rings (vendored from FLT)
 
@@ -24,6 +22,8 @@ Main results (Stacks project, tag 04GH):
 * `HenselianLocalRing.of_finite`: a finite local algebra over a Henselian local ring is
   Henselian.
 -/
+
+@[expose] public section
 
 /-! ### From `FLT/HenselianLocalRing/Stuff.lean` -/
 
@@ -41,8 +41,8 @@ attribute [ext high] Ideal.Quotient.algHom_ext
 instance IsIdempotentElem.Corner.algebra
     {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
     {e : S} (he : IsIdempotentElem e) : Algebra R he.Corner where
-  smul r x := ⟨r • x.1, by
-    simp [he, Subsemigroup.mem_corner_iff, (Subsemigroup.mem_corner_iff he).mp x.2]⟩
+  smul r x := ⟨r • x.val, by
+    simp [he, Subsemigroup.mem_corner_iff, (Subsemigroup.mem_corner_iff he).mp x.prop]⟩
   algebraMap :=
   { toFun r := ⟨r • e, by simp [he, Subsemigroup.mem_corner_iff, he.eq]⟩
     map_one' := by simp; rfl
@@ -50,10 +50,10 @@ instance IsIdempotentElem.Corner.algebra
       simp [he.eq, ← mul_smul, mul_comm]
     map_zero' := by simp; rfl
     map_add' a b := Subtype.ext (add_smul _ _ _) }
-  commutes' r x := Subtype.ext (show r • e * x.1 = x.1 * r • e by
-    simp [(Subsemigroup.mem_corner_iff he).mp x.2])
-  smul_def' r x := Subtype.ext (show r • x.1 = (r • e) * x.1 by
-    simp [(Subsemigroup.mem_corner_iff he).mp x.2])
+  commutes' r x := Subtype.ext (show r • e * x.val = x.val * r • e by
+    simp [(Subsemigroup.mem_corner_iff he).mp x.prop])
+  smul_def' r x := Subtype.ext (show r • x.val = (r • e) * x.val by
+    simp [(Subsemigroup.mem_corner_iff he).mp x.prop])
 
 instance {R R' S : Type*} [CommSemiring R] [CommSemiring R'] [Semiring S] [Algebra R S]
     [Algebra R R'] [Algebra R' S] [IsScalarTower R R' S]
@@ -63,7 +63,7 @@ instance {R R' S : Type*} [CommSemiring R] [CommSemiring R'] [Semiring S] [Algeb
 lemma IsIdempotentElem.toCorner_surjective
     {R : Type*} [CommSemiring R] {e : R} (he : IsIdempotentElem e) :
     Function.Surjective (algebraMap R he.Corner) :=
-  fun x ↦ ⟨x.1, Subtype.ext ((Subsemigroup.mem_corner_iff he).mp x.2).2⟩
+  fun x ↦ ⟨x.val, Subtype.ext ((Subsemigroup.mem_corner_iff he).mp x.prop).2⟩
 
 lemma IsIdempotentElem.ker_toCorner
     {R : Type*} [CommRing R] {e : R} (he : IsIdempotentElem e) :
@@ -71,7 +71,7 @@ lemma IsIdempotentElem.ker_toCorner
   apply le_antisymm
   · intro x hx
     refine Ideal.mem_span_singleton.mpr ⟨x, ?_⟩
-    simp [show x * e = 0 from congr($(hx).1), sub_mul, mul_comm e]
+    simp [show x * e = 0 from congr($(hx).val), sub_mul, mul_comm e]
   · simpa [Ideal.span_le, sub_eq_zero, -FaithfulSMul.ker_algebraMap_eq_bot] using!
       Subtype.ext he.eq.symm
 
@@ -211,8 +211,9 @@ lemma HenselianLocalRing.exists_completeOrthogonalIdempotents_forall_isLocalRing
     simp only [AlgHom.toRingHom_eq_coe, Ideal.mem_comap, RingHom.coe_coe, Ideal.span_le,
       Set.singleton_subset_iff, SetLike.mem_coe] at this heM
     exact Ideal.one_notMem M (by convert add_mem this heM; ring)
-  refine ⟨n, ψ' ∘ e ∘ Fin.castSucc, ⟨(he.map ψ'.toRingHom).1.embedding Fin.castSuccEmb, ?_⟩, ?_⟩
-  · simpa [Fin.sum_univ_castSucc, h₁] using (he.map ψ'.toRingHom).2
+  refine ⟨n, ψ' ∘ e ∘ Fin.castSucc,
+    ⟨(he.map ψ'.toRingHom).toOrthogonalIdempotents.embedding Fin.castSuccEmb, ?_⟩, ?_⟩
+  · simpa [Fin.sum_univ_castSucc, h₁] using (he.map ψ'.toRingHom).complete
   · intro i
     have he₀ := (he.idem i.castSucc).map ψ'
     let Q := (P' i).comap Algebra.TensorProduct.includeRight.toRingHom
@@ -286,7 +287,7 @@ theorem HenselianLocalRing.of_finite_aux
     refine AlgHom.liftOfSurjective (IsScalarTower.toAlgHom _ _ _)
       he.toCorner_surjective φ ?_
     refine he.ker_toCorner.trans_le ((Ideal.span_singleton_le_iff_mem _).mpr ?_)
-    rw [← Ideal.IsPrime.mul_mem_left_iff (by exact ha₀''), mul_sub, mul_one, he.eq, sub_self]
+    rw [← Ideal.IsPrime.mul_mem_left_iff ha₀'', mul_sub, mul_one, he.eq, sub_self]
     exact zero_mem _
   have hφ' (x : AdjoinRoot f) : φ' (algebraMap _ _ x) = φ x :=
     AlgHom.liftOfSurjective_apply ..
@@ -296,7 +297,7 @@ theorem HenselianLocalRing.of_finite_aux
     refine (aeval_algHom_apply Algebra.TensorProduct.includeRight _ _).trans ?_
     simp [aeval_algebraMap_apply]
   have hrootg : IsUnit (aeval root g) := by
-    have := hφ''.1 (algebraMap _ _ (AdjoinRoot.mk f g)) (by simpa [hφ', φ])
+    have := hφ''.map_nonunit (algebraMap _ _ (AdjoinRoot.mk f g)) (by simpa [hφ', φ])
     convert this.map (Algebra.TensorProduct.includeRight : _ →ₐ[A] 𝓀[A] ⊗[A] he.Corner)
     rw [← AdjoinRoot.aeval_eq, ← aeval_algebraMap_apply, ← aeval_algHom_apply]
     rfl
@@ -326,7 +327,7 @@ lemma HenselianLocalRing.of_finite
     have : Module.Projective A (he.idem i).Corner :=
       .of_split ⟨⟨Subtype.val, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
         (IsScalarTower.toAlgHom _ (AdjoinRoot f) _).toLinearMap
-        (LinearMap.ext fun a ↦ Subtype.ext ((Subsemigroup.mem_corner_iff (he.idem i)).mp a.2).2)
+        (LinearMap.ext fun a ↦ Subtype.ext ((Subsemigroup.mem_corner_iff (he.idem i)).mp a.prop).2)
     have : Module.Flat A (he.idem i).Corner := Module.Flat.of_projective
     Module.free_of_flat_of_isLocalRing
   have hroot :
@@ -334,8 +335,7 @@ lemma HenselianLocalRing.of_finite
     HenselianLocalRing.of_finite_aux f a₀ ha₀ ha₀' _ (he.idem i) hi
   have H : Function.Surjective (algebraMap 𝓀[A] (𝓀[A] ⊗[A] (he.idem i).Corner)) := by
     intro x
-    obtain ⟨x, rfl⟩ := Algebra.TensorProduct.includeRight_surjective _
-      (by exact residue_surjective) x
+    obtain ⟨x, rfl⟩ := Algebra.TensorProduct.includeRight_surjective _ residue_surjective x
     obtain ⟨x, rfl⟩ := (he.idem i).toCorner_surjective x
     obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective x
     have h₁ : residue _ (eval a₀ g) = φ (.mk f g) := by simp [φ]

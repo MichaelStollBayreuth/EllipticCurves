@@ -7,8 +7,6 @@ module
 
 public import Mathlib
 
-@[expose] public section
-
 /-!
 # The group of fractional ideals is free abelian on the primes
 
@@ -34,8 +32,10 @@ this file does.
 This is general material, candidate for upstreaming to Mathlib.
 -/
 
+@[expose] public section
+
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
-open scoped nonZeroDivisors Classical
+open scoped nonZeroDivisors
 
 variable {R : Type*} [CommRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
@@ -168,6 +168,7 @@ lemma ofFinsupp_single (v : HeightOneSpectrum R) (m : ℤ) :
 lemma factorization_unitOfPrime (v : HeightOneSpectrum R) :
     factorization (unitOfPrime v : (FractionalIdeal R⁰ K)ˣ) =
       Multiplicative.ofAdd (Finsupp.single v 1) := by
+  classical
   apply Multiplicative.toAdd.injective
   ext w
   rw [toAdd_ofAdd, factorization_apply, coe_unitOfPrime, Finsupp.single_apply,
@@ -223,7 +224,7 @@ lemma mk_mem_closure_of_count_eq_zero {T : Set (HeightOneSpectrum R)}
   have hvT : v ∈ T := by
     by_contra hvn
     exact Finsupp.mem_support_iff.mp hv (by rw [toFinsupp_apply, h v hvn])
-  show ClassGroup.mk K (unitOfPrime v ^ toFinsupp I v) ∈
+  change ClassGroup.mk K (unitOfPrime v ^ toFinsupp I v) ∈
     Subgroup.closure (HeightOneSpectrum.classGroupMk '' T)
   rw [map_zpow, ← v.classGroupMk_eq_mk_unitOfPrime K]
   exact Subgroup.zpow_mem _ (Subgroup.subset_closure (Set.mem_image_of_mem _ hvT)) _
@@ -323,7 +324,7 @@ noncomputable def nthRootHom (n : ℕ) : nDivisible R K n →* (FractionalIdeal 
   map_mul' I J := count_injective fun v ↦ by
     rw [count_nthRootFun, Units.val_mul, count_mul K v (Units.ne_zero _) (Units.ne_zero _),
       count_nthRootFun, count_nthRootFun, Subgroup.coe_mul, Units.val_mul,
-      count_mul K v (Units.ne_zero _) (Units.ne_zero _), Int.add_ediv_of_dvd_left (I.2 v)]
+      count_mul K v (Units.ne_zero _) (Units.ne_zero _), Int.add_ediv_of_dvd_left (I.prop v)]
 
 variable {R K} in
 @[simp] lemma nthRootHom_apply (n : ℕ) (I : nDivisible R K n) :
@@ -335,7 +336,7 @@ lemma nthRootHom_pow (n : ℕ) (I : nDivisible R K n) :
   apply count_injective
   intro v
   rw [Units.val_pow_eq_pow_val, count_pow, nthRootHom_apply,
-    count_nthRootFun, Int.mul_ediv_cancel' (I.2 v)]
+    count_nthRootFun, Int.mul_ediv_cancel' (I.prop v)]
 
 /-- **`n`-th roots of fractional ideals**: if every valuation of `I` is divisible by `n`, then
 `I` is an `n`-th power; the root is unique for `n ≠ 0` by `pow_left_injective`. -/

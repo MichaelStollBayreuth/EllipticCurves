@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Michael Stoll. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Stoll
+-/
 module
 
 public import Mathlib
@@ -7,8 +12,6 @@ public import EllipticCurves.Mathlib.FormalGroup
 public import EllipticCurves.WeierstrassFormalGroup.Filtration
 public import EllipticCurves.Mathlib.RealEtale
 public import EllipticCurves.WeakMordellWeil
-
-@[expose] public section
 
 /-!
 # The 2-Selmer group of an elliptic curve
@@ -75,6 +78,8 @@ with the point `(1, 1)` of infinite order and `E(ℚ)[2] = 0` pins down `E(ℚ) 
 definitions below are therefore kept close to the objects one actually computes with
 (`S`-Selmer groups of étale algebras, local images at finitely many places).
 -/
+
+@[expose] public section
 
 open Polynomial IsDedekindDomain
 
@@ -187,7 +192,7 @@ theorem card_ker_nsmul_two :
   have hfin : Finite {x : K | W.f.eval x = 0} :=
     Set.Finite.to_subtype (Polynomial.finite_setOfPred_isRoot W.f_ne_zero)
   set pt : {x : K | W.f.eval x = 0} → W.Point :=
-    fun x ↦ Point.some _ _ (W.nonsingular_of_eval_f_eq_zero x.2)
+    fun x ↦ Point.some _ _ (W.nonsingular_of_eval_f_eq_zero x.prop)
   have hinj : Function.Injective pt := by
     intro a b hab
     exact Subtype.ext ((Point.some.injEq _ _ _ _ _ _).mp hab).1
@@ -209,7 +214,7 @@ theorem card_ker_nsmul_two :
     · intro hP
       rcases Set.mem_insert_iff.mp hP with rfl | ⟨x, rfl⟩
       · exact zero_mem _
-      · exact W.two_nsmul_some_eq_zero x.2
+      · exact W.two_nsmul_some_eq_zero x.prop
   calc Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker
       = ((nsmulAddMonoidHom (α := W.Point) 2).ker : Set W.Point).ncard :=
         Nat.card_coe_set_eq _
@@ -454,8 +459,8 @@ theorem card_selmerGroupA_le_prod [Fintype W.f.Factors] (hS : S.Finite) :
     W.finite_selmerGroupFactor R S hS p
   rw [← Nat.card_pi]
   refine Nat.card_le_card_of_injective
-    (fun m p ↦ ⟨AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2 m.1 p,
-      (W.mem_selmerGroupA_iff R S m.1).mp m.2 p⟩) fun m m' h ↦ ?_
+    (fun m p ↦ ⟨AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2 m.val p,
+      (W.mem_selmerGroupA_iff R S m.val).mp m.prop p⟩) fun m m' h ↦ ?_
   refine Subtype.ext
     ((AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2).injective (funext fun p ↦ ?_))
   exact Subtype.ext_iff.mp (congrFun h p)
@@ -725,7 +730,7 @@ theorem card_ker_nsmul_two_baseChange (h : Function.Bijective (algebraMap K L)) 
       Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker := by
   rw [(W⁄L).toAffine.card_ker_nsmul_two, W.card_ker_nsmul_two]
   refine congrArg (· + 1) (Nat.card_congr (Equiv.ofBijective
-    (fun x ↦ ⟨algebraMap K L x, by rw [W.eval_baseChange_f, x.2, map_zero]⟩) ⟨?_, ?_⟩)).symm
+    (fun x ↦ ⟨algebraMap K L x, by rw [W.eval_baseChange_f, x.prop, map_zero]⟩) ⟨?_, ?_⟩)).symm
   · exact fun a b hab ↦ Subtype.ext (h.1 (Subtype.ext_iff.mp hab))
   · intro ⟨y, hy⟩
     obtain ⟨x, rfl⟩ := h.2 y
@@ -839,9 +844,9 @@ private lemma modPowEtaleEquiv_μ₀_smallest_eq_one {e₀ : 𝓡} (hmin : ∀ e
     rcases eq_or_ne (e₀ : ℝ) x with he0 | he0
     · rcases eq_or_ne (e' : ℝ) x with he'x | he'x
       · rwa [show e₀ = e' from Subtype.ext (he0.trans he'x.symm)]
-      · rw [W'.eval_projFactor_torsion_ne hx0 e'.2 he'x] at he'
+      · rw [W'.eval_projFactor_torsion_ne hx0 e'.prop he'x] at he'
         exact absurd (le_antisymm (by linarith) (he0 ▸ hmin e')) he'x
-    · rw [W'.eval_projFactor_torsion_ne hx0 e₀.2 he0]
+    · rw [W'.eval_projFactor_torsion_ne hx0 e₀.prop he0]
       linarith [hmin ⟨x, hx0⟩]
   · rw [μX_of_eval_f_ne_zero hx0, modPowEtaleEquiv_mk_C_sub_X_apply] at he' ⊢
     exact (hmin e').trans he'
@@ -885,11 +890,11 @@ private lemma two_le_card_range_μ (hc : Nat.card 𝓡 = 3) :
   obtain ⟨e, hne⟩ := Fintype.exists_ne_of_one_lt_card
     (by rw [← Nat.card_eq_fintype_card, hc]; norm_num) e₀
   have hmem : W'.μX (e₀ : ℝ) ∈ (μ (W := W')).range :=
-    MonoidHom.mem_range.mpr ⟨.ofAdd (.some _ 0 (W'.nonsingular_of_eval_f_eq_zero e₀.2)), rfl⟩
+    MonoidHom.mem_range.mpr ⟨.ofAdd (.some _ 0 (W'.nonsingular_of_eval_f_eq_zero e₀.prop)), rfl⟩
   have hne1 : W'.μX (e₀ : ℝ) ≠ 1 := by
-    rw [μX_of_eval_f_eq_zero e₀.2]
-    refine W'.unit_class_ne_one_of_evalRoot_neg _ e.2 ?_
-    rw [W'.eval_projFactor_torsion_ne e₀.2 e.2 (fun heq ↦ hne (Subtype.ext heq))]
+    rw [μX_of_eval_f_eq_zero e₀.prop]
+    refine W'.unit_class_ne_one_of_evalRoot_neg _ e.prop ?_
+    rw [W'.eval_projFactor_torsion_ne e₀.prop e.prop (fun heq ↦ hne (Subtype.ext heq))]
     have h1 : (e₀ : ℝ) ≤ e := hmin e
     have h2 : (e₀ : ℝ) ≠ e := fun heq ↦ hne (Subtype.ext heq.symm)
     linarith [lt_of_le_of_ne h1 h2]
@@ -922,13 +927,50 @@ theorem two_mul_card_range_μ_real :
 
 end RealPlace
 
+section InfinitePlace
+
+open NumberField
+
+variable [W.IsElliptic] [W.IsCharNeTwoNF]
+
+/-- The size of the local image at a real place: `#(im μ_v) = #E(ℝ)[2] / 2` (that is, `2` if
+the cubic has three real roots, and `1` otherwise).
+
+Proof by transport of the sign analysis over `ℝ` (`two_mul_card_range_μ_real`) along the
+isomorphism `v.Completion ≃+* ℝ`: base change is along an isomorphism, so both the image of
+the descent map (`card_range_μ_of_bijective_algebraMap`) and the `2`-torsion of the group of
+points (`card_ker_nsmul_two_baseChange`) keep their size. -/
+theorem card_range_μ_completion_isReal {v : InfinitePlace K} [DecidableEq v.Completion]
+    (hv : v.IsReal) :
+    2 * Nat.card (μ (W := (W⁄v.Completion).toAffine)).range =
+      Nat.card (nsmulAddMonoidHom (α := (W⁄v.Completion).toAffine.Point) 2).ker := by
+  classical
+  set W' := (W⁄v.Completion).toAffine
+  let e := InfinitePlace.Completion.ringEquivRealOfIsReal hv
+  let : Algebra v.Completion ℝ := (e : v.Completion →+* ℝ).toAlgebra
+  have hbij : Function.Bijective (algebraMap v.Completion ℝ) := e.bijective
+  rw [← W'.card_range_μ_of_bijective_algebraMap (L := ℝ) hbij,
+    ← W'.card_ker_nsmul_two_baseChange (L := ℝ) hbij]
+  exact (W'⁄ℝ).toAffine.two_mul_card_range_μ_real
+
+/-- The local image at a complex place is trivial: over an algebraically closed field, every
+unit of the étale algebra is a square, so the whole group of square classes is trivial. -/
+theorem card_range_μ_completion_isComplex {v : InfinitePlace K} [DecidableEq v.Completion]
+    (hv : v.IsComplex) :
+    Nat.card (μ (W := (W⁄v.Completion).toAffine)).range = 1 := by
+  have halg : IsAlgClosed v.Completion :=
+    .of_ringEquiv' (InfinitePlace.Completion.ringEquivComplexOfIsComplex hv).symm
+  exact W.card_range_μ_of_isAlgClosed v.Completion
+
+end InfinitePlace
+
 /-!
 ### The 2-Selmer group
 -/
 
 section SelmerGroup
 
-variable [DecidableEq K] [W.IsElliptic] [W.IsCharNeTwoNF]
+variable [W.IsElliptic] [W.IsCharNeTwoNF]
   (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
   {ι : Type*} (Loc : ι → Type*) [(i : ι) → Field (Loc i)] [(i : ι) → Algebra K (Loc i)]
 
@@ -945,14 +987,14 @@ noncomputable def selmerGroup₂ : Subgroup W.M :=
   (normM (W := W)).ker ⊓ (⨅ v : HeightOneSpectrum R, W.localCondition (v.adicCompletion K))
     ⊓ ⨅ i, W.localCondition (Loc i)
 
--- the statement needs `DecidableEq K` (via `selmerGroup₂`), but it is erased from the proof
-set_option linter.unusedSectionVars false in
 open scoped Classical in
 lemma mem_selmerGroup₂_iff {m : W.M} :
     m ∈ W.selmerGroup₂ R Loc ↔ W.normM m = 1 ∧
       (∀ v : HeightOneSpectrum R, m ∈ W.localCondition (v.adicCompletion K)) ∧
       ∀ i, m ∈ W.localCondition (Loc i) := by
   simp [selmerGroup₂, Subgroup.mem_iInf, and_assoc, MonoidHom.mem_ker]
+
+variable [DecidableEq K]
 
 /-- The image of the descent map `μ` is contained in the 2-Selmer group. Since
 `ker μ = 2 • E(K)` (`ker_μ_eq`), this identifies `E(K)/2E(K)` with a subgroup of the
@@ -1033,14 +1075,14 @@ private lemma exists_unique_neg_one_of_sum {ι : Type*} [Fintype ι] {e : ι →
   have hsplit : (e q₀ : ℤ) * l q₀ + ∑ q ∈ Finset.univ.erase q₀, (e q : ℤ) * l q = -1 := by
     rw [Finset.add_sum_erase _ (fun q ↦ (e q : ℤ) * l q) (Finset.mem_univ q₀)]
     exact hsum
-  have he₀ : 1 ≤ (e q₀ : ℤ) := by exact_mod_cast he q₀
+  have he₀ : 1 ≤ (e q₀ : ℤ) := mod_cast he q₀
   -- the critical term is `-1`, i.e. `e q₀ = 1` and `l q₀ = -1`
   have hkey : (e q₀ : ℤ) * l q₀ = -1 := by
     lia [mul_le_mul_of_nonpos_right he₀ hq₀.le]
   have he₁ : (e q₀ : ℤ) = 1 := by
     by_contra! hne
     lia [mul_le_mul_of_nonpos_right (show (2 : ℤ) ≤ e q₀ by lia) hq₀.le]
-  refine ⟨q₀, by exact_mod_cast he₁, by lia, fun q hq ↦ ?_⟩
+  refine ⟨q₀, mod_cast he₁, by lia, fun q hq ↦ ?_⟩
   -- the remaining terms are nonpositive with sum `0`, hence all vanish
   have hsum0 : ∑ q ∈ Finset.univ.erase q₀, (e q : ℤ) * l q = 0 := by lia
   have hzero := (Finset.sum_eq_zero_iff_of_nonpos
@@ -1064,6 +1106,32 @@ private lemma even_log_of_prod_eq_sq {ι : Type*} [Fintype ι] {t : ι → ℤ�
   exact ⟨log s - c, by push_cast at hsum ⊢; lia⟩
 
 end WithZeroArith
+
+-- Degree counting for the squarefree cubic: `2 ^ (g - 1) ≤ r + 1` for `g` factors, `r` of them
+-- linear — the pointwise bound `2 ≤ deg q + [deg q = 1]` sums to `2g ≤ 3 + r`, and `g ≤ 3`.
+private lemma two_pow_le_card_linear_factors :
+    2 ^ (Nat.card W.f.Factors - 1) ≤
+      Nat.card {q : W.f.Factors // (q : K[X]).natDegree = 1} + 1 := by
+  have := Polynomial.Factors.finite W.f_ne_zero
+  have := Fintype.ofFinite W.f.Factors
+  have key (g r : ℕ) (hg : g ≤ 3) (h2g : 2 * g ≤ 3 + r) : 2 ^ (g - 1) ≤ r + 1 := by
+    interval_cases g <;> lia
+  have hdeg : ∑ q : W.f.Factors, (q : K[X]).natDegree ≤ 3 :=
+    W.natDegree_f ▸ Polynomial.Factors.sum_natDegree_le W.f_ne_zero
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
+    Fintype.card_subtype (fun q : W.f.Factors ↦ (q : K[X]).natDegree = 1)]
+  refine key _ _ ?_ ?_
+  · rw [← Finset.card_univ, Finset.card_eq_sum_ones]
+    exact (Finset.sum_le_sum fun q _ ↦ q.irreducible.natDegree_pos).trans hdeg
+  · calc 2 * Fintype.card W.f.Factors
+        = ∑ _q : W.f.Factors, 2 := by simp [mul_comm]
+      _ ≤ ∑ q : W.f.Factors,
+            ((q : K[X]).natDegree + if (q : K[X]).natDegree = 1 then 1 else 0) :=
+        Finset.sum_le_sum fun q _ ↦ by have := q.irreducible.natDegree_pos; grind
+      _ = (∑ q : W.f.Factors, (q : K[X]).natDegree) +
+            (Finset.univ.filter fun q : W.f.Factors ↦ (q : K[X]).natDegree = 1).card := by
+        rw [Finset.sum_add_distrib, Finset.card_filter]
+      _ ≤ 3 + _ := Nat.add_le_add_right hdeg _
 
 /-!
 ### Reduction to the bad places, and finiteness
@@ -1141,7 +1209,7 @@ private lemma isIntegral_mapOfDvd {p : W.f.Factors} {q : 𝕎[v].f.Factors}
     (hq : (q : F_[v][X]) ∣ (p : F[X]).map (algebraMap F F_[v]))
     (x : W.ringOfIntegersFactor (𝓞 F) p) :
     _root_.IsIntegral 𝒪_[v] (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq (x : 𝕃 p)) := by
-  obtain ⟨P, hPm, hPe⟩ := x.2
+  obtain ⟨P, hPm, hPe⟩ := x.prop
   refine ⟨P.map (algebraMap (𝓞 F) 𝒪_[v]), hPm.map _, ?_⟩
   have h2 := congrArg (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq) hPe
   rw [map_zero, Polynomial.hom_eval₂] at h2
@@ -1305,7 +1373,7 @@ private lemma localFactorEmb_mem_adicCompletionIntegers (p : W.f.Factors)
     (x : 𝕎[v].ringOfIntegersFactor 𝒪_[v] (W.localFactor v p w)) :
     W.localFactorEmb v p w (x : AdjoinRoot (W.localFactor v p w : F_[v][X])) ∈
       w.adicCompletionIntegers (𝕃 p) := by
-  obtain ⟨P, hPm, hPe⟩ := x.2
+  obtain ⟨P, hPm, hPe⟩ := x.prop
   have h2 := congrArg (W.localFactorEmb v p w) hPe
   rw [map_zero, Polynomial.hom_eval₂, W.localFactorEmb_comp_algebraMap v p w] at h2
   have hint2 : _root_.IsIntegral (w.adicCompletionIntegers (𝕃 p))
@@ -1315,7 +1383,7 @@ private lemma localFactorEmb_mem_adicCompletionIntegers (p : W.f.Factors)
     exact h2
   obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint2
   rw [← hy]
-  exact y.2
+  exact y.prop
 
 /- The restriction of `localFactorEmb` to the rings of integers. -/
 private noncomputable def localFactorIntegerEmb (p : W.f.Factors)
@@ -1432,6 +1500,37 @@ private lemma isIntegralAt_adicCompletion (v : HeightOneSpectrum (𝓞 F))
     v.valuation_adicCompletion_algebraMap P z
   ⟨(key W.a₁).trans_le hW.a₁, (key W.a₂).trans_le hW.a₂, (key W.a₃).trans_le hW.a₃,
     (key W.a₄).trans_le hW.a₄, (key W.a₆).trans_le hW.a₆⟩
+
+/-- The class of (the image of) a unit of `𝒪_v` in the square classes of the étale algebra
+of the base-changed curve. -/
+private noncomputable def scalarClass (v : HeightOneSpectrum (𝓞 F)) (c : 𝒪_[v]ˣ) :
+    Units.ModPow 𝕎[v].A 2 :=
+  QuotientGroup.mk (Units.map (algebraMap F_[v] 𝕎[v].A).toMonoidHom
+    (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c))
+
+-- The norm of a scalar class is the class of the scalar: the norm of a scalar is its cube.
+private lemma normM_scalarClass (v : HeightOneSpectrum (𝓞 F)) (c : 𝒪_[v]ˣ) :
+    normM (W := 𝕎[v]) (W.scalarClass v c) =
+      QuotientGroup.mk (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c) := by
+  rw [scalarClass, normM, Units.ModPow.map_mk]
+  have ha : Units.map (Algebra.norm F_[v])
+      (Units.map (algebraMap F_[v] 𝕎[v].A).toMonoidHom
+        (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)) =
+      (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c) ^ 3 := by
+    refine Units.ext ?_
+    rw [Units.val_pow_eq_pow_val]
+    exact (Algebra.norm_algebraMap _).trans (by rw [𝕎[v].finrank_A])
+  rw [ha]
+  refine (QuotientGroup.eq).mpr ⟨(Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)⁻¹, ?_⟩
+  change (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)⁻¹ ^ 2 = _
+  group
+
+-- For a non-square scalar, the norm of its class is nontrivial.
+private lemma normM_scalarClass_ne_one (v : HeightOneSpectrum (𝓞 F)) {c : 𝒪_[v]ˣ}
+    (hc : ¬ IsSquare (algebraMap 𝒪_[v] F_[v] (c : 𝒪_[v]))) :
+    normM (W := 𝕎[v]) (W.scalarClass v c) ≠ 1 := by
+  rw [W.normM_scalarClass v c, Ne, Units.ModPow.mk_eq_one_iff_isSquare]
+  simpa using hc
 
 variable [W.IsElliptic] [W.IsCharNeTwoNF]
 
@@ -1887,87 +1986,13 @@ theorem card_range_μ_adicCompletion_of_two_notMem {v : HeightOneSpectrum (𝓞 
     exact hv h1
   rw [W.card_range_μ_adicCompletion v, h0, pow_zero, mul_one]
 
--- `NumberField F` is needed by the statement (via `InfinitePlace F`) but erased from the proof
-set_option linter.unusedSectionVars false in
-/-- The size of the local image at a real place: `#(im μ_v) = #E(ℝ)[2] / 2` (that is, `2` if
-the cubic has three real roots, and `1` otherwise).
-
-Proof by transport of the sign analysis over `ℝ` (`two_mul_card_range_μ_real`) along the
-isomorphism `v.Completion ≃+* ℝ`: base change is along an isomorphism, so both the image of
-the descent map (`card_range_μ_of_bijective_algebraMap`) and the `2`-torsion of the group of
-points (`card_ker_nsmul_two_baseChange`) keep their size. -/
-theorem card_range_μ_completion_isReal {v : InfinitePlace F} [DecidableEq v.Completion]
-    (hv : v.IsReal) :
-    2 * Nat.card (μ (W := (W⁄v.Completion).toAffine)).range =
-      Nat.card (nsmulAddMonoidHom (α := (W⁄v.Completion).toAffine.Point) 2).ker := by
-  classical
-  set W' := (W⁄v.Completion).toAffine
-  let e := InfinitePlace.Completion.ringEquivRealOfIsReal hv
-  let : Algebra v.Completion ℝ := (e : v.Completion →+* ℝ).toAlgebra
-  have hbij : Function.Bijective (algebraMap v.Completion ℝ) := e.bijective
-  rw [← W'.card_range_μ_of_bijective_algebraMap (L := ℝ) hbij,
-    ← W'.card_ker_nsmul_two_baseChange (L := ℝ) hbij]
-  exact (W'⁄ℝ).toAffine.two_mul_card_range_μ_real
-
--- the statement lives with its number-field siblings; `NumberField F` and `DecidableEq F` are
--- part of the ambient section but the content is the general `card_range_μ_of_isAlgClosed`
-set_option linter.unusedSectionVars false in
-/-- The local image at a complex place is trivial: over an algebraically closed field, every
-unit of the étale algebra is a square, so the whole group of square classes is trivial. -/
-theorem card_range_μ_completion_isComplex {v : InfinitePlace F} [DecidableEq v.Completion]
-    (hv : v.IsComplex) :
-    Nat.card (μ (W := (W⁄v.Completion).toAffine)).range = 1 := by
-  have halg : IsAlgClosed v.Completion :=
-    .of_ringEquiv' (InfinitePlace.Completion.ringEquivComplexOfIsComplex hv).symm
-  exact W.card_range_μ_of_isAlgClosed v.Completion
-
 section LocalCount
 
 open AdjoinRoot IsDedekindDomain.HeightOneSpectrum
 
 variable (v : HeightOneSpectrum (𝓞 F))
 
--- the instances are needed by the statement but are erased from the proof term
-set_option linter.unusedSectionVars false in
--- The étale algebra of the base-changed curve has dimension `3`.
-private lemma finrank_baseChange_A : Module.finrank F_[v] 𝕎[v].A = 3 := by
-  have h := (AdjoinRoot.powerBasis' 𝕎[v].monic_f).finrank
-  rw [AdjoinRoot.powerBasis'_dim, natDegree_f] at h
-  exact h
-
 attribute [local instance] instFintypeFactorsBaseChange
-
--- the instances are needed by the statement but are erased from the proof term
-set_option linter.unusedSectionVars false in
--- Degree counting for the squarefree cubic: `2 ^ (g - 1) ≤ r + 1` for `g` factors, `r` of them
--- linear — the pointwise bound `2 ≤ deg q + [deg q = 1]` sums to `2g ≤ 3 + r`, and `g ≤ 3`.
-private lemma two_pow_le_card_linear_factors :
-    2 ^ (Nat.card 𝕎[v].f.Factors - 1) ≤
-      Nat.card {q : 𝕎[v].f.Factors // (q : F_[v][X]).natDegree = 1} + 1 := by
-  have key (g r : ℕ) (hg : g ≤ 3) (h2g : 2 * g ≤ 3 + r) : 2 ^ (g - 1) ≤ r + 1 := by
-    interval_cases g <;> lia
-  have hdeg : ∑ q : 𝕎[v].f.Factors, (q : F_[v][X]).natDegree ≤ 3 :=
-    natDegree_f 𝕎[v] ▸ Polynomial.Factors.sum_natDegree_le 𝕎[v].f_ne_zero
-  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
-    Fintype.card_subtype (fun q : 𝕎[v].f.Factors ↦ (q : F_[v][X]).natDegree = 1)]
-  refine key _ _ ?_ ?_
-  · rw [← Finset.card_univ, Finset.card_eq_sum_ones]
-    exact (Finset.sum_le_sum fun q _ ↦ q.irreducible.natDegree_pos).trans hdeg
-  · calc 2 * Fintype.card 𝕎[v].f.Factors
-        = ∑ _q : 𝕎[v].f.Factors, 2 := by simp [mul_comm]
-      _ ≤ ∑ q : 𝕎[v].f.Factors,
-            ((q : F_[v][X]).natDegree + if (q : F_[v][X]).natDegree = 1 then 1 else 0) :=
-        Finset.sum_le_sum fun q _ ↦ by have := q.irreducible.natDegree_pos; grind
-      _ = (∑ q : 𝕎[v].f.Factors, (q : F_[v][X]).natDegree) +
-            (Finset.univ.filter fun q : 𝕎[v].f.Factors ↦ (q : F_[v][X]).natDegree = 1).card := by
-        rw [Finset.sum_add_distrib, Finset.card_filter]
-      _ ≤ 3 + _ := Nat.add_le_add_right hdeg _
-
-/-- The class of (the image of) a unit of `𝒪_v` in the square classes of the étale algebra
-of the base-changed curve. -/
-private noncomputable def scalarClass (c : 𝒪_[v]ˣ) : Units.ModPow 𝕎[v].A 2 :=
-  QuotientGroup.mk (Units.map (algebraMap F_[v] 𝕎[v].A).toMonoidHom
-    (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c))
 
 -- The projection of a scalar to a field factor is the scalar.
 private lemma projFactor_algebraMap (q : 𝕎[v].f.Factors) (c : F_[v]) :
@@ -1994,30 +2019,6 @@ private lemma valuation_projFactor_scalar (q : 𝕎[v].f.Factors)
   refine (intValuation_eq_one_iff_mem_primeCompl _ _).mpr fun hmem ↦ ?_
   exact w.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ hmem
     (c.isUnit.map (algebraMap 𝒪_[v] (𝕎[v].ringOfIntegersFactor 𝒪_[v] q))))
-
--- The norm of a scalar class is the class of the scalar: the norm of a scalar is its cube.
-private lemma normM_scalarClass (c : 𝒪_[v]ˣ) :
-    normM (W := 𝕎[v]) (W.scalarClass v c) =
-      QuotientGroup.mk (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c) := by
-  rw [scalarClass, normM, Units.ModPow.map_mk]
-  have ha : Units.map (Algebra.norm F_[v])
-      (Units.map (algebraMap F_[v] 𝕎[v].A).toMonoidHom
-        (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)) =
-      (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c) ^ 3 := by
-    refine Units.ext ?_
-    rw [Units.val_pow_eq_pow_val]
-    exact (Algebra.norm_algebraMap _).trans (by rw [W.finrank_baseChange_A v])
-  rw [ha]
-  refine (QuotientGroup.eq).mpr ⟨(Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)⁻¹, ?_⟩
-  show (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)⁻¹ ^ 2 = _
-  group
-
--- For a non-square scalar, the norm of its class is nontrivial.
-private lemma normM_scalarClass_ne_one {c : 𝒪_[v]ˣ}
-    (hc : ¬ IsSquare (algebraMap 𝒪_[v] F_[v] (c : 𝒪_[v]))) :
-    normM (W := 𝕎[v]) (W.scalarClass v c) ≠ 1 := by
-  rw [W.normM_scalarClass v c, Ne, Units.ModPow.mk_eq_one_iff_isSquare]
-  simpa using hc
 
 variable {v}
 
@@ -2134,7 +2135,7 @@ private lemma card_inf_ker_le_card_range_μ {v : HeightOneSpectrum (𝓞 F)}
       Subgroup (Units.ModPow 𝕎[v].A 2))
       ≤ 2 ^ (Nat.card 𝕎[v].f.Factors - 1) := by lia
     _ ≤ Nat.card {q : 𝕎[v].f.Factors // (q : F_[v][X]).natDegree = 1} + 1 :=
-        W.two_pow_le_card_linear_factors (v := v)
+        𝕎[v].two_pow_le_card_linear_factors
     _ = Nat.card {x : F_[v] // 𝕎[v].f.eval x = 0} + 1 := by
         rw [Nat.card_congr Polynomial.Factors.linearEquivRoots]
     _ = Nat.card (nsmulAddMonoidHom (α := 𝕎[v].Point) 2).ker :=
@@ -2181,8 +2182,6 @@ theorem inf_le_localCondition_adicCompletion {v : HeightOneSpectrum (𝓞 F)} [D
   rw [Subgroup.mem_inf]
   refine ⟨W.localRes_mem_selmerGroupA hv hm.1, ?_⟩
   rw [MonoidHom.mem_ker, W.normM_localRes, MonoidHom.mem_ker.mp hm.2, map_one]
-
-variable [DecidableEq F]
 
 open scoped Classical in
 /-- **Upper bound for the 2-Selmer group**: over a number field, every 2-Selmer class is
