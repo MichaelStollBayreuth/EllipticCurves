@@ -19,7 +19,7 @@ intended to generalize to the descent maps of hyperelliptic curves and their Jac
 
 ## Main definitions
 
-* `Units.ModPow.realSign` and `Units.ModPow.realEquivOfEven`: the sign homomorphism
+* `Real.unitsSign` and `Units.ModPow.realEquivOfEven`: the sign homomorphism
   `ℝˣ →* Multiplicative (ZMod 2)`, and the resulting isomorphism
   `Units.ModPow ℝ n ≃* Multiplicative (ZMod 2)` for even `n ≠ 0`
   (`Units.ModPow.subsingleton_real_of_odd` for odd `n`).
@@ -46,63 +46,56 @@ open Polynomial Complex
 
 noncomputable section
 
-namespace Units.ModPow
+namespace Real
 
 /-- The sign homomorphism on the units of `ℝ`, valued in `Multiplicative (ZMod 2)`:
 `ofAdd 0` for positive units, `ofAdd 1` for negative ones. -/
-def realSign : ℝˣ →* Multiplicative (ZMod 2) where
+def unitsSign : ℝˣ →* Multiplicative (ZMod 2) where
   toFun u := Multiplicative.ofAdd (if 0 < (u : ℝ) then 0 else 1)
   map_one' := by simp
   map_mul' u v := by
-    rw [← ofAdd_add]
-    refine congrArg _ ?_
-    rw [Units.val_mul]
-    rcases lt_or_gt_of_ne u.ne_zero with hu | hu <;> rcases lt_or_gt_of_ne v.ne_zero with hv | hv
-    · rw [ite_eq_right (asymm hu), ite_eq_right (asymm hv),
-        ite_eq_left (mul_pos_of_neg_of_neg hu hv)]; decide
-    · rw [ite_eq_right (asymm hu), ite_eq_left hv,
-        ite_eq_right (asymm (mul_neg_of_neg_of_pos hu hv))]; decide
-    · rw [ite_eq_left hu, ite_eq_right (asymm hv),
-        ite_eq_right (asymm (mul_neg_of_pos_of_neg hu hv))]; decide
-    · rw [ite_eq_left hu, ite_eq_left hv, ite_eq_left (mul_pos hu hv)]; decide
+    rw [← ofAdd_add, Units.val_mul]
+    congr 1
+    grind [mul_pos_iff, u.ne_zero, v.ne_zero]
 
-lemma realSign_surjective : Function.Surjective realSign := by
-  have key : ∀ y : Multiplicative (ZMod 2), y ≠ 1 → Multiplicative.ofAdd (1 : ZMod 2) = y := by
-    decide
+lemma unitsSign_apply (u : ℝˣ) :
+    unitsSign u = Multiplicative.ofAdd (if 0 < (u : ℝ) then 0 else 1) := rfl
+
+lemma unitsSign_surjective : Function.Surjective unitsSign := by
   intro y
-  rcases eq_or_ne y 1 with rfl | hy
-  · exact ⟨1, map_one _⟩
-  · refine ⟨-1, ?_⟩
-    rw [realSign, MonoidHom.coe_mk, OneHom.coe_mk, ite_eq_right (by norm_num)]
-    exact key y hy
+  obtain rfl | rfl : y = 1 ∨ y = .ofAdd 1 := by decide +revert
+  exacts [⟨1, map_one _⟩, ⟨-1, by simp [unitsSign_apply]⟩]
+
+lemma unitsSign_eq_one_iff {u : ℝˣ} : unitsSign u = 1 ↔ 0 ≤ (u : ℝ) := by
+  simp [unitsSign_apply, u.ne_zero.symm.le_iff_lt]
+
+lemma unitsSign_congr {u v : ℝˣ} (h : 0 < (u : ℝ) ↔ 0 < (v : ℝ)) : unitsSign u = unitsSign v := by
+  simp [unitsSign_apply, h]
+
+-- The `n`-th powers of `ℝˣ` are exactly the positive units, when `n` is even and nonzero.
+lemma range_powMonoidHom_eq_ker_unitsSign {n : ℕ} (hn : n ≠ 0) (he : Even n) :
+    (powMonoidHom n : ℝˣ →* ℝˣ).range = unitsSign.ker := by
+  ext u
+  rw [MonoidHom.mem_range, MonoidHom.mem_ker, unitsSign_eq_one_iff]
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨w, rfl⟩
+    exact he.pow_nonneg (w : ℝ)
+  · exact (exists_unit_eq_pow_iff.mpr ⟨_, (rpow_inv_natCast_pow h hn).symm⟩).imp fun _ ↦ Eq.symm
+
+end Real
+
+namespace Units.ModPow
 
 variable {n : ℕ}
 
--- The `n`-th powers of `ℝˣ` are exactly the positive units, when `n` is even and nonzero.
-lemma range_powMonoidHom_real_eq_ker_realSign (hn : n ≠ 0) (he : Even n) :
-    (powMonoidHom n : ℝˣ →* ℝˣ).range = realSign.ker := by
-  ext u
-  simp only [MonoidHom.mem_range, powMonoidHom_apply, MonoidHom.mem_ker]
-  constructor
-  · rintro ⟨w, rfl⟩
-    obtain ⟨r, rfl⟩ := he
-    rw [map_pow, pow_add, ← sq]
-    exact (by decide : ∀ z : Multiplicative (ZMod 2), z ^ 2 = 1) _
-  · intro h
-    have hu : 0 < (u : ℝ) := by
-      by_contra hc
-      rw [realSign, MonoidHom.coe_mk, OneHom.coe_mk, ite_eq_right hc, ofAdd_eq_one] at h
-      exact one_ne_zero h
-    refine ⟨Units.mk0 ((u : ℝ) ^ (n⁻¹ : ℝ)) (Real.rpow_pos_of_pos hu _).ne', ?_⟩
-    apply Units.ext
-    rw [Units.val_pow_eq_pow_val, Units.val_mk0, Real.rpow_inv_natCast_pow hu.le hn]
+/-- For even nonzero `n`, the group of `n`-th power classes of real units is
+`Multiplicative (ZMod 2)`, via the sign `Real.unitsSign`. -/
+def realEquivOfEven (hn : n ≠ 0) (he : Even n) : Units.ModPow ℝ n ≃* Multiplicative (ZMod 2) :=
+  (QuotientGroup.quotientMulEquivOfEq (Real.range_powMonoidHom_eq_ker_unitsSign hn he)).trans
+    (QuotientGroup.quotientKerEquivOfSurjective Real.unitsSign Real.unitsSign_surjective)
 
-/-- For even nonzero `n`, the group of `n`-th power classes of real
-units is `Multiplicative (ZMod 2)`, via the sign. -/
-def realEquivOfEven (hn : n ≠ 0) (he : Even n) :
-    Units.ModPow ℝ n ≃* Multiplicative (ZMod 2) :=
-  (QuotientGroup.quotientMulEquivOfEq (range_powMonoidHom_real_eq_ker_realSign hn he)).trans
-    (QuotientGroup.quotientKerEquivOfSurjective realSign realSign_surjective)
+@[simp] lemma realEquivOfEven_mk (hn : n ≠ 0) (he : Even n) (u : ℝˣ) :
+    realEquivOfEven hn he (QuotientGroup.mk u) = Real.unitsSign u := rfl
 
 /-- For odd `n`, every real unit is an `n`-th power, so the group of
 `n`-th power classes of real units is trivial. -/
@@ -383,34 +376,15 @@ def modPowEtaleEquiv (hf : f ≠ 0) (hsq : Squarefree f) :
         (MulEquiv.refl _)).trans
       MulEquiv.prodUnique
 
-end Polynomial
-
-namespace Units.ModPow
-
-/-- A real unit's square class is trivial exactly when the unit is nonnegative. -/
-lemma realSign_eq_one_iff (u : ℝˣ) : realSign u = 1 ↔ 0 ≤ (u : ℝ) := by
-  change Multiplicative.ofAdd (if 0 < (u : ℝ) then (0 : ZMod 2) else 1) = 1 ↔ 0 ≤ (u : ℝ)
-  rw [ofAdd_eq_one]
-  split_ifs with h
-  · exact iff_of_true rfl h.le
-  · exact iff_of_false (by decide) (not_le.mpr ((not_lt.mp h).lt_of_ne u.ne_zero))
-
-end Units.ModPow
-
-namespace Polynomial
-
-variable {f : ℝ[X]}
-
 /-- The sign entry, at a real root `x`, of the square class of a unit `a` of `ℝ[X]/f` is trivial
 exactly when the value `a(x)` there is nonnegative. -/
 lemma modPowEtaleEquiv_mk_apply (hf : f ≠ 0) (hsq : Squarefree f) {a : AdjoinRoot f}
     (ha : IsUnit a) (x : {x : ℝ // f.eval x = 0}) :
     modPowEtaleEquiv hf hsq (QuotientGroup.mk ha.unit) x = 1 ↔ 0 ≤ (etaleEvalHom f a).1 x := by
   rw [show modPowEtaleEquiv hf hsq (QuotientGroup.mk ha.unit) x
-        = Units.ModPow.realSign (Units.map
-            ((Pi.evalMonoidHom (fun _ ↦ ℝ) x).comp (MonoidHom.fst _ _))
+        = Real.unitsSign (Units.map ((Pi.evalMonoidHom (fun _ ↦ ℝ) x).comp (MonoidHom.fst _ _))
             (Units.mapEquiv (etaleEquiv hf hsq).toMulEquiv ha.unit)) from rfl,
-    Units.ModPow.realSign_eq_one_iff]
+    Real.unitsSign_eq_one_iff]
   simp only [Units.coe_map, MonoidHom.coe_comp, Function.comp_apply, Pi.evalMonoidHom_apply,
     MonoidHom.coe_fst, Units.coe_mapEquiv, IsUnit.unit_spec]
   rfl
@@ -433,10 +407,6 @@ lemma modPowEtaleEquiv_mk_C_sub_X_apply (hf : f ≠ 0) (hsq : Squarefree f) {x :
     modPowEtaleEquiv hf hsq (QuotientGroup.mk hu.unit) e = 1 ↔ (e : ℝ) ≤ x := by
   rw [modPowEtaleEquiv_mk_apply, etaleEvalHom_mk_fst]
   simp only [eval_sub, eval_C, eval_X, sub_nonneg]
-
-end Polynomial
-
-namespace Polynomial
 
 /-- The minimal polynomial over `ℝ` of a non-real complex number has degree `2`. -/
 lemma minpoly_complex_natDegree_eq_two {z : ℂ} (hz : z.im ≠ 0) : (minpoly ℝ z).natDegree = 2 := by
@@ -471,8 +441,6 @@ lemma root_minpoly_complex_eq {z w : ℂ} (hz : z.im ≠ 0) (hw : aeval w (minpo
   simp only [eval_mul, eval_sub, eval_X, eval_C, mul_eq_zero, sub_eq_zero] at hw
   tauto
 
-variable {f : ℝ[X]}
-
 /-- The degree-2 factors of a real polynomial `f` correspond to the roots of `f` in the open
 upper half-plane, via `upperRoot` (with inverse the real minimal polynomial). -/
 def deg2FactorEquivUpperRoots :
@@ -499,12 +467,6 @@ def deg2FactorEquivUpperRoots :
       rw [Complex.conj_im] at hpos
       linarith [z.prop.2]
 
-end Polynomial
-
-namespace Polynomial
-
-variable {f : ℝ[X]}
-
 /-- The `ℝ`-norm of an element of `ℝ[X]/f` is the product of its
 values at the real roots times the product of the `normSq` (nonnegative!) of its values at the
 upper roots — the product of the component norms under `etaleEquiv`. -/
@@ -521,25 +483,7 @@ lemma norm_etale [Fintype {x : ℝ // f.eval x = 0}]
   · exact Finset.prod_congr rfl fun x _ ↦ by rw [Algebra.norm_self]; rfl
   · exact Finset.prod_congr rfl fun p _ ↦ Algebra.norm_complex_apply _
 
-end Polynomial
-
 /-! ### The norm as a product of signs -/
-
-namespace Units.ModPow
-
-/-- Two real units with the same sign have the same square class. -/
-lemma realSign_congr {u v : ℝˣ} (h : 0 < (u : ℝ) ↔ 0 < (v : ℝ)) : realSign u = realSign v := by
-  change Multiplicative.ofAdd (if 0 < (u : ℝ) then _ else _) = Multiplicative.ofAdd _
-  rw [if_congr h rfl rfl]
-
-@[simp] lemma realEquivOfEven_mk {n : ℕ} (hn : n ≠ 0) (he : Even n) (u : ℝˣ) :
-    realEquivOfEven hn he (QuotientGroup.mk u) = realSign u := rfl
-
-end Units.ModPow
-
-namespace Polynomial
-
-variable {f : ℝ[X]}
 
 /-- Under the sign decomposition, the norm map on square classes corresponds to the
 product of the entries: `realEquiv (normM (mk a)) = ∏_x modPowEtaleEquiv (mk a) x`. The complex
@@ -553,11 +497,11 @@ lemma normM_eq_prod_modPowEtale [Fintype {x : ℝ // f.eval x = 0}] (hf : f ≠ 
   have := Fintype.ofFinite {p : f.Factors // (p : ℝ[X]).natDegree = 2}
   rw [Units.ModPow.map_unit, Units.ModPow.realEquivOfEven_mk,
     show (∏ x : {x : ℝ // f.eval x = 0}, modPowEtaleEquiv hf hsq (QuotientGroup.mk ha.unit) x)
-      = Units.ModPow.realSign (∏ x : {x : ℝ // f.eval x = 0},
+      = Real.unitsSign (∏ x : {x : ℝ // f.eval x = 0},
           Units.map ((Pi.evalMonoidHom (fun _ ↦ ℝ) x).comp (MonoidHom.fst _ _))
             (Units.mapEquiv (etaleEquiv hf hsq).toMulEquiv ha.unit)) from
-        (map_prod Units.ModPow.realSign _ _).symm]
-  refine Units.ModPow.realSign_congr ?_
+        (map_prod Real.unitsSign _ _).symm]
+  refine Real.unitsSign_congr ?_
   rw [IsUnit.unit_spec, Units.coe_prod]
   simp only [Units.coe_map, MonoidHom.comp_apply, Pi.evalMonoidHom_apply, MonoidHom.coe_fst,
     Units.coe_mapEquiv, IsUnit.unit_spec]
