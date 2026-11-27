@@ -88,73 +88,30 @@ noncomputable def log (i : ι) : MvPowerSeries ι K :=
 theorem constantCoeff_log (i : ι) : constantCoeff (Φ.log i) = 0 :=
   constantCoeff_eulerAntideriv _
 
+theorem _root_.MvPowerSeries.coeff_single_mul_X {σ R : Type*} [Semiring R] [DecidableEq σ]
+    (φ : MvPowerSeries σ R) (s t : σ) :
+    coeff (Finsupp.single t 1) (φ * X s) = if s = t then constantCoeff φ else 0 := by
+  rw [X_def, coeff_mul_monomial]
+  obtain rfl | h := eq_or_ne s t
+  · simp
+  · simp [Finsupp.single_le_iff, h]
+
 /-- The linear term of the logarithm is `X i`. -/
 theorem coeff_single_log (i j : ι) :
     MvPowerSeries.coeff (Finsupp.single j 1) (Φ.log i) = if i = j then 1 else 0 := by
-  classical
-  rw [log, coeff_eulerAntideriv, map_sum]
-  have hterm (l : ι) : MvPowerSeries.coeff (Finsupp.single j 1)
-      (Φ.diffMatrix⁻¹ i l * MvPowerSeries.X l)
-      = if l = j then constantCoeff (Φ.diffMatrix⁻¹ i l) else 0 := by
-    have hX : (MvPowerSeries.X l : MvPowerSeries ι K)
-        = MvPowerSeries.monomial (Finsupp.single l 1) 1 := rfl
-    by_cases hl : l = j
-    · subst hl
-      rw [ite_eq_left rfl, hX, MvPowerSeries.coeff_mul_monomial, ite_eq_left le_rfl]
-      simp
-    · rw [ite_eq_right hl, hX, MvPowerSeries.coeff_mul_monomial, ite_eq_right]
-      intro hle
-      have h1 := Finsupp.le_def.mp hle l
-      rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hl] at h1
-      exact absurd h1 (by lia)
-  rw [Finset.sum_congr rfl fun l _ ↦ hterm l,
-    Finset.sum_ite_eq' Finset.univ j (fun l ↦ constantCoeff (Φ.diffMatrix⁻¹ i l)),
-    ite_eq_left (Finset.mem_univ j)]
-  have h2 : (Φ.diffMatrix⁻¹.map (constantCoeff (R := K))) i j
-      = (1 : Matrix ι ι K) i j := by
-    rw [Φ.diffMatrixInv_map_constantCoeff]
-  rw [Matrix.map_apply, Matrix.one_apply] at h2
-  rw [h2]
-  simp [Finsupp.degree_single]
+  simpa [log, coeff_eulerAntideriv, coeff_single_mul_X, Finsupp.degree_single,
+    Matrix.one_apply] using congr($Φ.diffMatrixInv_map_constantCoeff i j)
 
 /-- The logarithm has zero constant term and identity linear part, so `Λ i - X i` has
 order `≥ 2`. -/
 theorem log_sub_X_order (i : ι) (e : ι →₀ ℕ) (he : e.degree ≤ 1) :
     coeff e (Φ.log i - X i) = 0 := by
   rw [map_sub]
-  rcases Nat.lt_or_ge e.degree 1 with h | h
-  · have h0 : e = 0 := (Finsupp.degree_eq_zero_iff e).mp (by lia)
-    subst h0
-    rw [coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply,
-      Φ.constantCoeff_log, constantCoeff_X, sub_zero]
-  · have he1 : e.degree = 1 := by lia
-    obtain ⟨j, rfl⟩ : ∃ j, e = Finsupp.single j 1 := by
-      have hne0 : e ≠ 0 := by intro h0; rw [h0, map_zero] at he1; simp at he1
-      obtain ⟨j, hj⟩ := Finsupp.support_nonempty_iff.mpr hne0
-      refine ⟨j, ?_⟩
-      have hej : 1 ≤ e j := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hj)
-      have hejle : e j ≤ 1 := he1 ▸ Finsupp.le_degree j e
-      ext s
-      rcases eq_or_ne s j with rfl | hs
-      · rw [Finsupp.single_eq_same]; lia
-      · rw [Finsupp.single_eq_of_ne hs]
-        by_contra hne
-        have hsum : e j + e s ≤ e.degree := by
-          have hsub : ({j, s} : Finset ι) ⊆ e.support := by
-            intro x hx
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-            rcases hx with rfl | rfl
-            · exact hj
-            · exact Finsupp.mem_support_iff.mpr hne
-          calc e j + e s = ∑ x ∈ ({j, s} : Finset ι), e x := (Finset.sum_pair (Ne.symm hs)).symm
-            _ ≤ ∑ x ∈ e.support, e x := Finset.sum_le_sum_of_subset hsub
-            _ = e.degree := (Finsupp.degree_apply e).symm
-        lia
+  obtain h | h := Nat.le_one_iff_eq_zero_or_eq_one.mp he
+  · simp [(Finsupp.degree_eq_zero_iff e).mp h]
+  · obtain ⟨j, rfl⟩ := Finsupp.range_single_one.symm.subset h
     rw [Φ.coeff_single_log, coeff_X]
-    rcases eq_or_ne i j with rfl | hij
-    · simp
-    · rw [ite_eq_right hij,
-        ite_eq_right (fun h ↦ hij (Finsupp.single_left_injective one_ne_zero h).symm), sub_zero]
+    simp [Finsupp.single_left_inj one_ne_zero, eq_comm]
 
 /-- The formal exponential of a formal group law: the compositional inverse of the
 logarithm. -/
@@ -283,6 +240,16 @@ theorem coeff_log_map (f : O →+* K) (i : ι) (d : ι →₀ ℕ) :
 
 variable [IsLocalRing O] {p : ℕ}
 
+/-- In a local ring whose maximal ideal contains the prime `p`, a nonzero natural number `n` is
+`p ^ v_p(n)` times a unit. -/
+theorem _root_.IsLocalRing.exists_natCast_eq_pow_multiplicity_mul_unit (hp : p.Prime)
+    (hpmem : (p : O) ∈ maximalIdeal O) {n : ℕ} (hn : n ≠ 0) :
+    ∃ u : Oˣ, (n : O) = p ^ multiplicity p n * u := by
+  obtain ⟨m, hm, hpm⟩ :=
+    (Nat.finiteMultiplicity_iff.mpr ⟨hp.ne_one, hn.bot_lt⟩).exists_eq_pow_mul_and_not_dvd
+  obtain ⟨u, hu⟩ := isUnit_natCast_of_not_dvd hp hpmem hpm
+  exact ⟨u, by rw [hu, ← Nat.cast_pow, ← Nat.cast_mul, ← hm]⟩
+
 /-- The `p`-power denominator bound for the logarithm of a base-changed formal group law
 over a local ring of residue characteristic `p`: multiplying the degree-`d` coefficient by
 `f(p)^(v_p(deg d))` clears the denominator, landing in the image of `f`. So the only
@@ -292,27 +259,12 @@ theorem coeff_log_map_padic (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
     ∃ c : O, f (p : O) ^ multiplicity p d.degree *
       MvPowerSeries.coeff d ((Φ.map f).log i) = f c := by
   rw [Φ.coeff_log_map f]
-  set k := d.degree with hk
-  set cd := MvPowerSeries.coeff d (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j) with hcd
-  rcases Nat.eq_zero_or_pos k with hk0 | hkpos
-  · exact ⟨0, by simp [hk0]⟩
-  set v := multiplicity p k
-  obtain ⟨m, hm⟩ : p ^ v ∣ k := pow_multiplicity_dvd p k
-  have hnd : ¬ p ∣ m := by
-    intro hd
-    have hdvd : p ^ (v + 1) ∣ k := by rw [hm, pow_succ]; exact mul_dvd_mul_left _ hd
-    lia [(Nat.pow_dvd_iff_le_multiplicity hp.ne_one (by lia)).mp hdvd]
-  obtain ⟨u, hu⟩ := isUnit_natCast_of_not_dvd hp hpmem hnd
-  refine ⟨(↑u⁻¹ : O) * cd, ?_⟩
-  have hkK : (k : K) = f (p : O) ^ v * f (↑u : O) := by
-    have hkO : (k : O) = (p : O) ^ v * (↑u : O) := by rw [hm]; push_cast; rw [← hu]
-    rw [← map_natCast f k, hkO, map_mul, map_pow]
-  have hbne : f (↑u : O) ≠ 0 := (u.isUnit.map f).ne_zero
-  have hfu : (f (↑u : O))⁻¹ = f (↑u⁻¹ : O) :=
-    inv_eq_of_mul_eq_one_right (by rw [← map_mul, ← Units.val_mul, mul_inv_cancel,
-      Units.val_one, map_one])
-  rw [map_mul, ← hfu, hkK]
-  field_simp
+  rcases eq_or_ne d.degree 0 with h | h
+  · exact ⟨0, by simp [h]⟩
+  obtain ⟨u, hu⟩ := IsLocalRing.exists_natCast_eq_pow_multiplicity_mul_unit hp hpmem h
+  refine ⟨↑u⁻¹ * MvPowerSeries.coeff d (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j), ?_⟩
+  rw [← map_natCast f, hu, map_mul, map_pow, mul_inv, ← mul_assoc, ← mul_assoc,
+    mul_inv_cancel₀ (pow_ne_zero _ hfp), one_mul, map_mul, map_units_inv]
 
 /-- The `p`-scaled logarithm has integral coefficients, with the growing `p`-power made
 explicit: `p^(deg d) · coeff_d Λ = f(p^(deg d - v_p(deg d)) · c)`. Substituting

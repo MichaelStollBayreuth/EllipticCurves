@@ -43,27 +43,13 @@ noncomputable def wStep (w : PowerSeries O) : PowerSeries O :=
 
 private lemma wStepAt_contract {q u v : PowerSeries O} (hq : X ∣ q) (hu : X ∣ u) (hv : X ∣ v)
     {k : ℕ} (h : X ^ k ∣ u - v) : X ^ (k + 1) ∣ W.wStepAt q u - W.wStepAt q v := by
-  have h2 : X ^ (k + 1) ∣ u ^ 2 - v ^ 2 := by
-    have : u ^ 2 - v ^ 2 = (u + v) * (u - v) := by ring
-    rw [this, pow_succ, mul_comm (X ^ k)]
-    exact mul_dvd_mul (dvd_add hu hv) h
-  have h3 : X ^ (k + 1) ∣ u ^ 3 - v ^ 3 := by
-    have : u ^ 3 - v ^ 3 = (u ^ 2 + u * v + v ^ 2) * (u - v) := by ring
-    rw [this, pow_succ, mul_comm (X ^ k)]
-    refine mul_dvd_mul ?_ h
-    exact dvd_add (dvd_add ((hu.mul_right u).trans (by rw [pow_two])) (hu.mul_right v))
-      ((hv.mul_right v).trans (by rw [pow_two]))
-  have hXk : X ^ (k + 1) ∣ q * (u - v) := by
-    rw [pow_succ, mul_comm (X ^ k)]
-    exact mul_dvd_mul hq h
-  have hstep : W.wStepAt q u - W.wStepAt q v = C W.a₁ * (q * (u - v)) +
-      C W.a₂ * q * (q * (u - v)) + C W.a₃ * (u ^ 2 - v ^ 2) + C W.a₄ * q * (u ^ 2 - v ^ 2) +
-      C W.a₆ * (u ^ 3 - v ^ 3) := by
-    simp only [wStepAt]
+  have : W.wStepAt q u - W.wStepAt q v = (u - v) * (C W.a₁ * q + C W.a₂ * q ^ 2 +
+      C W.a₃ * (u + v) + C W.a₄ * q * (u + v) + C W.a₆ * (u ^ 2 + u * v + v ^ 2)) := by
+    rw [wStepAt, wStepAt]
     ring
-  rw [hstep]
-  exact dvd_add (dvd_add (dvd_add (dvd_add (hXk.mul_left _) ((hXk.mul_left _)))
-    (h2.mul_left _)) (h2.mul_left _)) (h3.mul_left _)
+  rw [this, pow_succ]
+  rw [X_dvd_iff] at hq hu hv
+  exact mul_dvd_mul h (X_dvd_iff.mpr (by simp [hq, hu, hv]))
 
 /-- Two solutions of the Weierstrass equation at the same parameter series that both have
 vanishing constant term agree. -/
@@ -278,30 +264,11 @@ theorem slopeSeries_mul_sub :
       MvPowerSeries.rename (fun _ ↦ Sum.inr ()) W.wSeries -
         MvPowerSeries.rename (fun _ ↦ Sum.inl ()) W.wSeries := by
   ext d
-  set i := d (Sum.inl ()) with hi
-  set j := d (Sum.inr ()) with hj
-  rw [mul_sub, map_sub, map_sub,
-    show (MvPowerSeries.X (Sum.inr ()) : MvPowerSeries (Unit ⊕ Unit) O) =
-      MvPowerSeries.monomial (Finsupp.single (Sum.inr ()) 1) 1 from rfl,
-    show (MvPowerSeries.X (Sum.inl ()) : MvPowerSeries (Unit ⊕ Unit) O) =
-      MvPowerSeries.monomial (Finsupp.single (Sum.inl ()) 1) 1 from rfl,
-    MvPowerSeries.coeff_mul_monomial, MvPowerSeries.coeff_mul_monomial,
+  rw [mul_sub, map_sub, map_sub, X_def, X_def, coeff_mul_monomial, coeff_mul_monomial,
     coeff_rename_single, coeff_rename_single]
-  have hsubr : 1 ≤ j → (d - Finsupp.single (Sum.inr ()) 1 : Unit ⊕ Unit →₀ ℕ) (Sum.inl ()) +
-      (d - Finsupp.single (Sum.inr ()) 1 : Unit ⊕ Unit →₀ ℕ) (Sum.inr ()) + 1 = i + j := by
-    intro h
-    simp only [Finsupp.tsub_apply, Finsupp.single_apply]
-    simp
-    lia
-  have hsubl : 1 ≤ i → (d - Finsupp.single (Sum.inl ()) 1 : Unit ⊕ Unit →₀ ℕ) (Sum.inl ()) +
-      (d - Finsupp.single (Sum.inl ()) 1 : Unit ⊕ Unit →₀ ℕ) (Sum.inr ()) + 1 = i + j := by
-    intro h
-    simp only [Finsupp.tsub_apply, Finsupp.single_apply]
-    simp
-    lia
-  simp only [mul_one, eq_single_iff, eq_single_iff', Finsupp.single_le_iff, coeff_slopeSeries]
-  split_ifs with h1 h2 h3 h4 <;>
-    grind
+  simp only [mul_one, eq_single_iff, eq_single_iff', Finsupp.single_le_iff, coeff_slopeSeries,
+    Finsupp.tsub_apply, Finsupp.single_apply]
+  grind
 
 /-- The intercept series `ν(t₁, t₂) = w(t₁) - λ(t₁, t₂)·t₁` of the chord through the
 points with parameters `t₁`, `t₂` on the curve `(t, w(t))`. -/
@@ -382,29 +349,6 @@ private lemma subst_one_eq (a : PowerSeries O) (ha : PowerSeries.HasSubst a) :
     PowerSeries.subst a (1 : PowerSeries O) = 1 := by
   rw [← PowerSeries.coe_substAlgHom ha, map_one]
 
--- substitution along `ι` maps `invOfUnit` to `invOfUnit` of the image
-private lemma subst_inverseSeries_invOfUnit {D : PowerSeries O}
-    (hD : PowerSeries.constantCoeff D = 1)
-    (hD' : PowerSeries.constantCoeff (PowerSeries.subst W.inverseSeries D) = 1) :
-    PowerSeries.subst W.inverseSeries (PowerSeries.invOfUnit D 1) =
-      PowerSeries.invOfUnit (PowerSeries.subst W.inverseSeries D) 1 := by
-  have h1 : PowerSeries.subst W.inverseSeries D *
-      PowerSeries.subst W.inverseSeries (PowerSeries.invOfUnit D 1) = 1 := by
-    rw [← PowerSeries.subst_mul W.hasSubst_inverseSeries,
-      PowerSeries.mul_invOfUnit _ 1 (by rw [hD]; rfl), subst_one_eq _ W.hasSubst_inverseSeries]
-  have h2 : PowerSeries.subst W.inverseSeries D *
-      PowerSeries.invOfUnit (PowerSeries.subst W.inverseSeries D) 1 = 1 :=
-    PowerSeries.mul_invOfUnit _ 1 (by rw [hD']; rfl)
-  calc PowerSeries.subst W.inverseSeries (PowerSeries.invOfUnit D 1)
-      = PowerSeries.subst W.inverseSeries (PowerSeries.invOfUnit D 1) *
-        (PowerSeries.subst W.inverseSeries D *
-          PowerSeries.invOfUnit (PowerSeries.subst W.inverseSeries D) 1) := by
-        rw [h2, mul_one]
-    _ = (PowerSeries.subst W.inverseSeries D *
-          PowerSeries.subst W.inverseSeries (PowerSeries.invOfUnit D 1)) *
-        PowerSeries.invOfUnit (PowerSeries.subst W.inverseSeries D) 1 := by ring
-    _ = PowerSeries.invOfUnit (PowerSeries.subst W.inverseSeries D) 1 := by rw [h1, one_mul]
-
 private lemma subst_inverseSeries_wStepAt (v : PowerSeries O) :
     PowerSeries.subst W.inverseSeries (W.wStepAt X v) =
       W.wStepAt W.inverseSeries (PowerSeries.subst W.inverseSeries v) := by
@@ -455,31 +399,14 @@ theorem subst_inverseSeries_uSeries :
 /-- The formal inverse is an involution. -/
 theorem subst_inverseSeries_self :
     PowerSeries.subst W.inverseSeries W.inverseSeries = PowerSeries.X := by
-  have hinv := W.subst_inverseSeries_invOfUnit (D := W.uSeries) (by simp)
-    (by rw [W.subst_inverseSeries_uSeries]
-        simp [PowerSeries.constantCoeff_invOfUnit])
-  have hdouble : PowerSeries.invOfUnit (PowerSeries.invOfUnit W.uSeries 1) 1 = W.uSeries := by
-    have h1 : PowerSeries.invOfUnit W.uSeries 1 * W.uSeries = 1 := by
-      rw [mul_comm]
-      exact W.mul_invOfUnit_uSeries
-    have h2 : PowerSeries.invOfUnit W.uSeries 1 *
-        PowerSeries.invOfUnit (PowerSeries.invOfUnit W.uSeries 1) 1 = 1 :=
-      PowerSeries.mul_invOfUnit _ 1 (by simp [PowerSeries.constantCoeff_invOfUnit])
-    calc PowerSeries.invOfUnit (PowerSeries.invOfUnit W.uSeries 1) 1
-        = (PowerSeries.invOfUnit W.uSeries 1 * W.uSeries) *
-          PowerSeries.invOfUnit (PowerSeries.invOfUnit W.uSeries 1) 1 := by rw [h1, one_mul]
-      _ = W.uSeries * (PowerSeries.invOfUnit W.uSeries 1 *
-          PowerSeries.invOfUnit (PowerSeries.invOfUnit W.uSeries 1) 1) := by ring
-      _ = W.uSeries := by rw [h2, mul_one]
-  have hexp : PowerSeries.subst W.inverseSeries (-(PowerSeries.X *
-      PowerSeries.invOfUnit W.uSeries 1)) = -(W.inverseSeries *
-      PowerSeries.subst W.inverseSeries (PowerSeries.invOfUnit W.uSeries 1)) := by
-    rw [← PowerSeries.coe_substAlgHom W.hasSubst_inverseSeries, map_neg, map_mul,
-      PowerSeries.coe_substAlgHom W.hasSubst_inverseSeries,
-      PowerSeries.subst_X W.hasSubst_inverseSeries]
-  rw [show PowerSeries.subst W.inverseSeries W.inverseSeries = -(W.inverseSeries *
-      PowerSeries.subst W.inverseSeries (PowerSeries.invOfUnit W.uSeries 1)) from hexp,
-    hinv, W.subst_inverseSeries_uSeries, hdouble, inverseSeries]
+  have h : PowerSeries.subst W.inverseSeries (PowerSeries.invOfUnit W.uSeries 1) = W.uSeries := by
+    refine inv_unique (x := PowerSeries.subst W.inverseSeries W.uSeries) ?_ ?_
+    · rw [← PowerSeries.subst_mul W.hasSubst_inverseSeries, W.mul_invOfUnit_uSeries,
+        subst_one_eq _ W.hasSubst_inverseSeries]
+    · rw [W.subst_inverseSeries_uSeries, mul_comm, W.mul_invOfUnit_uSeries]
+  nth_rw 2 [inverseSeries]
+  rw [← PowerSeries.coe_substAlgHom W.hasSubst_inverseSeries, map_neg, map_mul,
+    PowerSeries.coe_substAlgHom, PowerSeries.subst_X W.hasSubst_inverseSeries, h, inverseSeries]
   linear_combination (PowerSeries.X : PowerSeries O) * W.mul_invOfUnit_uSeries
 
 /-- The addition series of the chord construction: `F(t₁, t₂) = ι(t₃(t₁, t₂))`, the
@@ -502,29 +429,8 @@ lemma constantCoeff_addSeries :
 lemma rename_swap_slopeSeries :
     MvPowerSeries.rename Sum.swap W.slopeSeries = W.slopeSeries := by
   ext d
-  have hd : d = Finsupp.embDomain (Equiv.sumComm Unit Unit).toEmbedding
-      (Finsupp.mapDomain Sum.swap d) := by
-    ext t
-    rw [Finsupp.embDomain_eq_mapDomain, ← Finsupp.mapDomain_comp]
-    have : (⇑(Equiv.sumComm Unit Unit).toEmbedding ∘ Sum.swap) = id := by
-      ext s
-      match s with
-      | .inl () => rfl
-      | .inr () => rfl
-    rw [this, Finsupp.mapDomain_id]
-  calc MvPowerSeries.coeff d (MvPowerSeries.rename Sum.swap W.slopeSeries)
-      = MvPowerSeries.coeff (Finsupp.mapDomain Sum.swap d) W.slopeSeries := by
-        conv_lhs => rw [hd]
-        exact coeff_embDomain_rename _ _ _
-    _ = MvPowerSeries.coeff d W.slopeSeries := by
-        rw [W.coeff_slopeSeries, W.coeff_slopeSeries]
-        have h1 : Finsupp.mapDomain Sum.swap d (Sum.inl ()) = d (Sum.inr ()) := by
-          rw [show (Sum.inl () : Unit ⊕ Unit) = (Equiv.sumComm Unit Unit) (Sum.inr ()) from rfl]
-          exact Finsupp.mapDomain_equiv_apply (f := Equiv.sumComm Unit Unit) d _ |>.trans (by rfl)
-        have h2 : Finsupp.mapDomain Sum.swap d (Sum.inr ()) = d (Sum.inl ()) := by
-          rw [show (Sum.inr () : Unit ⊕ Unit) = (Equiv.sumComm Unit Unit) (Sum.inl ()) from rfl]
-          exact Finsupp.mapDomain_equiv_apply (f := Equiv.sumComm Unit Unit) d _ |>.trans (by rfl)
-        rw [h1, h2, add_comm (d (Sum.inr ()))]
+  refine (coeff_rename_equiv (Equiv.sumComm Unit Unit) _ d).trans ?_
+  simp [coeff_slopeSeries, add_comm]
 
 lemma rename_swap_interceptSeries :
     MvPowerSeries.rename Sum.swap W.interceptSeries = W.interceptSeries := by
@@ -660,89 +566,38 @@ private lemma ringHom_invOfUnit {O' : Type*} [CommRing O'] {σ' τ' : Type*} {F 
     _ = (φ D * φ (MvPowerSeries.invOfUnit D 1)) * MvPowerSeries.invOfUnit (φ D) 1 := by ring
     _ = MvPowerSeries.invOfUnit (φ D) 1 := by rw [h1, one_mul]
 
+/-- A power series `L` with `t·L = w(t)` satisfies the Weierstrass equation divided by `t`. -/
+theorem eq_of_X_mul_eq_wSeries {L : PowerSeries O} (h : PowerSeries.X * L = W.wSeries) :
+    L = PowerSeries.X ^ 2 + PowerSeries.C W.a₁ * PowerSeries.X * L +
+      PowerSeries.C W.a₂ * PowerSeries.X ^ 2 * L + PowerSeries.C W.a₃ * PowerSeries.X * L ^ 2 +
+      PowerSeries.C W.a₄ * PowerSeries.X ^ 2 * L ^ 2 +
+      PowerSeries.C W.a₆ * PowerSeries.X ^ 2 * L ^ 3 := by
+  have hw := W.wSeries_eq
+  rw [← h] at hw
+  exact PowerSeries.X_mul_cancel (by linear_combination hw)
+
 /-- Specializing the third-root series at `t₂ = 0` gives the formal inverse. -/
 theorem subst_unitR_thirdRootSeries :
     MvPowerSeries.subst (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
       W.thirdRootSeries = W.inverseSeries := by
-  set L : PowerSeries O :=
-    MvPowerSeries.subst (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
-      W.slopeSeries with hL
-  have hXL : PowerSeries.X * L = W.wSeries := W.X_mul_subst_unitR_slopeSeries
-  -- the specialized slope satisfies the `X`-cancelled Weierstrass equation
-  have hLfix : L = PowerSeries.X ^ 2 + PowerSeries.C W.a₁ * PowerSeries.X * L +
-      PowerSeries.C W.a₂ * PowerSeries.X ^ 2 * L + PowerSeries.C W.a₃ * PowerSeries.X * L ^ 2 +
-      PowerSeries.C W.a₄ * PowerSeries.X ^ 2 * L ^ 2 +
-      PowerSeries.C W.a₆ * PowerSeries.X ^ 2 * L ^ 3 := by
-    refine PowerSeries.X_mul_cancel ?_
-    rw [hXL]
-    conv_lhs => rw [W.wSeries_eq]
-    rw [← hXL]
-    ring
-  have hL0 : PowerSeries.constantCoeff L = 0 := by
-    have := congrArg PowerSeries.constantCoeff hLfix
-    simpa [pow_two] using this
-  -- push the substitution through the definition of the third root
-  set D : MvPowerSeries (Unit ⊕ Unit) O := 1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
-    MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 + MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3 with hD
-  have hDsub : MvPowerSeries.subst
-      (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O) D =
-      1 + PowerSeries.C W.a₂ * L + PowerSeries.C W.a₄ * L ^ 2 + PowerSeries.C W.a₆ * L ^ 3 := by
-    rw [hD, ← MvPowerSeries.coe_substAlgHom hasSubst_unitR]
-    simp only [map_add, map_mul, map_pow, map_one]
-    rw [MvPowerSeries.coe_substAlgHom hasSubst_unitR]
-    simp only [MvPowerSeries.subst_C,
-      show (MvPowerSeries.C : O →+* MvPowerSeries Unit O) = PowerSeries.C from rfl]
-    rfl
-  have hD1 : MvPowerSeries.constantCoeff D = 1 := by simp [hD]
-  have hD1' : PowerSeries.constantCoeff
-      (1 + PowerSeries.C W.a₂ * L + PowerSeries.C W.a₄ * L ^ 2 +
-        PowerSeries.C W.a₆ * L ^ 3) = 1 := by
-    simp [hL0]
-  have hInv : MvPowerSeries.subst
-      (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
-      (MvPowerSeries.invOfUnit D 1) =
-      MvPowerSeries.invOfUnit (1 + PowerSeries.C W.a₂ * L + PowerSeries.C W.a₄ * L ^ 2 +
-        PowerSeries.C W.a₆ * L ^ 3) 1 := by
-    have h := ringHom_invOfUnit (O' := O) (MvPowerSeries.substAlgHom hasSubst_unitR) hD1
-      (by rw [MvPowerSeries.coe_substAlgHom, hDsub]; exact hD1')
-    rwa [MvPowerSeries.coe_substAlgHom, hDsub] at h
-  -- expand the substituted third root
-  have hexp : MvPowerSeries.subst
-      (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
-      W.thirdRootSeries = -PowerSeries.X -
-      (PowerSeries.C W.a₁ * L + PowerSeries.C W.a₃ * L ^ 2) *
-        MvPowerSeries.invOfUnit (1 + PowerSeries.C W.a₂ * L + PowerSeries.C W.a₄ * L ^ 2 +
-          PowerSeries.C W.a₆ * L ^ 3) 1 := by
-    rw [thirdRootSeries, ← hD, ← MvPowerSeries.coe_substAlgHom hasSubst_unitR]
-    simp only [map_sub, map_neg, map_add, map_mul, map_pow, map_ofNat]
-    rw [MvPowerSeries.coe_substAlgHom hasSubst_unitR]
-    simp only [MvPowerSeries.subst_C, MvPowerSeries.subst_X hasSubst_unitR, hInv,
-      W.subst_unitR_interceptSeries,
-      show (MvPowerSeries.C : O →+* MvPowerSeries Unit O) = PowerSeries.C from rfl]
-    have h1 : (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
-        (Sum.inr ()) = 0 := rfl
-    have h2 : (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
-        (Sum.inl ()) = PowerSeries.X := rfl
-    rw [h1, h2]
-    ring
-  rw [hexp]
-  -- compare with `ι = -X·u⁻¹` after multiplying by the units `u` and `D̃`
-  set d : PowerSeries O := MvPowerSeries.invOfUnit (1 + PowerSeries.C W.a₂ * L +
-    PowerSeries.C W.a₄ * L ^ 2 + PowerSeries.C W.a₆ * L ^ 3) 1 with hd
-  have hUnit2 : (1 + PowerSeries.C W.a₂ * L + PowerSeries.C W.a₄ * L ^ 2 +
-      PowerSeries.C W.a₆ * L ^ 3) * d = 1 :=
-    MvPowerSeries.mul_invOfUnit _ 1 (mod_cast hD1')
-  have hUnit1 := W.mul_invOfUnit_uSeries
-  clear_value L d
-  refine (W.isUnit_uSeries.mul (IsUnit.of_mul_eq_one _ hUnit2)).mul_left_cancel ?_
-  rw [inverseSeries]
-  simp only [uSeries] at hUnit1 ⊢
-  rw [← hXL] at hUnit1 ⊢
-  linear_combination ((1 + PowerSeries.C W.a₂ * L + PowerSeries.C W.a₄ * L ^ 2 +
-      PowerSeries.C W.a₆ * L ^ 3) * PowerSeries.X) * hUnit1 -
-    ((1 - PowerSeries.C W.a₁ * PowerSeries.X - PowerSeries.C W.a₃ * (PowerSeries.X * L)) *
-      (PowerSeries.C W.a₁ * L + PowerSeries.C W.a₃ * L ^ 2)) * hUnit2 -
-    (PowerSeries.C W.a₁ + PowerSeries.C W.a₃ * L) * hLfix
+  have hu := W.mul_invOfUnit_uSeries
+  have hD := congrArg (MvPowerSeries.substAlgHom (hasSubst_unitR (O := O)))
+    (MvPowerSeries.mul_invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
+      MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 + MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1
+      (by simp))
+  have hL := W.eq_of_X_mul_eq_wSeries W.X_mul_subst_unitR_slopeSeries
+  refine W.isUnit_uSeries.mul_left_cancel ?_
+  rw [← MvPowerSeries.coe_substAlgHom hasSubst_unitR, thirdRootSeries, inverseSeries]
+  simp only [map_sub, map_neg, map_add, map_mul, map_pow, map_ofNat, map_one] at hD ⊢
+  simp only [MvPowerSeries.coe_substAlgHom hasSubst_unitR, MvPowerSeries.subst_C,
+    MvPowerSeries.subst_X hasSubst_unitR, W.subst_unitR_interceptSeries, Sum.elim_inl,
+    Sum.elim_inr, ← PowerSeries.C_apply, ← PowerSeries.X_apply] at hD ⊢
+  rw [uSeries, ← W.X_mul_subst_unitR_slopeSeries] at hu ⊢
+  generalize MvPowerSeries.subst (S := O) _ W.slopeSeries = L at hD hL hu ⊢
+  generalize MvPowerSeries.subst (S := O) _ (MvPowerSeries.invOfUnit (R := O) _ 1) = e at hD ⊢
+  linear_combination PowerSeries.X * hu -
+    (PowerSeries.C W.a₁ + PowerSeries.C W.a₃ * L) * PowerSeries.X ^ 2 * hD -
+    (PowerSeries.C W.a₁ + PowerSeries.C W.a₃ * L) * e * hL
 
 /-- Adding the zero point does nothing: specialization of the addition series at `t₂ = 0`
 is the identity. -/
@@ -782,6 +637,37 @@ theorem subst_unitL_addSeries :
   rw [h]
   exact W.subst_unitR_addSeries
 
+/-- If `a` sends `s₀` to `X t` and every other variable to `0`, the coefficient of `X t ^ n` in
+`d.prod fun s e ↦ a s ^ e` is `1` for `d = single s₀ n` and `0` otherwise. -/
+theorem _root_.MvPowerSeries.coeff_single_prod_pow_of_eq_X {σ τ R : Type*} [CommSemiring R]
+    [DecidableEq σ] {a : σ → MvPowerSeries τ R} {s₀ : σ} {t : τ} (ha₀ : a s₀ = X t)
+    (ha : ∀ s ≠ s₀, a s = 0) (d : σ →₀ ℕ) (n : ℕ) :
+    coeff (Finsupp.single t n) (d.prod fun s e ↦ a s ^ e) =
+      if d = Finsupp.single s₀ n then 1 else 0 := by
+  classical
+  by_cases hd : d.support ⊆ {s₀}
+  · rw [Finsupp.support_subset_singleton.mp hd,
+      Finsupp.prod_single_index (h := fun s e ↦ a s ^ e) (pow_zero _), ha₀,
+      MvPowerSeries.X_pow_eq, MvPowerSeries.coeff_monomial]
+    simp [Finsupp.single_eq_single_iff, eq_comm]
+  · obtain ⟨s, hs, hss₀⟩ := Finset.not_subset.mp hd
+    rw [Finsupp.prod, Finset.prod_eq_zero hs (by rw [ha s (by simpa using hss₀),
+      zero_pow (Finsupp.mem_support_iff.mp hs)]), map_zero, ite_eq_right]
+    exact fun h ↦ hd (h ▸ Finsupp.support_single_subset)
+
+/-- If `a` sends `s₀` to `X t` and every other variable to `0`, the coefficient of `X t ^ n` in
+`subst a f` is the image of the coefficient of `X s₀ ^ n` in `f`. -/
+theorem _root_.MvPowerSeries.coeff_single_subst_of_eq_X {σ τ R S : Type*} [Finite σ]
+    [CommRing R] [CommRing S] [Algebra R S] {a : σ → MvPowerSeries τ S} {s₀ : σ} {t : τ}
+    (ha₀ : a s₀ = X t) (ha : ∀ s ≠ s₀, a s = 0) (f : MvPowerSeries σ R) (n : ℕ) :
+    coeff (Finsupp.single t n) (subst a f) = algebraMap R S (coeff (Finsupp.single s₀ n) f) := by
+  classical
+  have hS : HasSubst a := hasSubst_of_constantCoeff_zero fun s ↦ by
+    by_cases h : s = s₀ <;> simp [h, ha₀, ha]
+  simp_rw [coeff_subst hS, coeff_single_prod_pow_of_eq_X ha₀ ha, smul_ite, smul_zero]
+  rw [finsum_eq_single _ (Finsupp.single s₀ n) fun d hd ↦ ite_eq_right hd, ite_eq_left rfl,
+    Algebra.smul_def, mul_one]
+
 /-- Extract a linear coefficient from an axis substitution: if substituting `X` at `s₀` and
 `0` at the other variable turns `f` into `X`, the linear coefficient of `f` at `s₀` is `1`. -/
 private lemma coeff_single_eq_one_of_subst_eq_X {f : MvPowerSeries (Unit ⊕ Unit) O}
@@ -789,30 +675,8 @@ private lemma coeff_single_eq_one_of_subst_eq_X {f : MvPowerSeries (Unit ⊕ Uni
     (hfam₀ : fam s₀ = MvPowerSeries.X ()) (hfam : ∀ s ≠ s₀, fam s = 0)
     (hsubst : MvPowerSeries.subst fam f = PowerSeries.X) :
     MvPowerSeries.coeff (Finsupp.single s₀ 1) f = 1 := by
-  have hS : MvPowerSeries.HasSubst fam := by
-    refine MvPowerSeries.hasSubst_of_constantCoeff_zero fun s ↦ ?_
-    rcases eq_or_ne s s₀ with rfl | h
-    · rw [hfam₀]
-      exact MvPowerSeries.constantCoeff_X ()
-    · rw [hfam s h, map_zero]
-  have h := congrArg (MvPowerSeries.coeff (Finsupp.single () 1)) hsubst
-  rw [MvPowerSeries.coeff_subst hS, show (PowerSeries.X : PowerSeries O) =
-    MvPowerSeries.X () from rfl, MvPowerSeries.coeff_X, ite_eq_left rfl] at h
-  rw [finsum_eq_single _ (Finsupp.single s₀ 1) (fun d hd ↦ ?_)] at h
-  · rwa [Finsupp.prod_single_index (h := fun s e ↦ fam s ^ e) (pow_zero _), hfam₀, pow_one,
-      MvPowerSeries.coeff_X, ite_eq_left rfl, smul_eq_mul, mul_one] at h
-  · rcases Classical.em (∃ s ≠ s₀, d s ≠ 0) with ⟨s, hs, hds⟩ | hd0
-    · rw [Finsupp.prod, Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hds)
-        (by rw [hfam s hs, zero_pow hds]), map_zero, smul_zero]
-    · push Not at hd0
-      have hd' : d = Finsupp.single s₀ (d s₀) := Finsupp.ext fun u ↦ by
-        rcases eq_or_ne u s₀ with rfl | hu
-        · rw [Finsupp.single_eq_same]
-        · simp [hd0 u hu, Ne.symm hu]
-      have hne1 : d s₀ ≠ 1 := fun h1 ↦ hd (by rw [hd', h1])
-      rw [hd', Finsupp.prod_single_index (h := fun s e ↦ fam s ^ e) (pow_zero _), hfam₀,
-        MvPowerSeries.X_pow_eq () (d s₀), MvPowerSeries.coeff_monomial,
-        ite_eq_right (by simpa using fun h ↦ absurd h.symm hne1), smul_zero]
+  simpa using (coeff_single_subst_of_eq_X hfam₀ hfam f 1).symm.trans
+    congr(coeff (Finsupp.single () 1) $hsubst)
 
 /-- The linear coefficient of the addition series in the first variable is `1`. -/
 theorem coeff_single_inl_addSeries :

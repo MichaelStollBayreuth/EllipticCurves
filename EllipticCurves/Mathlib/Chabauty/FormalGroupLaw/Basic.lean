@@ -157,36 +157,24 @@ noncomputable def diffMatrix : Matrix ι ι (MvPowerSeries ι O) :=
 
 variable [DecidableEq ι]
 
+/-- The chain rule at the origin: for a substitution family with vanishing constant
+coefficients, the constant coefficient of `∂ₛ (subst a f)` is `∑ₜ (∂ₜ f)(0) · (∂ₛ aₜ)(0)`. -/
+theorem _root_.MvPowerSeries.constantCoeff_pderiv_subst {σ τ R : Type*} [CommRing R]
+    [Fintype τ] {a : τ → MvPowerSeries σ R} (ha : ∀ t, constantCoeff (a t) = 0)
+    (s : σ) (f : MvPowerSeries τ R) :
+    constantCoeff (pderiv s (subst a f))
+      = ∑ t, constantCoeff (pderiv t f) * constantCoeff (pderiv s (a t)) := by
+  simp [pderiv_subst (hasSubst_of_constantCoeff_zero ha),
+    constantCoeff_subst_of_constantCoeff_zero (hasSubst_of_constantCoeff_zero ha) ha]
+
 /-- `M(0)` is the identity matrix. -/
 theorem diffMatrix_map_constantCoeff [Finite ι] :
     Φ.diffMatrix.map (constantCoeff (R := O)) = 1 := by
   cases nonempty_fintype ι
   ext i j
-  rw [Matrix.map_apply, Matrix.one_apply]
-  have hch := MvPowerSeries.pderiv_subst (hasSubst_unitL (O := O) (ι := ι)) j (Φ.F i)
-  rw [Φ.zero_add' i, MvPowerSeries.pderiv_X] at hch
-  have hsum : ∑ t : ι ⊕ ι,
-      MvPowerSeries.subst (Sum.elim (fun _ ↦ 0) MvPowerSeries.X : ι ⊕ ι → _)
-        (MvPowerSeries.pderiv t (Φ.F i))
-      * MvPowerSeries.pderiv j
-        ((Sum.elim (fun _ ↦ 0) MvPowerSeries.X : ι ⊕ ι → MvPowerSeries ι O) t)
-      = MvPowerSeries.subst (Sum.elim (fun _ ↦ 0) MvPowerSeries.X : ι ⊕ ι → _)
-        (MvPowerSeries.pderiv (Sum.inr j) (Φ.F i)) := by
-    rw [Fintype.sum_sum_type]
-    simp [MvPowerSeries.pderiv_X, Pi.single_apply, mul_ite, Finset.sum_ite_eq']
-  rw [hsum] at hch
-  have h1 : constantCoeff (Φ.diffMatrix i j)
-      = constantCoeff (MvPowerSeries.pderiv (Sum.inr j) (Φ.F i)) :=
-    MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero hasSubst_unitR
-      (by rintro (a | a) <;> simp) _
-  have h2 : constantCoeff (MvPowerSeries.subst
-        (Sum.elim (fun _ ↦ 0) MvPowerSeries.X : ι ⊕ ι → MvPowerSeries ι O)
-        (MvPowerSeries.pderiv (Sum.inr j) (Φ.F i)))
-      = constantCoeff (MvPowerSeries.pderiv (Sum.inr j) (Φ.F i)) :=
-    MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero hasSubst_unitL
-      (by rintro (a | a) <;> simp) _
-  rw [h1, ← h2, ← hch]
-  simp [Pi.single_apply]
+  simpa [diffMatrix, Matrix.one_apply, pderiv_X, Pi.single_apply, eq_comm,
+    constantCoeff_subst_of_constantCoeff_zero hasSubst_unitR, constantCoeff_pderiv_subst] using
+    congr(constantCoeff (pderiv j $(Φ.zero_add' i)))
 
 /-- The Jacobian matrix of a formal group law is invertible. -/
 theorem isUnit_diffMatrix [Fintype ι] : IsUnit Φ.diffMatrix := by
@@ -217,57 +205,42 @@ section baseChange
 
 variable {O' : Type*} [CommRing O'] [Finite ι]
 
+theorem _root_.ChabautyColeman.map_assocLeftFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) :
+    (fun s ↦ MvPowerSeries.map f (assocLeftFam F s))
+      = assocLeftFam (fun j ↦ MvPowerSeries.map f (F j)) := by
+  ext1 (j | j)
+  · rw [assocLeftFam, Sum.elim_inl, map_subst (hasSubst_emb12 (O := O) (ι := ι))]
+    congr
+    ext1 (a | b) <;> simp
+  · simp [assocLeftFam]
+
+theorem _root_.ChabautyColeman.map_assocRightFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) :
+    (fun s ↦ MvPowerSeries.map f (assocRightFam F s))
+      = assocRightFam (fun j ↦ MvPowerSeries.map f (F j)) := by
+  ext1 (j | j)
+  · simp [assocRightFam]
+  · rw [assocRightFam, Sum.elim_inr, map_subst (hasSubst_emb23 (O := O) (ι := ι))]
+    congr
+    ext1 (a | b) <;> simp
+
 /-- Base change of a formal group law along a ring homomorphism `f : O →+* O'`: apply
 `MvPowerSeries.map f` to each defining power series. -/
 noncomputable def map (f : O →+* O') (Φ : FormalGroupLaw O ι) : FormalGroupLaw O' ι where
   F i := MvPowerSeries.map f (Φ.F i)
-  zero_constantCoeff i := by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
-      Φ.zero_constantCoeff i, map_zero]
+  zero_constantCoeff i := by simp [Φ.zero_constantCoeff i]
   add_zero' i := by
-    have h := congrArg (MvPowerSeries.map f) (Φ.add_zero' i)
-    rw [MvPowerSeries.map_subst (hasSubst_unitR), MvPowerSeries.map_X] at h
-    rw [← h]
-    congr 1
-    funext s
-    rcases s with j | j <;> simp
+    rw [← map_X f, ← Φ.add_zero' i, map_subst hasSubst_unitR]
+    congr
+    ext1 (j | j) <;> simp
   zero_add' i := by
-    have h := congrArg (MvPowerSeries.map f) (Φ.zero_add' i)
-    rw [MvPowerSeries.map_subst (hasSubst_unitL), MvPowerSeries.map_X] at h
-    rw [← h]
-    congr 1
-    funext s
-    rcases s with j | j <;> simp
+    rw [← map_X f, ← Φ.zero_add' i, map_subst hasSubst_unitL]
+    congr
+    ext1 (j | j) <;> simp
   comm' i := by
-    have h := congrArg (MvPowerSeries.map f) (Φ.comm' i)
-    rw [MvPowerSeries.map_subst (hasSubst_swap)] at h
-    rw [← h]
-    congr 1
-    funext s
-    simp
+    simpa [map_subst hasSubst_swap] using congr(MvPowerSeries.map f $(Φ.comm' i))
   assoc' i := by
-    have hL : (fun s ↦ MvPowerSeries.map f (assocLeftFam Φ.F s))
-        = assocLeftFam (fun j ↦ MvPowerSeries.map f (Φ.F j)) := by
-      funext s
-      rcases s with j | j
-      · change MvPowerSeries.map f (MvPowerSeries.subst _ (Φ.F j)) = _
-        rw [MvPowerSeries.map_subst (hasSubst_emb12 (O := O) (ι := ι))]
-        congr 1
-        funext s'; rcases s' with a | b <;> simp
-      · simp [assocLeftFam]
-    have hR : (fun s ↦ MvPowerSeries.map f (assocRightFam Φ.F s))
-        = assocRightFam (fun j ↦ MvPowerSeries.map f (Φ.F j)) := by
-      funext s
-      rcases s with j | j
-      · simp [assocRightFam]
-      · change MvPowerSeries.map f (MvPowerSeries.subst _ (Φ.F j)) = _
-        rw [MvPowerSeries.map_subst (hasSubst_emb23 (O := O) (ι := ι))]
-        congr 1
-        funext s'; rcases s' with a | b <;> simp
-    have h := congrArg (MvPowerSeries.map f) (Φ.assoc' i)
-    rw [MvPowerSeries.map_subst (hasSubst_assocLeft Φ),
-      MvPowerSeries.map_subst (hasSubst_assocRight Φ), hL, hR] at h
-    exact h
+    simpa [map_subst (hasSubst_assocLeft Φ), map_subst (hasSubst_assocRight Φ),
+      map_assocLeftFam, map_assocRightFam] using congr(MvPowerSeries.map f $(Φ.assoc' i))
 
 @[simp]
 theorem F_map (f : O →+* O') (i : ι) :

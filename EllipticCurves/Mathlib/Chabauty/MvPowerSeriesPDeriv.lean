@@ -39,6 +39,12 @@ section subst
 
 variable {σ R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
 
+theorem HasSubst.hasFiniteSupport_coeff_prod_pow {τ S : Type*} [CommRing S]
+    {a : τ → MvPowerSeries σ S} (ha : HasSubst a) (e : σ →₀ ℕ) :
+    (fun d : τ →₀ ℕ ↦ coeff e (d.prod fun s i ↦ a s ^ i)).HasFiniteSupport := by
+  convert coeff_subst_finite ha (fun _ ↦ 1 : MvPowerSeries τ S) e using 2
+  exact (one_smul S _).symm
+
 /-- Substitution of power series is continuous, coefficientwise: each coefficient of
 `subst a f` is a fixed finite linear combination of coefficients of `f`.
 This generalizes `MvPowerSeries.continuous_subst` from discrete coefficients to any
@@ -46,28 +52,13 @@ topological ring of coefficients. -/
 theorem continuous_subst' {τ : Type*} {a : τ → MvPowerSeries σ R}
     (ha : MvPowerSeries.HasSubst a) :
     Continuous (MvPowerSeries.subst a : MvPowerSeries τ R → MvPowerSeries σ R) := by
-  classical
-  have hc (e : σ →₀ ℕ) : (Function.support fun d : τ →₀ ℕ ↦
-      MvPowerSeries.coeff e (d.prod fun s i ↦ (a s) ^ i)).Finite := by
-    have h1 := MvPowerSeries.coeff_subst_finite ha
-      ((fun _ ↦ 1) : MvPowerSeries τ R) e
-    simpa [Function.HasFiniteSupport, show ∀ d, MvPowerSeries.coeff (R := R) d
-      ((fun _ ↦ 1) : MvPowerSeries τ R) = 1 from fun d ↦ rfl] using h1
   refine continuous_pi fun e ↦ ?_
-  change Continuous fun f : MvPowerSeries τ R ↦ MvPowerSeries.coeff e (MvPowerSeries.subst a f)
-  have heq : (fun f : MvPowerSeries τ R ↦ MvPowerSeries.coeff e (MvPowerSeries.subst a f))
-      = fun f ↦ ∑ d ∈ (hc e).toFinset,
-          MvPowerSeries.coeff d f * MvPowerSeries.coeff e (d.prod fun s i ↦ (a s) ^ i) := by
-    funext f
-    rw [MvPowerSeries.coeff_subst ha, finsum_eq_sum_of_support_subset]
-    · exact Finset.sum_congr rfl fun d _ ↦ smul_eq_mul _ _
-    · intro d hd
-      rw [Function.mem_support] at hd
-      rw [Set.Finite.coe_toFinset, Function.mem_support]
-      exact fun h0 ↦ hd (by rw [h0, smul_zero])
-  rw [heq]
-  exact continuous_finsetSum _ fun d _ ↦
-    (MvPowerSeries.WithPiTopology.continuous_coeff R d).mul continuous_const
+  have hc := ha.hasFiniteSupport_coeff_prod_pow e
+  refine (continuous_finsetSum hc.toFinset fun d _ ↦
+    (WithPiTopology.continuous_coeff R d).mul_const (coeff e (d.prod fun s i ↦ a s ^ i))).congr
+    fun f ↦ ?_
+  refine ((coeff_subst ha f e).trans (finsum_eq_sum_of_support_subset _ ?_)).symm
+  exact (Function.support_smul_subset_right (coeff · f) _).trans hc.coe_toFinset.ge
 
 end subst
 
@@ -99,49 +90,26 @@ theorem continuous_pderiv [TopologicalSpace R] [IsTopologicalSemiring R] (s : σ
   simp only [coeff_pderiv]
   exact (WithPiTopology.continuous_coeff R _).mul continuous_const
 
+/-- The chain rule for an algebra map out of a power series ring, at a polynomial:
+`∂ₛ (φ p) = ∑ₜ φ (∂ₜ p) * ∂ₛ (φ Xₜ)`. -/
+theorem pderiv_algHom_coe {τ : Type*} [Fintype τ]
+    (φ : MvPowerSeries τ R →ₐ[R] MvPowerSeries σ R) (s : σ) (p : MvPolynomial τ R) :
+    pderiv s (φ p) = ∑ t : τ, φ (pderiv t (p : MvPowerSeries τ R)) * pderiv s (φ (X t)) := by
+  classical
+  induction p using MvPolynomial.induction_on with
+  | C c => simp [c_eq_algebraMap]
+  | add p q hp hq => simp [hp, hq, add_mul, Finset.sum_add_distrib]
+  | mul_X p i ih =>
+    simp [Derivation.leibniz, ih, pderiv_X, Pi.single_apply, apply_ite φ, add_mul, ite_mul,
+      Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
+
 -- The chain rule at a polynomial. The general case follows by density (`pderiv_subst`);
 -- the induction is on the polynomial, so it cannot be run on a power series directly.
 private theorem pderiv_subst_coe {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}
     (ha : HasSubst a) (s : σ) (p : MvPolynomial τ R) :
     pderiv s (subst a (p : MvPowerSeries τ R))
       = ∑ t : τ, subst a (pderiv t (p : MvPowerSeries τ R)) * pderiv s (a t) := by
-  classical
-  induction p using MvPolynomial.induction_on with
-  | C c =>
-    have hCc : subst a (C c : MvPowerSeries τ R) = C c := by
-      rw [← coe_substAlgHom ha]
-      exact (substAlgHom ha).commutes c
-    have h0 : subst a (0 : MvPowerSeries τ R) = 0 := by
-      rw [← MvPowerSeries.coe_substAlgHom ha]
-      exact map_zero _
-    rw [MvPolynomial.coe_C, hCc, pderiv_C]
-    symm
-    refine Finset.sum_eq_zero fun t _ ↦ ?_
-    rw [pderiv_C, h0, zero_mul]
-  | add p q hp hq =>
-    push_cast
-    rw [MvPowerSeries.subst_add ha, map_add, hp, hq, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun t _ ↦ ?_
-    rw [map_add, MvPowerSeries.subst_add ha]
-    ring
-  | mul_X p i ih =>
-    push_cast
-    rw [MvPowerSeries.subst_mul ha, MvPowerSeries.subst_X ha, Derivation.leibniz, smul_eq_mul,
-      smul_eq_mul, ih]
-    have hexp (t : τ) : subst a (pderiv t ((p : MvPowerSeries τ R) * X i))
-        = (if i = t then subst a (p : MvPowerSeries τ R) else 0)
-          + a i * subst a (pderiv t (p : MvPowerSeries τ R)) := by
-      rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, pderiv_X, Pi.single_apply,
-        MvPowerSeries.subst_add ha, MvPowerSeries.subst_mul ha,
-        MvPowerSeries.subst_mul ha, MvPowerSeries.subst_X ha]
-      split
-      · rw [← MvPowerSeries.coe_substAlgHom ha, map_one, mul_one]
-      · rw [← MvPowerSeries.coe_substAlgHom ha, map_zero, mul_zero]
-    simp only [hexp, add_mul, ite_mul, zero_mul, Finset.sum_add_distrib,
-      Finset.sum_ite_eq, Finset.mem_univ, ite_true, Finset.mul_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun t _ ↦ ?_
-    ring
+  simpa [ha] using pderiv_algHom_coe (substAlgHom ha) s p
 
 /-- The chain rule for formal partial derivatives of a substitution. -/
 theorem pderiv_subst {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}

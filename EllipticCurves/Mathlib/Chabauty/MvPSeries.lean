@@ -234,29 +234,11 @@ theorem evalT_mul (z : σ → O) {g₁ g₂ : MvPowerSeries σ O}
     (hh₂ : Tendsto (fun d ↦ coeff d g₂) cofinite (𝓝 0)) :
     evalT z (g₁ * g₂) = evalT z g₁ * evalT z g₂ := by
   classical
-  have hprod := (hasSum_evalT z hh₁).mul_of_nonarchimedean (hasSum_evalT z hh₂)
-  have hsig := (Equiv.hasSum_iff
-    (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd (A := σ →₀ ℕ))).mpr hprod
-  have hg : HasSum (fun n : σ →₀ ℕ ↦ ∑ kl ∈ Finset.antidiagonal n,
-      (coeff kl.1 g₁ * kl.1.prod fun s e ↦ z s ^ e)
-        * (coeff kl.2 g₂ * kl.2.prod fun s e ↦ z s ^ e)) (evalT z g₁ * evalT z g₂) := by
-    refine hsig.sigma fun n ↦ ?_
-    rw [← Finset.sum_attach (Finset.antidiagonal n) fun kl ↦
-      (coeff kl.1 g₁ * kl.1.prod fun s e ↦ z s ^ e)
-        * (coeff kl.2 g₂ * kl.2.prod fun s e ↦ z s ^ e)]
-    exact hasSum_fintype _
-  have hfun : (fun n : σ →₀ ℕ ↦ ∑ kl ∈ Finset.antidiagonal n,
-      (coeff kl.1 g₁ * kl.1.prod fun s e ↦ z s ^ e)
-        * (coeff kl.2 g₂ * kl.2.prod fun s e ↦ z s ^ e))
-      = fun n ↦ coeff n (g₁ * g₂) * n.prod fun s e ↦ z s ^ e := by
-    funext n
-    rw [coeff_mul, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun kl hkl ↦ ?_
-    rw [Finset.mem_antidiagonal] at hkl
-    rw [← hkl, Finsupp.prod_add_index' (fun a ↦ pow_zero (z a)) (fun a b1 b2 ↦ pow_add (z a) b1 b2)]
-    ring
-  rw [hfun] at hg
-  exact (hasSum_evalT z (decay_mul hh₁ hh₂)).unique hg
+  have h₁ := summable_evalT z hh₁
+  have h₂ := summable_evalT z hh₂
+  simp_rw [evalT_eq_tsum,
+    h₁.tsum_mul_tsum_eq_tsum_sum_antidiagonal h₂ (h₁.mul_of_nonarchimedean h₂),
+    mul_comm (coeff _ _), ← coeff_rescale, ← coeff_mul, ← map_mul]
 
 theorem decay_pow {g : MvPowerSeries σ O}
     (hh : Tendsto (fun d ↦ coeff d g) cofinite (𝓝 0)) (n : ℕ) :
@@ -313,6 +295,20 @@ theorem evalT_prod (z : σ → O) {ι : Type*} {b : ι → MvPowerSeries σ O}
 
 variable {τ : Type*}
 
+/-- In a ring whose topology is linear on both sides, if `f` tends to zero along `cofinite`
+and so does each `g a`, then `(a, b) ↦ f a * g a b` tends to zero along `cofinite`. -/
+theorem _root_.IsLinearTopology.tendsto_mul_cofinite_nhds_zero {α β R : Type*} [Ring R]
+    [TopologicalSpace R] [IsLinearTopology R R] [IsLinearTopology Rᵐᵒᵖ R] {f : α → R}
+    {g : α → β → R} (hf : Tendsto f cofinite (𝓝 0)) (hg : ∀ a, Tendsto (g a) cofinite (𝓝 0)) :
+    Tendsto (fun p : α × β ↦ f p.1 * g p.1 p.2) cofinite (𝓝 0) := by
+  simp only [IsLinearTopology.hasBasis_twoSidedIdeal.tendsto_right_iff, eventually_cofinite,
+    SetLike.mem_coe] at hf hg ⊢
+  intro I hI
+  refine ((hf I hI).biUnion fun a _ ↦ (hg a I hI).image (Prod.mk a)).subset ?_
+  intro ⟨a, b⟩ h
+  simp only [Set.mem_iUnion, Set.mem_image, Set.mem_ofPred_eq, Prod.mk.injEq]
+  exact ⟨a, fun ha ↦ h (I.mul_mem_right _ _ ha), b, fun hb ↦ h (I.mul_mem_left _ _ hb), rfl, rfl⟩
+
 /-- Joint summability of the substitution terms `coeff_m g · coeff_e(∏ aᵐ) · zᵉ` over
 `(m, e)`, by a two-regime argument: for each `𝔪ᵏ`, the `m` with `coeff_m g ∉ 𝔪ᵏ` are finite
 (`g` decays), and for each such `m` the `e` with the term `∉ 𝔪ᵏ` are finite (`∏ aᵐ` decays). -/
@@ -320,30 +316,20 @@ private theorem summable_subst_terms (z : τ → O) {a : σ → MvPowerSeries τ
     {g : MvPowerSeries σ O} (hg : Tendsto (fun d ↦ coeff d g) cofinite (𝓝 0))
     (ha : ∀ s, Tendsto (fun d ↦ coeff d (a s)) cofinite (𝓝 0)) :
     Summable fun p : (σ →₀ ℕ) × (τ →₀ ℕ) ↦
-      coeff p.1 g * (coeff p.2 (p.1.prod fun s e ↦ a s ^ e) * p.2.prod fun s e ↦ z s ^ e) := by
-  apply NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-  rw [(Fact.out : IsAdic (maximalIdeal O)).hasBasis_nhds_zero.tendsto_right_iff]
-  intro k _
-  rw [eventually_cofinite]
-  have hgk : {m : σ →₀ ℕ | coeff m g ∉ (maximalIdeal O ^ k : Ideal O)}.Finite := by
-    have h := (Fact.out : IsAdic (maximalIdeal O)).hasBasis_nhds_zero.tendsto_right_iff.mp hg k
-      trivial
-    rwa [eventually_cofinite] at h
-  have hEk : ∀ m : σ →₀ ℕ, {e : τ →₀ ℕ |
-      coeff e (m.prod fun s e ↦ a s ^ e) * e.prod (fun s e ↦ z s ^ e)
-        ∉ (maximalIdeal O ^ k : Ideal O)}.Finite := by
-    intro m
-    have hd : Tendsto (fun e ↦ coeff e (m.prod fun s e ↦ a s ^ e) * e.prod fun s e' ↦ z s ^ e')
-        cofinite (𝓝 0) := PSeries.tendsto_mul_zero_of_tendsto_zero (decay_prod ha m)
-    have h := (Fact.out : IsAdic (maximalIdeal O)).hasBasis_nhds_zero.tendsto_right_iff.mp hd k
-      trivial
-    rwa [eventually_cofinite] at h
-  refine Set.Finite.subset (hgk.biUnion fun m _ ↦ (hEk m).image (Prod.mk m)) ?_
-  intro ⟨m, e⟩ hp
-  simp only [Set.mem_ofPred_eq] at hp
-  simp only [Set.mem_iUnion, Set.mem_image, Set.mem_ofPred_eq, Prod.mk.injEq]
-  refine ⟨m, fun hmem ↦ hp (Ideal.mul_mem_right _ _ hmem), e,
-    fun hmem ↦ hp (Ideal.mul_mem_left _ _ hmem), rfl, rfl⟩
+      coeff p.1 g * (coeff p.2 (p.1.prod fun s e ↦ a s ^ e) * p.2.prod fun s e ↦ z s ^ e) :=
+  NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
+    IsLinearTopology.tendsto_mul_cofinite_nhds_zero hg fun m ↦
+      PSeries.tendsto_mul_zero_of_tendsto_zero (g := fun e ↦ e.prod fun s e ↦ z s ^ e)
+        (decay_prod ha m)
+
+/-- The coefficients of a substitution as a sum (with finite support) over the coefficients of
+the substituted series, in any topology on the coefficient ring. -/
+theorem _root_.MvPowerSeries.hasSum_coeff_subst {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [TopologicalSpace S] {a : σ → MvPowerSeries τ S} (ha : HasSubst a)
+    (f : MvPowerSeries σ R) (e : τ →₀ ℕ) :
+    HasSum (fun d ↦ coeff d f • coeff e (d.prod fun s n ↦ a s ^ n)) (coeff e (subst a f)) := by
+  rw [coeff_subst ha f e, ← tsum_eq_finsum (L := .unconditional _) (coeff_subst_finite ha f e)]
+  exact (summable_of_hasFiniteSupport (coeff_subst_finite ha f e)).hasSum
 
 /-- **`evalT` composes with substitution**: evaluating a formal substitution at `z` is
 evaluating the outer series at the family of values of the inner series. Both `g` and each
@@ -352,31 +338,12 @@ theorem evalT_subst (z : τ → O) {a : σ → MvPowerSeries τ O} (ha_subst : M
     {g : MvPowerSeries σ O} (hg : Tendsto (fun d ↦ coeff d g) cofinite (𝓝 0))
     (ha : ∀ s, Tendsto (fun d ↦ coeff d (a s)) cofinite (𝓝 0)) :
     evalT z (subst a g) = evalT (fun s ↦ evalT z (a s)) g := by
-  classical
   have hsum := (summable_subst_terms z hg ha).hasSum
-  have hbym := hsum.prod_fiberwise fun m ↦ (hasSum_evalT z (decay_prod ha m)).mul_left (coeff m g)
-  have hw : HasSum (fun m ↦ coeff m g * evalT z (m.prod fun s e ↦ a s ^ e))
-      (evalT (fun s ↦ evalT z (a s)) g) := by
-    refine (hasSum_evalT (fun s ↦ evalT z (a s)) hg).congr_fun fun m ↦ ?_
-    rw [evalT_prod z ha m]
-  have hswap := (Equiv.prodComm (τ →₀ ℕ) (σ →₀ ℕ)).hasSum_iff.mpr hsum
-  have hbye := hswap.prod_fiberwise fun e ↦ by
-    have hFS := coeff_subst_finite ha_subst g e
-    have hFin : (Function.support fun m ↦ coeff m g •
-        coeff e (m.prod fun s e' ↦ a s ^ e')).Finite := by
-      simpa only [Function.HasFiniteSupport] using hFS
-    have hce : HasSum (fun m ↦ coeff m g * coeff e (m.prod fun s e' ↦ a s ^ e'))
-        (coeff e (subst a g)) := by
-      have hkey : HasSum (fun m ↦ coeff m g • coeff e (m.prod fun s e' ↦ a s ^ e'))
-          (coeff e (subst a g)) := by
-        rw [show coeff e (subst a g)
-            = ∑' m, coeff m g • coeff e (m.prod fun s e' ↦ a s ^ e') by
-          rw [tsum_eq_finsum hFin]; exact coeff_subst ha_subst g e]
-        exact (summable_of_hasFiniteSupport hFS).hasSum
-      simpa only [smul_eq_mul] using hkey
-    exact (funext fun m ↦ mul_assoc (coeff m g) (coeff e (m.prod fun s e' ↦ a s ^ e'))
-      (e.prod fun s e' ↦ z s ^ e')) ▸ hce.mul_right (e.prod fun s e' ↦ z s ^ e')
-  exact hbye.tsum_eq.trans (hbym.unique hw)
+  have hbye := ((Equiv.prodComm _ _).hasSum_iff.mpr hsum).prod_fiberwise fun e ↦ by
+    simpa [mul_assoc] using (hasSum_coeff_subst ha_subst g e).mul_right (e.prod fun s n ↦ z s ^ n)
+  refine hbye.tsum_eq.trans ((hsum.prod_fiberwise fun m ↦
+    (hasSum_evalT z (decay_prod ha m)).mul_left (coeff m g)).unique ?_)
+  exact (hasSum_evalT _ hg).congr_fun fun m ↦ by rw [evalT_prod z ha m]
 
 variable {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀)
 
@@ -428,6 +395,15 @@ theorem eval_sub (h₁ h₂ : MvPowerSeries σ O) :
     eval z₀ (h₁ - h₂) = eval z₀ h₁ - eval z₀ h₂ := by
   simpa using map_sub (evalRingHom hz₀) h₁ h₂
 
+-- lint: allow omit: helper inside a section that includes hz₀
+omit hz₀ in
+theorem _root_.Ideal.finsuppProd_pow_mem {R : Type*} [CommSemiring R] {I : Ideal R} {z : σ → R}
+    (hz : ∀ i, z i ∈ I) {d : σ →₀ ℕ} (hd : d ≠ 0) :
+    (d.prod fun s e ↦ z s ^ e) ∈ I := by
+  obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hd
+  exact I.prod_mem hi <|
+    I.pow_mem_of_mem (hz i) _ <| Nat.pos_of_ne_zero <| Finsupp.mem_support_iff.mp hi
+
 include hz₀ in
 /-- The value of a multivariate power series at a point of the maximal ideal is
 congruent to its constant coefficient modulo the maximal ideal. -/
@@ -435,26 +411,14 @@ theorem eval_sub_constantCoeff_mem (hmem : ∀ i, z₀ i ∈ maximalIdeal O)
     (h : MvPowerSeries σ O) :
     eval z₀ h - constantCoeff h ∈ maximalIdeal O := by
   classical
-  have htot := hasSum_eval hz₀ h
-  have hupd := htot.update 0 0
-  have hval : ∀ d : σ →₀ ℕ, Function.update
-      (fun d : σ →₀ ℕ ↦ coeff d h * d.prod fun s e ↦ z₀ s ^ e) 0 0 d
-        ∈ maximalIdeal O := by
-    intro d
+  have hval (d : σ →₀ ℕ) : Function.update
+      (fun d : σ →₀ ℕ ↦ coeff d h * d.prod fun s e ↦ z₀ s ^ e) 0 0 d ∈ maximalIdeal O := by
     rcases eq_or_ne d 0 with rfl | hd
     · simp
     · rw [Function.update_of_ne hd]
-      obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hd
-      rw [Finsupp.prod, ← Finset.prod_erase_mul _ _ hi]
-      refine Ideal.mul_mem_left _ _ (Ideal.mul_mem_left _ _ (Ideal.pow_mem_of_mem _ ?_ _ ?_))
-      · exact hmem i
-      · exact Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
-  have hmemsum : (∑' d, Function.update
-      (fun d : σ →₀ ℕ ↦ coeff d h * d.prod fun s e ↦ z₀ s ^ e) 0 0 d)
-        ∈ maximalIdeal O :=
-    tsum_mem PSeries.isClosed_maximalIdeal hval
-  rw [hupd.tsum_eq] at hmemsum
-  simpa [Finsupp.prod_zero_index, zero_sub, neg_add_eq_sub] using hmemsum
+      exact Ideal.mul_mem_left _ _ (Ideal.finsuppProd_pow_mem hmem hd)
+  have := ((hasSum_eval hz₀ h).update 0 0).tsum_eq ▸ tsum_mem PSeries.isClosed_maximalIdeal hval
+  simpa [neg_add_eq_sub] using this
 
 include hz₀ in
 /-- Values of a power series with constant coefficient in the maximal ideal lie in the

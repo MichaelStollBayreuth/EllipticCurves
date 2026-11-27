@@ -177,21 +177,6 @@ end Ideal
 
 section LinearAlgebra
 
-/-- A "diagonal" family of vectors — supported at the family index with nonzero value there —
-is linearly independent. -/
-lemma linearIndependent_of_diagonal {ι A : Type*} [CommRing A] [NoZeroDivisors A]
-    {u : ι → ι → A} (hd : ∀ i, u i i ≠ 0) (ho : ∀ i j, j ≠ i → u i j = 0) :
-    LinearIndependent A u := by
-  rw [linearIndependent_iff']
-  intro s g hg i hi
-  have h := congrFun hg i
-  rw [Finset.sum_apply, Pi.zero_apply,
-    Finset.sum_eq_single i
-      (fun j _ hji ↦ by rw [Pi.smul_apply, ho j i (fun hc ↦ hji (hc ▸ rfl)), smul_zero])
-      (fun hni ↦ absurd hi hni),
-    Pi.smul_apply, smul_eq_mul] at h
-  exact (mul_eq_zero.mp h).resolve_right (hd i)
-
 /-- The determinant of a block diagonal matrix with (possibly) non-uniform block sizes is the
 product of the determinants of the blocks. Dependent version of `Matrix.det_blockDiagonal`. -/
 theorem Matrix.det_blockDiagonal' {ι : Type*} [Fintype ι] [DecidableEq ι] {η : ι → Type*}
@@ -761,31 +746,30 @@ lemma mulModByMonic_apply_coe (hg : g.Monic) (p : R[X])
     (q : degreeLT R g.natDegree) : (mulModByMonic hg p q : R[X]) = p * (q : R[X]) %ₘ g :=
   rfl
 
+-- lint: allow omit: helper inside a section whose `variable` line includes `[Nontrivial R]`
+omit [Nontrivial R] in
+/-- Division with remainder by a monic polynomial is unique: `g * v + u = g * v' + u'` with `u` and
+`u'` of degree less than `g` holds exactly when `v = v'` and `u = u'`. -/
+lemma Monic.mul_add_eq_mul_add_iff (hg : g.Monic) {u u' v v' : R[X]} (hu : u.degree < g.degree)
+    (hu' : u'.degree < g.degree) : g * v + u = g * v' + u' ↔ v = v' ∧ u = u' := by
+  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ h₁ ▸ h₂ ▸ rfl⟩
+  have h₁ := div_modByMonic_unique v u hg ⟨(add_comm _ _).trans h, hu⟩
+  have h₂ := div_modByMonic_unique v' u' hg ⟨add_comm _ _, hu'⟩
+  exact ⟨h₁.1.symm.trans h₂.1, h₁.2.symm.trans h₂.2⟩
+
 /-- For monic `g`, the Sylvester map of `g` and `1`, namely `(u, v) ↦ g * v + u`, is a linear
 equivalence `R[X]_(g.natDegree) × R[X]_n ≃ₗ R[X]_(g.natDegree + n)`. Its inverse is
 `q ↦ (q %ₘ g, q /ₘ g)`. -/
 noncomputable def sylvesterEquivOne (hg : g.Monic) (n : ℕ) :
     (degreeLT R g.natDegree × degreeLT R n) ≃ₗ[R] degreeLT R (g.natDegree + n) :=
   ofBijective (sylvesterMap g 1 le_rfl (by simp)) <| by
-    constructor
-    · intro ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ ⟨⟨u', hu'⟩, ⟨v', hv'⟩⟩ h
-      replace h : g * v + u = g * v' + u' := by simpa using congrArg Subtype.val h
-      rw [mem_degreeLT_natDegree_iff hg.ne_zero] at hu hu'
-      have hmod {w : R[X]} (hw : w.degree < g.degree) : w %ₘ g = w :=
-        (modByMonic_eq_self_iff hg).mpr hw
-      have hdiv {w : R[X]} (hw : w.degree < g.degree) : w /ₘ g = 0 :=
-        (divByMonic_eq_zero_iff hg).mpr hw
-      have h₁ : u = u' := by
-        rw [← hmod hu, ← hmod hu', ← hg.modByMonic_mul_add v u, ← hg.modByMonic_mul_add v' u', h]
-      have h₂ : v = v' := by
-        have := congrArg (· /ₘ g) h
-        simpa [hg.divByMonic_mul_add, hdiv hu, hdiv hu'] using this
-      simp only [Prod.mk.injEq, Subtype.mk.injEq]
-      exact ⟨h₁, h₂⟩
-    · intro ⟨q, hq⟩
-      refine ⟨(⟨q %ₘ g, modByMonic_mem_degreeLT hg q⟩,
-        ⟨q /ₘ g, divByMonic_mem_degreeLT hg hq⟩), ?_⟩
-      ext1
+    refine ⟨fun ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ ⟨⟨u', hu'⟩, ⟨v', hv'⟩⟩ h ↦ ?_, fun ⟨q, hq⟩ ↦ ?_⟩
+    · rw [mem_degreeLT_natDegree_iff hg.ne_zero] at hu hu'
+      obtain ⟨rfl, rfl⟩ := (hg.mul_add_eq_mul_add_iff hu hu').mp <| by
+        simpa using congr(Subtype.val $h)
+      rfl
+    · refine ⟨(⟨q %ₘ g, modByMonic_mem_degreeLT hg q⟩,
+        ⟨q /ₘ g, divByMonic_mem_degreeLT hg hq⟩), Subtype.ext ?_⟩
       simpa [add_comm] using modByMonic_add_div q g
 
 @[simp]

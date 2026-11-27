@@ -80,6 +80,16 @@ private lemma valuation_le_one_of_close {x : (v.valuation K).integer} {a : R}
     _ ≤ max (v.valuation K (algebraMap R K a - x)) (v.valuation K x) := Valuation.map_add _ _ _
     _ ≤ 1 := max_le ha.le x.prop
 
+/-- If `a` and `b` approximate `x` and `y` within `g`, and `a` and `y` are integral, then `a * b`
+approximates `x * y` within `g`. -/
+theorem _root_.Valuation.map_mul_sub_mul_lt {R Γ₀ : Type*} [CommRing R]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {a b x y : R} {g : Γ₀}
+    (ha : v a ≤ 1) (hy : v y ≤ 1) (hax : v (a - x) < g) (hby : v (b - y) < g) :
+    v (a * b - x * y) < g := by
+  rw [show a * b - x * y = a * (b - y) + y * (a - x) by ring]
+  exact v.map_add_lt (map_mul v .. ▸ mul_lt_of_le_one_of_lt ha hby)
+    (map_mul v .. ▸ mul_lt_of_le_one_of_lt hy hax)
+
 /-- The **residue map** on the `v`-integral elements of `K`, with values in the residue field
 `R ⧸ v.asIdeal`: the class of any `R`-approximant within valuation `< 1`.  It extends
 `Ideal.Quotient.mk v.asIdeal` (`residueHom_algebraMap`). -/
@@ -91,31 +101,17 @@ noncomputable def residueHom : (v.valuation K).integer →+* R ⧸ v.asIdeal whe
     rw [← map_mul]
     refine mk_eq_mk_of_close v (valuation_sub_residueAux_lt v (x * y)) ?_
     have hx := valuation_sub_residueAux_lt v x
-    have hy := valuation_sub_residueAux_lt v y
-    calc v.valuation K (algebraMap R K (residueAux v x * residueAux v y) - (x * y : _))
-        = v.valuation K (algebraMap R K (residueAux v x) * (algebraMap R K (residueAux v y) - y)
-            + (y : K) * (algebraMap R K (residueAux v x) - x)) := by push_cast; ring_nf
-      _ ≤ max (v.valuation K (algebraMap R K (residueAux v x)
-              * (algebraMap R K (residueAux v y) - y)))
-            (v.valuation K ((y : K) * (algebraMap R K (residueAux v x) - x))) :=
-          Valuation.map_add _ _ _
-      _ < 1 := by
-          rw [map_mul, map_mul]
-          refine max_lt (lt_of_le_of_lt (mul_le_of_le_one_left' ?_) hy)
-            (lt_of_le_of_lt (mul_le_of_le_one_left' y.prop) hx)
-          exact valuation_le_one_of_close v hx
+    rw [map_mul, Subring.coe_mul]
+    exact Valuation.map_mul_sub_mul_lt _ (valuation_le_one_of_close v hx) y.prop hx
+      (valuation_sub_residueAux_lt v y)
   map_zero' := by
     rw [mk_eq_mk_of_close v (valuation_sub_residueAux_lt v 0) (b := 0) (by simp), map_zero]
   map_add' x y := by
     rw [← map_add]
     refine mk_eq_mk_of_close v (valuation_sub_residueAux_lt v (x + y)) ?_
-    have hx := valuation_sub_residueAux_lt v x
-    have hy := valuation_sub_residueAux_lt v y
-    calc v.valuation K (algebraMap R K (residueAux v x + residueAux v y) - (x + y : _))
-        = v.valuation K ((algebraMap R K (residueAux v x) - x)
-            + (algebraMap R K (residueAux v y) - y)) := by push_cast; ring_nf
-      _ ≤ _ := Valuation.map_add _ _ _
-      _ < 1 := max_lt hx hy
+    rw [map_add, Subring.coe_add, add_sub_add_comm]
+    exact Valuation.map_add_lt _ (valuation_sub_residueAux_lt v x)
+      (valuation_sub_residueAux_lt v y)
 
 /-- Unfolding lemma for `residueHom`: the residue of `x` is the class of *any* `R`-approximant
 of `x` within valuation `< 1`. -/

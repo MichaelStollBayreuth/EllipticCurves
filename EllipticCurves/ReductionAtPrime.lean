@@ -118,36 +118,21 @@ lemma valuation_le_one_of_equation {x y : K} (hxy : E.Equation x y)
   have h := (integral_of_not_mem hW hEq (not_exp_two_le v hx)).2
   rwa [valued_algebraMap v] at h
 
+lemma _root_.IsDedekindDomain.HeightOneSpectrum.residueHom_comp_algebraMap :
+    (residueHom v).comp (algebraMap R (v.valuation K).integer) = algebraMap R (R ⧸ v.asIdeal) :=
+  RingHom.ext (residueHom_algebraMap v)
+
 include hE in
 /-- The residues of the coordinates of a `v`-integral point of `E(K)` satisfy the reduced
 Weierstrass equation. -/
 lemma equation_residueHom {x y : K} (hxy : E.Equation x y) (hx : v.valuation K x ≤ 1)
     (hy : v.valuation K y ≤ 1) :
     (redCurve v W₀).Equation (residueHom v ⟨x, hx⟩) (residueHom v ⟨y, hy⟩) := by
-  -- the equation over the subring of `v`-integral elements of `K`
-  have hinj : Function.Injective (algebraMap ((v.valuation K).integer) K) :=
-    Subtype.val_injective
-  have hcurveK : ((W₀.map (algebraMap R (v.valuation K).integer)).toAffine).map
-      (algebraMap ((v.valuation K).integer) K) = E := by
-    change (W₀.map (algebraMap R (v.valuation K).integer)).map
-      (algebraMap ((v.valuation K).integer) K) = E
-    rw [WeierstrassCurve.map_map, ← IsScalarTower.algebraMap_eq R ((v.valuation K).integer) K]
-    exact hE
-  have hOeq : ((W₀.map (algebraMap R (v.valuation K).integer)).toAffine).Equation
-      (⟨x, hx⟩ : (v.valuation K).integer) ⟨y, hy⟩ := by
-    refine ((W₀.map (algebraMap R (v.valuation K).integer)).toAffine.map_equation
-      hinj _ _).mp ?_
-    rw [hcurveK]
-    exact hxy
-  -- push the equation through the residue map
-  have hcurveRes : ((W₀.map (algebraMap R (v.valuation K).integer)).toAffine).map
-      (residueHom v) = redCurve v W₀ := by
-    change (W₀.map (algebraMap R (v.valuation K).integer)).map (residueHom v)
-      = W₀.map (algebraMap R (R ⧸ v.asIdeal))
-    rw [WeierstrassCurve.map_map]
-    exact congrArg W₀.map (RingHom.ext fun r ↦ v.residueHom_algebraMap r)
-  have h := Equation.map (residueHom v) hOeq
-  rwa [hcurveRes] at h
+  have h : (W₀.map (algebraMap R (v.valuation K).integer)).toAffine.Equation ⟨x, hx⟩ ⟨y, hy⟩ := by
+    refine (map_equation _ (f := algebraMap _ K) Subtype.val_injective _ _).mp ?_
+    rwa [Affine.map, map_map, ← IsScalarTower.algebraMap_eq, hE]
+  have h' := h.map (residueHom v)
+  rwa [Affine.map, map_map, residueHom_comp_algebraMap] at h'
 
 include hE in
 /-- Under good reduction, the residues of the coordinates of a `v`-integral point of `E(K)` are
@@ -321,28 +306,21 @@ private lemma adicRed_pointMap [DecidableEq (R ⧸ v.asIdeal)] [DecidableEq (v.a
     adicRed (map_baseChange_adicCompletionIntegers v hE)
         (E.pointMap (v.adicCompletion K) P)
       = resPointHom v (red v hE P) := by
-  match P with
-  | .zero =>
-      change adicRed (map_baseChange_adicCompletionIntegers v hE)
-        (E.pointMap (v.adicCompletion K) 0) = resPointHom v (red v hE 0)
-      rw [red_zero, map_zero, map_zero, adicRed_zero]
-  | .some x y h =>
-      rw [pointMap_some]
-      by_cases hx : v.valuation K x ≤ 1
-      · -- integral point: both maps reduce coordinatewise
-        rw [red_some_of_le v hE hx, adicRed_some_of_not_mem _ (not_exp_two_le v hx)]
-        rw [resPointHom, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, Point.map_some,
-          Point.congr_some, Point.some.injEq]
-        exact ⟨(residueFieldAlgHom_residueHom v hx _).symm,
-          (residueFieldAlgHom_residueHom v _ _).symm⟩
-      · -- pole: both maps give the point at infinity
-        have hx' : exp (2 : ℤ) ≤ Valued.v (algebraMap K (v.adicCompletion K) x) := by
-          by_contra h2
-          refine hx ?_
-          have h1 := (integral_of_not_mem (map_baseChange_adicCompletionIntegers v hE)
-            (Equation.map (algebraMap K (v.adicCompletion K)) h.left) h2).1
-          rwa [valued_algebraMap v] at h1
-        rw [red_some_of_not_le v hE hx, map_zero, adicRed_some_of_mem _ hx']
+  rcases P with _ | ⟨x, y, h⟩
+  · rfl
+  rw [pointMap_some]
+  by_cases hx : v.valuation K x ≤ 1
+  · -- integral point: both maps reduce coordinatewise
+    rw [red_some_of_le v hE hx, adicRed_some_of_not_mem _ (not_exp_two_le v hx), resPointHom,
+      AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, Point.map_some, Point.congr_some,
+      Point.some.injEq]
+    exact ⟨(residueFieldAlgHom_residueHom v hx _).symm,
+      (residueFieldAlgHom_residueHom v _ _).symm⟩
+  · -- pole: both maps give the point at infinity
+    rw [red_some_of_not_le v hE hx, map_zero, adicRed_some_of_mem]
+    refine not_not.mp fun h2 ↦ hx ?_
+    rw [← valued_algebraMap v]
+    exact (integral_of_not_mem (map_baseChange_adicCompletionIntegers v hE) (h.left.map _) h2).1
 
 /-! ### The reduction homomorphism and its behaviour on torsion -/
 

@@ -229,38 +229,28 @@ lemma etaleEvalHom_mk (q : ℝ[X]) : etaleEvalHom f (AdjoinRoot.mk f q) = aeval 
     (etaleEvalHom f (AdjoinRoot.mk f q)).2 p = aeval (upperRoot p.val.irreducible) q := by
   rw [etaleEvalHom_mk, aeval_etaleTuple_snd]
 
+lemma Factors.dvd_iff_forall_dvd {K : Type*} [Field K] {f q : K[X]} (hf : f ≠ 0)
+    (hsq : Squarefree f) : f ∣ q ↔ ∀ p : f.Factors, (p : K[X]) ∣ q := by
+  simp_rw [← Ideal.mem_span_singleton, Factors.span_eq_iInf_span hf hsq, Ideal.mem_iInf]
+
+lemma _root_.Irreducible.natDegree_eq_one_or_eq_two {p : ℝ[X]} (hp : Irreducible p) :
+    p.natDegree = 1 ∨ p.natDegree = 2 := by
+  have := hp.natDegree_pos
+  have := hp.natDegree_le_two
+  lia
+
 -- Each irreducible factor of `f` divides any `q` that vanishes at all the evaluation points.
 lemma etaleEvalHom_injective (hf : f ≠ 0) (hsq : Squarefree f) :
     Function.Injective (etaleEvalHom f) := by
-  have : Finite f.Factors := Factors.finite hf
-  have : Fintype f.Factors := Fintype.ofFinite _
-  rw [injective_iff_map_eq_zero]
-  intro a ha
+  refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ ?_
   obtain ⟨q, rfl⟩ := AdjoinRoot.mk_surjective a
-  rw [AdjoinRoot.mk_eq_zero]
-  have hfac (p : f.Factors) : (p : ℝ[X]) ∣ q := by
-    rcases eq_or_ne (p : ℝ[X]).natDegree 1 with h1 | h1
-    · set x₀ := -(p : ℝ[X]).coeff 0 with hx0
-      have hpx : (p : ℝ[X]) = X - C x₀ := by
-        conv_lhs => rw [p.monic.eq_X_add_C h1]
-        rw [hx0, map_neg, sub_neg_eq_add]
-      have hroot : f.eval x₀ = 0 :=
-        eval_eq_zero_of_dvd_of_eval_eq_zero p.dvd (by rw [hpx]; simp)
-      have hq : q.eval x₀ = 0 := by
-        have h := congrArg (·.1 ⟨x₀, hroot⟩) ha
-        simpa using h
-      rw [hpx]
-      exact dvd_iff_isRoot.mpr hq
-    · have hd2 : (p : ℝ[X]).natDegree = 2 := by
-        have h0 := p.irreducible.natDegree_pos
-        have h2 := p.irreducible.natDegree_le_two
-        lia
-      have hq : aeval (upperRoot p.irreducible) q = 0 := by
-        have h := congrArg (·.2 ⟨p, hd2⟩) ha
-        simpa using h
-      exact (p.irreducible.dvd_iff_aeval_eq_zero (aeval_upperRoot p.irreducible)).mp hq
-  exact ((Factors.associated_prod hf hsq).symm.dvd).trans
-    (Fintype.prod_dvd_of_coprime (fun _ _ hab ↦ Factors.isCoprime hab) hfac)
+  refine AdjoinRoot.mk_eq_zero.mpr <| (Factors.dvd_iff_forall_dvd hf hsq).mpr fun p ↦ ?_
+  obtain h1 | h2 := p.irreducible.natDegree_eq_one_or_eq_two
+  · obtain ⟨x, hx⟩ := Factors.linearEquivRoots.symm.surjective ⟨p, h1⟩
+    rw [← congr(($hx).val.val)]
+    exact dvd_iff_isRoot.mpr (by simpa using congr($ha.1 x))
+  · exact (p.irreducible.dvd_iff_aeval_eq_zero (aeval_upperRoot _)).mp
+      (by simpa using congr($ha.2 ⟨p, h2⟩))
 
 lemma sum_natDegree_factors [Fintype f.Factors] (hf : f ≠ 0) (hsq : Squarefree f) :
     ∑ p : f.Factors, (p : ℝ[X]).natDegree = f.natDegree := by
@@ -441,6 +431,17 @@ lemma root_minpoly_complex_eq {z w : ℂ} (hz : z.im ≠ 0) (hw : aeval w (minpo
   simp only [eval_mul, eval_sub, eval_X, eval_C, mul_eq_zero, sub_eq_zero] at hw
   tauto
 
+/-- The root of an irreducible real quadratic in the open upper half-plane is `upperRoot`. -/
+lemma upperRoot_eq_of_aeval_eq_zero {p : ℝ[X]} (hp : Irreducible p) (hd : p.natDegree = 2) {z : ℂ}
+    (hz : aeval z p = 0) (him : 0 < z.im) : upperRoot hp = z := by
+  have hirr := minpoly.irreducible (Algebra.IsIntegral.isIntegral (R := ℝ) z)
+  have hdvd := hirr.dvd_symm hp (minpoly.dvd ℝ z hz)
+  refine (root_minpoly_complex_eq him.ne'
+    (aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (aeval_upperRoot hp))).resolve_right fun h ↦ ?_
+  have hpos := upperRoot_im_pos hp hd
+  rw [h, Complex.conj_im] at hpos
+  linarith
+
 /-- The degree-2 factors of a real polynomial `f` correspond to the roots of `f` in the open
 upper half-plane, via `upperRoot` (with inverse the real minimal polynomial). -/
 def deg2FactorEquivUpperRoots :
@@ -455,17 +456,9 @@ def deg2FactorEquivUpperRoots :
   left_inv p := Subtype.ext (Subtype.ext
     (minpoly.eq_of_irreducible_of_monic p.val.irreducible (aeval_upperRoot p.val.irreducible)
       p.val.monic).symm)
-  right_inv z := by
-    refine Subtype.ext ?_
-    have him : (z : ℂ).im ≠ 0 := z.prop.2.ne'
-    have hirr := minpoly.irreducible (Algebra.IsIntegral.isIntegral (R := ℝ) (z : ℂ))
-    rcases root_minpoly_complex_eq him (aeval_upperRoot hirr) with h | h
-    · exact h
-    · exfalso
-      have hpos : 0 < (starRingEnd ℂ (z : ℂ)).im :=
-        h ▸ upperRoot_im_pos hirr (minpoly_complex_natDegree_eq_two him)
-      rw [Complex.conj_im] at hpos
-      linarith [z.prop.2]
+  right_inv z := Subtype.ext <|
+    upperRoot_eq_of_aeval_eq_zero (minpoly.irreducible (Algebra.IsIntegral.isIntegral _))
+      (minpoly_complex_natDegree_eq_two z.prop.2.ne') (minpoly.aeval ℝ _) z.prop.2
 
 /-- The `ℝ`-norm of an element of `ℝ[X]/f` is the product of its
 values at the real roots times the product of the `normSq` (nonnegative!) of its values at the

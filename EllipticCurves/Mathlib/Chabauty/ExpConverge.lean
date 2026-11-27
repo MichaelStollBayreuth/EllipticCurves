@@ -246,6 +246,18 @@ theorem log_coeff_level (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
 
 end
 
+/-- A product `∏ a, g a ^ m a` is a product without exponents, over the pairs `⟨a, i⟩` with
+`i < m a`, i.e. over `m` read as a multiset. -/
+theorem _root_.Finsupp.prod_pow_eq_prod_sigma {α M : Type*} [CommMonoid M] (m : α →₀ ℕ)
+    (g : α → M) :
+    (m.prod fun a e ↦ g a ^ e) = ∏ x ∈ m.support.sigma fun a ↦ range (m a), g x.1 := by
+  simp [Finset.prod_sigma, Finsupp.prod]
+
+/-- The index set of `Finsupp.prod_pow_eq_prod_sigma` has `m.degree` elements. -/
+theorem _root_.Finsupp.card_sigma_range_eq_degree {α : Type*} (m : α →₀ ℕ) :
+    #(m.support.sigma fun a ↦ range (m a)) = m.degree := by
+  simp [Finset.card_sigma, Finsupp.degree_apply]
+
 /-- The degree-`d` coefficient of a product `∏ᵢ (b i)^{mᵢ}` of `Dexp`-bounded series (below
 degree `N`, with zero constant term) is bounded at level `Dexp N - Dexp (deg m)`. The slack
 `Dexp (deg m)` is what absorbs the logarithm's `1/deg m` denominator. -/
@@ -255,44 +267,38 @@ private theorem prod_bound (hp2 : 2 ≤ p) {b : ι → MvPowerSeries ι K}
     (m : ι →₀ ℕ) (hm2 : 2 ≤ m.degree) {d : ι →₀ ℕ} (hd : d.degree = N) :
     IntLevel f p (coeff d (m.prod fun s e ↦ b s ^ e)) (Dexp p N - Dexp p m.degree) := by
   classical
-  set T : Finset (Σ _ : ι, ℕ) := m.support.sigma (fun a ↦ Finset.range (m a)) with hT
-  have hTcard : T.card = m.degree := by
-    rw [hT, Finset.card_sigma, Finsupp.degree_apply]
-    exact Finset.sum_congr rfl fun a _ ↦ Finset.card_range (m a)
-  have hprodeq : (m.prod fun s e ↦ b s ^ e) = ∏ x ∈ T, b x.1 := by
-    rw [hT, Finset.prod_sigma, Finsupp.prod]
-    exact Finset.prod_congr rfl fun a _ ↦ by simp
-  rw [hprodeq, coeff_prod]
+  rw [Finsupp.prod_pow_eq_prod_sigma, coeff_prod, ← m.card_sigma_range_eq_degree]
+  rw [← m.card_sigma_range_eq_degree] at hm2
+  set T := m.support.sigma fun a ↦ range (m a)
   refine IntLevel.sum fun l hl ↦ ?_
-  rw [mem_finsuppAntidiag] at hl
-  obtain ⟨hlsum, -⟩ := hl
   by_cases hzero : ∃ x ∈ T, l x = 0
-  · obtain ⟨x0, hx0T, hx0⟩ := hzero
-    have hp0 : ∏ x ∈ T, coeff (l x) (b x.1) = 0 :=
-      Finset.prod_eq_zero hx0T (by rw [hx0, coeff_zero_eq_constantCoeff_apply, hb0])
-    rw [hp0]; exact IntLevel.zero _
-  · replace hzero : ∀ x ∈ T, l x ≠ 0 := fun x hx hlx ↦ hzero ⟨x, hx, hlx⟩
-    have hdeg1 : ∀ x ∈ T, 1 ≤ (l x).degree := fun x hx ↦
-      Nat.one_le_iff_ne_zero.mpr fun h ↦ hzero x hx ((Finsupp.degree_eq_zero_iff _).mp h)
-    have hsumdeg : ∑ x ∈ T, (l x).degree = N := by rw [← map_sum Finsupp.degree l T, hlsum, hd]
-    have hcard2 : 2 ≤ T.card := hTcard ▸ hm2
-    have hltN : ∀ x ∈ T, (l x).degree < N := by
-      intro x0 hx0T
-      obtain ⟨x1, hx1T, hx1ne⟩ := Finset.exists_mem_ne (by lia : 1 < T.card) x0
-      have h2 : ∑ x ∈ ({x0, x1} : Finset _), (l x).degree ≤ ∑ x ∈ T, (l x).degree :=
-        Finset.sum_le_sum_of_subset (by
-          intro y hy; simp only [Finset.mem_insert, Finset.mem_singleton] at hy
-          rcases hy with rfl | rfl <;> assumption)
-      rw [Finset.sum_pair (Ne.symm hx1ne)] at h2
-      lia [hdeg1 x1 hx1T]
-    have hlevel : IntLevel f p (∏ x ∈ T, coeff (l x) (b x.1)) (∑ x ∈ T, Dexp p (l x).degree) :=
-      IntLevel.prod fun x hx ↦ hbN x.1 (l x) (hltN x hx)
-    refine hlevel.mono ?_
-    have hpart := Dexp_card_add_sum_le hp2 T (fun x ↦ (l x).degree) hdeg1
-    rw [hTcard, hsumdeg] at hpart
+  · obtain ⟨x, hxT, hx⟩ := hzero
+    rw [Finset.prod_eq_zero hxT (by rw [hx, coeff_zero_eq_constantCoeff_apply, hb0])]
+    exact IntLevel.zero _
+  push Not at hzero
+  have hdeg1 (x) (hx : x ∈ T) : 1 ≤ (l x).degree :=
+    Nat.pos_of_ne_zero <| mt (Finsupp.degree_eq_zero_iff _).mp (hzero x hx)
+  have hsum : ∑ x ∈ T, (l x).degree = N := by
+    rw [← map_sum, (mem_finsuppAntidiag.mp hl).1, hd]
+  refine (IntLevel.prod fun x hx ↦ hbN x.1 (l x) ?_).mono ?_
+  · obtain ⟨y, hy, hyx⟩ := T.exists_mem_ne (by lia) x
+    rw [← hsum]
+    exact single_lt_sum (f := fun x ↦ (l x).degree) hyx hx hy (hdeg1 y hy) fun _ _ _ ↦ zero_le
+  · have := Dexp_card_add_sum_le hp2 T _ hdeg1
     lia
 
 variable [IsLocalRing O] [Fintype ι] [DecidableEq ι]
+
+theorem _root_.ChabautyColeman.IntLevel.sub {O K : Type*} [CommRing O] [CommRing K]
+    {f : O →+* K} {p : ℕ} {x y : K} {k : ℕ} (hx : IntLevel f p x k) (hy : IntLevel f p y k) :
+    IntLevel f p (x - y) k :=
+  sub_eq_add_neg x y ▸ hx.add hy.neg
+
+theorem _root_.ChabautyColeman.IntLevel.coeff_X {O K σ : Type*} [CommRing O] [CommRing K]
+    {f : O →+* K} {p : ℕ} (d : σ →₀ ℕ) (j : σ) (k : ℕ) :
+    IntLevel f p (coeff d (X j : MvPowerSeries σ K)) k := by
+  rw [← map_X f, coeff_map]
+  exact (IntLevel.of_f _).mono k.zero_le
 
 /-- **The exponential coefficient bound**: `f(p)^{Dexp(deg d)} · coeff_d Exp` is integral,
 i.e. `v_p(coeff_d Exp) ≥ -(deg d - 1)/(p-1)`. Proved by strong induction on `deg d` through
@@ -301,63 +307,24 @@ logarithm's `1/deg m`, and `(p-1)·v_p(m) ≤ m - 1` closes the step. -/
 theorem exp_bounded (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O) (hfp : f (p : O) ≠ 0)
     (Φ : FormalGroupLaw O ι) (i : ι) (d : ι →₀ ℕ) :
     IntLevel f p (coeff d ((Φ.map f).exp i)) (Dexp p d.degree) := by
-  set G := Φ.map f with hG
-  have ha : ∀ (j : ι) (e : ι →₀ ℕ), e.degree ≤ 1 → coeff e (G.log j - X j) = 0 :=
-    fun j ↦ G.log_sub_X_order j
-  have hexp0 : ∀ s, constantCoeff (G.exp s) = 0 := fun s ↦ constantCoeff_invSubst ha s
-  have hsubst : HasSubst (G.exp) := hasSubst_invSubst ha
-  have hrec : ∀ j, G.exp j = X j - subst G.exp (G.log j - X j) := fun j ↦ invSubst_eq_sub ha j
-  suffices H : ∀ N, (∀ N' < N, ∀ (j : ι) (e : ι →₀ ℕ), e.degree = N' →
-      IntLevel f p (coeff e (G.exp j)) (Dexp p e.degree)) →
-      ∀ (j : ι) (e : ι →₀ ℕ), e.degree = N →
-        IntLevel f p (coeff e (G.exp j)) (Dexp p e.degree) by
-    have key : ∀ N, ∀ (j : ι) (e : ι →₀ ℕ), e.degree = N →
-        IntLevel f p (coeff e (G.exp j)) (Dexp p e.degree) := fun N ↦ by
-      induction N using Nat.strong_induction_on with
-      | _ N ih => exact H N ih
-    exact key d.degree i d rfl
-  intro N ih j d hd
-  rcases lt_or_ge d.degree 2 with hlt2 | hge2
-  · have hEX : coeff d (G.exp j) = coeff d (X j : MvPowerSeries ι K) := by
-      have h0 := coeff_invSubst_sub_X ha j d (by lia)
-      rwa [map_sub, sub_eq_zero] at h0
-    rw [hEX, coeff_X]
-    refine (show IntLevel f p (if d = Finsupp.single j 1 then (1 : K) else 0) 0 from ?_).mono
-      (Nat.zero_le _)
-    split_ifs
-    · exact ⟨1, by simp⟩
-    · exact IntLevel.zero 0
-  · have hXd : coeff d (X j : MvPowerSeries ι K) = 0 := by
-      rw [coeff_X, ite_eq_right]
-      intro h; have hd1 : d.degree = 1 := by rw [h, Finsupp.degree_single]
-      lia
-    have hcoeff : coeff d (G.exp j) = -coeff d (subst G.exp (G.log j - X j)) := by
-      rw [hrec j, map_sub, hXd, zero_sub]
-    rw [hcoeff]
-    refine IntLevel.neg ?_
-    rw [coeff_subst hsubst]
-    refine IntLevel.finsum (coeff_subst_finite hsubst (G.log j - X j) d) fun m ↦ ?_
-    rw [smul_eq_mul]
-    rcases eq_or_ne (coeff m (G.log j - X j)) 0 with h0 | h0
-    · rw [h0, zero_mul]; exact IntLevel.zero _
-    · have hm2 : 2 ≤ m.degree := by by_contra hc; exact h0 (ha j m (by lia))
-      have hgm : coeff m (G.log j - X j) = coeff m (G.log j) := by
-        rw [map_sub, coeff_X, ite_eq_right, sub_zero]
-        intro h; rw [h, Finsupp.degree_single] at hm2; lia
-      rw [hgm]
-      rcases lt_or_ge d.degree m.degree with hmd | hmd
-      · have hP0 : coeff d (m.prod fun s a ↦ G.exp s ^ a) = 0 :=
-          coeff_prod_pow_eq_zero_of_lt hexp0 hmd
-        rw [hP0, mul_zero]; exact IntLevel.zero _
-      · have hlog : IntLevel f p (coeff m (G.log j)) (Dexp p m.degree) :=
-          log_coeff_level hp hpmem hfp Φ j m (by lia)
-        have hprod : IntLevel f p (coeff d (m.prod fun s a ↦ G.exp s ^ a))
-            (Dexp p d.degree - Dexp p m.degree) :=
-          prod_bound hp.two_le hexp0 (fun s e he' ↦ ih e.degree (hd ▸ he') s e rfl) m hm2 rfl
-        have hle : Dexp p m.degree ≤ Dexp p d.degree := Dexp_mono hmd
-        have hmul := hlog.mul hprod
-        rwa [show Dexp p m.degree + (Dexp p d.degree - Dexp p m.degree) = Dexp p d.degree
-          by lia] at hmul
+  induction hN : d.degree using Nat.strong_induction_on generalizing i d with
+  | _ N ih =>
+  subst hN
+  have ha := (Φ.map f).log_sub_X_order
+  have hsubst := hasSubst_invSubst ha
+  rw [exp, invSubst_eq_sub ha, map_sub, coeff_subst hsubst]
+  refine (IntLevel.coeff_X ..).sub (.finsum (coeff_subst_finite hsubst _ d) fun m ↦ ?_)
+  rcases lt_or_ge m.degree 2 with hm | hm2
+  · rw [ha i m (by lia), zero_smul]
+    exact .zero _
+  rcases lt_or_ge d.degree m.degree with hmd | hmd
+  · rw [coeff_prod_pow_eq_zero_of_lt (constantCoeff_invSubst ha) hmd, smul_zero]
+    exact .zero _
+  rw [smul_eq_mul, map_sub]
+  refine (((log_coeff_level hp hpmem hfp Φ i m (by lia)).sub (.coeff_X ..)).mul
+    (prod_bound hp.two_le (constantCoeff_invSubst ha) (fun s e he ↦ ih _ he s e rfl) m hm2
+      rfl)).mono ?_
+  lia [Dexp_mono (p := p) hmd]
 
 variable [UniformSpace O] [Fact (IsAdic (maximalIdeal O))]
 

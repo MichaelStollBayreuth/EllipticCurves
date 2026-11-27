@@ -48,54 +48,48 @@ private lemma X_inl_ne_X_inr :
   have h1 := congrArg (MvPowerSeries.coeff (Finsupp.single (Sum.inl ()) 1)) h
   simp [MvPowerSeries.coeff_X, Finsupp.single_eq_single_iff] at h1
 
+/-- If a cubic `a t³ + b t² + c t + d` vanishes at two distinct points `x` and `y` of a ring
+without zero divisors, then it also vanishes at the third root `z` given by Vieta's formula
+`a (x + y + z) = -b`. -/
+theorem _root_.cubic_eq_zero_of_cubic_eq_zero_of_ne {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {a b c d x y z : R} (hxy : x ≠ y) (hx : a * x ^ 3 + b * x ^ 2 + c * x + d = 0)
+    (hy : a * y ^ 3 + b * y ^ 2 + c * y + d = 0) (hz : a * (x + y + z) + b = 0) :
+    a * z ^ 3 + b * z ^ 2 + c * z + d = 0 := by
+  have h : (x - y) * (a * (x ^ 2 + x * y + y ^ 2) + b * (x + y) + c) = 0 := by
+    linear_combination hx - hy
+  linear_combination hx + (z - x) * (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr hxy) +
+    (z - x) * (z - y) * hz
+
+-- the chord `w = l t + n` through the points with parameters `x ≠ y` on the curve
+-- `w = t³ + a₁ t w + a₂ t² w + a₃ w² + a₄ t w² + a₆ w³` meets it again at the parameter `z`
+private lemma chord_third_root {R : Type*} [CommRing R] [NoZeroDivisors R]
+    (W' : WeierstrassCurve R) {l n x y z u : R} (hxy : x ≠ y)
+    (hx : l * x + n = x ^ 3 + W'.a₁ * x * (l * x + n) + W'.a₂ * x ^ 2 * (l * x + n) +
+      W'.a₃ * (l * x + n) ^ 2 + W'.a₄ * x * (l * x + n) ^ 2 + W'.a₆ * (l * x + n) ^ 3)
+    (hy : l * y + n = y ^ 3 + W'.a₁ * y * (l * y + n) + W'.a₂ * y ^ 2 * (l * y + n) +
+      W'.a₃ * (l * y + n) ^ 2 + W'.a₄ * y * (l * y + n) ^ 2 + W'.a₆ * (l * y + n) ^ 3)
+    (hu : (1 + W'.a₂ * l + W'.a₄ * l ^ 2 + W'.a₆ * l ^ 3) * u = 1)
+    (hz : z = -x - y - (W'.a₁ * l + W'.a₂ * n + W'.a₃ * l ^ 2 + 2 * W'.a₄ * l * n +
+      3 * W'.a₆ * l ^ 2 * n) * u) :
+    l * z + n = z ^ 3 + W'.a₁ * z * (l * z + n) + W'.a₂ * z ^ 2 * (l * z + n) +
+      W'.a₃ * (l * z + n) ^ 2 + W'.a₄ * z * (l * z + n) ^ 2 + W'.a₆ * (l * z + n) ^ 3 := by
+  set a := 1 + W'.a₂ * l + W'.a₄ * l ^ 2 + W'.a₆ * l ^ 3
+  set b := W'.a₁ * l + W'.a₂ * n + W'.a₃ * l ^ 2 + 2 * W'.a₄ * l * n + 3 * W'.a₆ * l ^ 2 * n
+  linear_combination -cubic_eq_zero_of_cubic_eq_zero_of_ne (a := a) (b := b) (z := z)
+    (c := W'.a₁ * n + 2 * W'.a₃ * l * n + W'.a₄ * n ^ 2 + 3 * W'.a₆ * l * n ^ 2 - l)
+    (d := W'.a₃ * n ^ 2 + W'.a₆ * n ^ 3 - n) hxy (by linear_combination -hx)
+    (by linear_combination -hy) (by linear_combination a * hz - b * hu)
+
 set_option maxRecDepth 4000 in
 /-- Vieta: the chord value at the third root satisfies the Weierstrass equation there. -/
 private lemma line_at_thirdRoot :
     W.slopeSeries * W.thirdRootSeries + W.interceptSeries =
       W.mvWStepAt W.thirdRootSeries
-        (W.slopeSeries * W.thirdRootSeries + W.interceptSeries) := by
-  have hC1 : W.slopeSeries * MvPowerSeries.X (Sum.inl ()) + W.interceptSeries =
-      W.mvWStepAt (MvPowerSeries.X (Sum.inl ()))
-        (W.slopeSeries * MvPowerSeries.X (Sum.inl ()) + W.interceptSeries) := by
-    rw [W.line_left]
-    exact W.wsAt_rename _
-  have hC2 : W.slopeSeries * MvPowerSeries.X (Sum.inr ()) + W.interceptSeries =
-      W.mvWStepAt (MvPowerSeries.X (Sum.inr ()))
-        (W.slopeSeries * MvPowerSeries.X (Sum.inr ()) + W.interceptSeries) := by
-    rw [W.line_right]
-    exact W.wsAt_rename _
-  have hAd : (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
-      MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 + MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) *
-      MvPowerSeries.invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
-        MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
-        MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1 = 1 :=
-    MvPowerSeries.mul_invOfUnit _ 1 (by simp)
-  simp only [mvWStepAt, thirdRootSeries] at hC1 ⊢
-  set Λ := W.slopeSeries
-  set N := W.interceptSeries
-  set t₁ := (MvPowerSeries.X (Sum.inl ()) : MvPowerSeries (Unit ⊕ Unit) O)
-  set t₂ := (MvPowerSeries.X (Sum.inr ()) : MvPowerSeries (Unit ⊕ Unit) O)
-  set d := MvPowerSeries.invOfUnit (1 + MvPowerSeries.C W.a₂ * Λ +
-    MvPowerSeries.C W.a₄ * Λ ^ 2 + MvPowerSeries.C W.a₆ * Λ ^ 3) 1
-  -- extract the linear coefficient of the chord cubic by cancelling `t₁ - t₂`
-  have hsub : (t₁ - t₂) * (-(1 + MvPowerSeries.C W.a₂ * Λ + MvPowerSeries.C W.a₄ * Λ ^ 2 +
-      MvPowerSeries.C W.a₆ * Λ ^ 3) * (t₁ ^ 2 + t₁ * t₂ + t₂ ^ 2) -
-      (MvPowerSeries.C W.a₁ * Λ + MvPowerSeries.C W.a₂ * N + MvPowerSeries.C W.a₃ * Λ ^ 2 +
-        2 * MvPowerSeries.C W.a₄ * Λ * N + 3 * MvPowerSeries.C W.a₆ * Λ ^ 2 * N) *
-        (t₁ + t₂) +
-      (Λ - (MvPowerSeries.C W.a₁ * N + 2 * MvPowerSeries.C W.a₃ * Λ * N +
-        MvPowerSeries.C W.a₄ * N ^ 2 + 3 * MvPowerSeries.C W.a₆ * Λ * N ^ 2))) = 0 := by
-    simp only [mvWStepAt] at hC1 hC2
-    linear_combination hC1 - hC2
-  have hE1 := (mul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr X_inl_ne_X_inr)
-  clear_value Λ N t₁ t₂ d
-  set B := MvPowerSeries.C W.a₁ * Λ + MvPowerSeries.C W.a₂ * N + MvPowerSeries.C W.a₃ * Λ ^ 2 +
-    2 * MvPowerSeries.C W.a₄ * Λ * N + 3 * MvPowerSeries.C W.a₆ * Λ ^ 2 * N with hB
-  set T := -t₁ - t₂ - B * d with hT
-  clear_value B T
-  linear_combination hC1 + (T - t₁) * hE1 + ((T - t₁) * (T - t₂) * B) * hAd -
-    ((T - t₁) * (T - t₂) * (1 + MvPowerSeries.C W.a₂ * Λ + MvPowerSeries.C W.a₄ * Λ ^ 2 +
-      MvPowerSeries.C W.a₆ * Λ ^ 3)) * hT + (T ^ 2 - t₁ ^ 2) * hB
+        (W.slopeSeries * W.thirdRootSeries + W.interceptSeries) :=
+  chord_third_root (W.map MvPowerSeries.C) X_inl_ne_X_inr
+    (W.line_left ▸ W.wsAt_rename (fun _ ↦ Sum.inl ()))
+    (W.line_right ▸ W.wsAt_rename (fun _ ↦ Sum.inr ()))
+    (MvPowerSeries.mul_invOfUnit _ 1 (by simp)) rfl
 
 /-- The third intersection point lies on the chord:
 `w(t₃(t₁, t₂)) = λ(t₁, t₂)·t₃(t₁, t₂) + ν(t₁, t₂)`. -/
@@ -141,27 +135,13 @@ variable {σ' : Type*}
 private lemma subst_wSeries_ne_zero {q : MvPowerSeries σ' O}
     (hq : MvPowerSeries.constantCoeff q = 0) (hq0 : q ≠ 0) :
     MvPowerSeries.subst (fun _ : Unit ↦ q) W.wSeries ≠ 0 := by
-  have hs := hasSubst_single hq
-  have hexp : MvPowerSeries.subst (fun _ : Unit ↦ q) W.wSeries =
-      q ^ 3 * MvPowerSeries.subst (fun _ : Unit ↦ q) W.vSeries := by
-    conv_lhs => rw [W.wSeries_eq_X_pow_three_mul]
-    rw [← MvPowerSeries.coe_substAlgHom hs, map_mul, map_pow,
-      MvPowerSeries.coe_substAlgHom hs,
-      show (PowerSeries.X : PowerSeries O) = MvPowerSeries.X () from rfl,
-      MvPowerSeries.subst_X hs]
-  rw [hexp]
+  have hs := PowerSeries.HasSubst.of_constantCoeff_zero hq
+  change PowerSeries.subst q W.wSeries ≠ 0
+  rw [W.wSeries_eq_X_pow_three_mul, PowerSeries.subst_mul hs, PowerSeries.subst_pow hs,
+    PowerSeries.subst_X hs]
   refine mul_ne_zero (pow_ne_zero 3 hq0) fun h ↦ ?_
-  have hc := congrArg MvPowerSeries.constantCoeff h
-  rw [map_zero, MvPowerSeries.constantCoeff_subst hs, finsum_eq_single _ (0 : Unit →₀ ℕ)
-    (fun d hd ↦ ?_)] at hc
-  · rw [show MvPowerSeries.coeff (0 : Unit →₀ ℕ) W.vSeries =
-      PowerSeries.constantCoeff W.vSeries from rfl, W.constantCoeff_vSeries] at hc
-    simp at hc
-  · rcases Finsupp.ne_iff.mp hd with ⟨u, hu⟩
-    have hu' : d u ≠ 0 := by simpa using hu
-    rw [smul_eq_mul, Finsupp.prod, map_prod]
-    refine mul_eq_zero_of_right _ (Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hu') ?_)
-    rw [map_pow, hq, zero_pow hu']
+  simpa [PowerSeries.constantCoeff_subst_of_constantCoeff_zero hq] using
+    congr(MvPowerSeries.constantCoeff $h)
 
 /-- The intercept series does not vanish: its coefficient at `t₁²t₂` is `-1`. -/
 private lemma interceptSeries_ne_zero : W.interceptSeries ≠ 0 := by
@@ -185,22 +165,6 @@ private lemma interceptSeries_ne_zero : W.interceptSeries ≠ 0 := by
   rw [h2, h3, W.coeff_wSeries_three, mul_one] at h1
   simp at h1
 
-private lemma X_pair_intercept_ne_zero {σ' : Type*} {s₁ s₂ : σ'} (h : s₁ ≠ s₂) :
-    MvPowerSeries.subst
-      (Sum.elim (fun _ ↦ (MvPowerSeries.X s₁ : MvPowerSeries σ' O)) fun _ ↦ MvPowerSeries.X s₂)
-      W.interceptSeries ≠ 0 := by
-  rw [subst_pair_X_eq_rename]
-  intro h0
-  refine W.interceptSeries_ne_zero (MvPowerSeries.rename_injective
-    (⟨Sum.elim (fun _ ↦ s₁) fun _ ↦ s₂, ?_⟩ : Unit ⊕ Unit ↪ σ') ?_)
-  · rintro (⟨⟩ | ⟨⟩) (⟨⟩ | ⟨⟩) hv
-    · rfl
-    · exact absurd hv h
-    · exact absurd hv.symm h
-    · rfl
-  · rw [map_zero]
-    exact h0
-
 /-- Over a domain, if `ι ≠ X`, the intercept of the chord through a point and its formal
 inverse vanishes. -/
 private lemma pair_X_inverse_intercept_eq_zero
@@ -209,6 +173,51 @@ private lemma pair_X_inverse_intercept_eq_zero
         (Sum.elim (fun _ ↦ (MvPowerSeries.X () : MvPowerSeries Unit O)) fun _ ↦ W.inverseSeries)
         W.interceptSeries = 0 :=
   (mul_eq_zero.mp W.pair_X_inverse_intercept_mul).resolve_right (sub_ne_zero.mpr hne)
+
+-- lint: allow omit: helper inside a section that includes h
+omit [IsDomain O] in
+theorem coeff_three_wSeries_mul (f : PowerSeries O) :
+    coeff 3 (W.wSeries * f) = PowerSeries.constantCoeff f := by
+  simp [W.wSeries_eq_X_pow_three_mul, mul_assoc, coeff_X_pow_mul']
+
+-- lint: allow omit: helper inside a section that includes h
+omit [IsDomain O] in
+theorem X_sq_dvd_X_add_inverseSeries :
+    (PowerSeries.X : PowerSeries O) ^ 2 ∣ PowerSeries.X + W.inverseSeries := by
+  obtain ⟨c, hc⟩ := PowerSeries.X_dvd_iff.mpr
+    (show PowerSeries.constantCoeff (1 - PowerSeries.invOfUnit W.uSeries 1) = 0 by simp)
+  exact ⟨c, by rw [inverseSeries]; linear_combination PowerSeries.X * hc⟩
+
+-- the second factor of the cubic along the chord through `t` and `ι(t)` does not vanish:
+-- otherwise `w·(1 + 1/u) = A·T·(t + ι)·(ι - t)` would have order `≥ 4`, but its `t³`-coefficient
+-- is `2`
+-- lint: allow omit: helper inside a section that includes h
+omit [IsDomain O] in
+private lemma pair_X_inverse_cubic_quotient_ne_zero {T Λ : MvPowerSeries Unit O} (h2 : (2 : O) ≠ 0)
+    (hT : MvPowerSeries.constantCoeff T = 0)
+    (hrel : (1 + MvPowerSeries.C W.a₂ * Λ + MvPowerSeries.C W.a₄ * Λ ^ 2 +
+      MvPowerSeries.C W.a₆ * Λ ^ 3) * (T + MvPowerSeries.X () + W.inverseSeries) =
+      -(MvPowerSeries.C W.a₁ * Λ + MvPowerSeries.C W.a₃ * Λ ^ 2))
+    (hslope : Λ * (W.inverseSeries - MvPowerSeries.X ()) =
+      -(W.wSeries * PowerSeries.invOfUnit W.uSeries 1) - W.wSeries) :
+    Λ - T ^ 2 - MvPowerSeries.C W.a₁ * Λ * T - MvPowerSeries.C W.a₂ * Λ * T ^ 2 -
+      MvPowerSeries.C W.a₃ * Λ ^ 2 * T - MvPowerSeries.C W.a₄ * Λ ^ 2 * T ^ 2 -
+      MvPowerSeries.C W.a₆ * Λ ^ 3 * T ^ 2 ≠ 0 := by
+  intro hb
+  have hcontr : W.wSeries * (PowerSeries.invOfUnit W.uSeries 1 + 1) =
+      (1 + MvPowerSeries.C W.a₂ * Λ + MvPowerSeries.C W.a₄ * Λ ^ 2 +
+        MvPowerSeries.C W.a₆ * Λ ^ 3) * (T * ((MvPowerSeries.X () + W.inverseSeries) *
+        (W.inverseSeries - MvPowerSeries.X ()))) := by
+    linear_combination hslope - (W.inverseSeries - MvPowerSeries.X ()) * hb -
+      (W.inverseSeries - MvPowerSeries.X ()) * T * hrel
+  have hdvd : (PowerSeries.X : PowerSeries O) ^ 4 ∣ T * ((MvPowerSeries.X () + W.inverseSeries) *
+      (W.inverseSeries - MvPowerSeries.X ())) := by
+    rw [pow_succ', pow_succ]
+    exact mul_dvd_mul (PowerSeries.X_dvd_iff.mpr hT) (mul_dvd_mul W.X_sq_dvd_X_add_inverseSeries
+      (dvd_sub (PowerSeries.X_dvd_iff.mpr W.constantCoeff_inverseSeries) dvd_rfl))
+  have h3 := congr(coeff 3 $hcontr)
+  rw [coeff_three_wSeries_mul, PowerSeries.X_pow_dvd_iff.mp (hdvd.mul_left _) 3 (by lia)] at h3
+  exact h2 (by simpa [one_add_one_eq_two] using h3)
 
 /-- Over a domain with `2 ≠ 0` and `ι ≠ X`: the third root of the chord through a point
 and its formal inverse is `0` (the third intersection point is the point at infinity). -/
@@ -222,74 +231,19 @@ private lemma pair_X_inverse_thirdRoot_eq_zero
     MvPowerSeries.constantCoeff_X ()
   have h₂ : MvPowerSeries.constantCoeff (W.inverseSeries : MvPowerSeries Unit O) = 0 :=
     W.constantCoeff_inverseSeries
-  have hNp := W.pair_X_inverse_intercept_eq_zero hne
   have hOL := W.pair_online h₁ h₂
-  have hTc := W.pair_thirdRoot_constantCoeff h₁ h₂
-  have hfix := W.subst_wSeries_fix hTc
   have hrel := W.pair_T₃_relation h₁ h₂
   have hslope := W.pair_slope_identity h₁ h₂
-  have hidw : MvPowerSeries.subst (fun _ : Unit ↦ (MvPowerSeries.X () : MvPowerSeries Unit O))
-      W.wSeries = W.wSeries := congrFun MvPowerSeries.subst_self _
-  have hw : MvPowerSeries.subst (fun _ : Unit ↦ (W.inverseSeries : MvPowerSeries Unit O))
-      W.wSeries = -(W.wSeries * PowerSeries.invOfUnit W.uSeries 1) := by
-    rw [show MvPowerSeries.subst (fun _ : Unit ↦ (W.inverseSeries : MvPowerSeries Unit O))
-        W.wSeries = PowerSeries.subst W.inverseSeries W.wSeries from rfl,
-      W.subst_inverseSeries_wSeries]
-  rw [hidw, hw] at hslope
-  simp only [mvWStepAt] at hfix
-  set d := PowerSeries.invOfUnit W.uSeries 1 with hddef
-  set Λp := MvPowerSeries.subst
-    (Sum.elim (fun _ ↦ (MvPowerSeries.X () : MvPowerSeries Unit O)) fun _ ↦ W.inverseSeries)
-    W.slopeSeries
-  set Tp := MvPowerSeries.subst
-    (Sum.elim (fun _ ↦ (MvPowerSeries.X () : MvPowerSeries Unit O)) fun _ ↦ W.inverseSeries)
-    W.thirdRootSeries
-  set wT := MvPowerSeries.subst (fun _ : Unit ↦ Tp) W.wSeries
-  rw [hNp, add_zero] at hOL
-  -- the cubic in `Tp` with the line substituted in factors through `Tp`
-  have hTP : Tp * (Λp - Tp ^ 2 - MvPowerSeries.C W.a₁ * Λp * Tp -
-      MvPowerSeries.C W.a₂ * Λp * Tp ^ 2 - MvPowerSeries.C W.a₃ * Λp ^ 2 * Tp -
-      MvPowerSeries.C W.a₄ * Λp ^ 2 * Tp ^ 2 - MvPowerSeries.C W.a₆ * Λp ^ 3 * Tp ^ 2) = 0 := by
-    linear_combination hfix - (1 - MvPowerSeries.C W.a₁ * Tp - MvPowerSeries.C W.a₂ * Tp ^ 2 -
-      MvPowerSeries.C W.a₃ * (Λp * Tp + wT) - MvPowerSeries.C W.a₄ * Tp * (Λp * Tp + wT) -
-      MvPowerSeries.C W.a₆ * (Λp ^ 2 * Tp ^ 2 + Λp * Tp * wT + wT ^ 2)) * hOL
-  refine (mul_eq_zero.mp hTP).resolve_right fun hbranch ↦ ?_
-  -- in the second branch, `Λp = -A·Tp·(X + ι)`, contradicting `w·(d + 1)` having order 3
-  rw [hNp] at hrel
-  have hcontr : W.wSeries * (d + 1) =
-      (1 + MvPowerSeries.C W.a₂ * Λp + MvPowerSeries.C W.a₄ * Λp ^ 2 +
-        MvPowerSeries.C W.a₆ * Λp ^ 3) * Tp *
-        (MvPowerSeries.X () + W.inverseSeries) * (W.inverseSeries - MvPowerSeries.X ()) := by
-    linear_combination hslope - (W.inverseSeries - MvPowerSeries.X ()) * hbranch -
-      (W.inverseSeries - MvPowerSeries.X ()) * Tp * hrel
-  have hd : W.inverseSeries =
-      -(MvPowerSeries.X () * d) := rfl
-  have hdvd : (MvPowerSeries.X () : MvPowerSeries Unit O) ^ 4 ∣
-      (1 + MvPowerSeries.C W.a₂ * Λp + MvPowerSeries.C W.a₄ * Λp ^ 2 +
-        MvPowerSeries.C W.a₆ * Λp ^ 3) * Tp *
-        (MvPowerSeries.X () + W.inverseSeries) * (W.inverseSeries - MvPowerSeries.X ()) := by
-    have d1 : (MvPowerSeries.X () : MvPowerSeries Unit O) ∣ Tp :=
-      PowerSeries.X_dvd_iff.mpr hTc
-    have d2 : (MvPowerSeries.X () : MvPowerSeries Unit O) ^ 2 ∣
-        (MvPowerSeries.X () + W.inverseSeries) := by
-      have h1d : (MvPowerSeries.X () : MvPowerSeries Unit O) ∣ (1 - d) :=
-        PowerSeries.X_dvd_iff.mpr (by simp [hddef])
-      obtain ⟨c, hc⟩ := h1d
-      exact ⟨c, by rw [hd]; linear_combination MvPowerSeries.X () * hc⟩
-    have d3 : (MvPowerSeries.X () : MvPowerSeries Unit O) ∣
-        (W.inverseSeries - MvPowerSeries.X ()) :=
-      PowerSeries.X_dvd_iff.mpr
-        (by simp [show (MvPowerSeries.X () : MvPowerSeries Unit O) = PowerSeries.X from rfl])
-    rw [show (MvPowerSeries.X () : MvPowerSeries Unit O) ^ 4 =
-      MvPowerSeries.X () * MvPowerSeries.X () ^ 2 * MvPowerSeries.X () by ring]
-    exact mul_dvd_mul (mul_dvd_mul (Dvd.dvd.mul_left d1 _) d2) d3
-  have h3 := congrArg (PowerSeries.coeff 3) hcontr
-  rw [PowerSeries.X_pow_dvd_iff.mp hdvd 3 (by lia), W.wSeries_eq_X_pow_three_mul,
-    mul_assoc, show (3 : ℕ) = 0 + 3 from rfl, PowerSeries.coeff_X_pow_mul] at h3
-  rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, map_mul, W.constantCoeff_vSeries,
-    map_add, map_one, one_mul, hddef, PowerSeries.constantCoeff_invOfUnit] at h3
-  simp only [inv_one, Units.val_one] at h3
-  exact h2 (by linear_combination h3)
+  have hT := W.pair_thirdRoot_constantCoeff h₁ h₂
+  have hfix := W.subst_wSeries_fix hT
+  have hw : MvPowerSeries.subst (fun _ : Unit ↦ W.inverseSeries) W.wSeries =
+      -(W.wSeries * PowerSeries.invOfUnit W.uSeries 1) := W.subst_inverseSeries_wSeries
+  rw [hw, congrFun MvPowerSeries.subst_self] at hslope
+  simp only [W.pair_X_inverse_intercept_eq_zero hne, mul_zero, add_zero] at hOL hrel
+  rw [hOL, mvWStepAt] at hfix
+  refine (mul_eq_zero.mp ?_).resolve_right
+    (W.pair_X_inverse_cubic_quotient_ne_zero h2 hT hrel hslope)
+  linear_combination hfix
 
 /-- Over a domain with `2 ≠ 0` and `ι ≠ X`: the addition series vanishes at the pair
 `(t, ι(t))` — the formal inverse property. -/
@@ -350,6 +304,47 @@ private noncomputable def thetaPoint
       (by rw [h, map_zero])))
     hΔ)
 
+/-- The third root at a pair is nonzero as soon as the pair intercept is. -/
+private lemma pair_thirdRoot_ne_zero {q₁ q₂ : MvPowerSeries σ' O}
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
+    (hN : MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.interceptSeries ≠ 0) :
+    MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries ≠ 0 := by
+  intro h
+  have honline := W.pair_online h₁ h₂
+  rw [h, show (fun _ : Unit ↦ (0 : MvPowerSeries σ' O)) = 0 from rfl,
+    MvPowerSeries.subst_zero_of_constantCoeff_zero W.constantCoeff_wSeries] at honline
+  exact hN (by linear_combination -honline)
+
+/-- The parametrized point of `F(q₁, q₂)` is `(T / w(T), (1 - a₁ T - a₃ w(T)) / w(T))`, where
+`T` is the third root at the pair `(q₁, q₂)`. -/
+private lemma thetaPoint_addSeries_eq_some (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
+    {q₁ q₂ : MvPowerSeries σ' O}
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
+    (hF : MvPowerSeries.constantCoeff
+      (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries) = 0)
+    (hF0 : MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries ≠ 0)
+    (h₃ : (fracCurve W σ' KK).toAffine.Nonsingular
+      (algebraMap (MvPowerSeries σ' O) KK
+          (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries) /
+        algebraMap (MvPowerSeries σ' O) KK (MvPowerSeries.subst (fun _ : Unit ↦
+          MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries) W.wSeries))
+      ((1 - (fracCurve W σ' KK).a₁ * algebraMap (MvPowerSeries σ' O) KK
+          (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries) -
+        (fracCurve W σ' KK).a₃ * algebraMap (MvPowerSeries σ' O) KK (MvPowerSeries.subst
+          (fun _ : Unit ↦ MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
+            W.thirdRootSeries) W.wSeries)) /
+        algebraMap (MvPowerSeries σ' O) KK (MvPowerSeries.subst (fun _ : Unit ↦
+          MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries) W.wSeries))) :
+    W.thetaPoint hΔ hF hF0 = Affine.Point.some _ _ h₃ := by
+  have hu := congrArg (algebraMap (MvPowerSeries σ' O) KK) (W.pair_u_mul h₁ h₂)
+  have hueq := congrArg (algebraMap (MvPowerSeries σ' O) KK) (W.pair_u_eq h₁ h₂)
+  simp only [map_mul, map_one, map_sub] at hu hueq
+  rw [thetaPoint, Affine.Point.some.injEq, W.pair_wF h₁ h₂, W.pair_F_eq h₁ h₂]
+  simp only [map_neg, map_mul, fracCurve, map_a₁, map_a₃, RingHom.comp_apply]
+  rw [← hueq, eq_inv_of_mul_eq_one_right hu]
+  have hu0 := left_ne_zero_of_mul_eq_one hu
+  constructor <;> field
+
 variable [DecidableEq KK] in
 /-- The chord addition of parametrized points: `θ(q₁) + θ(q₂) = θ(F(q₁, q₂))`. -/
 private lemma thetaPoint_add (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
@@ -361,120 +356,44 @@ private lemma thetaPoint_add (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
       (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries) = 0)
     (hF0 : MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries ≠ 0) :
     W.thetaPoint hΔ h₁ hq₁0 + W.thetaPoint hΔ h₂ hq₂0 = W.thetaPoint hΔ hF hF0 := by
-  classical
-  set ρ := algebraMap (MvPowerSeries σ' O) KK with hρ
-  have hinj : Function.Injective ρ := IsFractionRing.injective (MvPowerSeries σ' O) KK
-  set Λp := MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.slopeSeries with hΛp
-  set Np := MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.interceptSeries with hNp
-  set Tp := MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries with hTp
-  set w₁ := MvPowerSeries.subst (fun _ : Unit ↦ q₁) W.wSeries with hw₁'
-  set w₂ := MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.wSeries with hw₂'
-  set wT := MvPowerSeries.subst (fun _ : Unit ↦ Tp) W.wSeries with hwT'
-  -- the six chord hypotheses, transported to the fraction field
-  have hslope : ρ Λp * (ρ q₂ - ρ q₁) = ρ w₂ - ρ w₁ := by
-    rw [← map_sub, ← map_sub, ← map_mul]
-    exact congrArg ρ (W.pair_slope_identity h₁ h₂)
-  have hNint : ρ Np = ρ w₁ - ρ Λp * ρ q₁ := by
-    rw [← map_mul, ← map_sub]
-    exact congrArg ρ (W.pair_intercept_identity₁ h₁ h₂)
-  have hT₃ : (1 + (fracCurve W σ' KK).a₂ * ρ Λp + (fracCurve W σ' KK).a₄ * ρ Λp ^ 2 +
-      (fracCurve W σ' KK).a₆ * ρ Λp ^ 3) * (ρ Tp + ρ q₁ + ρ q₂) =
-      -((fracCurve W σ' KK).a₁ * ρ Λp + (fracCurve W σ' KK).a₂ * ρ Np +
-        (fracCurve W σ' KK).a₃ * ρ Λp ^ 2 +
-        2 * (fracCurve W σ' KK).a₄ * ρ Λp * ρ Np +
-        3 * (fracCurve W σ' KK).a₆ * ρ Λp ^ 2 * ρ Np) := by
-    have h := congrArg ρ (W.pair_T₃_relation h₁ h₂)
-    simp only [map_add, map_mul, map_neg, map_pow, map_one, map_ofNat] at h
-    exact h
-  have hwT : ρ wT = ρ Λp * ρ Tp + ρ Np := by
-    have h := congrArg ρ (W.pair_online h₁ h₂)
-    simp only [map_add, map_mul] at h
-    exact h
-  have hA : (1 + (fracCurve W σ' KK).a₂ * ρ Λp + (fracCurve W σ' KK).a₄ * ρ Λp ^ 2 +
-      (fracCurve W σ' KK).a₆ * ρ Λp ^ 3) ≠ 0 := by
-    intro h
-    have h0 : ρ (1 + MvPowerSeries.C W.a₂ * Λp + MvPowerSeries.C W.a₄ * Λp ^ 2 +
-        MvPowerSeries.C W.a₆ * Λp ^ 3) = 0 := by
-      simp only [map_add, map_mul, map_pow, map_one]
-      exact h
-    have h1 : (1 : MvPowerSeries σ' O) + MvPowerSeries.C W.a₂ * Λp +
-        MvPowerSeries.C W.a₄ * Λp ^ 2 + MvPowerSeries.C W.a₆ * Λp ^ 3 = 0 :=
-      hinj (by rw [h0, map_zero])
-    have h2 := congrArg MvPowerSeries.constantCoeff h1
-    have hΛ0 : MvPowerSeries.constantCoeff Λp = 0 :=
-      MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_pair h₁ h₂)
-        (by rintro (j | j) <;> simpa) W.constantCoeff_slopeSeries
-    simp [hΛ0] at h2
-  have hTp0 : Tp ≠ 0 := by
-    intro h
-    apply hN
-    have honline := W.pair_online h₁ h₂
-    rw [← hTp, h] at honline
-    rw [show (fun _ : Unit ↦ (0 : MvPowerSeries σ' O)) = 0 from rfl,
-      MvPowerSeries.subst_zero_of_constantCoeff_zero W.constantCoeff_wSeries] at honline
-    rw [← hNp, ← hΛp] at honline
-    linear_combination -honline
-  have hw₁0 : ρ w₁ ≠ 0 := fun h ↦ W.subst_wSeries_ne_zero h₁ hq₁0 (hinj (by rw [h, map_zero]))
-  have hw₂0 : ρ w₂ ≠ 0 := fun h ↦ W.subst_wSeries_ne_zero h₂ hq₂0 (hinj (by rw [h, map_zero]))
-  have hTc : MvPowerSeries.constantCoeff Tp = 0 := W.pair_thirdRoot_constantCoeff h₁ h₂
-  have hwT0 : ρ wT ≠ 0 := fun h ↦ W.subst_wSeries_ne_zero hTc hTp0 (hinj (by rw [h, map_zero]))
-  have hqw : q₁ * w₂ - q₂ * w₁ = Np * (q₁ - q₂) := by
-    have i₁ := W.pair_intercept_identity₁ h₁ h₂
-    have i₂ := W.pair_intercept_identity₂ h₁ h₂
-    rw [← hNp, ← hΛp, ← hw₁'] at i₁
-    rw [← hNp, ← hΛp, ← hw₂'] at i₂
-    linear_combination q₂ * i₁ - q₁ * i₂
-  have hx : ρ q₁ * ρ w₂ - ρ q₂ * ρ w₁ ≠ 0 := by
-    rw [← map_mul, ← map_mul, ← map_sub]
-    intro h
-    have := hinj (by rw [h, map_zero] : ρ (q₁ * w₂ - q₂ * w₁) = ρ 0)
-    rw [hqw] at this
-    exact (mul_ne_zero hN (sub_ne_zero.mpr hq₁₂)) this
-  -- the Weierstrass equations
-  have hwq₁ := W.rho_weierstrass (KK := KK) h₁
-  have hwq₂ := W.rho_weierstrass (KK := KK) h₂
-  -- apply the point-level chord lemma
-  obtain ⟨h₃, hadd⟩ := chord_point_add (fracCurve W σ' KK) hwq₁ hwq₂ hslope hNint hT₃ hwT hA
-    hw₁0 hw₂0 hwT0 hx
-    (chord_point_nonsingular (fracCurve W σ' KK) hwq₁ hw₁0 hΔ)
-    (chord_point_nonsingular (fracCurve W σ' KK) hwq₂ hw₂0 hΔ)
-  refine Eq.trans (show W.thetaPoint hΔ h₁ hq₁0 + W.thetaPoint hΔ h₂ hq₂0 =
-    Affine.Point.some _ _ h₃ from hadd) ?_
-  -- identify the sum with the point of parameter `F(q₁, q₂)`
-  set sp := MvPowerSeries.subst (fun _ : Unit ↦ Tp)
-    (PowerSeries.invOfUnit W.uSeries 1) with hsp'
-  have hu : ρ (MvPowerSeries.subst (fun _ : Unit ↦ Tp) W.uSeries) * ρ sp = 1 := by
-    rw [← map_mul, ← map_one ρ]
-    exact congrArg ρ (W.pair_u_mul h₁ h₂)
-  have hueq : ρ (MvPowerSeries.subst (fun _ : Unit ↦ Tp) W.uSeries) =
-      1 - (fracCurve W σ' KK).a₁ * ρ Tp - (fracCurve W σ' KK).a₃ * ρ wT := by
-    have h := congrArg ρ (W.pair_u_eq h₁ h₂)
-    simp only [map_sub, map_mul, map_one] at h
-    exact h
-  have hsp0 : ρ sp ≠ 0 := by
-    intro h
-    rw [h, mul_zero] at hu
-    exact one_ne_zero hu.symm
-  have hFeq : ρ (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries) =
-      -(ρ Tp * ρ sp) := by
-    have h := congrArg ρ (W.pair_F_eq h₁ h₂)
-    simp only [map_neg, map_mul] at h
-    exact h
-  have hwFeq : ρ (MvPowerSeries.subst (fun _ : Unit ↦
-      MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries) W.wSeries) =
-      -(ρ wT * ρ sp) := by
-    have h := congrArg ρ (W.pair_wF h₁ h₂)
-    simp only [map_neg, map_mul] at h
-    exact h
-  rw [thetaPoint]
-  simp only [Affine.Point.some.injEq]
+  set ρ := algebraMap (MvPowerSeries σ' O) KK
+  have hρ0 {x : MvPowerSeries σ' O} (hx : x ≠ 0) : ρ x ≠ 0 :=
+    IsFractionRing.to_map_eq_zero_iff.not.mpr hx
+  have hs := congrArg ρ (W.pair_slope_identity h₁ h₂)
+  have hn := congrArg ρ (W.pair_intercept_identity₁ h₁ h₂)
+  have ht := congrArg ρ (W.pair_T₃_relation h₁ h₂)
+  have hw := congrArg ρ (W.pair_online h₁ h₂)
+  have hA := congrArg ρ (W.pair_A_mul h₁ h₂)
+  simp only [map_add, map_sub, map_mul, map_neg, map_pow, map_one, map_ofNat] at hs hn ht hw hA
+  have hw₁ := hρ0 (W.subst_wSeries_ne_zero h₁ hq₁0)
+  have hw₂ := hρ0 (W.subst_wSeries_ne_zero h₂ hq₂0)
+  obtain ⟨h₃, hadd⟩ := chord_point_add (fracCurve W σ' KK) (W.rho_weierstrass h₁)
+    (W.rho_weierstrass h₂) hs hn ht hw (left_ne_zero_of_mul_eq_one hA) hw₁ hw₂
+    (hρ0 (W.subst_wSeries_ne_zero (W.pair_thirdRoot_constantCoeff h₁ h₂)
+      (W.pair_thirdRoot_ne_zero h₁ h₂ hN)))
+    (fun h ↦ mul_ne_zero (hρ0 hN) (sub_ne_zero.mpr ((IsFractionRing.injective _ KK).ne hq₁₂))
+      (by linear_combination h - (ρ q₂ - ρ q₁) * hn + ρ q₁ * hs))
+    (chord_point_nonsingular _ (W.rho_weierstrass h₁) hw₁ hΔ)
+    (chord_point_nonsingular _ (W.rho_weierstrass h₂) hw₂ hΔ)
+  exact hadd.trans (W.thetaPoint_addSeries_eq_some hΔ h₁ h₂ hF hF0 h₃).symm
+
+
+
+/-- The point `(q / w, -1 / w)` changes sign when `(q, w)` is replaced by `(-q s, -w s)`, where
+`s` is the inverse of `1 - a₁ q - a₃ w`: this is the inverse of the formal group in the
+coordinates `z = -x / y`, `w = -1 / y`. -/
+lemma chord_point_neg {F : Type*} [Field F] {WF : Affine F} {q w q' w' s : F}
+    (hs : (1 - WF.a₁ * q - WF.a₃ * w) * s = 1) (hw0 : w ≠ 0)
+    (hq' : q' = -(q * s)) (hw' : w' = -(w * s)) (h : WF.Nonsingular (q / w) (-1 / w))
+    (h' : WF.Nonsingular (q' / w') (-1 / w')) :
+    Affine.Point.some _ _ h' = -Affine.Point.some _ _ h := by
+  subst hq' hw'
+  have hs0 : s ≠ 0 := right_ne_zero_of_mul_eq_one hs
+  simp only [Affine.Point.neg_some, Affine.Point.some.injEq, Affine.negY]
   constructor
-  · rw [hFeq, hwFeq]
-    field_simp
-  · rw [hwFeq, div_eq_div_iff hwT0 (neg_ne_zero.mpr (mul_ne_zero hwT0 hsp0))]
-    linear_combination (-(ρ wT)) * hu + (ρ wT * ρ sp) * hueq
-
-
+  · field
+  · field_simp
+    linear_combination -hs
 
 /-- The parametrized point of `ι ∘ q` is the negative of the parametrized point of `q`. -/
 private lemma thetaPoint_neg (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
@@ -483,48 +402,12 @@ private lemma thetaPoint_neg (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
       (MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries) = 0)
     (hi0 : MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries ≠ 0) :
     W.thetaPoint hΔ hi hi0 = -W.thetaPoint hΔ hq hq0 := by
-  classical
-  set ρ := algebraMap (MvPowerSeries σ' O) KK with hρ
-  have hu : ρ (MvPowerSeries.subst (fun _ : Unit ↦ q) W.uSeries) *
-      ρ (MvPowerSeries.subst (fun _ : Unit ↦ q) (PowerSeries.invOfUnit W.uSeries 1)) = 1 := by
-    rw [← map_mul, ← map_one ρ]
-    exact congrArg ρ (W.single_u_mul hq)
-  have hsp0 : ρ (MvPowerSeries.subst (fun _ : Unit ↦ q)
-      (PowerSeries.invOfUnit W.uSeries 1)) ≠ 0 := by
-    intro h
-    rw [h, mul_zero] at hu
-    exact one_ne_zero hu.symm
-  have hIeq : ρ (MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries) =
-      -(ρ q * ρ (MvPowerSeries.subst (fun _ : Unit ↦ q)
-        (PowerSeries.invOfUnit W.uSeries 1))) := by
-    have h := congrArg ρ (W.single_iota_eq hq)
-    simpa only [map_neg, map_mul] using h
-  have hwIeq : ρ (MvPowerSeries.subst (fun _ : Unit ↦
-      MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries) W.wSeries) =
-      -(ρ (MvPowerSeries.subst (fun _ : Unit ↦ q) W.wSeries) *
-        ρ (MvPowerSeries.subst (fun _ : Unit ↦ q)
-          (PowerSeries.invOfUnit W.uSeries 1))) := by
-    have h := congrArg ρ (W.single_wIota hq)
-    simpa only [map_neg, map_mul] using h
-  have hueq : ρ (MvPowerSeries.subst (fun _ : Unit ↦ q) W.uSeries) =
-      1 - (fracCurve W σ' KK).a₁ * ρ q -
-        (fracCurve W σ' KK).a₃ * ρ (MvPowerSeries.subst (fun _ : Unit ↦ q) W.wSeries) := by
-    have h := congrArg ρ (W.single_u_eq hq)
-    simp only [map_sub, map_mul, map_one] at h
-    exact h
-  have hw0 : ρ (MvPowerSeries.subst (fun _ : Unit ↦ q) W.wSeries) ≠ 0 := fun h ↦
-    W.subst_wSeries_ne_zero hq hq0
-      ((IsFractionRing.injective (MvPowerSeries σ' O) KK) (by rw [h, map_zero]))
-  simp only [thetaPoint, Affine.Point.neg_some, Affine.Point.some.injEq]
-  simp only [← hρ]
-  constructor
-  · rw [hIeq, hwIeq]
-    field_simp
-  · rw [hwIeq, Affine.negY]
-    field_simp
-    linear_combination
-      ρ (MvPowerSeries.subst (fun _ : Unit ↦ q) (PowerSeries.invOfUnit W.uSeries 1)) * hueq -
-      hu
+  have hu := W.single_u_mul hq
+  rw [W.single_u_eq hq] at hu
+  exact chord_point_neg (by simpa [fracCurve] using congr(algebraMap _ KK $hu))
+    ((map_ne_zero_iff _ (IsFractionRing.injective _ KK)).mpr (W.subst_wSeries_ne_zero hq hq0))
+    (by simpa using congr(algebraMap _ KK $(W.single_iota_eq hq)))
+    (by simpa using congr(algebraMap _ KK $(W.single_wIota hq))) _ _
 
 /-- The parametrized point determines the parameter. -/
 private lemma thetaPoint_inj (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
@@ -551,6 +434,31 @@ private lemma thetaPoint_inj (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
   rw [div_eq_div_iff hw₁0 hw₂0, hw] at h1
   exact mul_right_cancel₀ hw₂0 h1
 
+/-- `ι` composed with a nonzero parameter is nonzero (over a domain). -/
+private lemma subst_inverseSeries_ne_zero {q : MvPowerSeries σ' O}
+    (hq : MvPowerSeries.constantCoeff q = 0) (hq0 : q ≠ 0) :
+    MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries ≠ 0 := by
+  rw [W.single_iota_eq hq]
+  exact neg_ne_zero.mpr (mul_ne_zero hq0 (right_ne_zero_of_mul_eq_one (W.single_u_mul hq)))
+
+/-- If the pair intercept vanishes, the two parametrized points have the same `x`-coordinate,
+so they agree up to sign. -/
+private lemma thetaPoint_eq_or_eq_neg_of_intercept_eq_zero (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
+    {q₁ q₂ : MvPowerSeries σ' O}
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
+    (hq₁0 : q₁ ≠ 0) (hq₂0 : q₂ ≠ 0)
+    (h0 : MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.interceptSeries = 0) :
+    W.thetaPoint hΔ h₁ hq₁0 = W.thetaPoint hΔ h₂ hq₂0 ∨
+      W.thetaPoint hΔ h₁ hq₁0 = -W.thetaPoint hΔ h₂ hq₂0 := by
+  have hinj := IsFractionRing.injective (MvPowerSeries σ' O) KK
+  refine Affine.Point.X_eq_iff.mp ?_
+  rw [div_eq_div_iff ((map_ne_zero_iff _ hinj).mpr (W.subst_wSeries_ne_zero h₁ hq₁0))
+    ((map_ne_zero_iff _ hinj).mpr (W.subst_wSeries_ne_zero h₂ hq₂0)), ← map_mul, ← map_mul]
+  have i₁ := W.pair_intercept_identity₁ h₁ h₂
+  have i₂ := W.pair_intercept_identity₂ h₁ h₂
+  rw [h0] at i₁ i₂
+  exact congr(algebraMap _ KK $(by linear_combination q₂ * i₁ - q₁ * i₂))
+
 /-- The pair intercept is nonzero as soon as the two parameters are distinct and not
 mutually inverse: otherwise the two parametrized points would have equal `x`-coordinates. -/
 private lemma pair_intercept_ne_zero_of_ne (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
@@ -559,48 +467,13 @@ private lemma pair_intercept_ne_zero_of_ne (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
     (hq₁0 : q₁ ≠ 0) (hq₂0 : q₂ ≠ 0) (hne₁ : q₁ ≠ q₂)
     (hne₂ : q₁ ≠ MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.inverseSeries) :
     MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.interceptSeries ≠ 0 := by
-  classical
   intro h0
-  set ρ := algebraMap (MvPowerSeries σ' O) KK with hρ
-  have hinj : Function.Injective ρ := IsFractionRing.injective (MvPowerSeries σ' O) KK
-  -- equal x-coordinates
-  have hqw : q₁ * MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.wSeries -
-      q₂ * MvPowerSeries.subst (fun _ : Unit ↦ q₁) W.wSeries = 0 := by
-    have i₁ := W.pair_intercept_identity₁ h₁ h₂
-    have i₂ := W.pair_intercept_identity₂ h₁ h₂
-    rw [h0] at i₁ i₂
-    linear_combination q₂ * i₁ - q₁ * i₂
-  have hw₁0 : ρ (MvPowerSeries.subst (fun _ : Unit ↦ q₁) W.wSeries) ≠ 0 := fun hh ↦
-    W.subst_wSeries_ne_zero h₁ hq₁0 (hinj (by rw [hh, map_zero]))
-  have hw₂0 : ρ (MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.wSeries) ≠ 0 := fun hh ↦
-    W.subst_wSeries_ne_zero h₂ hq₂0 (hinj (by rw [hh, map_zero]))
-  have hx : ρ q₁ / ρ (MvPowerSeries.subst (fun _ : Unit ↦ q₁) W.wSeries) =
-      ρ q₂ / ρ (MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.wSeries) := by
-    rw [div_eq_div_iff hw₁0 hw₂0, ← map_mul, ← map_mul]
-    exact congrArg ρ (by linear_combination hqw)
-  -- hence the points agree up to sign
-  have hcase := (Affine.Point.X_eq_iff
-    (h₁ := (chord_point_nonsingular (fracCurve W σ' KK) (W.rho_weierstrass h₁) hw₁0 hΔ))
-    (h₂ := (chord_point_nonsingular (fracCurve W σ' KK) (W.rho_weierstrass h₂) hw₂0 hΔ))).mp hx
-  -- data for `ι ∘ q₂`
-  have hs0 : MvPowerSeries.subst (fun _ : Unit ↦ q₂)
-      (PowerSeries.invOfUnit W.uSeries 1) ≠ 0 := by
-    intro hh
-    have := W.single_u_mul h₂
-    rw [hh, mul_zero] at this
-    exact one_ne_zero this.symm
-  have hi : MvPowerSeries.constantCoeff
-      (MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.inverseSeries) = 0 :=
-    MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_single h₂) (fun _ ↦ h₂)
-      W.constantCoeff_inverseSeries
-  have hi0 : MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.inverseSeries ≠ 0 := by
-    rw [W.single_iota_eq h₂]
-    exact neg_ne_zero.mpr (mul_ne_zero hq₂0 hs0)
-  rcases hcase with hc | hc
-  · exact hne₁ (W.thetaPoint_inj hΔ h₁ h₂ hq₁0 hq₂0 hc)
-  · have hc' : W.thetaPoint hΔ h₁ hq₁0 = -W.thetaPoint hΔ h₂ hq₂0 := hc
-    rw [← W.thetaPoint_neg hΔ h₂ hq₂0 hi hi0] at hc'
-    exact hne₂ (W.thetaPoint_inj hΔ h₁ hi hq₁0 hi0 hc')
+  have hi := MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_single h₂) (fun _ ↦ h₂)
+    W.constantCoeff_inverseSeries
+  have hi0 := W.subst_inverseSeries_ne_zero h₂ hq₂0
+  refine (W.thetaPoint_eq_or_eq_neg_of_intercept_eq_zero hΔ h₁ h₂ hq₁0 hq₂0 h0).elim
+    (fun hc ↦ hne₁ (W.thetaPoint_inj hΔ h₁ h₂ hq₁0 hq₂0 hc)) fun hc ↦ hne₂ ?_
+  exact W.thetaPoint_inj hΔ h₁ hi hq₁0 hi0 (hc.trans (W.thetaPoint_neg hΔ h₂ hq₂0 hi hi0).symm)
 
 end Assembly
 
@@ -623,18 +496,6 @@ private lemma universal_Δ_ne_zero : universal.Δ ≠ 0 := by
   norm_num [WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆,
     WeierstrassCurve.b₈, universal, WeierstrassCurve.map] at h2
 
-/-- Associativity of the addition series for the universal Weierstrass curve.
-
-This is the remaining core: it is proved by identifying the addition series with the group
-law of the (elliptic, since `Δ ≠ 0`) curve over the fraction field of
-`ℤ[A₁, …, A₆]⟦t₁, t₂, t₃⟧`. -/
-private lemma X_ne_X {σ'' : Type*} {O' : Type*} [CommRing O'] [Nontrivial O'] {s t : σ''}
-    (h : s ≠ t) : (MvPowerSeries.X s : MvPowerSeries σ'' O') ≠ MvPowerSeries.X t := by
-  classical
-  intro h0
-  have h1 := congrArg (MvPowerSeries.coeff (Finsupp.single s 1)) h0
-  simp [MvPowerSeries.coeff_X, Finsupp.single_eq_single_iff, h] at h1
-
 private lemma X_ne_zero' {σ'' : Type*} {O' : Type*} [CommRing O'] [Nontrivial O'] (s : σ'') :
     (MvPowerSeries.X s : MvPowerSeries σ'' O') ≠ 0 := by
   classical
@@ -642,237 +503,116 @@ private lemma X_ne_zero' {σ'' : Type*} {O' : Type*} [CommRing O'] [Nontrivial O
   have h1 := congrArg (MvPowerSeries.coeff (Finsupp.single s 1)) h0
   simp [MvPowerSeries.coeff_X] at h1
 
+private lemma fracCurve_Δ_ne_zero (σ' KK : Type*) [Field KK] [Algebra (MvPowerSeries σ' O) KK]
+    [IsFractionRing (MvPowerSeries σ' O) KK] (hΔ : W.Δ ≠ 0) : (fracCurve W σ' KK).Δ ≠ 0 := by
+  rw [fracCurve, WeierstrassCurve.map_Δ]
+  exact (map_ne_zero_iff ((algebraMap (MvPowerSeries σ' O) KK).comp MvPowerSeries.C)
+    ((IsFractionRing.injective _ KK).comp MvPowerSeries.C_injective)).mpr hΔ
+
+theorem _root_.MvPowerSeries.subst_subst_eq_zero {R σ₁ σ₂ σ₃ : Type*} [CommRing R]
+    {b : σ₁ → MvPowerSeries σ₂ R} {a : σ₂ → MvPowerSeries σ₃ R} (hb : MvPowerSeries.HasSubst b)
+    (ha : MvPowerSeries.HasSubst a) (hab : ∀ s, MvPowerSeries.subst a (b s) = 0)
+    {f : MvPowerSeries σ₁ R} (hf : MvPowerSeries.constantCoeff f = 0) :
+    MvPowerSeries.subst a (MvPowerSeries.subst b f) = 0 := by
+  rw [MvPowerSeries.subst_comp_subst_apply hb ha, funext hab]
+  exact MvPowerSeries.subst_zero_of_constantCoeff_zero hf
+
+theorem constantCoeff_subst_pair_addSeries {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
+    MvPowerSeries.constantCoeff
+      (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries) = 0 :=
+  MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_pair h₁ h₂)
+    (by rintro (j | j) <;> simpa) W.constantCoeff_addSeries
+
+/-- A substitution sending `q₁` to `X` and `q₂` to `0` sends `F(q₁, q₂)` to `F(X, 0) = X`
+(`WeierstrassCurve.subst_unitR_addSeries`). -/
+theorem subst_subst_addSeries_eq_X {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
+    {a : σ' → MvPowerSeries Unit O} (ha : MvPowerSeries.HasSubst a)
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
+    (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X) (ha₂ : MvPowerSeries.subst a q₂ = 0) :
+    MvPowerSeries.subst a (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries) =
+      PowerSeries.X := by
+  rw [MvPowerSeries.subst_comp_subst_apply (hasSubst_pair h₁ h₂) ha]
+  convert W.subst_unitR_addSeries using 2
+  ext (_ | _) : 1
+  exacts [ha₁, ha₂]
+
+theorem subst_addSeries_ne_zero_of_subst_eq_X [Nontrivial O] {σ' : Type*}
+    {q₁ q₂ : MvPowerSeries σ' O} {a : σ' → MvPowerSeries Unit O} (ha : MvPowerSeries.HasSubst a)
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
+    (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X) (ha₂ : MvPowerSeries.subst a q₂ = 0) :
+    MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries ≠ 0 :=
+  ne_zero_of_map (f := MvPowerSeries.substAlgHom ha)
+    (by simp [W.subst_subst_addSeries_eq_X ha h₁ h₂ ha₁ ha₂])
+
+/-- The chord addition `θ(q₁) + θ(q₂) = θ(F(q₁, q₂))` for parameters separated by a
+substitution `a` with `a(q₁) = X` and `a(q₂) = 0`: it shows `q₁ ≠ q₂` and `q₁ ≠ ι(q₂)`, hence
+that the intercept does not vanish. -/
+private lemma thetaPoint_add_of_subst_eq_X [IsDomain O] {σ' KK : Type*} [Field KK]
+    [Algebra (MvPowerSeries σ' O) KK] [IsFractionRing (MvPowerSeries σ' O) KK] [DecidableEq KK]
+    (hΔ : (fracCurve W σ' KK).Δ ≠ 0) {q₁ q₂ : MvPowerSeries σ' O}
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
+    (hq₁0 : q₁ ≠ 0) (hq₂0 : q₂ ≠ 0) {a : σ' → MvPowerSeries Unit O}
+    (ha : MvPowerSeries.HasSubst a) (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X)
+    (ha₂ : MvPowerSeries.subst a q₂ = 0) :
+    W.thetaPoint hΔ h₁ hq₁0 + W.thetaPoint hΔ h₂ hq₂0 =
+      W.thetaPoint hΔ (W.constantCoeff_subst_pair_addSeries h₁ h₂)
+        (W.subst_addSeries_ne_zero_of_subst_eq_X ha h₁ h₂ ha₁ ha₂) := by
+  have hne : q₁ ≠ q₂ := ne_of_apply_ne (MvPowerSeries.subst a) (by simp [ha₁, ha₂])
+  have hι : q₁ ≠ MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.inverseSeries :=
+    ne_of_apply_ne (MvPowerSeries.subst a) (by
+      simp [ha₁, MvPowerSeries.subst_subst_eq_zero (hasSubst_single h₂) ha (fun _ ↦ ha₂)
+        W.constantCoeff_inverseSeries])
+  exact W.thetaPoint_add hΔ h₁ h₂ hq₁0 hq₂0 hne
+    (W.pair_intercept_ne_zero_of_ne hΔ h₁ h₂ hq₁0 hq₂0 hne hι) _ _
+
+/-- Associativity `F(F(q₁, q₂), q₃) = F(q₁, F(q₂, q₃))` for a curve over a domain with
+`Δ ≠ 0` and parameters separated by two substitutions: all four chord additions are defined, and
+`WeierstrassCurve.thetaPoint_inj` identifies the two sides. -/
+private lemma assoc_subst_pair_addSeries [IsDomain O] (hΔ : W.Δ ≠ 0) {σ' : Type*}
+    {q₁ q₂ q₃ : MvPowerSeries σ' O} (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
+    (h₂ : MvPowerSeries.constantCoeff q₂ = 0) (h₃ : MvPowerSeries.constantCoeff q₃ = 0)
+    (hq₃0 : q₃ ≠ 0) {a b : σ' → MvPowerSeries Unit O} (ha : MvPowerSeries.HasSubst a)
+    (hb : MvPowerSeries.HasSubst b) (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X)
+    (ha₂ : MvPowerSeries.subst a q₂ = 0) (ha₃ : MvPowerSeries.subst a q₃ = 0)
+    (hb₂ : MvPowerSeries.subst b q₂ = PowerSeries.X) (hb₃ : MvPowerSeries.subst b q₃ = 0) :
+    MvPowerSeries.subst (Sum.elim (fun _ ↦ MvPowerSeries.subst
+      (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries) fun _ ↦ q₃) W.addSeries =
+    MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ MvPowerSeries.subst
+      (Sum.elim (fun _ ↦ q₂) fun _ ↦ q₃) W.addSeries) W.addSeries := by
+  classical
+  have hK := W.fracCurve_Δ_ne_zero σ' (FractionRing (MvPowerSeries σ' O)) hΔ
+  have hq₁0 : q₁ ≠ 0 := ne_zero_of_map (f := MvPowerSeries.substAlgHom ha) (by simp [ha₁])
+  have hq₂0 : q₂ ≠ 0 := ne_zero_of_map (f := MvPowerSeries.substAlgHom hb) (by simp [hb₂])
+  have e₁₂ := W.thetaPoint_add_of_subst_eq_X hK h₁ h₂ hq₁0 hq₂0 ha ha₁ ha₂
+  have e₂₃ := W.thetaPoint_add_of_subst_eq_X hK h₂ h₃ hq₂0 hq₃0 hb hb₂ hb₃
+  have eL := W.thetaPoint_add_of_subst_eq_X hK (W.constantCoeff_subst_pair_addSeries h₁ h₂) h₃
+    (W.subst_addSeries_ne_zero_of_subst_eq_X ha h₁ h₂ ha₁ ha₂) hq₃0 ha
+    (W.subst_subst_addSeries_eq_X ha h₁ h₂ ha₁ ha₂) ha₃
+  have eR := W.thetaPoint_add_of_subst_eq_X hK h₁ (W.constantCoeff_subst_pair_addSeries h₂ h₃)
+    hq₁0 (W.subst_addSeries_ne_zero_of_subst_eq_X hb h₂ h₃ hb₂ hb₃) ha ha₁
+    (MvPowerSeries.subst_subst_eq_zero (hasSubst_pair h₂ h₃) ha (by rintro (_ | _) <;> assumption)
+      W.constantCoeff_addSeries)
+  exact W.thetaPoint_inj hK _ _ _ _ (by rw [← eL, ← e₁₂, ← eR, ← e₂₃, add_assoc])
+
+/-- Associativity of the addition series for the universal Weierstrass curve. It is proved by
+identifying the addition series with the group law of the curve (elliptic, since `Δ ≠ 0`) over
+the fraction field of `ℤ[A₁, …, A₆]⟦t₁, t₂, t₃⟧`. -/
 theorem assoc_addSeries_universal :
     MvPowerSeries.subst (assocLeftFam (fun _ : Unit ↦ universal.addSeries))
       universal.addSeries =
     MvPowerSeries.subst (assocRightFam (fun _ : Unit ↦ universal.addSeries))
       universal.addSeries := by
-  classical
-  set KK := FractionRing (MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ))
-    with hKK
-  -- the discriminant of the base-changed universal curve does not vanish
-  have hΔ : (fracCurve universal (Unit ⊕ Unit ⊕ Unit) KK).Δ ≠ 0 := by
-    rw [fracCurve, WeierstrassCurve.map_Δ]
-    intro h
-    exact universal_Δ_ne_zero (MvPowerSeries.C_injective
-      (IsFractionRing.injective (MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ))
-        KK (by rw [RingHom.comp_apply] at h; simp [h])))
-  -- the three coordinate parameters
-  have hc₁ : MvPowerSeries.constantCoeff (MvPowerSeries.X (Sum.inl ()) :
-      MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ)) = 0 :=
-    MvPowerSeries.constantCoeff_X _
-  have hc₂ : MvPowerSeries.constantCoeff (MvPowerSeries.X (Sum.inr (Sum.inl ())) :
-      MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ)) = 0 :=
-    MvPowerSeries.constantCoeff_X _
-  have hc₃ : MvPowerSeries.constantCoeff (MvPowerSeries.X (Sum.inr (Sum.inr ())) :
-      MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ)) = 0 :=
-    MvPowerSeries.constantCoeff_X _
-  have h10 := X_ne_zero' (O' := MvPolynomial (Fin 5) ℤ) (Sum.inl () : Unit ⊕ Unit ⊕ Unit)
-  have h20 := X_ne_zero' (O' := MvPolynomial (Fin 5) ℤ)
-    (Sum.inr (Sum.inl ()) : Unit ⊕ Unit ⊕ Unit)
-  have h30 := X_ne_zero' (O' := MvPolynomial (Fin 5) ℤ)
-    (Sum.inr (Sum.inr ()) : Unit ⊕ Unit ⊕ Unit)
-  -- the two inner sums
-  set F₁₂ := MvPowerSeries.subst (Sum.elim (fun _ ↦ (MvPowerSeries.X (Sum.inl ()) :
-      MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ)))
-      (fun _ ↦ MvPowerSeries.X (Sum.inr (Sum.inl ())))) universal.addSeries with hF₁₂'
-  set F₂₃ := MvPowerSeries.subst (Sum.elim (fun _ ↦ (MvPowerSeries.X (Sum.inr (Sum.inl ())) :
-      MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ)))
-      (fun _ ↦ MvPowerSeries.X (Sum.inr (Sum.inr ())))) universal.addSeries with hF₂₃'
-  have hF₁₂c : MvPowerSeries.constantCoeff F₁₂ = 0 :=
-    MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_pair hc₁ hc₂)
-      (by rintro (j | j) <;> simp [MvPowerSeries.constantCoeff_X])
-      universal.constantCoeff_addSeries
-  have hF₂₃c : MvPowerSeries.constantCoeff F₂₃ = 0 :=
-    MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_pair hc₂ hc₃)
-      (by rintro (j | j) <;> simp [MvPowerSeries.constantCoeff_X])
-      universal.constantCoeff_addSeries
-  -- the evaluation `u₁ ↦ X, u₂ ↦ 0, u₃ ↦ 0`
-  have hχ : MvPowerSeries.HasSubst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-      (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0) : Unit ⊕ Unit ⊕ Unit →
-      MvPowerSeries Unit (MvPolynomial (Fin 5) ℤ)) :=
-    MvPowerSeries.hasSubst_of_constantCoeff_zero (by
-      rintro (j | j)
-      · exact PowerSeries.constantCoeff_X
-      · simp)
-  -- `χ`-evaluations: `F₁₂ ↦ X`, `F₂₃ ↦ 0`, third-variable compositions with `ι ↦ 0`
-  have hχF₁₂ : MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-      (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0)) F₁₂ = PowerSeries.X := by
-    rw [hF₁₂', MvPowerSeries.subst_comp_subst_apply (hasSubst_pair hc₁ hc₂) hχ,
-      show (fun s : Unit ⊕ Unit ↦ MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X :
-          PowerSeries (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))
-          (Sum.elim (fun _ ↦ (MvPowerSeries.X (Sum.inl ()) :
-            MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ)))
-            (fun _ ↦ MvPowerSeries.X (Sum.inr (Sum.inl ()))) s)) =
-        (Sum.elim MvPowerSeries.X (fun _ ↦ 0) :
-          Unit ⊕ Unit → MvPowerSeries Unit (MvPolynomial (Fin 5) ℤ)) from funext fun s ↦ by
-        rcases s with u | u <;> simp only [Sum.elim_inl, Sum.elim_inr] <;>
-          rw [MvPowerSeries.subst_X hχ] <;> rfl]
-    exact universal.subst_unitR_addSeries
-  have hχF₂₃ : MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-      (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0)) F₂₃ = 0 := by
-    rw [hF₂₃', MvPowerSeries.subst_comp_subst_apply (hasSubst_pair hc₂ hc₃) hχ,
-      show (fun s : Unit ⊕ Unit ↦ MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X :
-          PowerSeries (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))
-          (Sum.elim (fun _ ↦ (MvPowerSeries.X (Sum.inr (Sum.inl ())) :
-            MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ)))
-            (fun _ ↦ MvPowerSeries.X (Sum.inr (Sum.inr ()))) s)) =
-        (0 : Unit ⊕ Unit → MvPowerSeries Unit (MvPolynomial (Fin 5) ℤ)) from funext fun s ↦ by
-        rcases s with u | u <;> simp only [Sum.elim_inl, Sum.elim_inr] <;>
-          rw [MvPowerSeries.subst_X hχ] <;> rfl]
-    exact MvPowerSeries.subst_zero_of_constantCoeff_zero universal.constantCoeff_addSeries
-  -- generic: `χ` of `ι` composed with anything `χ`-null is `0`
-  have hχι : ∀ q : MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ),
-      MvPowerSeries.constantCoeff q = 0 →
-      MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-        (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0)) q = 0 →
-      MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-        (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))
-        (MvPowerSeries.subst (fun _ : Unit ↦ q) universal.inverseSeries) = 0 := by
-    intro q hqc hq0
-    rw [MvPowerSeries.subst_comp_subst_apply (hasSubst_single hqc) hχ,
-      show (fun _ : Unit ↦ MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X :
-          PowerSeries (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0)) q) =
-        (0 : Unit → MvPowerSeries Unit (MvPolynomial (Fin 5) ℤ)) from funext fun _ ↦ hq0]
-    exact MvPowerSeries.subst_zero_of_constantCoeff_zero universal.constantCoeff_inverseSeries
-  have hχu₃ : MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-      (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))
-      (MvPowerSeries.X (Sum.inr (Sum.inr ())) :
-        MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ)) = 0 := by
-    rw [MvPowerSeries.subst_X hχ]
-    rfl
-  have hχu₁ : MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-      (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))
-      (MvPowerSeries.X (Sum.inl ()) :
-        MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ)) = PowerSeries.X := by
-    rw [MvPowerSeries.subst_X hχ]
-    rfl
-  -- the nonvanishing and distinctness facts via `χ`
-  have hXPS : (PowerSeries.X : PowerSeries (MvPolynomial (Fin 5) ℤ)) ≠ 0 := by
-    intro h
-    have h1 := congrArg (PowerSeries.coeff 1) h
-    simp at h1
-  have hF₁₂0 : F₁₂ ≠ 0 := by
-    intro h
-    rw [h, ← MvPowerSeries.coe_substAlgHom hχ, map_zero] at hχF₁₂
-    exact hXPS hχF₁₂.symm
-  have hFne : universal.addSeries ≠ 0 := by
-    intro h
-    have h2 := universal.subst_unitR_addSeries
-    rw [h, ← MvPowerSeries.coe_substAlgHom hasSubst_unitR, map_zero] at h2
-    exact hXPS h2.symm
-  have hF₂₃0 : F₂₃ ≠ 0 := by
-    rw [hF₂₃', subst_pair_X_eq_rename]
-    intro h
-    refine hFne (MvPowerSeries.rename_injective (⟨Sum.elim (fun _ ↦ Sum.inr (Sum.inl ()))
-      (fun _ ↦ Sum.inr (Sum.inr ())), ?_⟩ : Unit ⊕ Unit ↪ Unit ⊕ Unit ⊕ Unit) ?_)
-    · rintro (⟨⟩ | ⟨⟩) (⟨⟩ | ⟨⟩) hv
-      · rfl
-      · exact absurd hv (by simp)
-      · exact absurd hv (by simp)
-      · rfl
-    · rw [map_zero]
-      exact h
-  -- distinctness via `χ`
-  have hne_a : F₁₂ ≠ MvPowerSeries.X (Sum.inr (Sum.inr ())) := by
-    intro h
-    have h2 := congrArg (MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-      (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))) h
-    rw [hχF₁₂, hχu₃] at h2
-    exact hXPS h2
-  have hne_b : F₁₂ ≠ MvPowerSeries.subst (fun _ : Unit ↦ (MvPowerSeries.X (Sum.inr (Sum.inr ()))
-      : MvPowerSeries (Unit ⊕ Unit ⊕ Unit) (MvPolynomial (Fin 5) ℤ)))
-      universal.inverseSeries := by
-    intro h
-    have h2 := congrArg (MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-      (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))) h
-    rw [hχF₁₂, hχι _ hc₃ hχu₃] at h2
-    exact hXPS h2
-  have hne_c : MvPowerSeries.X (Sum.inl ()) ≠ F₂₃ := by
-    intro h
-    have h2 := congrArg (MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-      (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))) h
-    rw [hχu₁, hχF₂₃] at h2
-    exact hXPS h2
-  have hne_d : MvPowerSeries.X (Sum.inl ()) ≠ MvPowerSeries.subst (fun _ : Unit ↦ F₂₃)
-      universal.inverseSeries := by
-    intro h
-    have h2 := congrArg (MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-      (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))) h
-    rw [hχu₁, hχι _ hF₂₃c hχF₂₃] at h2
-    exact hXPS h2
-  -- the four nonvanishing intercepts
-  have hN₁₂ := universal.X_pair_intercept_ne_zero
-    (s₁ := (Sum.inl () : Unit ⊕ Unit ⊕ Unit)) (s₂ := Sum.inr (Sum.inl ())) (by simp)
-  have hN₂₃ := universal.X_pair_intercept_ne_zero
-    (s₁ := (Sum.inr (Sum.inl ()) : Unit ⊕ Unit ⊕ Unit)) (s₂ := Sum.inr (Sum.inr ()))
-    (by simp)
-  have hNL := universal.pair_intercept_ne_zero_of_ne (KK := KK) hΔ hF₁₂c hc₃ hF₁₂0 h30
-    hne_a hne_b
-  have hNR := universal.pair_intercept_ne_zero_of_ne (KK := KK) hΔ hc₁ hF₂₃c h10 hF₂₃0
-    hne_c hne_d
-  -- constants and nonvanishing of the two full sums
-  have hLc : MvPowerSeries.constantCoeff (MvPowerSeries.subst
-      (Sum.elim (fun _ ↦ F₁₂) (fun _ ↦ MvPowerSeries.X (Sum.inr (Sum.inr ()))))
-      universal.addSeries) = 0 :=
-    MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_pair hF₁₂c hc₃)
-      (by rintro (j | j) <;> simp [hF₁₂c, MvPowerSeries.constantCoeff_X])
-      universal.constantCoeff_addSeries
-  have hRc : MvPowerSeries.constantCoeff (MvPowerSeries.subst
-      (Sum.elim (fun _ ↦ MvPowerSeries.X (Sum.inl ())) (fun _ ↦ F₂₃))
-      universal.addSeries) = 0 :=
-    MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_pair hc₁ hF₂₃c)
-      (by rintro (j | j) <;> simp [hF₂₃c, MvPowerSeries.constantCoeff_X])
-      universal.constantCoeff_addSeries
-  have hL0 : MvPowerSeries.subst
-      (Sum.elim (fun _ ↦ F₁₂) (fun _ ↦ MvPowerSeries.X (Sum.inr (Sum.inr ()))))
-      universal.addSeries ≠ 0 := by
-    intro h
-    have h2 := congrArg (MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-      (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))) h
-    rw [MvPowerSeries.subst_comp_subst_apply (hasSubst_pair hF₁₂c hc₃) hχ,
-      show (fun s : Unit ⊕ Unit ↦ MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X :
-          PowerSeries (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))
-          (Sum.elim (fun _ ↦ F₁₂) (fun _ ↦ MvPowerSeries.X (Sum.inr (Sum.inr ()))) s)) =
-        (Sum.elim MvPowerSeries.X (fun _ ↦ 0) :
-          Unit ⊕ Unit → MvPowerSeries Unit (MvPolynomial (Fin 5) ℤ)) from funext fun s ↦ by
-        rcases s with u | u
-        · simp only [Sum.elim_inl]
-          exact hχF₁₂
-        · simp only [Sum.elim_inr]
-          exact hχu₃,
-      universal.subst_unitR_addSeries, ← MvPowerSeries.coe_substAlgHom hχ, map_zero] at h2
-    exact hXPS h2
-  have hR0 : MvPowerSeries.subst
-      (Sum.elim (fun _ ↦ MvPowerSeries.X (Sum.inl ())) (fun _ ↦ F₂₃))
-      universal.addSeries ≠ 0 := by
-    intro h
-    have h2 := congrArg (MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X : PowerSeries
-      (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))) h
-    rw [MvPowerSeries.subst_comp_subst_apply (hasSubst_pair hc₁ hF₂₃c) hχ,
-      show (fun s : Unit ⊕ Unit ↦ MvPowerSeries.subst (Sum.elim (fun _ ↦ (PowerSeries.X :
-          PowerSeries (MvPolynomial (Fin 5) ℤ))) (fun _ ↦ 0))
-          (Sum.elim (fun _ ↦ MvPowerSeries.X (Sum.inl ())) (fun _ ↦ F₂₃) s)) =
-        (Sum.elim MvPowerSeries.X (fun _ ↦ 0) :
-          Unit ⊕ Unit → MvPowerSeries Unit (MvPolynomial (Fin 5) ℤ)) from funext fun s ↦ by
-        rcases s with u | u
-        · simp only [Sum.elim_inl]
-          exact hχu₁
-        · simp only [Sum.elim_inr]
-          exact hχF₂₃,
-      universal.subst_unitR_addSeries, ← MvPowerSeries.coe_substAlgHom hχ, map_zero] at h2
-    exact hXPS h2
-  -- the θ-chain
-  have e₁₂ := universal.thetaPoint_add (KK := KK) hΔ hc₁ hc₂ h10 h20
-    (X_ne_X (by simp)) hN₁₂ hF₁₂c hF₁₂0
-  have e₂₃ := universal.thetaPoint_add (KK := KK) hΔ hc₂ hc₃ h20 h30
-    (X_ne_X (by simp)) hN₂₃ hF₂₃c hF₂₃0
-  have eL := universal.thetaPoint_add (KK := KK) hΔ hF₁₂c hc₃ hF₁₂0 h30 hne_a hNL hLc hL0
-  have eR := universal.thetaPoint_add (KK := KK) hΔ hc₁ hF₂₃c h10 hF₂₃0 hne_c hNR hRc hR0
-  have hpts : universal.thetaPoint hΔ hLc hL0 = universal.thetaPoint hΔ hRc hR0 := by
-    rw [← eL, ← e₁₂, ← eR, ← e₂₃, add_assoc]
-  have hkey := universal.thetaPoint_inj hΔ hLc hRc hL0 hR0 hpts
-  exact hkey
+  have hc (s : Unit ⊕ Unit ⊕ Unit) := MvPowerSeries.constantCoeff_X (R := MvPolynomial (Fin 5) ℤ) s
+  have hχ (s : Unit ⊕ Unit ⊕ Unit) : MvPowerSeries.HasSubst
+      (Pi.single s PowerSeries.X : _ → PowerSeries (MvPolynomial (Fin 5) ℤ)) :=
+    MvPowerSeries.hasSubst_of_constantCoeff_zero fun t ↦ by
+      rw [Pi.single_apply]
+      split_ifs
+      exacts [PowerSeries.constantCoeff_X, map_zero _]
+  refine (universal.assoc_subst_pair_addSeries universal_Δ_ne_zero (hc (.inl ()))
+    (hc (.inr (.inl ()))) (hc (.inr (.inr ()))) (X_ne_zero' _) (hχ (.inl ()))
+    (hχ (.inr (.inl ()))) ?_ ?_ ?_ ?_ ?_ :) <;> simp [MvPowerSeries.subst_X (hχ _)]
 
 /-- Associativity of the addition series, for any Weierstrass curve, by reduction to the
 universal one. -/

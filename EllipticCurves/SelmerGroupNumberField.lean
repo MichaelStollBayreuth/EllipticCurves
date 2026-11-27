@@ -93,35 +93,27 @@ private lemma sum_mul_log_eq {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} (h
       exp_log (ht q)]
   rw [← hprod, h, log_exp]
 
+theorem _root_.Finset.exists_eq_one_of_sum_eq_one {ι : Type*} {s : Finset ι} {f : ι → ℤ}
+    (hf : ∀ i ∈ s, 0 ≤ f i) (h : ∑ i ∈ s, f i = 1) :
+    ∃ i ∈ s, f i = 1 ∧ ∀ j ∈ s, j ≠ i → f j = 0 := by
+  classical
+  obtain ⟨i, hi, hfi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h ▸ one_ne_zero)
+  refine ⟨i, hi, by lia [Finset.single_le_sum hf hi, hf i hi], fun j hj hji ↦ ?_⟩
+  have := Finset.sum_le_sum_of_subset_of_nonneg (Finset.insert_subset hi
+    (Finset.singleton_subset_iff.mpr hj)) fun k hk _ ↦ hf k hk
+  rw [Finset.sum_pair hji.symm] at this
+  lia [hf j hj, hf i hi]
+
 private lemma exists_unique_neg_one_of_sum {ι : Type*} [Fintype ι] {e : ι → ℕ} {l : ι → ℤ}
     (hl : ∀ q, l q ≤ 0) (he : ∀ q, 1 ≤ e q) (hsum : ∑ q, (e q : ℤ) * l q = -1) :
     ∃ q₀, e q₀ = 1 ∧ l q₀ = -1 ∧ ∀ q ≠ q₀, l q = 0 := by
-  classical
-  -- there is a factor with `l q₀ < 0`
-  obtain ⟨q₀, hq₀⟩ : ∃ q₀, l q₀ < 0 := by
-    by_contra! h
-    rw [Finset.sum_eq_zero fun q _ ↦ by rw [le_antisymm (hl q) (h q), mul_zero]] at hsum
-    lia
-  have hrest : ∑ q ∈ Finset.univ.erase q₀, (e q : ℤ) * l q ≤ 0 :=
-    Finset.sum_nonpos fun q _ ↦ mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg _) (hl q)
-  have hsplit : (e q₀ : ℤ) * l q₀ + ∑ q ∈ Finset.univ.erase q₀, (e q : ℤ) * l q = -1 := by
-    rw [Finset.add_sum_erase _ (fun q ↦ (e q : ℤ) * l q) (Finset.mem_univ q₀)]
-    exact hsum
-  have he₀ : 1 ≤ (e q₀ : ℤ) := mod_cast he q₀
-  -- the critical term is `-1`, i.e. `e q₀ = 1` and `l q₀ = -1`
-  have hkey : (e q₀ : ℤ) * l q₀ = -1 := by
-    lia [mul_le_mul_of_nonpos_right he₀ hq₀.le]
-  have he₁ : (e q₀ : ℤ) = 1 := by
-    by_contra! hne
-    lia [mul_le_mul_of_nonpos_right (show (2 : ℤ) ≤ e q₀ by lia) hq₀.le]
-  refine ⟨q₀, mod_cast he₁, by lia, fun q hq ↦ ?_⟩
-  -- the remaining terms are nonpositive with sum `0`, hence all vanish
-  have hsum0 : ∑ q ∈ Finset.univ.erase q₀, (e q : ℤ) * l q = 0 := by lia
-  have hzero := (Finset.sum_eq_zero_iff_of_nonpos
-    fun q _ ↦ mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg _) (hl q)).mp hsum0
-    q (Finset.mem_erase.mpr ⟨hq, Finset.mem_univ q⟩)
-  have he' : (e q : ℤ) ≠ 0 := by have := he q; lia
-  exact (mul_eq_zero.mp hzero).resolve_left he'
+  obtain ⟨q₀, -, h₀, h⟩ := Finset.exists_eq_one_of_sum_eq_one (s := .univ)
+    (f := fun q ↦ (e q : ℤ) * -l q) (fun q _ ↦ mul_nonneg (Int.natCast_nonneg _)
+      (neg_nonneg.mpr (hl q))) (by simp [hsum])
+  have he₀ : (e q₀ : ℤ) = 1 := Int.eq_one_of_mul_eq_one_right (Int.natCast_nonneg _) h₀
+  rw [he₀, one_mul] at h₀
+  exact ⟨q₀, mod_cast he₀, by lia, fun q hq ↦ by
+    simpa [Nat.pos_iff_ne_zero.mp (he q)] using h q (Finset.mem_univ q) hq⟩
 
 private lemma even_log_of_prod_eq_sq {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} {e : ι → ℕ}
     {s : ℤᵐ⁰} (ht : ∀ q, t q ≠ 0) {q₀ : ι} (he : e q₀ = 1)
@@ -693,6 +685,20 @@ private lemma prod_valuation_deriv :
           W.baseChange_discr_f F_[v]]
         exact v.valuedAdicCompletion_eq_valuation' _
 
+/-- In `ℤᵐ⁰`, if a product `∏ i, t i ^ e i` of elements `t i ≤ 1` with exponents `e i ≥ 1`
+equals `exp (-1)`, then exactly one factor is not `1`, and its exponent is `1`. -/
+theorem _root_.WithZero.exists_eq_one_and_forall_ne_eq_one_of_prod_pow_eq_exp_neg_one
+    {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} {e : ι → ℕ} (ht : ∀ i, t i ≤ 1) (he : ∀ i, 1 ≤ e i)
+    (hprod : ∏ i, t i ^ e i = exp (-1)) : ∃ i₀, e i₀ = 1 ∧ ∀ i ≠ i₀, t i = 1 := by
+  have ht0 (i : ι) : t i ≠ 0 :=
+    ne_zero_pow (Nat.pos_iff_ne_zero.mp (he i))
+      (Finset.prod_ne_zero_iff.mp (hprod ▸ exp_ne_zero) i (Finset.mem_univ i))
+  have hl (i : ι) : log (t i) ≤ 0 := by
+    simpa using (log_le_log (ht0 i) one_ne_zero).mpr (ht i)
+  obtain ⟨i₀, he₁, -, hrest⟩ :=
+    exists_unique_neg_one_of_sum hl he (by rw [sum_mul_log_eq ht0 e hprod, log_exp])
+  exact ⟨i₀, he₁, fun i hi ↦ by rw [← exp_log (ht0 i), hrest i hi, exp_zero]⟩
+
 -- Step 2: at a place with `v (disc f) = exp (-1)` there is a unique "critical" factor;
 -- it has inertia degree `1`, and at every other factor `f' θ` is a `w`-unit.
 private lemma exists_critical_factor (hW : W.IsIntegralAt (v.valuation F))
@@ -701,35 +707,14 @@ private lemma exists_critical_factor (hW : W.IsIntegralAt (v.valuation F))
       ∀ q, q ≠ q₀ → ∀ w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q),
         w.valuation (AdjoinRoot (q : F_[v][X]))
           (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f)) = 1 := by
-  set t : 𝕎[v].f.Factors → ℤᵐ⁰ := fun q ↦ (W.factorPrime v q).valuation
-    (AdjoinRoot (q : F_[v][X])) (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f))
-  set e : 𝕎[v].f.Factors → ℕ := fun q ↦ (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v]
-  have hint (q : 𝕎[v].f.Factors)
-      (w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)) :
+  have hint (q : 𝕎[v].f.Factors) (w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)) :
       w.valuation (AdjoinRoot (q : F_[v][X]))
         (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f)) ≤ 1 := by
     rw [𝕎[v].mk_derivative_f (q : F_[v][X])]
-    exact 𝕎[v].valuation_deriv_root_le_one 𝒪_[v] q
-      (W.isIntegralAt_adicCompletion v hW _)
-  have hprod : ∏ q, t q ^ e q = exp (-1) := by rw [W.prod_valuation_deriv v, hd]
-  have ht0 (q : 𝕎[v].f.Factors) : t q ≠ 0 := by
-    intro h0
-    rw [Finset.prod_eq_zero (Finset.mem_univ q)
-      (by rw [h0]; exact zero_pow (by have := W.one_le_inertiaDeg v q (W.factorPrime v q); lia))]
-      at hprod
-    exact exp_ne_zero hprod.symm
-  have hsum : ∑ q, (e q : ℤ) * log (t q) = -1 := by
-    rw [sum_mul_log_eq ht0 e hprod, log_exp]
-  have hl (q : 𝕎[v].f.Factors) : log (t q) ≤ 0 := by
-    rw [← log_one]
-    exact (log_le_log (ht0 q) one_ne_zero).mpr (hint q (W.factorPrime v q))
-  obtain ⟨q₀, he₁, -, hrest⟩ := exists_unique_neg_one_of_sum hl
-    (fun q ↦ W.one_le_inertiaDeg v q (W.factorPrime v q)) hsum
-  refine ⟨q₀, he₁, fun q hq w ↦ ?_⟩
-  rw [W.eq_factorPrime v w (W.factorPrime v q)]
-  have h1 : t q = 1 := by
-    rw [← exp_log (ht0 q), hrest q hq, exp_zero]
-  exact h1
+    exact 𝕎[v].valuation_deriv_root_le_one 𝒪_[v] q (W.isIntegralAt_adicCompletion v hW _)
+  obtain ⟨q₀, he₁, hrest⟩ := WithZero.exists_eq_one_and_forall_ne_eq_one_of_prod_pow_eq_exp_neg_one
+    (fun q ↦ hint q _) (fun q ↦ W.one_le_inertiaDeg v q _) (by rw [W.prod_valuation_deriv v, hd])
+  exact ⟨q₀, he₁, fun q hq w ↦ by rw [W.eq_factorPrime v w (W.factorPrime v q), hrest q hq]⟩
 
 -- Step 3: the product over the factors of the `w`-valuations of `x - θ`, weighted by the
 -- inertia degrees, is the square `v(y)²`.
@@ -754,6 +739,21 @@ private lemma prod_valuation_sub_root {x y : F_[v]} (h : 𝕎[v].toAffine.Equati
         rw [𝕎[v].norm_mk_C_sub_X x, (equation_iff_eval_f_eq_sq 𝕎[v].toAffine x y).mp h,
           map_pow]
 
+-- At a factor where `f' θ` is a unit, the valuation of `x - θ` is even (generic argument).
+private lemma even_log_valuation_projFactor (hW : W.IsIntegralAt (v.valuation F))
+    {x y : F_[v]} (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0)
+    {q : 𝕎[v].f.Factors}
+    (hq : (W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
+      (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f)) = 1) :
+    (2 : ℤ) ∣ log ((W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
+      (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))) := by
+  have hu := (isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
+    (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)
+  rw [← hu.unit_spec, ← valuationOfNeZero_eq]
+  exact 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h hx hu.unit
+    (hu.unit_spec.trans (𝕎[v].projFactor_mk_C_sub_X x q)) _
+    (W.isIntegralAt_adicCompletion v hW _) (by rwa [← 𝕎[v].mk_derivative_f (q : F_[v][X])])
+
 /- At the critical factor, evenness of `w(x - θ)` follows from norm parity: the weighted
 product of the valuations over all factors is the square `v(y)²`, the non-critical components
 are even by the generic argument, and the critical weight is `1`. -/
@@ -769,32 +769,12 @@ private lemma even_valuationOfNeZero_critical (hW : W.IsIntegralAt (v.valuation 
     (w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q₀)) :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
   obtain rfl := W.eq_factorPrime v w (W.factorPrime v q₀)
-  set t : 𝕎[v].f.Factors → ℤᵐ⁰ := fun q ↦ (W.factorPrime v q).valuation
-    (AdjoinRoot (q : F_[v][X]))
-    (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))
-  have ht (q : 𝕎[v].f.Factors) : t q ≠ 0 :=
-    ((W.factorPrime v q).valuation _).ne_zero_iff.mpr
+  have hdvd := even_log_of_prod_eq_sq (fun q ↦ ((W.factorPrime v q).valuation _).ne_zero_iff.mpr
       ((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
-        (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).ne_zero
-  have hev (q : 𝕎[v].f.Factors) (hq : q ≠ q₀) : (2 : ℤ) ∣ log (t q) := by
-    set u' := ((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
-      (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).unit
-    have hspec : (u' : AdjoinRoot (q : F_[v][X])) =
-        projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)) :=
-      IsUnit.unit_spec _
-    have heven := 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h hx u'
-      (hspec.trans (𝕎[v].projFactor_mk_C_sub_X x q)) (W.factorPrime v q)
-      (W.isIntegralAt_adicCompletion v hW _)
-      (by rw [← 𝕎[v].mk_derivative_f (q : F_[v][X])]; exact hother q hq _)
-    have hlog : t q = ((W.factorPrime v q).valuationOfNeZero u' : ℤᵐ⁰) := by
-      rw [(W.factorPrime v q).valuationOfNeZero_eq u', hspec]
-    rw [hlog]
-    exact heven
-  have hdvd := even_log_of_prod_eq_sq ht he hev (W.prod_valuation_sub_root v h hx)
-  have hlog₀ : t q₀ = ((W.factorPrime v q₀).valuationOfNeZero u : ℤᵐ⁰) := by
-    rw [(W.factorPrime v q₀).valuationOfNeZero_eq u, hu]
-  rw [hlog₀] at hdvd
-  exact hdvd
+        (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).ne_zero) he
+    (fun q hq ↦ W.even_log_valuation_projFactor v hW h hx (hother q hq _))
+    (W.prod_valuation_sub_root v h hx)
+  rwa [← hu, ← valuationOfNeZero_eq] at hdvd
 
 /- The `2`-torsion case: with integral coefficients and `exp (-1) ≤ v(disc f)`, `f'(x)` is a
 unit at every rational `2`-torsion `x`, so the representative is a unit at every prime of
@@ -871,6 +851,18 @@ theorem range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr {v : HeightOneSpe
 end OddPlace
 
 open AdjoinRoot in
+-- `WeierstrassCurve.Affine.map_projFactor` on units: the base-change maps of the field factors
+-- are compatible with the CRT projections of the unit groups.
+private lemma units_map_projFactor {v : HeightOneSpectrum (𝓞 F)} {p : W.f.Factors}
+    {q : 𝕎[v].f.Factors} (hq : (q : F_[v][X]) ∣ (p : F[X]).map (algebraMap F F_[v]))
+    (a : W.Aˣ) :
+    Units.map (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq : _ →* _)
+        (Units.map (projFactor W.f_ne_zero W.squarefree_f p).toMonoidHom a) =
+      Units.map (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q).toMonoidHom
+        (Units.map (W.mapA F_[v]).toMonoidHom a) :=
+  Units.ext (W.map_projFactor v hq a)
+
+open AdjoinRoot in
 /-- Semilocal comparison, global to local: an `S`-unramified square class localizes to a fully
 unramified class at every finite place outside `S`.
 
@@ -890,23 +882,14 @@ theorem localRes_mem_selmerGroupA {v : HeightOneSpectrum (𝓞 F)}
   -- find the global factor `p` below the local factor `q`
   obtain ⟨p, hq⟩ := Polynomial.Factors.exists_dvd_map (algebraMap F F_[v])
     W.f_ne_zero q.prime (q.dvd.trans (W.baseChange_f F_[v]).dvd)
-  -- the prime of the global field factor below `w`
-  have hne := W.comap_integerMapOfDvd_ne_bot v hq w
-  have hunder := W.under_comapOfNeBot_integerMapOfDvd v hq w
-  -- the global unramifiedness hypothesis at that prime
-  have hdvd := hm p (HeightOneSpectrum.comapOfNeBot (W.integerMapOfDvd v hq) w hne) fun hmem ↦
-    hv (hunder ▸ (HeightOneSpectrum.mem_primesAbove_iff (𝓞 F) _ _ _).mp hmem)
-  -- transport along the embedding of field factors
-  have hkey := HeightOneSpectrum.dvd_toAdd_valuationOfNeZero_map
+  -- transport the global unramifiedness at the prime below `w` along the embedding
+  rw [← W.units_map_projFactor hq]
+  refine HeightOneSpectrum.dvd_toAdd_valuationOfNeZero_map
     (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq) (W.integerMapOfDvd v hq)
-    (W.algebraMap_comp_integerMapOfDvd v hq) w hne _ hdvd
-  have hunits : Units.map (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q).toMonoidHom
-        (Units.map (W.mapA F_[v]).toMonoidHom a) =
-      Units.map (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq : _ →* _)
-        (Units.map (projFactor W.f_ne_zero W.squarefree_f p).toMonoidHom a) :=
-    Units.ext (W.map_projFactor v hq (a : W.A)).symm
-  rw [hunits]
-  exact hkey
+    (W.algebraMap_comp_integerMapOfDvd v hq) w (W.comap_integerMapOfDvd_ne_bot v hq w) _
+    (hm p _ fun hmem ↦ hv ?_)
+  rw [← W.under_comapOfNeBot_integerMapOfDvd v hq w]
+  exact (HeightOneSpectrum.mem_primesAbove_iff (𝓞 F) _ _ _).mp hmem
 
 open AdjoinRoot in
 /-- Semilocal comparison, local to global: a square class that localizes to an unramified
@@ -939,36 +922,39 @@ residue characteristic is odd), at a real place `‖2‖_v⁻¹ = 1/2`, and at a
 local points generates the full local image.
 -/
 
+/-- The quotient of the ring of integers of the completion of `K` at `v` by the `e`-th power of
+its maximal ideal has `#(R ⧸ v) ^ e` elements. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.card_quot_maximalIdeal_pow_adicCompletionIntegers
+    {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+    [IsFractionRing R K] (v : HeightOneSpectrum R) (e : ℕ) :
+    Nat.card (v.adicCompletionIntegers K ⧸
+        IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ e) =
+      Nat.card (R ⧸ v.asIdeal) ^ e := by
+  rw [← Submodule.cardQuot_apply, cardQuot_pow_of_prime (IsDiscreteValuationRing.not_a_field _),
+    Submodule.cardQuot_apply,
+    ← Nat.card_congr (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv]
+
+/-- A nonzero element `r` of `R` generates the `n`-th power of the maximal ideal of the ring of
+integers of the completion at `v`, where `n` is the multiplicity of `v` in `(r)`. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.span_singleton_algebraMap_eq_maximalIdeal_pow
+    {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+    [IsFractionRing R K] (v : HeightOneSpectrum R) {r : R} (hr : r ≠ 0) :
+    Ideal.span {algebraMap R (v.adicCompletionIntegers K) r} =
+      IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^
+        (Associates.mk v.asIdeal).count (Associates.mk (Ideal.span {r})).factors := by
+  refine v.span_singleton_eq_maximalIdeal_pow ((v.valuedAdicCompletion_eq_valuation r).trans ?_)
+  rw [v.valuation_of_algebraMap, v.intValuation_if_neg hr]
+
 -- `#(𝒪_v/2𝒪_v) = (#𝔽_v)^(v(2))`: reduce to `cardQuot` of the corresponding power of the
 -- maximal ideal via the valuation of `2`, and compare the residue fields.
 private lemma index_range_nsmul_two (v : HeightOneSpectrum (𝓞 F)) :
     (nsmulAddMonoidHom (α := 𝒪_[v]) 2).range.index =
       Nat.card (𝓞 F ⧸ v.asIdeal) ^
         (Associates.mk v.asIdeal).count (Associates.mk (Ideal.span {(2 : 𝓞 F)})).factors := by
-  have h2v : Valued.v (algebraMap 𝒪_[v] F_[v] (2 : 𝒪_[v])) =
-      WithZero.exp (-((Associates.mk v.asIdeal).count
-        (Associates.mk (Ideal.span {(2 : 𝓞 F)})).factors : ℤ)) := by
-    rw [map_ofNat, ← map_ofNat (algebraMap F F_[v]) 2,
-      show Valued.v (algebraMap F F_[v] (2 : F)) = v.valuation F 2 from
-        v.valuedAdicCompletion_eq_valuation' 2,
-      ← map_ofNat (algebraMap (𝓞 F) F) 2, HeightOneSpectrum.valuation_of_algebraMap,
-      HeightOneSpectrum.intValuation_if_neg v two_ne_zero]
-  rw [AddMonoidHom.range_nsmulAddMonoidHom, Nat.cast_ofNat]
-  calc (Ideal.span {(2 : 𝒪_[v])}).toAddSubgroup.index
-      = Nat.card (𝒪_[v] ⧸ Ideal.span {(2 : 𝒪_[v])}) := rfl
-    _ = Nat.card (𝒪_[v] ⧸ IsLocalRing.maximalIdeal 𝒪_[v] ^ (Associates.mk v.asIdeal).count
-            (Associates.mk (Ideal.span {(2 : 𝓞 F)})).factors) :=
-        Nat.card_congr (Ideal.quotEquivOfEq (v.span_singleton_eq_maximalIdeal_pow h2v)).toEquiv
-    _ = Submodule.cardQuot (IsLocalRing.maximalIdeal 𝒪_[v] ^ (Associates.mk v.asIdeal).count
-            (Associates.mk (Ideal.span {(2 : 𝓞 F)})).factors) :=
-        (Submodule.cardQuot_apply _).symm
-    _ = Submodule.cardQuot (IsLocalRing.maximalIdeal 𝒪_[v]) ^ (Associates.mk v.asIdeal).count
-            (Associates.mk (Ideal.span {(2 : 𝓞 F)})).factors :=
-        cardQuot_pow_of_prime (IsDiscreteValuationRing.not_a_field _)
-    _ = Nat.card (𝓞 F ⧸ v.asIdeal) ^ (Associates.mk v.asIdeal).count
-          (Associates.mk (Ideal.span {(2 : 𝓞 F)})).factors := by
-        rw [Submodule.cardQuot_apply,
-          ← Nat.card_congr (v.residueFieldEquivAdicCompletionIntegers (K := F)).toEquiv]
+  rw [AddMonoidHom.range_nsmulAddMonoidHom, Nat.cast_ofNat,
+    ← v.card_quot_maximalIdeal_pow_adicCompletionIntegers (K := F),
+    ← v.span_singleton_algebraMap_eq_maximalIdeal_pow two_ne_zero, map_ofNat]
+  rfl
 
 /-- The size of the local image at a finite place `v`:
 `#(im μ_v) = #E(F_v)[2] · (#𝔽_v)^(v(2))`. For odd residue characteristic the second factor
@@ -1119,29 +1105,10 @@ private lemma two_mul_card_inf_ker_le (h2 : (2 : 𝓞 F) ∉ v.asIdeal) :
     2 * Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
         Subgroup (Units.ModPow 𝕎[v].A 2)) ≤
       Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅) := by
-  have hfinA := W.finite_selmerGroupA_adicCompletionIntegers h2
-  -- the norm homomorphism restricted to `A(∅, 2)`
-  set φ := (normM (W := 𝕎[v])).domRestrict (𝕎[v].selmerGroupA 𝒪_[v] ∅)
-  have hT : Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
-      Subgroup (Units.ModPow 𝕎[v].A 2)) = Nat.card φ.ker := by
-    change _ = Nat.card ((normM (W := 𝕎[v])).ker.subgroupOf (𝕎[v].selmerGroupA 𝒪_[v] ∅))
-    rw [← Subgroup.inf_subgroupOf_left]
-    exact (Nat.card_congr (Subgroup.subgroupOfEquivOfLe inf_le_left).toEquiv).symm
-  -- the image of the norm is nontrivial: a non-square scalar witnesses this
+  have := W.finite_selmerGroupA_adicCompletionIntegers h2
   obtain ⟨c, hc⟩ := v.exists_unit_not_isSquare (K := F) h2
-  have hfinR : Finite φ.range :=
-    Finite.of_equiv _ (QuotientGroup.quotientKerEquivRange φ).toEquiv
-  have hrange2 : 2 ≤ Nat.card φ.range :=
-    Finite.one_lt_card_iff_nontrivial.mpr ⟨⟨1, one_mem _⟩,
-      ⟨normM (W := 𝕎[v]) (W.scalarClass v c),
-        ⟨⟨W.scalarClass v c, W.scalarClass_mem_selmerGroupA (v := v) c⟩, rfl⟩⟩,
-      fun h ↦ W.normM_scalarClass_ne_one v hc (Subtype.ext_iff.mp h).symm⟩
-  calc 2 * Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
-      Subgroup (Units.ModPow 𝕎[v].A 2))
-      = 2 * Nat.card φ.ker := by rw [hT]
-    _ ≤ Nat.card φ.range * Nat.card φ.ker := Nat.mul_le_mul_right _ hrange2
-    _ = Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅) := by
-        rw [mul_comm]; exact Subgroup.card_ker_mul_card_range φ
+  exact Subgroup.two_mul_card_inf_ker_le _ (W.scalarClass_mem_selmerGroupA c)
+    (W.normM_scalarClass_ne_one v hc)
 
 end LocalCount
 
@@ -1155,17 +1122,11 @@ private lemma card_inf_ker_le_card_range_μ {v : HeightOneSpectrum (𝓞 F)}
     Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
       Subgroup (Units.ModPow 𝕎[v].A 2)) ≤ Nat.card (μ (W := 𝕎[v])).range := by
   -- there is at least one factor
-  have hg1 : 1 ≤ Nat.card 𝕎[v].f.Factors :=
-    Nat.one_le_iff_ne_zero.mpr <| Nat.card_ne_zero.mpr
-      ⟨Polynomial.Factors.nonempty <| Polynomial.not_isUnit_of_natDegree_pos _
-        (by rw [natDegree_f]; lia), inferInstance⟩
+  have : Nonempty 𝕎[v].f.Factors := Polynomial.Factors.nonempty <|
+    Polynomial.not_isUnit_of_natDegree_pos _ (by rw [natDegree_f]; lia)
   have h1 := W.two_mul_card_inf_ker_le h2
-  rw [W.card_selmerGroupA_eq_two_pow h2, show 2 ^ Nat.card 𝕎[v].f.Factors =
-    2 * 2 ^ (Nat.card 𝕎[v].f.Factors - 1) by
-      rw [← pow_succ', Nat.sub_add_cancel hg1]] at h1
-  calc Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
-      Subgroup (Units.ModPow 𝕎[v].A 2))
-      ≤ 2 ^ (Nat.card 𝕎[v].f.Factors - 1) := by lia
+  rw [W.card_selmerGroupA_eq_two_pow h2, ← Nat.two_pow_pred_mul_two Nat.card_pos] at h1
+  calc _ ≤ 2 ^ (Nat.card 𝕎[v].f.Factors - 1) := by lia
     _ ≤ Nat.card {q : 𝕎[v].f.Factors // (q : F_[v][X]).natDegree = 1} + 1 :=
         𝕎[v].two_pow_le_card_linear_factors
     _ = Nat.card {x : F_[v] // 𝕎[v].f.eval x = 0} + 1 := by
@@ -1274,6 +1235,21 @@ theorem finite_selmerGroup₂
   exact Finite.of_injective _ (Subgroup.inclusion_injective hle)
 
 open Module in
+/-- The everywhere-unramified `2`-Selmer group of a field factor of `W.A` has at most
+`#(𝒪ˣ/(𝒪ˣ)²) = 2 ^ (rank + 1)` elements when the factor's ring of integers `𝒪` has trivial
+class group, where `rank` is the unit rank of `𝒪`. -/
+theorem card_selmerGroupFactor_empty_le (R : Type*) [CommRing R] [IsDedekindDomain R]
+    [Algebra R F] [IsFractionRing R F] (p : W.f.Factors)
+    [Subsingleton (ClassGroup (W.ringOfIntegersFactor R p))]
+    [IsMulFG (W.ringOfIntegersFactor R p)ˣ] :
+    Nat.card (W.selmerGroupFactor R ∅ p) ≤
+      2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor R p)ˣ) + 1) := by
+  have : CharZero (𝕃 p) := charZero_of_injective_algebraMap (algebraMap F (𝕃 p)).injective
+  rw [selmerGroupFactor, selmerGroupAbove_empty,
+    ← Units.card_modPow_two _ (by simp)]
+  exact card_selmerGroup_empty_le (𝕃 p) 2
+
+open Module in
 open scoped Classical in
 /-- **The Selmer group bound from trivial class groups**: if `discBadPrimes` is empty (e.g. an
 integral model with squarefree `disc f`, `discBadPrimes_eq_empty`), the class group of the ring
@@ -1293,47 +1269,21 @@ theorem two_mul_card_selmerGroup₂_le [Fintype W.f.Factors]
     (hd : W.discBadPrimes (𝓞 F) = ∅) (h1 : ¬ IsSquare (-1 : F)) :
     2 * Nat.card (W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion)) ≤
       ∏ p : W.f.Factors,
-        2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor (𝓞 F) p)ˣ) + 1) := by
-  have hFC (p : W.f.Factors) : Finite (ClassGroup (W.ringOfIntegersFactor (𝓞 F) p)) :=
-    Finite.of_subsingleton
-  have hfinA : Finite (W.selmerGroupA (𝓞 F) ∅) :=
+        2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor (𝓞 F) p)ˣ) + 1) :=
+  have : Finite (W.selmerGroupA (𝓞 F) ∅) :=
     W.finite_selmerGroupA (𝓞 F) ∅ Set.finite_empty
-  have hle : W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion) ≤
-      W.selmerGroupA (𝓞 F) ∅ ⊓ (normM (W := W)).ker := by
-    have h := W.selmerGroup₂_le_selmerGroupA_inf_ker
-    rwa [hd] at h
-  have hfin2 : Finite (W.selmerGroupA (𝓞 F) ∅ ⊓ (normM (W := W)).ker : Subgroup W.M) :=
+  have : Finite (W.selmerGroupA (𝓞 F) ∅ ⊓ (normM (W := W)).ker : Subgroup W.M) :=
     Finite.of_injective _ (Subgroup.inclusion_injective inf_le_left)
-  have h5 (p : W.f.Factors) : Nat.card (W.selmerGroupFactor (𝓞 F) ∅ p) ≤
-      2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor (𝓞 F) p)ˣ) + 1) := by
-    have hchar : CharZero (W.ringOfIntegersFactor (𝓞 F) p) := by
-      have : CharZero (𝕃 p) :=
-        charZero_of_injective_algebraMap (algebraMap F (𝕃 p)).injective
-      exact charZero_of_inj_zero fun n hn ↦ by
-        have h0 := congrArg (algebraMap (W.ringOfIntegersFactor (𝓞 F) p) (𝕃 p)) hn
-        rw [map_natCast, map_zero] at h0
-        exact_mod_cast h0
-    have hSA : W.selmerGroupFactor (𝓞 F) ∅ p =
-        selmerGroup (R := W.ringOfIntegersFactor (𝓞 F) p) (K := 𝕃 p)
-          (S := (∅ : Set (HeightOneSpectrum (W.ringOfIntegersFactor (𝓞 F) p)))) (n := 2) := by
-      change selmerGroup
-        (S := HeightOneSpectrum.primesAbove (𝓞 F) (W.ringOfIntegersFactor (𝓞 F) p) ∅) (n := 2)
-        = _
-      rw [HeightOneSpectrum.primesAbove_empty]
-    rw [hSA, ← Units.card_modPow_two _ (by rw [ringChar.eq_zero]; norm_num)]
-    exact card_selmerGroup_empty_le (𝕃 p) 2
   calc 2 * Nat.card (W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion))
       ≤ 2 * Nat.card (W.selmerGroupA (𝓞 F) ∅ ⊓ (normM (W := W)).ker : Subgroup W.M) :=
-        Nat.mul_le_mul_left 2
-          (Nat.card_le_card_of_injective _ (Subgroup.inclusion_injective hle))
+        Nat.mul_le_mul_left 2 <|
+          Subgroup.card_le_of_le (hd ▸ W.selmerGroup₂_le_selmerGroupA_inf_ker)
     _ ≤ Nat.card (W.selmerGroupA (𝓞 F) ∅) :=
         Subgroup.two_mul_card_inf_ker_le _ (W.neg_one_mem_selmerGroupA (𝓞 F) ∅)
           (W.normM_neg_one_ne_one h1)
     _ ≤ ∏ p : W.f.Factors, Nat.card (W.selmerGroupFactor (𝓞 F) ∅ p) :=
         W.card_selmerGroupA_le_prod (𝓞 F) ∅ Set.finite_empty
-    _ ≤ ∏ p : W.f.Factors,
-          2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor (𝓞 F) p)ˣ) + 1) :=
-        Finset.prod_le_prod fun p _ ↦ h5 p
+    _ ≤ _ := Finset.prod_le_prod fun p _ ↦ W.card_selmerGroupFactor_empty_le (𝓞 F) p
 
 end NumberField
 

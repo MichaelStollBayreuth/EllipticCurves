@@ -135,39 +135,102 @@ lemma Ideal.isMaximal_of_isMaximal_under_of_formallyUnramified
     inferInstance) (Ideal.IsPrime.ne_top inferInstance) ?_).ge
   rwa [PrimeSpectrum.asIdeal_le_asIdeal, OrderIso.le_iff_le]
 
+lemma StandardEtalePair.exists_hasMap_residue_eq (P : StandardEtalePair R) {x : ResidueField R}
+    (hx : P.HasMap x) :
+    ∃ y : R, P.HasMap y ∧ residue R y = x := by
+  have H := ((HenselianLocalRing.TFAE R).out 1 2).mp ‹_›
+  obtain ⟨y, hy, rfl⟩ := H P.f P.monic_f x hx.1 hx.isUnit_derivative_f.ne_zero
+  refine ⟨y, ⟨hy, (residue_ne_zero_iff_isUnit _).mp ?_⟩, rfl⟩
+  rw [← ResidueField.algebraMap_eq, ← aeval_algebraMap_apply]
+  exact hx.2.ne_zero
+
+lemma HenselianLocalRing.exists_lift_of_isStandardEtale {S : Type*} [CommRing S] [Algebra R S]
+    [Algebra.IsStandardEtale R S] (f : S →ₐ[R] ResidueField R) :
+    ∃ g : S →ₐ[R] R, f = (IsScalarTower.toAlgHom _ _ _).comp g := by
+  obtain ⟨P⟩ : Nonempty (StandardEtalePresentation R S) := inferInstance
+  obtain ⟨y, hy, hyx⟩ := P.exists_hasMap_residue_eq (P.hasMap.map f)
+  exact ⟨(P.lift y hy).comp P.equivRing.toAlgHom, P.hom_ext (by simpa using hyx.symm)⟩
+
 attribute [local instance] Localization.AtPrime.algebraOfLiesOver in
 lemma HenselianLocalRing.exists_lift_of_to_ResidueField
     {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Algebra.Etale R A]
     [HenselianLocalRing R] (f : A →ₐ[R] ResidueField R) :
     ∃ (g : A →ₐ[R] R), f = (IsScalarTower.toAlgHom _ _ _).comp g := by
-  let P := RingHom.ker f.toRingHom
-  have : P.IsPrime := RingHom.ker_isPrime _
-  obtain ⟨r, hrP, ⟨⟨𝓟⟩⟩⟩ := Algebra.IsEtaleAt.exists_isStandardEtale (R := R) P
-  let φ : Localization.Away r →ₐ[R] ResidueField R :=
-    IsLocalization.liftAlgHom (M := .powers r) (f := f) <| Subtype.forall.mpr <|
-      show Submonoid.powers r ≤ (IsUnit.submonoid _).comap _ from Submonoid.powers_le.mpr
-      (by simpa [IsUnit.mem_submonoid_iff])
-  obtain ⟨x, hx⟩ := residue_surjective (φ 𝓟.x)
-  obtain ⟨y, hy, hxy⟩ := HenselianLocalRing.is_henselian 𝓟.f 𝓟.monic_f x (by
-    rw [← residue_eq_zero_iff, ← ResidueField.algebraMap_eq, eval, hom_eval₂, RingHom.comp_id,
-      ← aeval_def, ResidueField.algebraMap_eq, hx, aeval_algHom_apply, 𝓟.hasMap.1, map_zero]) (by
-    rw [← residue_ne_zero_iff_isUnit, ← ResidueField.algebraMap_eq, eval, hom_eval₂,
-      RingHom.comp_id, ← aeval_def, ResidueField.algebraMap_eq, hx, aeval_algHom_apply]
-    exact (𝓟.hasMap.isUnit_derivative_f.map φ).ne_zero)
-  rw [← residue_eq_zero_iff, map_sub, sub_eq_zero] at hxy
-  have Hy : 𝓟.HasMap y := by
-    refine ⟨hy, ?_⟩
-    rw [← residue_ne_zero_iff_isUnit, ← ResidueField.algebraMap_eq, ← aeval_algebraMap_apply,
-      ResidueField.algebraMap_eq, hxy, hx, aeval_algHom_apply]
-    exact (𝓟.hasMap.2.map φ).ne_zero
-  refine ⟨((𝓟.lift _ Hy).comp 𝓟.equivRing.toAlgHom).comp (IsScalarTower.toAlgHom _ _ _), ?_⟩
-  trans ((φ.comp 𝓟.equivRing.symm.toAlgHom).comp 𝓟.equivRing.toAlgHom).comp
-      (IsScalarTower.toAlgHom _ _ _)
-  · ext; simp [φ]
-  · simp_rw [← AlgHom.comp_assoc]
-    congr 2
-    ext
-    simp [hxy, hx]
+  obtain ⟨r, hr, _⟩ := Algebra.IsEtaleAt.exists_isStandardEtale (R := R) (RingHom.ker f.toRingHom)
+  obtain ⟨g, hg⟩ := exists_lift_of_isStandardEtale
+    (IsLocalization.Away.liftAlgHom (S := Localization.Away r) r (isUnit_iff_ne_zero.mpr hr))
+  refine ⟨g.comp (IsScalarTower.toAlgHom R A _), AlgHom.ext fun a ↦ ?_⟩
+  simpa using congr($hg (algebraMap A (Localization.Away r) a))
+
+theorem IsIdempotentElem.eq_zero_of_mem_jacobson {R : Type*} [CommRing R] {e : R}
+    (he : IsIdempotentElem e) (h : e ∈ Ring.jacobson R) : e = 0 :=
+  (Ideal.isUnit_of_sub_one_mem_jacobson (1 - e) (by simpa)).mul_right_eq_zero.mp
+    (by simp [sub_mul, he.eq])
+
+theorem CompleteOrthogonalIdempotents.comp_castSucc_of_last_eq_zero {R : Type*} [Semiring R]
+    {n : ℕ} {e : Fin (n + 1) → R} (he : CompleteOrthogonalIdempotents e) (h : e (.last n) = 0) :
+    CompleteOrthogonalIdempotents (e ∘ Fin.castSucc) :=
+  ⟨he.toOrthogonalIdempotents.embedding Fin.castSuccEmb,
+    by simpa [Fin.sum_univ_castSucc, h] using he.complete⟩
+
+/-- The corner `e R e` of a commutative ring at an idempotent `e` is local when some prime `Q`
+omits `e` and every maximal ideal omitting `e` equals `Q`: the maximal ideals of the corner
+`R ⧸ (1 - e)` are those of `R` that contain `1 - e`, i.e. omit `e`. -/
+theorem IsIdempotentElem.isLocalRing_corner {R : Type*} [CommRing R] {e : R}
+    (he : IsIdempotentElem e) {Q : Ideal R} [Q.IsPrime] (heQ : e ∉ Q)
+    (h : ∀ M : Ideal R, M.IsMaximal → e ∉ M → M = Q) : IsLocalRing he.Corner := by
+  have h1e : 1 - e ∈ Q := (‹Q.IsPrime›.mem_or_mem (by simp [mul_sub, he.eq])).resolve_left heQ
+  obtain ⟨M, hM, hQM⟩ := Q.exists_le_maximal Ideal.IsPrime.ne_top'
+  have hQ : Q.IsMaximal := h M hM (fun heM ↦ hM.ne_top
+    ((Ideal.eq_top_iff_one _).mpr (by simpa using add_mem heM (hQM h1e)))) ▸ hM
+  have hker : RingHom.ker (algebraMap R he.Corner) ≤ Q := by
+    rwa [he.ker_toCorner, Ideal.span_singleton_le_iff_mem]
+  refine .of_unique_max_ideal ⟨_, hQ.map_of_surjective_of_ker_le he.toCorner_surjective hker,
+    fun Q' hQ' ↦ ?_⟩
+  have := Ideal.comap_isMaximal_of_surjective _ he.toCorner_surjective (K := Q')
+  rw [← Ideal.map_comap_of_surjective _ he.toCorner_surjective Q', h _ this ?_]
+  have h1 : algebraMap R he.Corner e = 1 := Subtype.ext he.eq
+  simpa [h1] using Q'.one_notMem
+
+/-- Base change along an `R`-algebra map `ψ : R' →ₐ[R] R` gives `R' ⊗[R] A →ₐ[R] A`; an ideal `I`
+of `R' ⊗[R] A` containing the kernel of `ψ` is the preimage of its own preimage in `A`. -/
+theorem Algebra.TensorProduct.comap_lift_comap_includeRight {R R' A : Type*} [CommRing R]
+    [CommRing R'] [CommRing A] [Algebra R R'] [Algebra R A] (ψ : R' →ₐ[R] R)
+    {I : Ideal (R' ⊗[R] A)} (hI : RingHom.ker ψ ≤ I.under R') :
+    (I.comap includeRight).comap (lift ((Algebra.ofId R A).comp ψ) (.id R A) fun _ _ ↦ .all _ _) =
+      I := by
+  have : (Ideal.Quotient.mkₐ R I).comp
+      (includeRight.comp (lift ((Algebra.ofId R A).comp ψ) (.id R A) fun _ _ ↦ .all _ _)) =
+        Ideal.Quotient.mkₐ R I := by
+    ext r
+    · simpa [Ideal.Quotient.eq, sub_tmul] using hI (x := algebraMap R R' (ψ r) - r) (by simp)
+    · simp
+  ext x
+  simpa [Ideal.Quotient.eq_zero_iff_mem] using congr($this x = 0)
+
+theorem Algebra.TensorProduct.under_comap_lift {R A B C : Type*} [CommSemiring R]
+    [CommSemiring A] [CommSemiring B] [CommSemiring C] [Algebra R A] [Algebra R B] [Algebra R C]
+    (f : A →ₐ[R] C) (g : B →ₐ[R] C) (hfg : ∀ x y, Commute (f x) (g y)) (M : Ideal C) :
+    (M.comap (lift f g hfg)).under A = M.comap f := by
+  ext
+  simp [Ideal.under]
+
+/-- A prime `P` of an étale algebra over a Henselian local ring `R` that lies over the maximal
+ideal with trivial residue field extension comes from an `R`-algebra map to `R`. -/
+theorem HenselianLocalRing.exists_algHom_comap_maximalIdeal_eq {R' : Type*} [CommRing R']
+    [Algebra R R'] [Algebra.Etale R R'] (P : Ideal R') [P.IsPrime] [P.LiesOver 𝓂[R]]
+    (hP : Function.Bijective (Ideal.ResidueField.mapₐ 𝓂[R] P (Algebra.ofId _ _) (P.over_def _))) :
+    ∃ ψ : R' →ₐ[R] R, 𝓂[R].comap ψ = P := by
+  let φ : 𝓀[R] ≃ₐ[R] P.ResidueField := (AlgEquiv.ofBijective
+    (IsScalarTower.toAlgHom R (R ⧸ 𝓂[R]) 𝓂[R].ResidueField)
+    (Ideal.bijective_algebraMap_quotient_residueField _)).trans (.ofBijective _ hP)
+  obtain ⟨ψ, hψ⟩ := HenselianLocalRing.exists_lift_of_to_ResidueField
+    (φ.symm.toAlgHom.comp (IsScalarTower.toAlgHom R R' _))
+  refine ⟨ψ, ?_⟩
+  rw [← P.ker_algebraMap_residueField,
+    ← RingHom.ker_comp_of_injective _ (f := (φ.symm : _ →+* 𝓀[R])) φ.symm.injective,
+    ← IsLocalRing.ker_residue, ← Ideal.comap_coe, RingHom.comap_ker]
+  exact congr(RingHom.ker ($hψ.symm : R' →+* 𝓀[R]))
 
 attribute [local instance] Localization.AtPrime.algebraOfLiesOver in
 set_option backward.isDefEq.respectTransparency false in
@@ -178,89 +241,53 @@ lemma HenselianLocalRing.exists_completeOrthogonalIdempotents_forall_isLocalRing
       ∀ i, IsLocalRing (he.idem i).Corner := by
   obtain ⟨R', _, _, _, P, _, _, n, e, he, P', _, _, hP, hP', H⟩ :=
     Algebra.exists_etale_completeOrthogonalIdempotents_forall_liesOver_eq (R := R) (S := A) 𝓂[R]
-  let φ : 𝓀[R] ≃ₐ[R] 𝓂[R].ResidueField := .ofBijective
-    (IsScalarTower.toAlgHom R (R ⧸ 𝓂[R]) 𝓂[R].ResidueField)
-    (Ideal.bijective_algebraMap_quotient_residueField _)
-  let φ' := φ.trans (AlgEquiv.ofBijective _ hP)
-  obtain ⟨ψ, hψ⟩ := HenselianLocalRing.exists_lift_of_to_ResidueField
-    (φ'.symm.toAlgHom.comp (IsScalarTower.toAlgHom R R' _))
-  have hPeq : P = 𝓂[R].comap ψ.toRingHom := by
-    trans RingHom.ker (IsScalarTower.toAlgHom R R' P.ResidueField).toRingHom
-    · exact P.ker_algebraMap_residueField.symm
-    · rw [← RingHom.ker_comp_of_injective _ (f := RingHomClass.toRingHom φ'.symm) φ'.symm.injective,
-        ← AlgEquiv.toAlgHom_toRingHom, AlgHom.toRingHom_eq_coe, ← AlgHom.comp_toRingHom, hψ,
-        AlgHom.comp_toRingHom, ← RingHom.comap_ker, ← 𝓂[R].mk_ker]; rfl
-  have hψ : Function.Surjective ψ.toRingHom := fun x ↦ ⟨algebraMap _ _ x, by simp⟩
-  have : P.IsMaximal := by rw [hPeq]; exact Ideal.comap_isMaximal_of_surjective _ hψ
+  obtain ⟨ψ, rfl⟩ := HenselianLocalRing.exists_algHom_comap_maximalIdeal_eq P hP
   let ψ' : R' ⊗[R] A →ₐ[R] A :=
     Algebra.TensorProduct.lift ((Algebra.ofId _ _).comp ψ) (.id R A) fun _ _ ↦ .all _ _
-  have hψ' : Function.Surjective ψ'.toRingHom := fun x ↦ ⟨1 ⊗ₜ x, by simp [ψ']⟩
-  have h₁ : ψ' (e (.last _)) = 0 := by
-    suffices IsUnit (1 - ψ' (e (Fin.last n))) by
-      simpa using this.mul_left_cancel
-        (((he.idem (.last n)).map ψ').one_sub.eq.trans (mul_one _).symm)
-    by_contra he'
-    obtain ⟨M, hM, heM⟩ := Ideal.exists_le_maximal (Ideal.span {1 - ψ' (e (Fin.last n))}) (by simpa)
-    have := (H (M.comap ψ'.toRingHom) inferInstance ⟨by
-      rw [Ideal.under, Ideal.comap_comap]
-      trans M.comap ((algebraMap R A).comp ψ.toRingHom); swap
-      · congr 1; ext; simp [ψ']
-      · have hmax : Ideal.comap (algebraMap R A) M = 𝓂[R] :=
-          eq_maximalIdeal (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := R) M)
-        rw [hPeq, ← Ideal.comap_comap, hmax]⟩).1
-    simp only [AlgHom.toRingHom_eq_coe, Ideal.mem_comap, RingHom.coe_coe, Ideal.span_le,
-      Set.singleton_subset_iff, SetLike.mem_coe] at this heM
-    exact Ideal.one_notMem M (by convert add_mem this heM; ring)
-  refine ⟨n, ψ' ∘ e ∘ Fin.castSucc,
-    ⟨(he.map ψ'.toRingHom).toOrthogonalIdempotents.embedding Fin.castSuccEmb, ?_⟩, ?_⟩
-  · simpa [Fin.sum_univ_castSucc, h₁] using (he.map ψ'.toRingHom).complete
-  · intro i
-    have he₀ := (he.idem i.castSucc).map ψ'
-    let Q := (P' i).comap Algebra.TensorProduct.includeRight.toRingHom
-    have _ : (P' i).LiesOver 𝓂[R] := .trans _ P _
-    have _ : Q.LiesOver 𝓂[R] :=
-      inferInstanceAs (((P' i).comap Algebra.TensorProduct.includeRight).LiesOver _)
-    have _ : (P' i).LiesOver 𝓂[R] := .trans _ P _
-    have : Q.IsMaximal := Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := R) _
-      (by rw [← Q.over_def 𝓂[R]]; infer_instance)
-    have hψ' : Function.Surjective ψ'.toRingHom := fun x ↦ ⟨1 ⊗ₜ x, by simp [ψ']⟩
-    have hQP' : Q.comap ψ'.toRingHom = P' i := by
-      have : (Ideal.comap ψ'.toRingHom Q).LiesOver P := by
-        rw [hPeq]
-        simp only [Ideal.liesOver_iff, Ideal.under, Ideal.comap_comap, Q, (P' i).over_def 𝓂[R]]
-        congr 1
-        ext a; simp [ψ']
-      apply Ideal.eq_of_comap_eq_comap_of_bijective_residueFieldMap hP
-      simp only [Ideal.comap_comap, Q]
-      congr 1; ext; simp [ψ']
-    have hQP'' : (P' i).comap Algebra.TensorProduct.includeRight.toRingHom = Q := by
-      rw [← hQP', Ideal.comap_comap]; convert Ideal.comap_id _; ext; simp [ψ']
-    have heQ : RingHom.ker (algebraMap A he₀.Corner) ≤ Q := by
-      rw [he₀.ker_toCorner, Ideal.span_le]
-      simp only [Set.singleton_subset_iff, SetLike.mem_coe]
-      rw [← Ideal.IsPrime.mul_mem_left_iff (I := Q) fun h ↦ hP' i (hQP'.le h)]
-      simp [mul_sub, ← map_mul, (he.idem _).eq]
-    have := Ideal.IsMaximal.map_of_surjective_of_ker_le he₀.toCorner_surjective heQ
-    refine IsLocalRing.of_unique_max_ideal ⟨Q.map (algebraMap A he₀.Corner), ‹_›, fun Q' hQ' ↦ ?_⟩
-    have inst := Ideal.comap_isMaximal_of_surjective _ he₀.toCorner_surjective (K := Q')
-    refine (hQ'.eq_of_le this.ne_top ?_)
-    refine Ideal.le_map_of_comap_le_of_surjective _ he₀.toCorner_surjective ?_
-    suffices (Q'.comap (algebraMap A _)).comap ψ'.toRingHom = P' i by
-      rw [← hQP'', ← this, Ideal.comap_comap,]
-      simp only [AlgHom.toRingHom_eq_coe, ← AlgHom.comp_toRingHom, ψ', Function.comp_apply, le_refl,
-        Algebra.TensorProduct.lift_comp_includeRight', AlgHom.id_toRingHom, Ideal.comap_id]
-    refine (H _ inferInstance ⟨?_⟩).2 _ ?_
-    · rw [hPeq, ← eq_maximalIdeal (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := R)
-        (Q'.comap (algebraMap A he₀.Corner)))]
-      simp only [Ideal.under, Ideal.comap_comap, RingHom.comp_assoc]
-      congr 2; ext; simp [ψ']
-    · have : algebraMap _ he₀.Corner (ψ' (e i.castSucc)) = 1 := Subtype.ext ((he.idem _).map ψ')
-      simpa [this] using Ideal.one_notMem Q'
+  have hψ' (M : Ideal A) [M.IsMaximal] : (M.comap ψ').LiesOver (𝓂[R].comap ψ) := ⟨by
+    rw [Algebra.TensorProduct.under_comap_lift,
+      ← eq_maximalIdeal (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := R) M)]
+    rfl⟩
+  have h₁ : ψ' (e (.last n)) = 0 := ((he.idem _).map ψ').eq_zero_of_mem_jacobson <| by
+    rw [Ring.jacobson_eq_sInf_isMaximal]
+    exact Ideal.mem_sInf.mpr fun M (_ : M.IsMaximal) ↦ (H _ inferInstance (hψ' M)).1
+  refine ⟨n, _, (he.map ψ'.toRingHom).comp_castSucc_of_last_eq_zero h₁, fun i ↦ ?_⟩
+  have hQ := Algebra.TensorProduct.comap_lift_comap_includeRight ψ (I := P' i)
+    ((Ideal.comap_mono bot_le).trans ((P' i).over_def (𝓂[R].comap ψ)).le)
+  refine ((he.idem _).map ψ').isLocalRing_corner
+    (Q := (P' i).comap Algebra.TensorProduct.includeRight) (fun h ↦ hP' i (hQ.le h))
+    fun M _ hM ↦ ?_
+  rw [← (H _ inferInstance (hψ' M)).2 i hM, Ideal.comap_comapₐ,
+    Algebra.TensorProduct.lift_comp_includeRight', Ideal.comap_idₐ]
 
 lemma Module.finrank_pos_of_free {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [Module.Free R M] [Module.Finite R M] [Nontrivial M] : 0 < Module.finrank R M := by
   nontriviality R
   simpa [Module.finrank_eq_card_chooseBasisIndex] using Fintype.card_pos
+
+lemma IsIdempotentElem.ker_toCorner_le_of_notMem {S : Type*} [CommRing S] {e : S}
+    (he : IsIdempotentElem e) {P : Ideal S} [P.IsPrime] (heP : e ∉ P) :
+    RingHom.ker (algebraMap S he.Corner) ≤ P := by
+  rw [he.ker_toCorner, Ideal.span_singleton_le_iff_mem, ← Ideal.IsPrime.mul_mem_left_iff heP,
+    mul_sub, mul_one, he.eq, sub_self]
+  exact P.zero_mem
+
+lemma IsLocalRing.isUnit_of_surjective_of_ker_le {S T : Type*} [CommRing S] [CommRing T]
+    [IsLocalRing T] {f : S →+* T} (hf : Function.Surjective f) {P : Ideal S} [P.IsMaximal]
+    (hP : RingHom.ker f ≤ P) {s : S} (hs : s ∉ P) : IsUnit (f s) := by
+  have := Ideal.IsMaximal.map_of_surjective_of_ker_le hf hP
+  rwa [← notMem_maximalIdeal, ← eq_maximalIdeal this, ← Ideal.mem_comap,
+    Ideal.comap_map_of_surjective' _ hf, sup_eq_left.mpr hP]
+
+lemma Polynomial.aeval_one_tmul {R K B : Type*} [CommSemiring R]
+    [CommSemiring K] [Algebra R K] [Semiring B] [Algebra R B] (x : B) (p : R[X]) :
+    aeval (1 ⊗ₜ[R] x : K ⊗[R] B) p = 1 ⊗ₜ aeval x p :=
+  aeval_algHom_apply Algebra.TensorProduct.includeRight x p
+
+lemma Polynomial.eq_algebraMap_of_aeval_eq_zero_of_isUnit {k T : Type*} [CommRing k] [Ring T]
+    [Algebra k T] {f g : k[X]} {a : k} (hfg : f = (X - C a) * g) {r : T} (hf : aeval r f = 0)
+    (hg : IsUnit (aeval r g)) : r = algebraMap k T a := by
+  simpa [hfg, sub_eq_zero, hg.mul_left_eq_zero] using hf
 
 attribute [local instance] RingHom.ker_isPrime in
 theorem HenselianLocalRing.of_finite_aux
@@ -274,36 +301,67 @@ theorem HenselianLocalRing.of_finite_aux
   let φ : AdjoinRoot f →ₐ[A] 𝓀[A] := AdjoinRoot.liftAlgHom _ (Algebra.ofId _ _)
     (algebraMap _ _ a₀) (by simpa using ha₀)
   have hφ : Function.Surjective φ := residue_surjective.forall.mpr fun x ↦ ⟨.of f x, by simp [φ]⟩
-  set root := (1 : 𝓀[A]) ⊗ₜ[A] algebraMap _ he.Corner (AdjoinRoot.root f)
+  have := RingHom.ker_isMaximal_of_surjective _ hφ
   obtain ⟨g, hg⟩ : X - C (residue A a₀) ∣ f.map (residue A) := by
     simpa [dvd_iff_isRoot, eval_map] using ha₀
   obtain ⟨g, rfl⟩ := Polynomial.map_surjective _ residue_surjective g
-  have hga₀ : IsUnit (eval a₀ g) := by
-    rw [← residue_ne_zero_iff_isUnit, ← ResidueField.algebraMap_eq,
-      eval, hom_eval₂, RingHom.comp_id, ← eval_map, ResidueField.algebraMap_eq] at ha₀' ⊢
-    rw [← derivative_map, hg] at ha₀'
-    simpa using ha₀'
-  let φ' : he.Corner →ₐ[A] 𝓀[A] := by
-    refine AlgHom.liftOfSurjective (IsScalarTower.toAlgHom _ _ _)
-      he.toCorner_surjective φ ?_
-    refine he.ker_toCorner.trans_le ((Ideal.span_singleton_le_iff_mem _).mpr ?_)
-    rw [← Ideal.IsPrime.mul_mem_left_iff ha₀'', mul_sub, mul_one, he.eq, sub_self]
-    exact zero_mem _
-  have hφ' (x : AdjoinRoot f) : φ' (algebraMap _ _ x) = φ x :=
-    AlgHom.liftOfSurjective_apply ..
-  have hφ'' : IsLocalHom φ'.toRingHom :=
-    .of_surjective _ (AlgHom.liftOfSurjective_surjective _ _ _ _ hφ)
-  have hrootf : aeval root f = 0 := by
-    refine (aeval_algHom_apply Algebra.TensorProduct.includeRight _ _).trans ?_
-    simp [aeval_algebraMap_apply]
-  have hrootg : IsUnit (aeval root g) := by
-    have := hφ''.map_nonunit (algebraMap _ _ (AdjoinRoot.mk f g)) (by simpa [hφ', φ])
-    convert this.map (Algebra.TensorProduct.includeRight : _ →ₐ[A] 𝓀[A] ⊗[A] he.Corner)
-    rw [← AdjoinRoot.aeval_eq, ← aeval_algebraMap_apply, ← aeval_algHom_apply]
-    rfl
-  rw [← sub_eq_zero, ← hrootg.mul_left_inj]
-  simpa [← ResidueField.algebraMap_eq, hrootf, -mul_eq_zero, -mul_eq_left₀, -mul_eq_right₀] using
-    congr(aeval root $hg).symm
+  have hga₀ : residue A (eval a₀ g) ≠ 0 := by
+    rw [← residue_ne_zero_iff_isUnit, ← eval_map_apply, ← derivative_map, hg] at ha₀'
+    simpa [derivative_mul] using ha₀'
+  rw [← ResidueField.algebraMap_eq] at hg
+  refine Polynomial.eq_algebraMap_of_aeval_eq_zero_of_isUnit (T := 𝓀[A] ⊗[A] he.Corner) hg ?_ ?_
+  all_goals rw [aeval_map_algebraMap, Polynomial.aeval_one_tmul, aeval_algebraMap_apply,
+    AdjoinRoot.aeval_eq]
+  · simp
+  · exact (IsLocalRing.isUnit_of_surjective_of_ker_le he.toCorner_surjective
+      (he.ker_toCorner_le_of_notMem (P := RingHom.ker φ) ha₀'')
+      (by simpa [φ] using hga₀)).map Algebra.TensorProduct.includeRight
+
+/-- The corner `he.Corner` is a direct summand of `S`, so it is projective when `S` is. -/
+theorem IsIdempotentElem.projective_corner {A S : Type*} [CommSemiring A] [CommSemiring S]
+    [Algebra A S] [Module.Projective A S] {e : S} (he : IsIdempotentElem e) :
+    Module.Projective A he.Corner :=
+  .of_split ⟨⟨Subtype.val, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩ (IsScalarTower.toAlgHom A S _).toLinearMap
+    (LinearMap.ext fun a ↦ Subtype.ext ((Subsemigroup.mem_corner_iff he).mp a.prop).2)
+
+theorem Algebra.TensorProduct.surjective_algebraMap_of_adjoin_eq_top {A K S : Type*}
+    [CommSemiring A] [CommSemiring K] [Semiring S] [Algebra A K] [Algebra A S] {t : Set S}
+    (ht : adjoin A t = ⊤) (h : ∀ x ∈ t, (1 : K) ⊗ₜ[A] x ∈ Set.range (algebraMap K (K ⊗[A] S))) :
+    Function.Surjective (algebraMap K (K ⊗[A] S)) := by
+  rw [surjective_algebraMap_iff, ← adjoin_one_tmul_image_eq_top t ht, eq_bot_iff, adjoin_le_iff]
+  exact Set.image_subset_iff.mpr h
+
+/-- A nonzero finite free `A`-algebra `S` is `A` itself as soon as `K ⊗[A] S` is `K` itself: its
+rank is that of `K ⊗[A] S` over `K`, which is at most one. -/
+theorem Algebra.bijective_algebraMap_of_surjective_tensorProduct {A K S : Type*}
+    [CommRing A] [CommRing K] [Nontrivial K] [Ring S] [Nontrivial S] [Algebra A K] [Algebra A S]
+    [Module.Free A S] [Module.Finite A S] (h : Function.Surjective (algebraMap K (K ⊗[A] S))) :
+    Function.Bijective (algebraMap A S) := by
+  have := (algebraMap A K).domain_nontrivial
+  refine finrank_eq_one_iff_bijective_algebraMap.mp (le_antisymm ?_ Module.finrank_pos_of_free)
+  rw [← Module.finrank_baseChange (R := K), finrank_le_one_iff]
+  exact ⟨1, h.forall.mpr fun x ↦ ⟨x, by simp [Algebra.smul_def]⟩⟩
+
+/-- Let `S` be a nonzero finite flat algebra over a local ring `A` and a quotient of
+`AdjoinRoot f`, such that the root of `f` becomes `a₀` in `ResidueField A ⊗[A] S`. Then `f` has
+a root in `A` lifting `a₀`. -/
+theorem IsLocalRing.exists_isRoot_sub_mem_maximalIdeal_of_surjective {A S : Type*} [CommRing A]
+    [IsLocalRing A] [CommRing S] [Nontrivial S] [Algebra A S] [Module.Flat A S] [Module.Finite A S]
+    {f : A[X]} {φ : AdjoinRoot f →ₐ[A] S} (hφ : Function.Surjective φ) {a₀ : A}
+    (h : (1 : 𝓀[A]) ⊗ₜ[A] φ (AdjoinRoot.root f) = residue A a₀ ⊗ₜ 1) :
+    ∃ a, f.IsRoot a ∧ a - a₀ ∈ 𝓂[A] := by
+  have : Module.Free A S := Module.free_of_flat_of_isLocalRing
+  have H : Function.Surjective (algebraMap 𝓀[A] (𝓀[A] ⊗[A] S)) :=
+    Algebra.TensorProduct.surjective_algebraMap_of_adjoin_eq_top (t := {φ (AdjoinRoot.root f)})
+      (by rwa [← Set.image_singleton, Algebra.adjoin_image, AdjoinRoot.adjoinRoot_eq_top,
+        Algebra.map_top, AlgHom.range_eq_top]) (by simp [h])
+  have hb := Algebra.bijective_algebraMap_of_surjective_tensorProduct H
+  obtain ⟨a, ha⟩ := hb.2 (φ (AdjoinRoot.root f))
+  refine ⟨a, hb.1 ?_, ?_⟩
+  · simp [← coe_aeval_eq_eval, ← aeval_algebraMap_apply, ha, aeval_algHom_apply]
+  · rw [← residue_eq_zero_iff, map_sub, sub_eq_zero]
+    apply (algebraMap 𝓀[A] (𝓀[A] ⊗[A] S)).injective
+    simpa [ha, ← ResidueField.algebraMap_eq, Algebra.TensorProduct.tmul_one_eq_one_tmul] using h
 
 lemma HenselianLocalRing.of_finite
     {R A : Type*} [CommRing R] [HenselianLocalRing R] [CommRing A] [Algebra R A]
@@ -316,51 +374,14 @@ lemma HenselianLocalRing.of_finite
     (R := R) (A := AdjoinRoot f)
   let φ : AdjoinRoot f →ₐ[A] 𝓀[A] := AdjoinRoot.liftAlgHom _ (Algebra.ofId _ _)
     (algebraMap _ _ a₀) (by simpa using ha₀)
-  have hφ : Function.Surjective φ := residue_surjective.forall.mpr fun x ↦ ⟨.of f x, by simp [φ]⟩
-  have : (RingHom.ker φ.toRingHom).IsMaximal := RingHom.ker_isMaximal_of_surjective _ hφ
-  obtain ⟨i, hi⟩ : ∃ i, e i ∉ RingHom.ker φ := by
-    by_contra! H
-    exact Ideal.one_notMem (RingHom.ker φ.toRingHom) (he.complete ▸ sum_mem fun i _ ↦ H i)
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := .univ)
+    (f := fun i ↦ φ (e i)) (by simp [← map_sum, he.complete])
   have : Module.Finite A (he.idem i).Corner := .of_surjective
     (IsScalarTower.toAlgHom _ (AdjoinRoot f) _).toLinearMap (he.idem i).toCorner_surjective
-  have : Module.Free A (he.idem i).Corner :=
-    have : Module.Projective A (he.idem i).Corner :=
-      .of_split ⟨⟨Subtype.val, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
-        (IsScalarTower.toAlgHom _ (AdjoinRoot f) _).toLinearMap
-        (LinearMap.ext fun a ↦ Subtype.ext ((Subsemigroup.mem_corner_iff (he.idem i)).mp a.prop).2)
-    have : Module.Flat A (he.idem i).Corner := Module.Flat.of_projective
-    Module.free_of_flat_of_isLocalRing
-  have hroot :
-      1 ⊗ₜ algebraMap _ (he.idem i).Corner (AdjoinRoot.root f) = residue A a₀ ⊗ₜ[A] 1 :=
-    HenselianLocalRing.of_finite_aux f a₀ ha₀ ha₀' _ (he.idem i) hi
-  have H : Function.Surjective (algebraMap 𝓀[A] (𝓀[A] ⊗[A] (he.idem i).Corner)) := by
-    intro x
-    obtain ⟨x, rfl⟩ := Algebra.TensorProduct.includeRight_surjective _ residue_surjective x
-    obtain ⟨x, rfl⟩ := (he.idem i).toCorner_surjective x
-    obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective x
-    have h₁ : residue _ (eval a₀ g) = φ (.mk f g) := by simp [φ]
-    have h₂ : (IsScalarTower.toAlgHom _ _ (𝓀[A] ⊗[A] (he.idem i).Corner)).comp φ =
-        Algebra.TensorProduct.includeRight.comp (IsScalarTower.toAlgHom _ _ _) := by
-      ext; simp [φ, ← hroot]
-    use algebraMap _ _ (aeval a₀ g)
-    trans algebraMap _ _ (eval a₀ g)
-    · simp
-    · simpa [φ] using congr($h₂ (.mk f g))
-  have : Module.finrank A (he.idem i).Corner = 1 := by
-    apply le_antisymm ?_ (Nat.one_le_iff_ne_zero.mpr Module.finrank_pos_of_free.ne')
-    · rw [← Module.finrank_baseChange (R := 𝓀[A]), finrank_le_one_iff]
-      refine ⟨1, H.forall.mpr fun x ↦
-        ⟨x, by simp [Algebra.TensorProduct.one_def, TensorProduct.smul_tmul']⟩⟩
-  rw [Algebra.finrank_eq_one_iff_bijective_algebraMap] at this
-  obtain ⟨a, ha⟩ := this.2 (algebraMap _ _ (AdjoinRoot.root f))
-  refine ⟨a, this.1 ?_, ?_⟩
-  · rw [eval, hom_eval₂, RingHom.comp_id, ← aeval_def, ha, aeval_algebraMap_apply]
-    simp
-  · rw [← residue_eq_zero_iff, map_sub, sub_eq_zero]
-    apply (algebraMap 𝓀[A] (𝓀[A] ⊗[A] (he.idem i).Corner)).injective
-    trans Algebra.TensorProduct.includeRight (algebraMap _ _ a)
-    · simp
-    · rw [ha]; simp [← hroot]
+  have := (he.idem i).projective_corner (A := A)
+  exact IsLocalRing.exists_isRoot_sub_mem_maximalIdeal_of_surjective
+    (φ := IsScalarTower.toAlgHom _ _ _) (he.idem i).toCorner_surjective
+    (HenselianLocalRing.of_finite_aux f a₀ ha₀ ha₀' _ (he.idem i) hi)
 
 instance {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [IsLocalRing R]
     [Algebra.IsIntegral R S] [Nontrivial S] : IsLocalHom (algebraMap R S) := by

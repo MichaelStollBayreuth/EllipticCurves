@@ -77,58 +77,64 @@ theorem Nat.card_units_quotient_squares {k : Type*} [Field k] [Finite k]
     Nat.card_eq_fintype_card,
     Nat.gcd_eq_right (by have := Fintype.card_pos (α := k); lia)]
 
+/-- The map on units modulo `n`-th powers induced by a homomorphism that is surjective on units
+is surjective. -/
+theorem Units.ModPow.surjective_map {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α →* β}
+    (hφ : Function.Surjective (Units.map φ)) (n : ℕ) : Function.Surjective (map φ n) :=
+  .of_comp (g := ((↑) : αˣ → ModPow α n)) (QuotientGroup.mk_surjective.comp hφ)
+
+/-- The map on units modulo `n`-th powers induced by a homomorphism that is surjective on units
+is injective when every unit in the kernel is an `n`-th power. -/
+theorem Units.ModPow.injective_map {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α →* β}
+    {n : ℕ} (hφ : Function.Surjective (Units.map φ))
+    (h : ∀ u : αˣ, Units.map φ u = 1 → ∃ w : αˣ, u = w ^ n) : Function.Injective (map φ n) := by
+  refine (injective_iff_map_eq_one _).mpr fun x ↦ QuotientGroup.induction_on x fun u hu ↦ ?_
+  obtain ⟨w, hw⟩ := mk_eq_one_iff.mp ((map_mk φ n u).symm.trans hu)
+  obtain ⟨c, rfl⟩ := hφ w
+  obtain ⟨v, hv⟩ := h (u * (c ^ n)⁻¹) (by simp [hw])
+  exact mk_eq_one_iff.mpr ⟨v * c, by rw [mul_pow, ← hv, _root_.inv_mul_cancel_right]⟩
+
+/-- In a Henselian local ring in which `2` is a unit, every unit whose residue is `1` is the
+square of a unit. -/
+theorem IsLocalRing.exists_eq_sq_of_residue_eq_one {A : Type*} [CommRing A]
+    [HenselianLocalRing A] (h2 : IsUnit (2 : A)) {u : Aˣ} (hu : residue A u = 1) :
+    ∃ w : Aˣ, u = w ^ 2 := by
+  refine exists_unit_eq_pow_iff.mpr <| (isSquare_iff_exists_sq _).mp <|
+    IsSquare.of_sub_one_mem_maximalIdeal h2 ?_
+  rwa [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, sub_eq_zero]
+
 /-- The group of square classes of the units of a Henselian local ring with finite residue
 field in which `2` is a unit has order `2`: reduction to the residue field is a bijection on
 square classes, since the principal units are squares by Hensel's lemma. -/
 theorem Nat.card_units_quotient_squares_of_henselian {A : Type*} [CommRing A]
     [HenselianLocalRing A] [Finite (ResidueField A)] (h2 : IsUnit (2 : A)) :
     Nat.card (Aˣ ⧸ (powMonoidHom 2 : Aˣ →* Aˣ).range) = 2 := by
-  have h2' : ringChar (ResidueField A) ≠ 2 := by
-    intro h
-    have : (2 : ResidueField A) = 0 := by
-      rw [show (2 : ResidueField A) = ((2 : ℕ) : ResidueField A) by push_cast; rfl, ← h,
-        ringChar.Nat.cast_ringChar]
-    exact (h2.map (residue A)).ne_zero (by rwa [map_ofNat])
-  -- the composite `Aˣ → kˣ → kˣ/squares` is surjective with kernel the squares of `Aˣ`
-  let φ : Aˣ →* (ResidueField A)ˣ := Units.map (residue A)
-  let ρ : Aˣ →* (ResidueField A)ˣ ⧸ (powMonoidHom 2 : _ →* (ResidueField A)ˣ).range :=
-    (QuotientGroup.mk' _).comp φ
-  have hlift (w : (ResidueField A)ˣ) : ∃ u : Aˣ, φ u = w := by
-    obtain ⟨x, hx⟩ := residue_surjective (w : ResidueField A)
-    have hxu : IsUnit x := isUnit_of_map_unit (residue A) x (hx ▸ w.isUnit)
-    exact ⟨hxu.unit, Units.ext (by simpa [φ] using hx)⟩
-  have hρ : Function.Surjective ρ := by
-    intro c
-    obtain ⟨w, rfl⟩ := QuotientGroup.mk'_surjective _ c
-    obtain ⟨u, hu⟩ := hlift w
-    exact ⟨u, congrArg _ hu⟩
-  have hker : ρ.ker = (powMonoidHom 2 : Aˣ →* Aˣ).range := by
-    ext u
-    simp only [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-      QuotientGroup.eq_one_iff, MonoidHom.mem_range, ρ]
-    refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨φ c, by rw [← hc]; simp [φ, powMonoidHom_apply]⟩⟩
-    -- lift the square root of the residue and correct by it
-    obtain ⟨c, hc⟩ := hlift w
-    have h1 : φ (u * (c ^ 2)⁻¹) = 1 := by
-      rw [map_mul, map_inv, map_pow, hc, ← hw]
-      simp [powMonoidHom_apply]
-    have hval : residue A ((u * (c ^ 2)⁻¹ : Aˣ) : A) = 1 := by
-      have := congrArg Units.val h1
-      rwa [show (φ (u * (c ^ 2)⁻¹) : ResidueField A) = residue A ((u * (c ^ 2)⁻¹ : Aˣ) : A)
-        from rfl, Units.val_one] at this
-    have hmem : ((u * (c ^ 2)⁻¹ : Aˣ) : A) - 1 ∈ maximalIdeal A := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, sub_eq_zero]
-      exact hval
-    obtain ⟨a, ha⟩ := IsSquare.of_sub_one_mem_maximalIdeal h2 hmem
-    have hau : IsUnit a := isUnit_of_mul_isUnit_left (ha ▸ (u * (c ^ 2)⁻¹).isUnit)
-    have hsq : hau.unit ^ 2 = u * (c ^ 2)⁻¹ :=
-      Units.ext (by rw [Units.val_pow_eq_pow_val, pow_two, IsUnit.unit_spec]; exact ha.symm)
-    exact ⟨hau.unit * c, by rw [powMonoidHom_apply, mul_pow, hsq, inv_mul_cancel_right]⟩
-  calc Nat.card (Aˣ ⧸ (powMonoidHom 2 : Aˣ →* Aˣ).range)
-      = Nat.card ((ResidueField A)ˣ ⧸ (powMonoidHom 2 : _ →* (ResidueField A)ˣ).range) :=
-        Nat.card_congr ((QuotientGroup.quotientMulEquivOfEq hker.symm).trans
-          (QuotientGroup.quotientKerEquivOfSurjective ρ hρ)).toEquiv
-    _ = 2 := Nat.card_units_quotient_squares h2'
+  have hφ := surjective_units_map_of_local_ringHom _ (residue_surjective (R := A)) inferInstance
+  have h2' : ringChar (ResidueField A) ≠ 2 := fun h ↦ (h2.map (residue A)).ne_zero <| by
+    rw [map_ofNat]
+    simpa [h] using ringChar.Nat.cast_ringChar (R := ResidueField A)
+  have hinj := Units.ModPow.injective_map hφ fun _ hu ↦
+    exists_eq_sq_of_residue_eq_one h2 congr(Units.val $hu)
+  exact (Nat.card_congr (.ofBijective _ ⟨hinj, Units.ModPow.surjective_map hφ 2⟩)).trans
+    (Nat.card_units_quotient_squares h2')
+
+theorem IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective {R : Type*}
+    [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    (v : HeightOneSpectrum R) : Function.Surjective (v.valuationOfNeZero (K := K)) := by
+  intro m
+  obtain ⟨x, hx⟩ := v.valuation_surjective K m
+  refine ⟨Units.mk0 x fun h ↦ ?_, by rwa [valuationOfNeZero_eq_iff]⟩
+  simp [h] at hx
+
+theorem IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one {B : Type*}
+    [CommRing B] [IsDomain B] [IsDiscreteValuationRing B] {L : Type*} [Field L] [Algebra B L]
+    [IsFractionRing B L] {x : Lˣ} (hx : (maximalIdeal B).valuationOfNeZero x = 1) :
+    ∃ b : Bˣ, Units.map (algebraMap B L : B →* L) b = x := by
+  have hmem : (x : L) ∈ MonoidHom.mker ((maximalIdeal B).valuation L) := by
+    rw [MonoidHom.mem_mker, ← HeightOneSpectrum.valuationOfNeZero_eq, hx, WithZero.coe_one]
+  rw [mker_valuation_eq_isUnitSubmonoid] at hmem
+  obtain ⟨b, hb, hbx⟩ := hmem
+  exact ⟨hb.unit, Units.ext hbx⟩
 
 open IsDiscreteValuationRing in
 /-- Over a discrete valuation ring, every Selmer class comes from a unit: strip the even
@@ -139,54 +145,18 @@ theorem IsDedekindDomain.selmerGroup.fromUnitLift_surjective {B : Type*} [CommRi
     Function.Surjective (@fromUnitLift B _ _ L _ _ _ n _) := by
   intro x
   obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective x.val
-  -- the valuation of `u` at the unique prime of `B` is divisible by `n`
-  obtain ⟨k, hk⟩ : (n : ℤ) ∣ Multiplicative.toAdd
-      ((IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero u) := by
+  obtain ⟨k, hk⟩ : (n : ℤ) ∣
+      Multiplicative.toAdd ((IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero u) := by
     rw [← HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, hu]
     exact x.prop (IsDiscreteValuationRing.maximalIdeal B) (Set.notMem_empty _)
-  -- a uniformizer, as a unit of `L`
-  obtain ⟨π, hπ⟩ :=
-    (IsDiscreteValuationRing.maximalIdeal B).valuation_exists_uniformizer L
-  have hπ0 : π ≠ 0 := by
-    intro h
-    rw [h, map_zero] at hπ
-    exact WithZero.zero_ne_coe hπ
-  set πu : Lˣ := Units.mk0 π hπ0 with hπu
-  have hπval : (IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero πu =
-      Multiplicative.ofAdd (-1 : ℤ) := by
-    rw [HeightOneSpectrum.valuationOfNeZero_eq_iff]
-    exact hπ
-  -- correct `u` by the appropriate power of the uniformizer to get valuation `1`
-  set y : Lˣ := u * πu ^ ((n : ℤ) * k) with hy
-  have hyval : (IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero y = 1 := by
-    have : Multiplicative.toAdd
-        ((IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero y) = 0 := by
-      rw [hy, map_mul, map_zpow, hπval, toAdd_mul, toAdd_zpow, hk]
-      simp
-    rwa [← toAdd_eq_zero]
-  -- so `y` is (the image of) a unit of `B`
-  have hymem : (y : L) ∈ MonoidHom.mker
-      ((IsDiscreteValuationRing.maximalIdeal B).valuation L) := by
-    rw [MonoidHom.mem_mker]
-    rw [HeightOneSpectrum.valuationOfNeZero_eq_iff] at hyval
-    simpa using hyval
-  rw [mker_valuation_eq_isUnitSubmonoid] at hymem
-  obtain ⟨b, (hb : IsUnit b), hby⟩ := hymem
-  refine ⟨QuotientGroup.mk hb.unit, ?_⟩
-  -- the class of that unit is the given Selmer class
-  have h1 : @fromUnitLift B _ _ L _ _ _ n _ (QuotientGroup.mk hb.unit) =
-      fromUnit (K := L) (n := n) hb.unit := rfl
-  refine Subtype.ext ?_
-  rw [h1]
-  change QuotientGroup.mk (Units.map (algebraMap B L : B →* L) hb.unit) = x.val
-  have hunits : Units.map (algebraMap B L : B →* L) hb.unit = y :=
-    Units.ext (by simpa using hby)
-  have hone : (QuotientGroup.mk (πu ^ ((n : ℤ) * k)) :
-      Lˣ ⧸ (powMonoidHom n : Lˣ →* Lˣ).range) = 1 :=
-    (QuotientGroup.eq_one_iff _).mpr
-      ⟨πu ^ k, by rw [powMonoidHom_apply, ← zpow_natCast, ← zpow_mul, mul_comm (k : ℤ)]⟩
-  rw [hunits, ← hu, hy, QuotientGroup.mk_mul, hone]
-  exact mul_one (QuotientGroup.mk u : Lˣ ⧸ (powMonoidHom n : Lˣ →* Lˣ).range)
+  obtain ⟨w, hw⟩ :=
+    (IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero_surjective (K := L) (.ofAdd k)
+  obtain ⟨b, hb⟩ := exists_unitsMap_eq_of_valuationOfNeZero_eq_one (B := B) (x := u * (w ^ n)⁻¹)
+    (Multiplicative.toAdd.injective (by simp [hk, hw]))
+  refine ⟨QuotientGroup.mk b, Subtype.ext ?_⟩
+  change QuotientGroup.mk (Units.map (algebraMap B L : B →* L) b) = x.val
+  rw [hb, ← hu, Units.ModPow.mk_eq_mk_iff]
+  exact ⟨w⁻¹, by rw [inv_pow]⟩
 
 end Henselian
 
@@ -295,29 +265,15 @@ variable [IsDedekindDomain (integralClosure (v.adicCompletionIntegers K) L)]
 valuation ring. -/
 instance isDiscreteValuationRing_integralClosure :
     IsDiscreteValuationRing (integralClosure (v.adicCompletionIntegers K) L) := by
-  -- not a field: the image of a uniformizer of `𝒪_v` is a nonzero nonunit
-  have hnf : ¬ IsField (integralClosure (v.adicCompletionIntegers K) L) := by
-    intro hf
-    obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers K)
-    set z := algebraMap (v.adicCompletionIntegers K)
-      (integralClosure (v.adicCompletionIntegers K) L) π with hz
-    have hinj : Function.Injective (algebraMap (v.adicCompletionIntegers K) L) := by
-      rw [IsScalarTower.algebraMap_eq (v.adicCompletionIntegers K) (v.adicCompletion K) L]
-      exact (algebraMap (v.adicCompletion K) L).injective.comp
-        (FaithfulSMul.algebraMap_injective _ _)
-    have hz0 : z ≠ 0 := by
-      intro h
-      apply hπ.ne_zero
-      apply hinj
-      rw [map_zero, IsScalarTower.algebraMap_apply (v.adicCompletionIntegers K)
-        (integralClosure (v.adicCompletionIntegers K) L) L, ← hz, h, map_zero]
-    have : IsUnit z := by
-      obtain ⟨w, hw⟩ := hf.mul_inv_cancel hz0
-      exact IsUnit.of_mul_eq_one w hw
-    exact hπ.not_isUnit (isUnit_of_map_unit _ π this)
-  exact ((IsDiscreteValuationRing.TFAE
-    (R := integralClosure (v.adicCompletionIntegers K) L) hnf).out 3 1).mp
-    (inferInstance : IsDedekindDomain (integralClosure (v.adicCompletionIntegers K) L))
+  have hinj : Function.Injective (algebraMap (v.adicCompletionIntegers K) L) := by
+    rw [IsScalarTower.algebraMap_eq (v.adicCompletionIntegers K) (v.adicCompletion K) L]
+    exact (algebraMap (v.adicCompletion K) L).injective.comp
+      (FaithfulSMul.algebraMap_injective _ _)
+  rw [IsScalarTower.algebraMap_eq (v.adicCompletionIntegers K)
+    (integralClosure (v.adicCompletionIntegers K) L) L, RingHom.coe_comp] at hinj
+  exact ((IsDiscreteValuationRing.TFAE _ fun h ↦
+    IsDiscreteValuationRing.not_isField (v.adicCompletionIntegers K)
+      (isField_of_isIntegral_of_isField hinj.of_comp h)).out 1 3).mpr ‹IsDedekindDomain _›
 
 /-- Any nonzero element of a discrete valuation ring generates a power of the maximal ideal,
 and its valuation at the unique height-one prime is `exp` of minus that exponent. -/

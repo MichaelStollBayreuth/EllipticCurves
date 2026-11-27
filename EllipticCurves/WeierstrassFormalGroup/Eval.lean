@@ -104,6 +104,12 @@ theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow
   have hsum := tsum_mem (IsAdic.isClosed_pow (I := maximalIdeal O) Fact.out k) hval
   rwa [htot.tsum_eq] at hsum
 
+theorem _root_.Ideal.finsuppProd_pow_mem_pow_degree {R σ : Type*} [CommSemiring R]
+    {I : Ideal R} {x : σ → R} (hx : ∀ i, x i ∈ I) (d : σ →₀ ℕ) :
+    d.prod (x · ^ ·) ∈ I ^ d.degree := by
+  rw [Finsupp.prod, Finsupp.degree_apply, ← Finset.prod_pow_eq_pow_sum]
+  exact Ideal.prod_mem_prod fun s _ ↦ Ideal.pow_mem_pow (hx s) _
+
 /-- The value at points of `𝔪^j` of a series whose coefficients vanish below total degree
 `c` lies in `𝔪^(c·j)`. -/
 theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow_mul
@@ -111,31 +117,20 @@ theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow_mul
     (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ j) (h : MvPowerSeries σ O)
     (hcoeff : ∀ d : σ →₀ ℕ, d.degree < c → MvPowerSeries.coeff d h = 0) :
     MvPSeries.eval z₀ h ∈ maximalIdeal O ^ (c * j) := by
-  classical
-  have htot := MvPSeries.hasSum_eval hz₀ h
-  have hval : ∀ d : σ →₀ ℕ,
-      MvPowerSeries.coeff d h * d.prod (fun s e ↦ z₀ s ^ e) ∈ maximalIdeal O ^ (c * j) := by
-    intro d
-    rcases lt_or_ge d.degree c with hlt | hge
-    · rw [hcoeff d hlt, zero_mul]
-      exact zero_mem _
-    -- the monomial value lies in `𝔪^(j·degree d)`
-    have key : ∀ t : Finset σ, (∏ s ∈ t, z₀ s ^ d s) ∈ maximalIdeal O ^ (j * ∑ s ∈ t, d s) := by
-      intro t
-      induction t using Finset.induction with
-      | empty => simp
-      | insert s t hs ih =>
-        rw [Finset.prod_insert hs, Finset.sum_insert hs, Nat.mul_add, pow_add]
-        exact Ideal.mul_mem_mul (pow_mul (maximalIdeal O) j (d s) ▸
-          Ideal.pow_mem_pow (hmem s) (d s)) ih
-    refine Ideal.mul_mem_left _ _ (le_iff_mem_imp_mem.mp
-      (Ideal.pow_le_pow_right (by calc c * j ≤ d.degree * j := by gcongr
-        _ = j * d.degree := mul_comm _ _)) ?_)
-    have hdeg : d.degree = ∑ s ∈ d.support, d s := rfl
-    rw [Finsupp.prod, hdeg]
-    exact key d.support
-  have hsum := tsum_mem (IsAdic.isClosed_pow (I := maximalIdeal O) Fact.out (c * j)) hval
-  rwa [htot.tsum_eq] at hsum
+  rw [← (MvPSeries.hasSum_eval hz₀ h).tsum_eq]
+  refine tsum_mem (IsAdic.isClosed_pow Fact.out _) fun d ↦ ?_
+  obtain hlt | hge := lt_or_ge d.degree c
+  · simp [hcoeff d hlt]
+  refine Ideal.mul_mem_left _ _ (Ideal.pow_le_pow_right (Nat.mul_le_mul_right j hge) ?_)
+  simpa [← pow_mul'] using Ideal.finsuppProd_pow_mem_pow_degree hmem d
+
+/-- A monomial evaluated at a point whose coordinates lie in `I ^ j` lies in
+`I ^ (degree * j)`. -/
+theorem _root_.Finsupp.prod_pow_mem_pow_degree_mul {R σ : Type*} [CommSemiring R]
+    {I : Ideal R} {j : ℕ} {z : σ → R} (hz : ∀ i, z i ∈ I ^ j) (d : σ →₀ ℕ) :
+    d.prod (fun s e ↦ z s ^ e) ∈ I ^ (d.degree * j) := by
+  rw [mul_comm, pow_mul, Finsupp.degree_apply, ← Finset.prod_pow_eq_pow_sum]
+  exact Ideal.prod_mem_prod fun s _ ↦ Ideal.pow_mem_pow (hz s) _
 
 /-- The value at points of `𝔪^j` of a series whose coefficients lie in `𝔪^a` and vanish
 below total degree `c` lies in `𝔪^(a + c·j)`. -/
@@ -145,32 +140,13 @@ theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow_add_mul
     (hcoeff : ∀ d : σ →₀ ℕ, MvPowerSeries.coeff d h ∈ maximalIdeal O ^ a)
     (hlow : ∀ d : σ →₀ ℕ, d.degree < c → MvPowerSeries.coeff d h = 0) :
     MvPSeries.eval z₀ h ∈ maximalIdeal O ^ (a + c * j) := by
-  classical
-  have htot := MvPSeries.hasSum_eval hz₀ h
-  have hval : ∀ d : σ →₀ ℕ,
-      MvPowerSeries.coeff d h * d.prod (fun s e ↦ z₀ s ^ e) ∈
-        maximalIdeal O ^ (a + c * j) := by
-    intro d
-    rcases lt_or_ge d.degree c with hlt | hge
-    · rw [hlow d hlt, zero_mul]
-      exact zero_mem _
-    have key : ∀ t : Finset σ, (∏ s ∈ t, z₀ s ^ d s) ∈ maximalIdeal O ^ (j * ∑ s ∈ t, d s) := by
-      intro t
-      induction t using Finset.induction with
-      | empty => simp
-      | insert s t hs ih =>
-        rw [Finset.prod_insert hs, Finset.sum_insert hs, Nat.mul_add, pow_add]
-        exact Ideal.mul_mem_mul (pow_mul (maximalIdeal O) j (d s) ▸
-          Ideal.pow_mem_pow (hmem s) (d s)) ih
-    rw [pow_add]
-    refine Ideal.mul_mem_mul (hcoeff d) (le_iff_mem_imp_mem.mp
-      (Ideal.pow_le_pow_right (by calc c * j ≤ d.degree * j := by gcongr
-        _ = j * d.degree := mul_comm _ _)) ?_)
-    have hdeg : d.degree = ∑ s ∈ d.support, d s := rfl
-    rw [Finsupp.prod, hdeg]
-    exact key d.support
-  have hsum := tsum_mem (IsAdic.isClosed_pow (I := maximalIdeal O) Fact.out (a + c * j)) hval
-  rwa [htot.tsum_eq] at hsum
+  refine (MvPSeries.hasSum_eval hz₀ h).tsum_eq ▸
+    tsum_mem (IsAdic.isClosed_pow Fact.out _) fun d ↦ ?_
+  rcases lt_or_ge d.degree c with hlt | hge
+  · simp [hlow d hlt]
+  rw [pow_add]
+  exact Ideal.mul_mem_mul (hcoeff d)
+    (Ideal.pow_le_pow_right (by gcongr) (d.prod_pow_mem_pow_degree_mul hmem))
 
 /-- The value of the fixed-point series `w` at a parameter `t`. -/
 noncomputable def wEval (t : O) : O := MvPSeries.eval (fun _ : Unit ↦ t) W.wSeries
@@ -414,6 +390,22 @@ theorem thirdRootEval_mem : W.thirdRootEval t₁ t₂ ∈ maximalIdeal O :=
     (by rintro (j | j) <;> assumption) W.thirdRootSeries
     (by rw [W.constantCoeff_thirdRootSeries]; exact zero_mem _)
 
+-- lint: allow omit: helper inside a section that includes h₁ h₂
+omit h₁ h₂ in
+/-- The third-root series `t₃` satisfies `D * (t₃ + X₁ + X₂) = -N`, where `D` is the cubic's
+leading coefficient and `N` the numerator in `WeierstrassCurve.thirdRootSeries`: the defining
+formula with the inverse of `D` eliminated. -/
+theorem thirdRootSeries_relation {R : Type*} [CommRing R] (W : WeierstrassCurve R) :
+    (1 + C W.a₂ * W.slopeSeries + C W.a₄ * W.slopeSeries ^ 2 + C W.a₆ * W.slopeSeries ^ 3) *
+        (W.thirdRootSeries + X (Sum.inl ()) + X (Sum.inr ())) =
+      -(C W.a₁ * W.slopeSeries + C W.a₂ * W.interceptSeries + C W.a₃ * W.slopeSeries ^ 2 +
+        2 * C W.a₄ * W.slopeSeries * W.interceptSeries +
+        3 * C W.a₆ * W.slopeSeries ^ 2 * W.interceptSeries) := by
+  have hD := mul_invOfUnit (1 + C W.a₂ * W.slopeSeries + C W.a₄ * W.slopeSeries ^ 2 +
+    C W.a₆ * W.slopeSeries ^ 3) 1 (by simp)
+  rw [thirdRootSeries]
+  grind
+
 /-- The evaluated third-root relation, with the inverse of the cubic's leading
 coefficient eliminated. -/
 theorem thirdRootEval_relation :
@@ -423,41 +415,10 @@ theorem thirdRootEval_relation :
         W.a₃ * W.slopeEval t₁ t₂ ^ 2 +
         2 * W.a₄ * W.slopeEval t₁ t₂ * W.interceptEval t₁ t₂ +
         3 * W.a₆ * W.slopeEval t₁ t₂ ^ 2 * W.interceptEval t₁ t₂) := by
-  have hE := hasEval_pairElim (t₁ := t₁) (t₂ := t₂) h₁ h₂
-  have hT := congrArg (MvPSeries.evalRingHom hE) (show W.thirdRootSeries =
-    -MvPowerSeries.X (Sum.inl ()) - MvPowerSeries.X (Sum.inr ()) -
-      (MvPowerSeries.C W.a₁ * W.slopeSeries + MvPowerSeries.C W.a₂ * W.interceptSeries +
-        MvPowerSeries.C W.a₃ * W.slopeSeries ^ 2 +
-        2 * MvPowerSeries.C W.a₄ * W.slopeSeries * W.interceptSeries +
-        3 * MvPowerSeries.C W.a₆ * W.slopeSeries ^ 2 * W.interceptSeries) *
-      MvPowerSeries.invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
-        MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
-        MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1 from rfl)
-  have hD := congrArg (MvPSeries.evalRingHom hE)
-    (MvPowerSeries.mul_invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
-      MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
-      MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1
-      (by simp [show MvPowerSeries.constantCoeff W.slopeSeries = 0 from
-        W.constantCoeff_slopeSeries]))
-  simp only [map_sub, map_neg, map_add, map_mul, map_pow, map_one, map_ofNat,
-    MvPSeries.evalRingHom_apply, MvPSeries.eval_X, MvPSeries.eval_C, Sum.elim_inl,
-    Sum.elim_inr] at hT hD
-  simp only [show MvPSeries.eval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂) W.slopeSeries =
-      W.slopeEval t₁ t₂ from rfl,
-    show MvPSeries.eval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂) W.interceptSeries =
-      W.interceptEval t₁ t₂ from rfl,
-    show MvPSeries.eval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂) W.thirdRootSeries =
-      W.thirdRootEval t₁ t₂ from rfl] at hT hD
-  set Λ := W.slopeEval t₁ t₂
-  set N := W.interceptEval t₁ t₂
-  set T := W.thirdRootEval t₁ t₂
-  set d := MvPSeries.eval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂)
-    (MvPowerSeries.invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
-      MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
-      MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1)
-  clear_value Λ N T d
-  linear_combination (1 + W.a₂ * Λ + W.a₄ * Λ ^ 2 + W.a₆ * Λ ^ 3) * hT -
-    (W.a₁ * Λ + W.a₂ * N + W.a₃ * Λ ^ 2 + 2 * W.a₄ * Λ * N + 3 * W.a₆ * Λ ^ 2 * N) * hD
+  simpa only [map_neg, map_add, map_mul, map_pow, map_one, map_ofNat,
+    MvPSeries.evalRingHom_apply, MvPSeries.eval_X, MvPSeries.eval_C, Sum.elim_inl, Sum.elim_inr,
+    slopeEval, interceptEval, thirdRootEval]
+    using congr(MvPSeries.evalRingHom (hasEval_pairElim h₁ h₂) $W.thirdRootSeries_relation)
 
 /-- The evaluated on-line identity: `w(t̂₃) = λ̂·t̂₃ + ν̂`. -/
 theorem wEval_thirdRootEval [IsDomain O] :
@@ -581,24 +542,12 @@ theorem nsmul_apply_coe_mem_and_sub_mem {z : W.formalGroupLaw.Points} {k : ℕ} 
   induction m with
   | zero => simp
   | succ m ih =>
-    have h1 := W.addEval_sub_add_mem hk hz ih.1
-    have hle : maximalIdeal O ^ (2 * k) ≤ maximalIdeal O ^ k :=
-      Ideal.pow_le_pow_right (by lia)
-    constructor
-    · rw [succ_nsmul', add_apply_coe_eq_addEval]
-      have h2 : W.addEval (z () : O) ((m • z) () : O) =
-          ((z () : O) + ((m • z) () : O)) +
-            (W.addEval (z () : O) ((m • z) () : O) - ((z () : O) + ((m • z) () : O))) := by
-        ring
-      rw [h2]
-      exact add_mem (add_mem hz ih.1) (hle h1)
-    · rw [succ_nsmul', add_apply_coe_eq_addEval, succ_nsmul']
-      have h2 : W.addEval (z () : O) ((m • z) () : O) - ((z () : O) + m • (z () : O)) =
-          (W.addEval (z () : O) ((m • z) () : O) - ((z () : O) + ((m • z) () : O))) +
-            (((m • z) () : O) - m • (z () : O)) := by
-        ring
-      rw [h2]
-      exact add_mem h1 ih.2
+    have h := W.addEval_sub_add_mem hk hz ih.1
+    rw [succ_nsmul', add_apply_coe_eq_addEval, succ_nsmul']
+    refine ⟨(Submodule.sub_mem_iff_left _ (add_mem hz ih.1)).mp
+      (Ideal.pow_le_pow_right (by lia) h), ?_⟩
+    convert add_mem h ih.2 using 1
+    ring
 
 /-- The formal inverse is a right inverse for the addition of `𝔪`-points. -/
 theorem add_negPoint (z : W.formalGroupLaw.Points) : z + W.negPoint z = 0 := by

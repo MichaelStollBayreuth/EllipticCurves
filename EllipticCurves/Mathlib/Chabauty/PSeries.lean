@@ -256,41 +256,35 @@ private lemma add_pow_eq {R : Type*} [CommRing R] (x y : R) (n : ℕ) :
     push_cast
     ring
 
+-- the remainder coefficients of `add_pow_eq` lie in `I ^ (n - 2)` when `x, y ∈ I`
+private lemma sum_choose_mul_pow_mul_pow_mem_pow {R : Type*} [CommSemiring R] {I : Ideal R}
+    {x y : R} (hx : x ∈ I) (hy : y ∈ I) (n : ℕ) :
+    ∑ j ∈ Finset.range (n - 1), n.choose j * x ^ j * y ^ (n - 2 - j) ∈ I ^ (n - 2) := by
+  refine Submodule.sum_mem _ fun j hj ↦ ?_
+  have hj2 : j + (n - 2 - j) = n - 2 := by lia [Finset.mem_range.mp hj]
+  simpa [mul_assoc, ← pow_add, hj2] using Ideal.mul_mem_left _ (n.choose j : R)
+    (Ideal.mul_mem_mul (Ideal.pow_mem_pow hx j) (Ideal.pow_mem_pow hy (n - 2 - j)))
+
+include hz₀ in
+/-- The value of the formal derivative is the termwise derivative of the defining series. -/
+theorem hasSum_eval_derivative (h : O⟦X⟧) :
+    HasSum (fun n ↦ n * coeff n h * z₀ ^ (n - 1)) (eval z₀ (PowerSeries.derivative h)) := by
+  rw [← hasSum_nat_add_iff' 1]
+  simpa [PowerSeries.coeff_derivative, mul_comm, mul_left_comm] using
+    hasSum_eval hz₀ (PowerSeries.derivative h)
+
 include hz₀ in
 /-- Taylor expansion to second order: the formal derivative gives the first-order
 behaviour of evaluation, with an explicit second-order remainder. -/
 theorem eval_deriv {w : O} (hw : w ∈ maximalIdeal O) (h : O⟦X⟧) :
     ∃ r : O, eval (z₀ + w) h = eval z₀ h + eval z₀ (PowerSeries.derivative h) * w + r * w ^ 2 := by
-  set c : ℕ → O := fun n ↦
-    ∑ j ∈ Finset.range (n - 1), n.choose j * z₀ ^ j * w ^ (n - 2 - j) with hc
-  -- the tail coefficients lie in high powers of the maximal ideal, so `∑ aₙ cₙ` converges
-  have hmem (n : ℕ) : coeff n h * c n ∈ maximalIdeal O ^ (n - 2) := by
-    refine Ideal.mul_mem_left _ _ (Submodule.sum_mem _ fun j hj ↦ ?_)
-    have hj2 : j + (n - 2 - j) = n - 2 := by
-      have := Finset.mem_range.mp hj; lia
-    have hmul := Ideal.mul_mem_mul (Ideal.pow_mem_pow hz₀ j)
-      (Ideal.pow_mem_pow hw (n - 2 - j))
-    rw [← pow_add, hj2] at hmul
-    rw [mul_assoc]
-    exact Ideal.mul_mem_left _ _ hmul
-  obtain ⟨r, hr⟩ := summable_of_mem_pow hmem
-  refine ⟨r, ?_⟩
-  -- identify the three convergent series
-  have hB := hasSum_eval hz₀ h
-  have hD := hasSum_eval hz₀ (PowerSeries.derivative h)
-  have hD' : HasSum (fun (n : ℕ) ↦ (n : O) * coeff n h * z₀ ^ (n - 1) * w)
-      (eval z₀ (PowerSeries.derivative h) * w) := by
-    have h0 : (fun (n : ℕ) ↦ (n : O) * coeff n h * z₀ ^ (n - 1) * w) 0 = 0 := by simp
-    rw [← hasSum_nat_add_iff' 1]
-    simpa [Finset.sum_range_one, h0, PowerSeries.coeff_derivative, mul_comm, mul_assoc,
-      mul_left_comm] using hD.mul_right w
-  have hsum : HasSum (fun n ↦ coeff n h * (z₀ + w) ^ n)
-      (eval z₀ h + eval z₀ (PowerSeries.derivative h) * w + r * w ^ 2) := by
-    have := (hB.add hD').add ((hr.mul_right (w ^ 2)))
-    convert this using 2 with n
-    rw [add_pow_eq]
-    ring
-  exact (hasSum_eval (Ideal.add_mem _ hz₀ hw) h).unique hsum
+  obtain ⟨r, hr⟩ := summable_of_mem_pow fun n ↦
+    Ideal.mul_mem_left _ (coeff n h) (sum_choose_mul_pow_mul_pow_mem_pow hz₀ hw n)
+  refine ⟨r, (hasSum_eval (Ideal.add_mem _ hz₀ hw) h).unique ?_⟩
+  convert ((hasSum_eval hz₀ h).add ((hasSum_eval_derivative hz₀ h).mul_right w)).add
+    (hr.mul_right (w ^ 2)) using 2 with n
+  rw [add_pow_eq]
+  ring
 
 include hz₀ in
 /-- The value of a power series at a point of the maximal ideal is congruent to its

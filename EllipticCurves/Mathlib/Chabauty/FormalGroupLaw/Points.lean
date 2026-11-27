@@ -80,109 +80,65 @@ noncomputable instance : Add Φ.Points :=
 lemma add_apply_coe (z w : Φ.Points) (i : ι) :
     ((z + w) i : O) = MvPSeries.eval (pairFam Φ z w) (Φ.F i) := rfl
 
+/-- Evaluating the left associativity family `(F(X, Y), Z)` at `(z, w, u)` gives the pair
+`(z + w, u)`. -/
+lemma eval_assocLeftFam (z w u : Φ.Points) :
+    (fun s ↦ MvPSeries.eval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u))
+      (assocLeftFam Φ.F s)) = pairFam Φ (z + w) u := by
+  have hp : MvPowerSeries.HasEval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) :=
+    MvPSeries.hasEval_of_mem (Sum.forall.2 ⟨fun j ↦ (z j).prop, pairFam_mem Φ w u⟩)
+  ext (j | j)
+  · simp only [assocLeftFam, Sum.elim_inl, MvPSeries.eval_subst hp hasSubst_emb12]
+    simp only [pairFam, Sum.elim_inl, add_apply_coe]
+    congr 1
+    ext (a | b) <;> simp
+  · simp [assocLeftFam, pairFam]
+
+/-- Evaluating the right associativity family `(X, F(Y, Z))` at `(z, w, u)` gives the pair
+`(z, w + u)`. -/
+lemma eval_assocRightFam (z w u : Φ.Points) :
+    (fun s ↦ MvPSeries.eval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u))
+      (assocRightFam Φ.F s)) = pairFam Φ z (w + u) := by
+  have hp : MvPowerSeries.HasEval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) :=
+    MvPSeries.hasEval_of_mem (Sum.forall.2 ⟨fun j ↦ (z j).prop, pairFam_mem Φ w u⟩)
+  ext (j | j)
+  · simp [assocRightFam, pairFam]
+  · simp only [assocRightFam, Sum.elim_inr, MvPSeries.eval_subst hp hasSubst_emb23]
+    simp only [pairFam, Sum.elim_inr, add_apply_coe]
+    congr 1
+    ext (a | b) <;> simp
+
+protected lemma Points.add_zero (z : Φ.Points) : z + 0 = z := by
+  refine funext fun i ↦ Subtype.ext ?_
+  have h := congr(MvPSeries.eval (fun j ↦ (z j : O)) $(Φ.add_zero' i))
+  rw [MvPSeries.eval_subst (hasEval_coe Φ z) hasSubst_unitR, MvPSeries.eval_X] at h
+  rw [add_apply_coe, ← h]
+  congr 1
+  ext (j | j) <;> simp [pairFam]
+
+protected lemma Points.add_comm (z w : Φ.Points) : z + w = w + z := by
+  refine funext fun i ↦ Subtype.ext ?_
+  have h := congr(MvPSeries.eval (pairFam Φ z w) $(Φ.comm' i))
+  rw [MvPSeries.eval_subst (hasEval_pairFam Φ z w) hasSubst_swap] at h
+  rw [add_apply_coe, add_apply_coe, ← h]
+  congr 1
+  ext (j | j) <;> simp [pairFam]
+
 noncomputable instance : AddCommMonoid Φ.Points where
   add := (· + ·)
   zero := 0
   nsmul := nsmulRec
-  add_zero z := by
-    funext i
-    refine Subtype.ext ?_
-    have hax := congrArg (MvPSeries.eval fun j : ι ↦ (z j : O)) (Φ.add_zero' i)
-    rw [MvPSeries.eval_subst (hasEval_coe Φ z) hasSubst_unitR, MvPSeries.eval_X] at hax
-    have hfam : (fun s : ι ⊕ ι ↦ MvPSeries.eval (fun j : ι ↦ (z j : O))
-          ((Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O) s))
-        = pairFam Φ z 0 := by
-      funext s
-      rcases s with j | j <;> simp [pairFam]
-    rw [hfam] at hax
-    rw [add_apply_coe]
-    exact hax
-  zero_add z := by
-    funext i
-    refine Subtype.ext ?_
-    have hax := congrArg (MvPSeries.eval fun j : ι ↦ (z j : O)) (Φ.zero_add' i)
-    rw [MvPSeries.eval_subst (hasEval_coe Φ z) hasSubst_unitL, MvPSeries.eval_X] at hax
-    have hfam : (fun s : ι ⊕ ι ↦ MvPSeries.eval (fun j : ι ↦ (z j : O))
-          ((Sum.elim (fun _ ↦ 0) MvPowerSeries.X : ι ⊕ ι → MvPowerSeries ι O) s))
-        = pairFam Φ 0 z := by
-      funext s
-      rcases s with j | j <;> simp [pairFam]
-    rw [hfam] at hax
-    rw [add_apply_coe]
-    exact hax
-  add_comm z w := by
-    funext i
-    refine Subtype.ext ?_
-    have hax := congrArg (MvPSeries.eval (pairFam Φ z w)) (Φ.comm' i)
-    rw [MvPSeries.eval_subst (hasEval_pairFam Φ z w) hasSubst_swap] at hax
-    have hfam : (fun s : ι ⊕ ι ↦ MvPSeries.eval (pairFam Φ z w)
-          (MvPowerSeries.X s.swap : MvPowerSeries (ι ⊕ ι) O))
-        = pairFam Φ w z := by
-      funext s
-      rcases s with j | j <;> simp [pairFam]
-    rw [hfam] at hax
-    rw [add_apply_coe, add_apply_coe]
-    exact hax.symm
-  add_assoc z w u := by
-    funext i
-    refine Subtype.ext ?_
-    set p3 : ι ⊕ ι ⊕ ι → O :=
-      Sum.elim (fun j ↦ (z j : O)) (Sum.elim (fun j ↦ (w j : O)) fun j ↦ (u j : O))
-      with hp3def
-    have hp3mem (s : ι ⊕ ι ⊕ ι) : p3 s ∈ maximalIdeal O := by
-      rcases s with j | j | j
-      · exact (z j).prop
-      · exact (w j).prop
-      · exact (u j).prop
-    have hp3 : MvPowerSeries.HasEval p3 := MvPSeries.hasEval_of_mem hp3mem
-    have hax := congrArg (MvPSeries.eval p3) (Φ.assoc' i)
-    rw [MvPSeries.eval_subst hp3 (hasSubst_assocLeft Φ),
-      MvPSeries.eval_subst hp3 (hasSubst_assocRight Φ)] at hax
-    have hleft : (fun s : ι ⊕ ι ↦ MvPSeries.eval p3 (assocLeftFam Φ.F s))
-        = pairFam Φ (z + w) u := by
-      funext s
-      rcases s with j | j
-      · have h1 : MvPSeries.eval p3 (assocLeftFam Φ.F (Sum.inl j))
-            = MvPSeries.eval (fun s' ↦ MvPSeries.eval p3
-              ((Sum.elim (fun a : ι ↦ X (Sum.inl a))
-                (fun b : ι ↦ X (Sum.inr (Sum.inl b)))
-                : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) s')) (Φ.F j) :=
-          MvPSeries.eval_subst hp3 hasSubst_emb12 (Φ.F j)
-        have h2 : (fun s' : ι ⊕ ι ↦ MvPSeries.eval p3
-              ((Sum.elim (fun a : ι ↦ X (Sum.inl a))
-                (fun b : ι ↦ X (Sum.inr (Sum.inl b)))
-                : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) s'))
-            = pairFam Φ z w := by
-          funext s'
-          rcases s' with a | b <;> simp [pairFam, hp3def]
-        rw [h2] at h1
-        have h3 : pairFam Φ (z + w) u (Sum.inl j) = ((z + w) j : O) := rfl
-        rw [h1, h3, add_apply_coe]
-      · simp [assocLeftFam, pairFam, hp3def]
-    have hright : (fun s : ι ⊕ ι ↦ MvPSeries.eval p3 (assocRightFam Φ.F s))
-        = pairFam Φ z (w + u) := by
-      funext s
-      rcases s with j | j
-      · simp [assocRightFam, pairFam, hp3def]
-      · have h1 : MvPSeries.eval p3 (assocRightFam Φ.F (Sum.inr j))
-            = MvPSeries.eval (fun s' ↦ MvPSeries.eval p3
-              ((Sum.elim (fun a : ι ↦ X (Sum.inr (Sum.inl a)))
-                (fun b : ι ↦ X (Sum.inr (Sum.inr b)))
-                : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) s')) (Φ.F j) :=
-          MvPSeries.eval_subst hp3 hasSubst_emb23 (Φ.F j)
-        have h2 : (fun s' : ι ⊕ ι ↦ MvPSeries.eval p3
-              ((Sum.elim (fun a : ι ↦ X (Sum.inr (Sum.inl a)))
-                (fun b : ι ↦ X (Sum.inr (Sum.inr b)))
-                : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) s'))
-            = pairFam Φ w u := by
-          funext s'
-          rcases s' with a | b <;> simp [pairFam, hp3def]
-        rw [h2] at h1
-        have h3 : pairFam Φ z (w + u) (Sum.inr j) = ((w + u) j : O) := rfl
-        rw [h1, h3, add_apply_coe]
-    rw [hleft, hright] at hax
-    rw [add_apply_coe, add_apply_coe]
-    exact hax
+  add_zero := Points.add_zero Φ
+  zero_add z := (Points.add_comm Φ 0 z).trans (Points.add_zero Φ z)
+  add_comm := Points.add_comm Φ
+  add_assoc z w u := funext fun i ↦ Subtype.ext <| by
+    have hp : MvPowerSeries.HasEval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) :=
+      MvPSeries.hasEval_of_mem (Sum.forall.2 ⟨fun j ↦ (z j).prop, pairFam_mem Φ w u⟩)
+    have h := congr(MvPSeries.eval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) $(Φ.assoc' i))
+    rw [MvPSeries.eval_subst hp (hasSubst_assocLeft Φ),
+      MvPSeries.eval_subst hp (hasSubst_assocRight Φ), eval_assocLeftFam,
+      eval_assocRightFam] at h
+    rwa [add_apply_coe, add_apply_coe]
 
 end points
 

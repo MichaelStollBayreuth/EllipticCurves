@@ -59,6 +59,53 @@ lemma chord_point_nonsingular {q w : F}
 
 variable [DecidableEq F]
 
+/-- Vieta's formulas for a cubic: if `x ≠ y` are roots of `a X ^ 3 + b X ^ 2 + c X + d` and `z`
+is the third root as determined by `a (x + y + z) = -b`, then the other two elementary symmetric
+functions of `x, y, z` are given by the coefficients `c` and `d`. -/
+theorem _root_.vieta_formula_cubic {R : Type*} [CommRing R] [NoZeroDivisors R] {a b c d x y z : R}
+    (hx : a * x ^ 3 + b * x ^ 2 + c * x + d = 0) (hy : a * y ^ 3 + b * y ^ 2 + c * y + d = 0)
+    (hxy : x ≠ y) (hz : a * (x + y + z) = -b) :
+    a * (x * y + x * z + y * z) = c ∧ a * (x * y * z) = -d := by
+  have hc : a * (x * y + x * z + y * z) = c := by
+    refine eq_of_sub_eq_zero ((mul_eq_zero.mp ?_).resolve_left (sub_ne_zero.mpr hxy))
+    linear_combination hy - hx + (x ^ 2 - y ^ 2) * hz
+  exact ⟨hc, by linear_combination hx + x * hc - x ^ 2 * hz⟩
+
+/-- A point `(q, w)` of the Weierstrass equation in the `(t, w)`-chart on the line
+`w = Λ q + N` gives a root `q` of the chord cubic. -/
+lemma chord_cubic_eq_zero {q w Λ N : O}
+    (hw : w = q ^ 3 + W.a₁ * q * w + W.a₂ * q ^ 2 * w + W.a₃ * w ^ 2 +
+      W.a₄ * q * w ^ 2 + W.a₆ * w ^ 3)
+    (hl : w = Λ * q + N) :
+    (1 + W.a₂ * Λ + W.a₄ * Λ ^ 2 + W.a₆ * Λ ^ 3) * q ^ 3 +
+      (W.a₁ * Λ + W.a₂ * N + W.a₃ * Λ ^ 2 + 2 * W.a₄ * Λ * N + 3 * W.a₆ * Λ ^ 2 * N) * q ^ 2 +
+      (W.a₁ * N + 2 * W.a₃ * Λ * N + W.a₄ * N ^ 2 + 3 * W.a₆ * Λ * N ^ 2 - Λ) * q +
+      (W.a₃ * N ^ 2 + W.a₆ * N ^ 3 - N) = 0 := by
+  subst hl
+  linear_combination -hw
+
+/-- The `x`-coordinates `q / w` of the three intersection points of the line `w = Λ q + N` with
+the Weierstrass equation in the `(t, w)`-chart add up to `(Λ / N) ^ 2 + a₁ (Λ / N) - a₂`, in a
+form free of denominators. -/
+lemma chord_sum_x_mul_eq [NoZeroDivisors O] {q₁ q₂ w₁ w₂ Λ N T₃ wT : O}
+    (hw₁ : w₁ = q₁ ^ 3 + W.a₁ * q₁ * w₁ + W.a₂ * q₁ ^ 2 * w₁ + W.a₃ * w₁ ^ 2 +
+      W.a₄ * q₁ * w₁ ^ 2 + W.a₆ * w₁ ^ 3)
+    (hw₂ : w₂ = q₂ ^ 3 + W.a₁ * q₂ * w₂ + W.a₂ * q₂ ^ 2 * w₂ + W.a₃ * w₂ ^ 2 +
+      W.a₄ * q₂ * w₂ ^ 2 + W.a₆ * w₂ ^ 3)
+    (hl₁ : w₁ = Λ * q₁ + N) (hl₂ : w₂ = Λ * q₂ + N) (hwT : wT = Λ * T₃ + N)
+    (hT₃ : (1 + W.a₂ * Λ + W.a₄ * Λ ^ 2 + W.a₆ * Λ ^ 3) * (T₃ + q₁ + q₂) =
+      -(W.a₁ * Λ + W.a₂ * N + W.a₃ * Λ ^ 2 + 2 * W.a₄ * Λ * N + 3 * W.a₆ * Λ ^ 2 * N))
+    (hA : (1 + W.a₂ * Λ + W.a₄ * Λ ^ 2 + W.a₆ * Λ ^ 3) ≠ 0) (hq : q₁ ≠ q₂) :
+    N ^ 2 * (T₃ * w₁ * w₂ + q₁ * w₂ * wT + q₂ * w₁ * wT) =
+      (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2) * w₁ * w₂ * wT := by
+  obtain ⟨hc, hd⟩ := vieta_formula_cubic (W.chord_cubic_eq_zero hw₁ hl₁)
+    (W.chord_cubic_eq_zero hw₂ hl₂) hq (z := T₃) (by linear_combination hT₃)
+  subst hl₁ hl₂ hwT
+  refine mul_left_cancel₀ hA ?_
+  linear_combination Λ ^ 2 * (3 * N ^ 2 - Λ * (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2)) * hd +
+    Λ * N * (2 * N ^ 2 - Λ * (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2)) * hc +
+    N ^ 2 * (N ^ 2 - Λ * (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2)) * hT₃
+
 private lemma chord_addX_addY {q₁ q₂ w₁ w₂ Λ N T₃ wT : F}
     (hw₁ : w₁ = q₁ ^ 3 + WF.a₁ * q₁ * w₁ + WF.a₂ * q₁ ^ 2 * w₁ + WF.a₃ * w₁ ^ 2 +
       WF.a₄ * q₁ * w₁ ^ 2 + WF.a₆ * w₁ ^ 3)
@@ -78,119 +125,21 @@ private lemma chord_addX_addY {q₁ q₂ w₁ w₂ Λ N T₃ wT : F}
         WF.toAffine.addY (q₁ / w₁) (q₂ / w₂) (-1 / w₁)
           (WF.toAffine.slope (q₁ / w₁) (q₂ / w₂) (-1 / w₁) (-1 / w₂)) := by
   have hxq := chord_x_ne hw₁0 hw₂0 hx
-  have hne : q₁ / w₁ - q₂ / w₂ ≠ 0 := sub_ne_zero.mpr hxq
-  have hline₁ : w₁ = Λ * q₁ + N := by linear_combination -hN
-  have hline₂ : w₂ = Λ * q₂ + N := by linear_combination -hN - hslope
-  have hqw : q₁ * w₂ - q₂ * w₁ = N * (q₁ - q₂) := by
-    linear_combination q₁ * hline₂ - q₂ * hline₁
-  have hN0 : N ≠ 0 := fun h ↦ hx (by rw [hqw, h, zero_mul])
+  have hl₁ : w₁ = Λ * q₁ + N := by linear_combination -hN
+  have hl₂ : w₂ = Λ * q₂ + N := by linear_combination -hN - hslope
+  have hN0 : N ≠ 0 := fun h ↦ hx (by grobner)
   have hℓ : WF.toAffine.slope (q₁ / w₁) (q₂ / w₂) (-1 / w₁) (-1 / w₂) = Λ / N := by
-    rw [Affine.slope_of_X_ne hxq, div_eq_div_iff (sub_ne_zero.mpr hxq) hN0]
+    rw [Affine.slope_of_X_ne hxq]
+    grobner
+  have hX : T₃ / wT = WF.toAffine.addX (q₁ / w₁) (q₂ / w₂) (Λ / N) := by
+    have hq : q₁ ≠ q₂ := fun h ↦ hx (by grobner)
+    rw [Affine.addX]
     field_simp
-    linear_combination (w₂ - Λ * q₂) * hline₁ - w₁ * hline₂ + Λ * q₂ * hline₁
-  have hq12 : q₁ - q₂ ≠ 0 := by
-    intro h
-    apply hx
-    rw [hqw, h, mul_zero]
+    linear_combination WF.chord_sum_x_mul_eq hw₁ hw₂ hl₁ hl₂ hwT hT₃ hA hq
   rw [hℓ]
-  set AA := 1 + WF.a₂ * Λ + WF.a₄ * Λ ^ 2 + WF.a₆ * Λ ^ 3 with hAA2
-  have hCub₁ : -N + AA*q₁^3 + WF.a₃*N^2 + WF.a₆*N^3 - Λ*q₁ + Λ*WF.a₁*q₁^2 + N*WF.a₁*q₁
-    + N*WF.a₂*q₁^2 + WF.a₃*Λ^2*q₁^2 + WF.a₄*q₁*N^2 + 2*Λ*N*WF.a₃*q₁ + 2*Λ*N*WF.a₄*q₁^2
-    + 3*Λ*WF.a₆*q₁*N^2 + 3*N*WF.a₆*Λ^2*q₁^2 = 0 := by
-    linear_combination -hw₁ + (1 + w₁*(-WF.a₃ - N*WF.a₆ - WF.a₄*q₁ - Λ*WF.a₆*q₁) - N*WF.a₃
-      - WF.a₁*q₁ - WF.a₂*q₁^2 - WF.a₆*N^2 - WF.a₆*w₁^2 - Λ*WF.a₃*q₁ - Λ*WF.a₄*q₁^2 - N*WF.a₄*q₁
-      - WF.a₆*Λ^2*q₁^2 - 2*Λ*N*WF.a₆*q₁) * hline₁ + (q₁^3) * hAA2
-  have hCub₂ : -N + AA*q₂^3 + WF.a₃*N^2 + WF.a₆*N^3 - Λ*q₂ + Λ*WF.a₁*q₂^2 + N*WF.a₁*q₂
-    + N*WF.a₂*q₂^2 + WF.a₃*Λ^2*q₂^2 + WF.a₄*q₂*N^2 + 2*Λ*N*WF.a₃*q₂ + 2*Λ*N*WF.a₄*q₂^2
-    + 3*Λ*WF.a₆*q₂*N^2 + 3*N*WF.a₆*Λ^2*q₂^2 = 0 := by
-    linear_combination -hw₂ + (1 + w₂*(-WF.a₃ - N*WF.a₆ - WF.a₄*q₂ - Λ*WF.a₆*q₂) - N*WF.a₃
-      - WF.a₁*q₂ - WF.a₂*q₂^2 - WF.a₆*N^2 - WF.a₆*w₂^2 - Λ*WF.a₃*q₂ - Λ*WF.a₄*q₂^2 - N*WF.a₄*q₂
-      - WF.a₆*Λ^2*q₂^2 - 2*Λ*N*WF.a₆*q₂) * hline₂ + (q₂^3) * hAA2
-  clear_value AA
-  constructor
-  · rw [Affine.addX]
-    field_simp
-    refine mul_left_cancel₀ (mul_ne_zero (pow_ne_zero 3 hA) hq12) ?_
-    linear_combination (AA^3*(w₂*N^2*q₁^2 - w₁*N^2*q₂^2 + q₁*q₂*w₁*N^2 + q₂*w₁*w₂*Λ^2
-      - q₁*q₂*w₂*N^2 - q₁*w₁*w₂*Λ^2 + WF.a₂*q₁*w₁*w₂*N^2 - WF.a₂*q₂*w₁*w₂*N^2
-      + Λ*N*WF.a₁*q₂*w₁*w₂ - Λ*N*WF.a₁*q₁*w₁*w₂)) * hwT +
-    (AA^3*(-N^3*q₂^2 + q₁*q₂*N^3 + N*q₂*w₂*Λ^2 + T₃*q₁*w₂*N^2 + T₃*q₂*w₂*Λ^3 + WF.a₂*q₁*w₂*N^3
-      - Λ*T₃*N^2*q₂^2 - N*q₁*w₂*Λ^2 - T₃*q₁*w₂*Λ^3 - T₃*q₂*w₂*N^2 - WF.a₂*q₂*w₂*N^3
-      + Λ*T₃*q₁*q₂*N^2 + Λ*WF.a₁*q₂*w₂*N^2 - Λ*WF.a₁*q₁*w₂*N^2 + Λ*T₃*WF.a₂*q₁*w₂*N^2
-      + N*T₃*WF.a₁*q₂*w₂*Λ^2 - Λ*T₃*WF.a₂*q₂*w₂*N^2 - N*T₃*WF.a₁*q₁*w₂*Λ^2)) * hline₁ +
-    (AA^3*(N^3*q₁^2 + T₃*q₁*N^3 + WF.a₂*q₁*N^4 + q₂*Λ^2*N^2 - N*Λ^3*q₁^2 - T₃*q₂*N^3
-      - T₃*Λ^4*q₁^2 - WF.a₂*q₂*N^4 - q₁*q₂*N^3 - q₁*Λ^2*N^2 + Λ*WF.a₁*q₂*N^3 + Λ*WF.a₂*N^3*q₁^2
-      + N*T₃*q₂*Λ^3 + N*q₁*q₂*Λ^3 + T₃*q₁*q₂*Λ^4 - Λ*WF.a₁*q₁*N^3 - N*T₃*q₁*Λ^3
-      - WF.a₁*Λ^2*N^2*q₁^2 + 2*Λ*T₃*N^2*q₁^2 + Λ*T₃*WF.a₂*q₁*N^3 + T₃*WF.a₁*q₂*Λ^2*N^2
-      + T₃*WF.a₂*Λ^2*N^2*q₁^2 + WF.a₁*q₁*q₂*Λ^2*N^2 - Λ*T₃*WF.a₂*q₂*N^3 - Λ*WF.a₂*q₁*q₂*N^3
-      - N*T₃*WF.a₁*Λ^3*q₁^2 - T₃*WF.a₁*q₁*Λ^2*N^2 - 2*Λ*T₃*q₁*q₂*N^2 + N*T₃*WF.a₁*q₁*q₂*Λ^3
-      - T₃*WF.a₂*q₁*q₂*Λ^2*N^2)) * hline₂ +
-    (AA^2*(q₁*N^4 - q₂*N^4 + N*Λ^4*q₂^2 + q₁*Λ^5*q₂^2 + q₂*Λ^3*N^2 - N*Λ^4*q₁^2 - q₁*Λ^3*N^2
-      - q₂*Λ^5*q₁^2 - 2*Λ*N^3*q₂^2 + 2*Λ*N^3*q₁^2 + Λ*WF.a₂*q₁*N^4 + WF.a₁*q₂*Λ^2*N^3
-      + WF.a₁*Λ^3*N^2*q₂^2 + WF.a₂*Λ^2*N^3*q₁^2 - Λ*WF.a₂*q₂*N^4 - WF.a₁*q₁*Λ^2*N^3
-      - WF.a₁*Λ^3*N^2*q₁^2 - WF.a₂*Λ^2*N^3*q₂^2 - 3*q₁*Λ^2*N^2*q₂^2 + 3*q₂*Λ^2*N^2*q₁^2
-      + N*WF.a₁*q₁*Λ^4*q₂^2 + WF.a₂*q₂*Λ^3*N^2*q₁^2 - N*WF.a₁*q₂*Λ^4*q₁^2
-      - WF.a₂*q₁*Λ^3*N^2*q₂^2)) * hT₃ +
-    (AA*(AA*N*Λ^4 + AA*q₂*Λ^5 - 2*AA*Λ*N^3 + AA*WF.a₁*Λ^3*N^2 - AA*WF.a₂*Λ^2*N^3
-      - 3*AA*q₂*Λ^2*N^2 + AA*N*WF.a₁*q₂*Λ^4 - AA*WF.a₂*q₂*Λ^3*N^2)) * hCub₁ +
-    (-N*AA^2*Λ^4 - q₁*AA^2*Λ^5 + 2*Λ*AA^2*N^3 + WF.a₂*AA^2*Λ^2*N^3 - WF.a₁*AA^2*Λ^3*N^2
-      + 3*q₁*AA^2*Λ^2*N^2 + WF.a₂*q₁*AA^2*Λ^3*N^2 - N*WF.a₁*q₁*AA^2*Λ^4) * hCub₂ +
-    (AA^2*(WF.a₂*q₁*N^5 + q₂*Λ^2*N^3 - WF.a₂*q₂*N^5 - q₁*Λ^2*N^3 + Λ*WF.a₁*q₂*N^4
-      - Λ*WF.a₁*q₁*N^4)) * hAA2
-  · rw [Affine.addY, Affine.negAddY, Affine.addX, Affine.negY]
-    field_simp
-    refine mul_left_cancel₀ (mul_ne_zero (pow_ne_zero 3 hA) hq12) ?_
-    linear_combination (AA^3*(q₂*w₂*N^3 - q₁*w₂*N^3 + Λ*w₁*N^2*q₂^2 + WF.a₁*w₁*N^3*q₂^2
-      + q₁*w₁*w₂*Λ^3 - WF.a₁*w₂*N^3*q₁^2 - q₂*w₁*w₂*Λ^3 - 2*Λ*w₂*N^2*q₁^2 + WF.a₁*q₁*q₂*w₂*N^3
-      - Λ*q₁*q₂*w₁*N^2 - WF.a₁*q₁*q₂*w₁*N^3 + 2*Λ*q₁*q₂*w₂*N^2 + Λ*WF.a₂*q₂*w₁*w₂*N^2
-      + Λ*q₁*w₁*w₂*N^2*WF.a₁^2 + WF.a₁*WF.a₂*q₂*w₁*w₂*N^3 - Λ*WF.a₂*q₁*w₁*w₂*N^2
-      - Λ*q₂*w₁*w₂*N^2*WF.a₁^2 - WF.a₁*WF.a₂*q₁*w₁*w₂*N^3 - 2*N*WF.a₁*q₂*w₁*w₂*Λ^2
-      + 2*N*WF.a₁*q₁*w₁*w₂*Λ^2)) * hwT +
-    (AA^3*(Λ*N^3*q₂^2 + WF.a₁*N^4*q₂^2 + q₁*w₂*N^3 - q₂*w₂*N^3 + N*q₁*w₂*Λ^3 + T₃*q₁*w₂*Λ^4
-      + T₃*Λ^2*N^2*q₂^2 - Λ*q₁*q₂*N^3 - N*q₂*w₂*Λ^3 - T₃*q₂*w₂*Λ^4 - WF.a₁*q₁*q₂*N^4
-      + Λ*T₃*WF.a₁*N^3*q₂^2 + Λ*WF.a₂*q₂*w₂*N^3 + Λ*q₁*w₂*N^3*WF.a₁^2 + T₃*WF.a₁*q₂*w₂*N^3
-      + WF.a₁*WF.a₂*q₂*w₂*N^4 - Λ*WF.a₂*q₁*w₂*N^3 - Λ*q₂*w₂*N^3*WF.a₁^2 - T₃*WF.a₁*q₁*w₂*N^3
-      - T₃*q₁*q₂*Λ^2*N^2 - WF.a₁*WF.a₂*q₁*w₂*N^4 - 2*WF.a₁*q₂*w₂*Λ^2*N^2 + 2*WF.a₁*q₁*w₂*Λ^2*N^2
-      + T₃*WF.a₂*q₂*w₂*Λ^2*N^2 + T₃*q₁*w₂*Λ^2*N^2*WF.a₁^2 - Λ*T₃*WF.a₁*q₁*q₂*N^3
-      - T₃*WF.a₂*q₁*w₂*Λ^2*N^2 - T₃*q₂*w₂*Λ^2*N^2*WF.a₁^2 - 2*N*T₃*WF.a₁*q₂*w₂*Λ^3
-      + 2*N*T₃*WF.a₁*q₁*w₂*Λ^3 + Λ*T₃*WF.a₁*WF.a₂*q₂*w₂*N^3
-      - Λ*T₃*WF.a₁*WF.a₂*q₁*w₂*N^3)) * hline₁ +
-    (AA^3*(N*Λ^4*q₁^2 + T₃*Λ^5*q₁^2 + q₁*Λ^3*N^2 - Λ*N^3*q₁^2 - WF.a₁*N^4*q₁^2 - q₂*Λ^3*N^2
-      + Λ*T₃*q₂*N^3 + Λ*WF.a₂*q₂*N^4 + Λ*q₁*q₂*N^3 + Λ*q₁*N^4*WF.a₁^2 + N*T₃*q₁*Λ^4
-      + T₃*WF.a₁*q₂*N^4 + WF.a₁*WF.a₂*q₂*N^5 + WF.a₁*q₁*q₂*N^4 + Λ^2*N^3*WF.a₁^2*q₁^2
-      - Λ*T₃*q₁*N^3 - Λ*WF.a₂*q₁*N^4 - Λ*q₂*N^4*WF.a₁^2 - N*T₃*q₂*Λ^4 - N*q₁*q₂*Λ^4
-      - T₃*WF.a₁*q₁*N^4 - T₃*q₁*q₂*Λ^5 - WF.a₁*WF.a₂*q₁*N^5 - WF.a₂*Λ^2*N^3*q₁^2
-      - 2*T₃*Λ^2*N^2*q₁^2 - 2*WF.a₁*q₂*Λ^2*N^3 + 2*WF.a₁*q₁*Λ^2*N^3 + 2*WF.a₁*Λ^3*N^2*q₁^2
-      + T₃*WF.a₂*q₂*Λ^2*N^3 + T₃*q₁*Λ^2*N^3*WF.a₁^2 + T₃*Λ^3*N^2*WF.a₁^2*q₁^2
-      + WF.a₂*q₁*q₂*Λ^2*N^3 - Λ*WF.a₁*WF.a₂*N^4*q₁^2 - T₃*WF.a₂*q₁*Λ^2*N^3
-      - T₃*WF.a₂*Λ^3*N^2*q₁^2 - T₃*q₂*Λ^2*N^3*WF.a₁^2 - q₁*q₂*Λ^2*N^3*WF.a₁^2
-      - 2*Λ*T₃*WF.a₁*N^3*q₁^2 - 2*T₃*WF.a₁*q₂*Λ^3*N^2 - 2*WF.a₁*q₁*q₂*Λ^3*N^2
-      + 2*N*T₃*WF.a₁*Λ^4*q₁^2 + 2*T₃*WF.a₁*q₁*Λ^3*N^2 + 2*T₃*q₁*q₂*Λ^2*N^2
-      + Λ*T₃*WF.a₁*WF.a₂*q₂*N^4 + Λ*WF.a₁*WF.a₂*q₁*q₂*N^4 + T₃*WF.a₂*q₁*q₂*Λ^3*N^2
-      - Λ*T₃*WF.a₁*WF.a₂*q₁*N^4 - T₃*WF.a₁*WF.a₂*Λ^2*N^3*q₁^2 - T₃*q₁*q₂*Λ^3*N^2*WF.a₁^2
-      - 2*N*T₃*WF.a₁*q₁*q₂*Λ^4 + 2*Λ*T₃*WF.a₁*q₁*q₂*N^3 + T₃*WF.a₁*WF.a₂*q₁*q₂*Λ^2*N^3)) * hline₂ +
-    (AA^2*(Λ*q₂*N^4 + N*Λ^5*q₁^2 + WF.a₁*q₂*N^5 + q₁*Λ^4*N^2 + q₂*Λ^6*q₁^2 - Λ*q₁*N^4
-      - N*Λ^5*q₂^2 - WF.a₁*q₁*N^5 - q₁*Λ^6*q₂^2 - q₂*Λ^4*N^2 - 2*Λ^2*N^3*q₁^2 + 2*Λ^2*N^3*q₂^2
-      + WF.a₂*q₂*Λ^2*N^4 + WF.a₂*Λ^3*N^3*q₂^2 + q₁*Λ^2*N^4*WF.a₁^2 + Λ^3*N^3*WF.a₁^2*q₁^2
-      - WF.a₂*q₁*Λ^2*N^4 - WF.a₂*Λ^3*N^3*q₁^2 - q₂*Λ^2*N^4*WF.a₁^2 - Λ^3*N^3*WF.a₁^2*q₂^2
-      - 3*q₂*Λ^3*N^2*q₁^2 - 2*Λ*WF.a₁*N^4*q₁^2 - 2*WF.a₁*q₂*Λ^3*N^3 - 2*WF.a₁*Λ^4*N^2*q₂^2
-      + 2*Λ*WF.a₁*N^4*q₂^2 + 2*WF.a₁*q₁*Λ^3*N^3 + 2*WF.a₁*Λ^4*N^2*q₁^2 + 3*q₁*Λ^3*N^2*q₂^2
-      + Λ*WF.a₁*WF.a₂*q₂*N^5 + WF.a₁*WF.a₂*Λ^2*N^4*q₂^2 + WF.a₂*q₁*Λ^4*N^2*q₂^2
-      + q₂*Λ^4*N^2*WF.a₁^2*q₁^2 - Λ*WF.a₁*WF.a₂*q₁*N^5 - WF.a₁*WF.a₂*Λ^2*N^4*q₁^2
-      - WF.a₂*q₂*Λ^4*N^2*q₁^2 - q₁*Λ^4*N^2*WF.a₁^2*q₂^2 - 3*WF.a₁*q₂*Λ^2*N^3*q₁^2
-      - 2*N*WF.a₁*q₁*Λ^5*q₂^2 + 2*N*WF.a₁*q₂*Λ^5*q₁^2 + 3*WF.a₁*q₁*Λ^2*N^3*q₂^2
-      + WF.a₁*WF.a₂*q₁*Λ^3*N^3*q₂^2 - WF.a₁*WF.a₂*q₂*Λ^3*N^3*q₁^2)) * hT₃ +
-    (AA*(-AA*N*Λ^5 - AA*q₂*Λ^6 + 2*AA*Λ^2*N^3 + AA*WF.a₂*Λ^3*N^3 - AA*Λ^3*N^3*WF.a₁^2
-      - 2*AA*WF.a₁*Λ^4*N^2 + 2*AA*Λ*WF.a₁*N^4 + 3*AA*q₂*Λ^3*N^2 + AA*WF.a₁*WF.a₂*Λ^2*N^4
-      + AA*WF.a₂*q₂*Λ^4*N^2 - AA*q₂*Λ^4*N^2*WF.a₁^2 - 2*AA*N*WF.a₁*q₂*Λ^5
-      + 3*AA*WF.a₁*q₂*Λ^2*N^3 + AA*WF.a₁*WF.a₂*q₂*Λ^3*N^3)) * hCub₁ +
-    (N*AA^2*Λ^5 + q₁*AA^2*Λ^6 - 2*AA^2*Λ^2*N^3 + AA^2*Λ^3*N^3*WF.a₁^2 - WF.a₂*AA^2*Λ^3*N^3
-      - 3*q₁*AA^2*Λ^3*N^2 - 2*Λ*WF.a₁*AA^2*N^4 + 2*WF.a₁*AA^2*Λ^4*N^2 + q₁*AA^2*Λ^4*N^2*WF.a₁^2
-      - WF.a₁*WF.a₂*AA^2*Λ^2*N^4 - WF.a₂*q₁*AA^2*Λ^4*N^2 - 3*WF.a₁*q₁*AA^2*Λ^2*N^3
-      + 2*N*WF.a₁*q₁*AA^2*Λ^5 - WF.a₁*WF.a₂*q₁*AA^2*Λ^3*N^3) * hCub₂ +
-    (AA^2*(q₁*Λ^3*N^3 - q₂*Λ^3*N^3 + Λ*WF.a₂*q₂*N^5 + Λ*q₁*N^5*WF.a₁^2 + WF.a₁*WF.a₂*q₂*N^6
-      - Λ*WF.a₂*q₁*N^5 - Λ*q₂*N^5*WF.a₁^2 - WF.a₁*WF.a₂*q₁*N^6 - 2*WF.a₁*q₂*Λ^2*N^4
-      + 2*WF.a₁*q₁*Λ^2*N^4)) * hAA2
+  refine ⟨hX, ?_⟩
+  rw [Affine.addY, Affine.negAddY, ← hX, Affine.negY]
+  grobner
 
 /-- The chord construction computes the group law, at the level of nonsingular points. -/
 lemma chord_point_add {q₁ q₂ w₁ w₂ Λ N T₃ wT : F}
@@ -293,32 +242,43 @@ private noncomputable def mvWStepAt (q v : MvPowerSeries σ O) : MvPowerSeries �
     MvPowerSeries.C W.a₃ * v ^ 2 + MvPowerSeries.C W.a₄ * q * v ^ 2 +
     MvPowerSeries.C W.a₆ * v ^ 3
 
+private lemma LowVanish.mul_left {k : ℕ} {f : MvPowerSeries σ O} (g : MvPowerSeries σ O)
+    (hf : LowVanish k f) : LowVanish k (g * f) :=
+  ((lowVanish_zero g).mul hf).of_eq (zero_add k)
+
+private lemma LowVanish.pow {k : ℕ} {f : MvPowerSeries σ O} (hf : LowVanish k f) (n : ℕ) :
+    LowVanish (k * n) (f ^ n) := by
+  induction n with
+  | zero => exact lowVanish_zero _
+  | succ n ih => exact (ih.mul hf).of_eq (Nat.mul_succ k n).symm
+
+private lemma LowVanish.sum {ι : Type*} {s : Finset ι} {k : ℕ} {f : ι → MvPowerSeries σ O}
+    (h : ∀ i ∈ s, LowVanish k (f i)) : LowVanish k (∑ i ∈ s, f i) :=
+  Finset.sum_induction _ (LowVanish k) (fun _ _ ↦ .add) (fun _ _ ↦ map_zero _) h
+
+/-- If `u` and `v` have no constant term and `u - v` vanishes below degree `k`, then
+`u ^ (n + 1) - v ^ (n + 1)` vanishes below degree `k + n`. -/
+private lemma LowVanish.pow_sub_pow {u v : MvPowerSeries σ O} {k : ℕ} (hu : LowVanish 1 u)
+    (hv : LowVanish 1 v) (h : LowVanish k (u - v)) (n : ℕ) :
+    LowVanish (k + n) (u ^ (n + 1) - v ^ (n + 1)) := by
+  rw [← geom_sum₂_mul]
+  refine ((LowVanish.sum fun i hi ↦ ?_).mul h).of_eq (add_comm n k)
+  exact ((hu.pow i).mul (hv.pow _)).of_eq (by lia [Finset.mem_range.mp hi])
+
 private lemma mvWStepAt_contract {q u v : MvPowerSeries σ O} (hq : LowVanish 1 q)
     (hu : LowVanish 1 u) (hv : LowVanish 1 v) {k : ℕ} (h : LowVanish k (u - v)) :
     LowVanish (k + 1) (W.mvWStepAt q u - W.mvWStepAt q v) := by
-  have hC : ∀ a : O, LowVanish 0 (MvPowerSeries.C a : MvPowerSeries σ O) := fun a ↦
-    lowVanish_zero _
-  have h2 : LowVanish (k + 1) (u ^ 2 - v ^ 2) := by
-    have he : u ^ 2 - v ^ 2 = (u + v) * (u - v) := by ring
-    rw [he]
-    exact ((hu.add hv).mul h).of_eq (by lia)
-  have h3 : LowVanish (k + 1) (u ^ 3 - v ^ 3) := by
-    have he : u ^ 3 - v ^ 3 = (u * u + u * v + v * v) * (u - v) := by ring
-    rw [he]
-    exact ((((hu.mul hu).mono one_le_two).add ((hu.mul hv).mono one_le_two)).add
-      ((hv.mul hv).mono one_le_two)).mul h |>.of_eq (by lia)
-  have hq1 : LowVanish (k + 1) (q * (u - v)) := (hq.mul h).of_eq (by lia)
+  have h1 : LowVanish (k + 1) (q * (u - v)) := (hq.mul h).of_eq (add_comm 1 k)
+  have h2 : LowVanish (k + 1) (u ^ 2 - v ^ 2) := hu.pow_sub_pow hv h 1
+  have h3 : LowVanish (k + 1) (u ^ 3 - v ^ 3) := (hu.pow_sub_pow hv h 2).mono (by lia)
   have hstep : W.mvWStepAt q u - W.mvWStepAt q v = MvPowerSeries.C W.a₁ * (q * (u - v)) +
       MvPowerSeries.C W.a₂ * q * (q * (u - v)) + MvPowerSeries.C W.a₃ * (u ^ 2 - v ^ 2) +
       MvPowerSeries.C W.a₄ * q * (u ^ 2 - v ^ 2) + MvPowerSeries.C W.a₆ * (u ^ 3 - v ^ 3) := by
-    simp only [mvWStepAt]
+    rw [mvWStepAt, mvWStepAt]
     ring
   rw [hstep]
-  refine ((((((hC W.a₁).mul hq1).of_eq (by lia)).add ?_).add ?_).add ?_).add ?_
-  · exact (((hC W.a₂).mul hq).mul hq1).mono (by lia)
-  · exact ((hC W.a₃).mul h2).of_eq (by lia)
-  · exact (((hC W.a₄).mul hq).mul h2).mono (by lia)
-  · exact ((hC W.a₆).mul h3).of_eq (by lia)
+  exact ((((h1.mul_left _).add (h1.mul_left _)).add (h2.mul_left _)).add (h2.mul_left _)).add
+    (h3.mul_left _)
 
 private lemma eq_of_mvWStepAt_fixed {q v v' : MvPowerSeries σ O} (hq : LowVanish 1 q)
     (hv : LowVanish 1 v) (hv' : LowVanish 1 v') (h : v = W.mvWStepAt q v)
@@ -531,6 +491,22 @@ private lemma pair_A_mul (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
       ((MvPowerSeries.C W.a₆ : MvPowerSeries (Unit ⊕ Unit) O)) = MvPowerSeries.C W.a₆
       from MvPowerSeries.subst_C _] at h
 
+/-- The defining relation of `WeierstrassCurve.thirdRootSeries` with the inverse
+`MvPowerSeries.invOfUnit` eliminated. -/
+lemma mul_thirdRootSeries_add_X_add_X :
+    (1 + MvPowerSeries.C W.a₂ * W.slopeSeries + MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
+        MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) *
+      (W.thirdRootSeries + MvPowerSeries.X (Sum.inl ()) + MvPowerSeries.X (Sum.inr ())) =
+      -(MvPowerSeries.C W.a₁ * W.slopeSeries + MvPowerSeries.C W.a₂ * W.interceptSeries +
+        MvPowerSeries.C W.a₃ * W.slopeSeries ^ 2 +
+        2 * MvPowerSeries.C W.a₄ * W.slopeSeries * W.interceptSeries +
+        3 * MvPowerSeries.C W.a₆ * W.slopeSeries ^ 2 * W.interceptSeries) := by
+  have h := MvPowerSeries.mul_invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
+    MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 + MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1
+    (by simp)
+  rw [thirdRootSeries]
+  grind
+
 /-- The defining relation of the third root at a pair, with the inverse eliminated. -/
 private lemma pair_T₃_relation (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
@@ -553,32 +529,12 @@ private lemma pair_T₃_relation (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
         3 * MvPowerSeries.C W.a₆ *
           MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.slopeSeries ^ 2 *
           MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.interceptSeries) := by
-  have hexp := congrArg (MvPowerSeries.substAlgHom (hasSubst_pair h₁ h₂))
-    (show W.thirdRootSeries = -MvPowerSeries.X (Sum.inl ()) - MvPowerSeries.X (Sum.inr ()) -
-      (MvPowerSeries.C W.a₁ * W.slopeSeries + MvPowerSeries.C W.a₂ * W.interceptSeries +
-        MvPowerSeries.C W.a₃ * W.slopeSeries ^ 2 +
-        2 * MvPowerSeries.C W.a₄ * W.slopeSeries * W.interceptSeries +
-        3 * MvPowerSeries.C W.a₆ * W.slopeSeries ^ 2 * W.interceptSeries) *
-      MvPowerSeries.invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
-        MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
-        MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1 from rfl)
-  simp only [map_sub, map_neg, map_mul, map_add, map_pow, map_ofNat] at hexp
-  simp only [MvPowerSeries.coe_substAlgHom (hasSubst_pair h₁ h₂),
+  have h := congr(MvPowerSeries.substAlgHom (hasSubst_pair h₁ h₂)
+    $(W.mul_thirdRootSeries_add_X_add_X))
+  simp only [map_mul, map_add, map_neg, map_pow, map_ofNat, map_one] at h
+  simpa only [MvPowerSeries.coe_substAlgHom (hasSubst_pair h₁ h₂),
     MvPowerSeries.subst_X (hasSubst_pair h₁ h₂), MvPowerSeries.subst_C, Sum.elim_inl,
-    Sum.elim_inr] at hexp
-  have hAd := W.pair_A_mul h₁ h₂
-  set Λp := MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.slopeSeries
-  set Np := MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.interceptSeries
-  set Tp := MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries
-  set dp := MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
-    (MvPowerSeries.invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
-      MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
-      MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1)
-  clear_value Λp Np Tp dp
-  linear_combination (1 + MvPowerSeries.C W.a₂ * Λp + MvPowerSeries.C W.a₄ * Λp ^ 2 +
-      MvPowerSeries.C W.a₆ * Λp ^ 3) * hexp -
-    (MvPowerSeries.C W.a₁ * Λp + MvPowerSeries.C W.a₂ * Np + MvPowerSeries.C W.a₃ * Λp ^ 2 +
-      2 * MvPowerSeries.C W.a₄ * Λp * Np + 3 * MvPowerSeries.C W.a₆ * Λp ^ 2 * Np) * hAd
+    Sum.elim_inr] using h
 
 end Pair
 

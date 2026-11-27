@@ -79,38 +79,30 @@ lemma norm_mk_C_sub_X (x : K) : Algebra.norm K (AdjoinRoot.mk W.f (C x - X)) = W
   have hd : (C x - X).natDegree = 1 := by compute_degree!
   rw [AdjoinRoot.norm_mk_eq_resultant W.monic_f, hd, resultant_C_sub_X _ _ _ le_rfl]
 
+/-- For monic `q`, the class of `C a - X + q` modulo `q * (X - C a)` has norm `q.eval a ^ 2`:
+modulo `X - C a` it is `q.eval a`, and modulo `q` it is `C a - X`, whose norm is `q.eval a` too. -/
+lemma _root_.AdjoinRoot.norm_mk_C_sub_X_add {R : Type*} [CommRing R] {q : R[X]} (hq : q.Monic)
+    (a : R) :
+    Algebra.norm R (AdjoinRoot.mk (q * (X - C a)) (C a - X + q)) = q.eval a ^ 2 := by
+  nontriviality R
+  have hle : (C a - X).natDegree ≤ 1 := by compute_degree
+  have hp : (C a - X + q).natDegree ≤ q.natDegree + 1 :=
+    natDegree_add_le_of_degree_le (hle.trans le_add_self) (Nat.le_succ _)
+  have h := resultant_add_mul_right q (C a - X) 1 q.natDegree (q.natDegree + 1) (by simp) le_rfl
+  rw [mul_one, hq.resultant_congr_right hle le_add_self, resultant_C_sub_X _ _ _ le_rfl] at h
+  rw [AdjoinRoot.norm_mk_eq_resultant (hq.mul (monic_X_sub_C a)),
+    ← (hq.mul (monic_X_sub_C a)).resultant_congr_right le_rfl hp,
+    hq.natDegree_mul (monic_X_sub_C a), resultant_mul_left _ _ _ _ hp, natDegree_X_sub_C,
+    resultant_X_sub_C_left _ _ _ hp, h]
+  simp [sq]
+
 /-- If `x` is a root of `f`, then the norm of `x - θ + fCofactor x`, which is the element
 representing `f' θ` in this case, is the square `(f' x)²`. -/
 lemma norm_mk_C_sub_X_add_fCofactor {x : K} (hx : W.f.eval x = 0) :
     Algebra.norm K (AdjoinRoot.mk W.f (C x - X + W.fCofactor x))
       = (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) ^ 2 := by
-  have hq : (W.fCofactor x).natDegree = 2 := W.natDegree_fCofactor x
-  have hqx : (W.fCofactor x).eval x = 3 * x ^ 2 + 2 * W.a₂ * x + W.a₄ :=
-    W.eval_fCofactor_self x
-  have hp : (C x - X + W.fCofactor x).natDegree = 2 := by
-    simp only [fCofactor]
-    compute_degree!
-  have hpx : (C x - X + W.fCofactor x).eval x = 3 * x ^ 2 + 2 * W.a₂ * x + W.a₄ := by
-    rw [eval_add, ← hqx]
-    simp
-  rw [AdjoinRoot.norm_mk_eq_resultant W.monic_f, hp, W.natDegree_f]
-  conv_lhs => rw [W.f_eq_mul_of_eval_eq_zero hx]
-  rw [show (3 : ℕ) = (W.fCofactor x).natDegree + (X - C x).natDegree by
-        rw [hq, natDegree_X_sub_C],
-    resultant_mul_left _ _ _ 2 hp.le, hq, natDegree_X_sub_C]
-  -- the factor coming from `X - C x` is `p.eval x`
-  rw [show (X - C x) = (X - C x) ^ 1 by rw [pow_one],
-    resultant_X_sub_C_pow_left _ _ _ _ hp.le, pow_one, hpx]
-  -- the factor coming from `fCofactor x` is `(C x - X).resultant`, since `fCofactor x ≡ 0`
-  have hres : (W.fCofactor x).resultant (C x - X) 2 2 = 3 * x ^ 2 + 2 * W.a₂ * x + W.a₄ := by
-    have h := resultant_add_right_deg (W.fCofactor x) (C x - X) 2 1 1 (by compute_degree!)
-    simp only [show (1 : ℕ) + 1 = 2 from rfl, pow_one] at h
-    rw [h, show (W.fCofactor x).coeff 2 = 1 by
-        rw [← hq]; exact (W.monic_fCofactor x).coeff_natDegree,
-      one_mul, resultant_C_sub_X _ _ _ hq.le, hqx]
-  rw [show C x - X + W.fCofactor x = (C x - X) + W.fCofactor x * 1 by ring,
-    resultant_add_mul_right (W.fCofactor x) (C x - X) 1 2 2 (by simp) hq.le, hres]
-  ring
+  rw [W.f_eq_mul_of_eval_eq_zero hx, AdjoinRoot.norm_mk_C_sub_X_add (W.monic_fCofactor x),
+    eval_fCofactor_self]
 
 /-- The class of `f'` in `K[X]/⟨g⟩`, for any modulus `g` (e.g. `f` itself or one of its
 irreducible factors), is `3 θ² + 2 a₂ θ + a₄`, where `θ` is the image of `X`. -/
@@ -160,46 +152,33 @@ lemma y_eq_zero_of_two_nsmul_eq_zero {x y : K} (h : W.Nonsingular x y)
   · exact absurd h' h20
   · exact h'
 
+lemma two_nsmul_eq_zero_iff {P : W.Point} :
+    (2 : ℕ) • P = 0 ↔ P = 0 ∨ ∃ (x : K) (hx : W.f.eval x = 0),
+      P = Point.some _ _ (W.nonsingular_of_eval_f_eq_zero hx) := by
+  refine ⟨fun hP ↦ ?_, ?_⟩
+  · cases P with
+    | zero => exact .inl rfl
+    | some x y h =>
+      obtain rfl := W.y_eq_zero_of_two_nsmul_eq_zero h hP
+      exact .inr ⟨x, by simpa using (W.equation_iff_eval_f_eq_sq x 0).mp h.1, rfl⟩
+  · rintro (rfl | ⟨x, hx, rfl⟩)
+    exacts [smul_zero _, W.two_nsmul_some_eq_zero hx]
+
 /-- The `2`-torsion of the group of points consists of the origin and the points `(x, 0)`
 at the roots of `f`. -/
 theorem card_ker_nsmul_two :
     Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker =
       Nat.card {x : K // W.f.eval x = 0} + 1 := by
-  have hfin : Finite {x : K | W.f.eval x = 0} :=
-    Set.Finite.to_subtype (Polynomial.finite_setOfPred_isRoot W.f_ne_zero)
-  set pt : {x : K | W.f.eval x = 0} → W.Point :=
-    fun x ↦ Point.some _ _ (W.nonsingular_of_eval_f_eq_zero x.prop)
-  have hinj : Function.Injective pt := by
-    intro a b hab
-    exact Subtype.ext ((Point.some.injEq _ _ _ _ _ _).mp hab).1
-  -- the kernel is the origin together with the image of the roots
-  have hset : ((nsmulAddMonoidHom (α := W.Point) 2).ker : Set W.Point) =
-      insert 0 (Set.range pt) := by
+  have : Finite {x : K // W.f.eval x = 0} := (finite_setOfPred_isRoot W.f_ne_zero).to_subtype
+  set g : Option {x : K // W.f.eval x = 0} → W.Point :=
+    fun o ↦ o.elim 0 fun x ↦ Point.some _ _ (W.nonsingular_of_eval_f_eq_zero x.prop)
+  have hg : g.Injective := Option.injective_iff.mpr
+    ⟨fun a b h ↦ Subtype.ext (Point.some.inj h).1, fun ⟨x, hx⟩ ↦ Point.some_ne_zero _ hx⟩
+  have hker : ((nsmulAddMonoidHom (α := W.Point) 2).ker : Set W.Point) = Set.range g := by
     ext P
-    constructor
-    · intro hP
-      induction P with
-      | zero => exact Set.mem_insert _ _
-      | some x y h =>
-        have hy := W.y_eq_zero_of_two_nsmul_eq_zero h hP
-        subst hy
-        have hx : W.f.eval x = 0 := by
-          have := (W.equation_iff_eval_f_eq_sq x 0).mp h.1
-          simpa using this
-        exact Set.mem_insert_of_mem _ ⟨⟨x, hx⟩, rfl⟩
-    · intro hP
-      rcases Set.mem_insert_iff.mp hP with rfl | ⟨x, rfl⟩
-      · exact zero_mem _
-      · exact W.two_nsmul_some_eq_zero x.prop
-  calc Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker
-      = ((nsmulAddMonoidHom (α := W.Point) 2).ker : Set W.Point).ncard :=
-        Nat.card_coe_set_eq _
-    _ = (insert 0 (Set.range pt)).ncard := by rw [hset]
-    _ = (Set.range pt).ncard + 1 :=
-        Set.ncard_insert_of_notMem (by intro ⟨x, hx⟩; exact Point.some_ne_zero _ hx)
-    _ = Nat.card {x : K // W.f.eval x = 0} + 1 := by
-        rw [← Nat.card_coe_set_eq, Nat.card_range_of_injective hinj]
-        rfl
+    simp [two_nsmul_eq_zero_iff, Option.exists, g, eq_comm]
+  rw [← Finite.card_option, ← Nat.card_range_of_injective hg, ← hker]
+  rfl
 
 /-!
 ### Step 5: show that `im μ` is contained in the kernel of the norm map.

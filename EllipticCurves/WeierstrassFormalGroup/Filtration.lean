@@ -73,27 +73,39 @@ lemma formalPoint_of_param_ne_zero {z : W₀.formalGroupLaw.Points}
 /-- The parametrization of the kernel of reduction is injective. -/
 theorem formalPoint_injective : Function.Injective (formalPoint hW) := by
   intro z z' h
-  have key : (z () : v.adicCompletionIntegers K) = z' () := by
-    rcases eq_or_ne (z () : v.adicCompletionIntegers K) 0 with h0 | h0 <;>
-      rcases eq_or_ne (z' () : v.adicCompletionIntegers K) 0 with h0' | h0'
-    · rw [h0, h0']
-    · rw [formalPoint_of_param_eq_zero hW h0, formalPoint_of_param_ne_zero hW h0'] at h
-      exact absurd h.symm (by simp)
-    · rw [formalPoint_of_param_ne_zero hW h0, formalPoint_of_param_eq_zero hW h0'] at h
-      exact absurd h (by simp)
-    · rw [formalPoint_of_param_ne_zero hW h0, formalPoint_of_param_ne_zero hW h0'] at h
-      simp only [Point.some.injEq] at h
-      obtain ⟨hX, hY⟩ := h
-      have hw0 := coe_wEval_ne_zero (W₀ := W₀) (z ()).prop h0
-      have hw0' := coe_wEval_ne_zero (W₀ := W₀) (z' ()).prop h0'
-      have hw : ((W₀.wEval (z ()) : v.adicCompletionIntegers K) : v.adicCompletion K) =
-          ((W₀.wEval (z' ()) : v.adicCompletionIntegers K) : v.adicCompletion K) := by
-        field_simp at hY
-        exact (neg_injective hY).symm
-      rw [hw, div_eq_div_iff hw0' hw0'] at hX
-      exact_mod_cast mul_right_cancel₀ hw0' hX
-  funext i
-  exact Subtype.ext key
+  suffices (z () : v.adicCompletionIntegers K) = z' () from funext fun _ ↦ Subtype.ext this
+  by_cases h0 : (z () : v.adicCompletionIntegers K) = 0 <;>
+    by_cases h0' : (z' () : v.adicCompletionIntegers K) = 0
+  · rw [h0, h0']
+  · simp [formalPoint_of_param_ne_zero hW h0', h0] at h
+  · simp [formalPoint_of_param_ne_zero hW h0, h0'] at h
+  · rw [formalPoint_of_param_ne_zero hW h0, formalPoint_of_param_ne_zero hW h0',
+      Point.some.injEq] at h
+    have hw : W₀.wEval (z ()) = W₀.wEval (z' ()) := by simpa [neg_div] using h.2
+    rw [hw, div_left_inj₀ (coe_wEval_ne_zero (z' ()).prop h0')] at h
+    exact_mod_cast h.1
+
+/-- The Weierstrass fixed-point polynomial commutes with base change. -/
+theorem _root_.WeierstrassCurve.map_wPoly {A B : Type*} [CommRing A] [CommRing B]
+    (W : WeierstrassCurve A) (φ : A →+* B) (t r : A) :
+    (W.map φ).wPoly (φ t) (φ r) = φ (W.wPoly t r) := by
+  simp [WeierstrassCurve.wPoly]
+
+/-- An affine point `(x, y)` with `y ≠ 0` gives the solution `(-x/y, -1/y)` of the Weierstrass
+fixed-point equation in the `(t, w)`-chart. -/
+theorem wPoly_neg_div_of_equation {F : Type*} [Field F] {W : Affine F} {x y : F}
+    (h : W.Equation x y) (hy : y ≠ 0) : W.wPoly (-x / y) (-1 / y) = -1 / y := by
+  rw [WeierstrassCurve.wPoly]
+  linear_combination (norm := field) (W.equation_iff x y).mp h / y ^ 3
+
+/-- The value `w(t)` is the unique solution in `𝔪` of the Weierstrass fixed-point equation
+at a parameter `t ∈ 𝔪`. -/
+theorem _root_.WeierstrassCurve.wEval_eq_of_wPoly_eq {O : Type*} [CommRing O] [IsLocalRing O]
+    [UniformSpace O] [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O]
+    [T2Space O] [IsTopologicalRing O] (W : WeierstrassCurve O) {t r : O}
+    (ht : t ∈ maximalIdeal O) (hr : r ∈ maximalIdeal O) (h : W.wPoly t r = r) :
+    W.wEval t = r :=
+  W.eq_of_wPoly_fixed ht (W.wEval_mem ht) hr (W.wEval_eq ht) h.symm
 
 /-- Every affine point with a pole of order at least `2` at `x` comes from a parameter
 in `𝔪`. -/
@@ -101,54 +113,20 @@ theorem exists_formalPoint_eq_some {x y : v.adicCompletion K} (h : W.Nonsingular
     (hx : exp (2 : ℤ) ≤ Valued.v x) :
     ∃ z : W₀.formalGroupLaw.Points, formalPoint hW z = .some x y h := by
   obtain ⟨hy0, hs, hr⟩ := valued_of_mem hW h.left hx
-  have hexp1 : (exp (-1 : ℤ) : ℤᵐ⁰) ≤ 1 := by
-    rw [← exp_zero, exp_le_exp]
-    lia
   have hx0 : x ≠ 0 := by
-    intro h0
-    rw [h0, map_zero] at hx
+    rintro rfl
     simp at hx
-  set t : v.adicCompletionIntegers K :=
-    ⟨-x / y, by rw [mem_adicCompletionIntegers]; exact hs.trans hexp1⟩ with htdef
-  set r : v.adicCompletionIntegers K :=
-    ⟨-1 / y, by rw [mem_adicCompletionIntegers]; exact hr.trans hexp1⟩ with hrdef
+  set t : v.adicCompletionIntegers K := ⟨-x / y, hs.trans (by simp)⟩
+  set r : v.adicCompletionIntegers K := ⟨-1 / y, hr.trans (by simp)⟩
   have htm : t ∈ maximalIdeal (v.adicCompletionIntegers K) := mem_maximalIdeal_iff.mpr hs
-  have hrm : r ∈ maximalIdeal (v.adicCompletionIntegers K) := mem_maximalIdeal_iff.mpr hr
-  have ht0 : t ≠ 0 := by
-    intro hteq
-    have h0 : (-x / y : v.adicCompletion K) = 0 := congrArg Subtype.val hteq
-    rw [div_eq_zero_iff, neg_eq_zero] at h0
-    exact h0.elim hx0 hy0
-  -- `-1/y` satisfies the Weierstrass fixed-point equation at the parameter `-x/y`
-  have hfixK : (-1 / y : v.adicCompletion K) =
-      (-x / y) ^ 3 + W.a₁ * (-x / y) * (-1 / y) + W.a₂ * (-x / y) ^ 2 * (-1 / y) +
-        W.a₃ * (-1 / y) ^ 2 + W.a₄ * (-x / y) * (-1 / y) ^ 2 + W.a₆ * (-1 / y) ^ 3 := by
-    have heq := (W.equation_iff x y).mp h.left
-    field_simp
-    linear_combination -heq
-  have hfixO : r = W₀.wPoly t r := by
-    refine Subtype.coe_injective ?_
-    rw [wPoly]
-    push_cast
-    rw [coe_a₁ hW, coe_a₂ hW, coe_a₃ hW, coe_a₄ hW, coe_a₆ hW]
-    exact hfixK
-  have huniq : W₀.wEval t = r :=
-    W₀.eq_of_wPoly_fixed htm (W₀.wEval_mem htm) hrm (W₀.wEval_eq htm) hfixO
-  -- naming the point gives it the type `Points` syntactically, so `rw` can pass through
-  -- `formalPoint hW u` (a term of type `Unit → maximalIdeal _` is only defeq to `Points`)
-  set u : W₀.formalGroupLaw.Points := fun _ ↦ ⟨t, htm⟩
-  refine ⟨u, ?_⟩
-  rw [formalPoint_of_param_ne_zero hW ht0]
-  simp only [Point.some.injEq]
-  have hrcoe : ((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K) = -1 / y := by
-    rw [huniq]
-  constructor
-  · rw [hrcoe]
-    change (-x / y) / (-1 / y) = x
-    field_simp
-  · rw [hrcoe]
-    show -1 / (-1 / y) = y
-    field_simp
+  have ht0 : t ≠ 0 := Subtype.coe_ne_coe.mp (by simpa [t] using ⟨hx0, hy0⟩)
+  have hw : W₀.wEval t = r := by
+    refine W₀.wEval_eq_of_wPoly_eq htm (mem_maximalIdeal_iff.mpr hr) (Subtype.ext ?_)
+    rw [← algebraMap_eq_coe, ← map_wPoly, hW]
+    exact wPoly_neg_div_of_equation h.left hy0
+  refine ⟨fun _ ↦ ⟨t, htm⟩, (formalPoint_of_param_ne_zero hW ht0).trans ?_⟩
+  simp only [Point.some.injEq, hw, t, r]
+  constructor <;> field
 
 theorem formalPoint_eq_zero_iff {z : W₀.formalGroupLaw.Points} :
     formalPoint hW z = 0 ↔ (z () : v.adicCompletionIntegers K) = 0 := by
@@ -182,6 +160,27 @@ theorem formalPoint_negPoint (z : W₀.formalGroupLaw.Points) :
         ((W₀.duEval (z ()) : v.adicCompletionIntegers K) : v.adicCompletion K) *
           coe_uEval_eq hW hm
 
+-- lint: allow omit: helper inside a section with a `DecidableEq` variable
+omit [DecidableEq (v.adicCompletion K)] in
+private lemma coe_iotaEval_div_wEval_iotaEval
+    (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
+    ((W₀.iotaEval t : v.adicCompletionIntegers K) : v.adicCompletion K) /
+        ((W₀.wEval (W₀.iotaEval t) : v.adicCompletionIntegers K) : v.adicCompletion K) =
+      (t : v.adicCompletion K) / (W₀.wEval t : v.adicCompletion K) := by
+  rw [coe_iotaEval_eq hm, coe_wEval_iotaEval hm, neg_div_neg_eq,
+    mul_div_mul_right _ _ (coe_duEval_ne_zero hm)]
+
+-- lint: allow omit: helper inside a section with `IsElliptic` and `DecidableEq` variables
+omit [W.IsElliptic] [DecidableEq (v.adicCompletion K)] in
+include hW in
+private lemma neg_one_div_coe_wEval_iotaEval
+    (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
+    -1 / ((W₀.wEval (W₀.iotaEval t) : v.adicCompletionIntegers K) : v.adicCompletion K) =
+      (1 - W.a₁ * t - W.a₃ * (W₀.wEval t : v.adicCompletion K)) /
+        (W₀.wEval t : v.adicCompletion K) := by
+  rw [coe_wEval_iotaEval hm, ← coe_uEval_eq hW hm, neg_div_neg_eq, ← coe_uEval_mul_duEval hm,
+    mul_div_mul_right _ _ (coe_duEval_ne_zero hm)]
+
 include hW in
 /-- The chord addition at the level of parameters: for `t₁, t₂ ∈ 𝔪` nonzero with distinct
 `x`-coordinates and nonvanishing third root `T`, the sum of the parametrized points is the
@@ -200,38 +199,19 @@ private lemma paramPoint_add {t₁ t₂ : v.adicCompletionIntegers K}
     (.some _ _ (formalPoint_nonsingular hW hm h0) : W.Point) +
         .some _ _ (formalPoint_nonsingular hW hm' h0') =
       .some _ _ (formalPoint_nonsingular hW hιm hι0) := by
-  have hTm : W₀.thirdRootEval t₁ t₂ ∈ maximalIdeal (v.adicCompletionIntegers K) :=
-    W₀.thirdRootEval_mem hm hm'
-  -- coerced hypotheses for the field-level chord lemma
-  have hslope := congrArg (fun a : v.adicCompletionIntegers K ↦ (a : v.adicCompletion K))
-    (W₀.slopeEval_mul_sub hm hm')
-  have hNc := congrArg (fun a : v.adicCompletionIntegers K ↦ (a : v.adicCompletion K))
-    (W₀.interceptEval_eq hm hm')
-  have hT₃c := congrArg (fun a : v.adicCompletionIntegers K ↦ (a : v.adicCompletion K))
-    (W₀.thirdRootEval_relation hm hm')
-  have hwTc := congrArg (fun a : v.adicCompletionIntegers K ↦ (a : v.adicCompletion K))
-    (W₀.wEval_thirdRootEval hm hm')
+  have hTm := W₀.thirdRootEval_mem hm hm'
+  have hslope := congr(($(W₀.slopeEval_mul_sub hm hm') : v.adicCompletion K))
+  have hNc := congr(($(W₀.interceptEval_eq hm hm') : v.adicCompletion K))
+  have hT₃c := congr(($(W₀.thirdRootEval_relation hm hm') : v.adicCompletion K))
+  have hwTc := congr(($(W₀.wEval_thirdRootEval hm hm') : v.adicCompletion K))
   push_cast at hslope hNc hT₃c hwTc
   rw [coe_a₁ hW, coe_a₂ hW, coe_a₃ hW, coe_a₄ hW, coe_a₆ hW] at hT₃c
-  have hAc := coe_chordCoeff_ne_zero hW (W₀.slopeEval_mem hm hm')
-  have hw₁0 := coe_wEval_ne_zero (W₀ := W₀) hm h0
-  have hw₂0 := coe_wEval_ne_zero (W₀ := W₀) hm' h0'
-  have hwT0 := coe_wEval_ne_zero (W₀ := W₀) hTm hT0
   obtain ⟨h₃, hsum⟩ := W.chord_point_add (coe_wEval_eq hW hm) (coe_wEval_eq hW hm')
-    hslope hNc hT₃c hwTc hAc hw₁0 hw₂0 hwT0 (sub_ne_zero.mpr hx)
-    (formalPoint_nonsingular hW hm h0) (formalPoint_nonsingular hW hm' h0')
-  rw [hsum]
-  simp only [Point.some.injEq]
-  -- identify the chord point with the parametrized point at `ι̂(T)`
-  have hDU0 := coe_duEval_ne_zero (W₀ := W₀) hTm
-  constructor
-  · rw [coe_iotaEval_eq hTm, coe_wEval_iotaEval hTm]
-    field_simp
-  · rw [coe_wEval_iotaEval hTm]
-    field_simp
-    linear_combination coe_uEval_mul_duEval hTm -
-      ((W₀.duEval (W₀.thirdRootEval t₁ t₂) : v.adicCompletionIntegers K) :
-        v.adicCompletion K) * coe_uEval_eq hW hTm
+    hslope hNc hT₃c hwTc (coe_chordCoeff_ne_zero hW (W₀.slopeEval_mem hm hm'))
+    (coe_wEval_ne_zero hm h0) (coe_wEval_ne_zero hm' h0') (coe_wEval_ne_zero hTm hT0)
+    (sub_ne_zero.mpr hx) (formalPoint_nonsingular hW hm h0) (formalPoint_nonsingular hW hm' h0')
+  rw [hsum, Point.some.injEq]
+  exact ⟨(coe_iotaEval_div_wEval_iotaEval hTm).symm, (neg_one_div_coe_wEval_iotaEval hW hTm).symm⟩
 
 include hW in
 /-- The chord case of additivity: two nonzero parameters whose points have distinct
@@ -246,30 +226,14 @@ private lemma formalPoint_add_of_x_ne {z z' : W₀.formalGroupLaw.Points}
     formalPoint hW (z + z') = formalPoint hW z + formalPoint hW z' := by
   have hm := (z ()).prop
   have hm' := (z' ()).prop
-  -- the third root does not vanish (else the chord would be vertical)
-  have hT0 : W₀.thirdRootEval (z () : v.adicCompletionIntegers K)
-      (z' () : v.adicCompletionIntegers K) ≠ 0 :=
-    W₀.thirdRootEval_ne_zero hm hm' fun hc ↦ hx (by
-      have := congrArg (fun a : v.adicCompletionIntegers K ↦ (a : v.adicCompletion K)) hc
-      push_cast at this
-      exact this)
+  have hT0 := W₀.thirdRootEval_ne_zero hm hm' (mod_cast hx)
   have hTm := W₀.thirdRootEval_mem hm hm'
-  have hιm : W₀.iotaEval (W₀.thirdRootEval (z () : v.adicCompletionIntegers K)
-      (z' () : v.adicCompletionIntegers K)) ∈ maximalIdeal (v.adicCompletionIntegers K) :=
-    W₀.iotaEval_mem hTm
-  have hι0 : W₀.iotaEval (W₀.thirdRootEval (z () : v.adicCompletionIntegers K)
-      (z' () : v.adicCompletionIntegers K)) ≠ 0 := W₀.iotaEval_ne_zero hTm hT0
-  have hpcoe : ((z + z') () : v.adicCompletionIntegers K) =
-      W₀.iotaEval (W₀.thirdRootEval (z () : v.adicCompletionIntegers K)
-        (z' () : v.adicCompletionIntegers K)) := by
-    rw [W₀.add_apply_coe_eq_addEval, W₀.addEval_eq hm hm']
-  have hp0 : ((z + z') () : v.adicCompletionIntegers K) ≠ 0 := by
-    rw [hpcoe]
-    exact hι0
+  have hι0 := W₀.iotaEval_ne_zero hTm hT0
+  have hp := (W₀.add_apply_coe_eq_addEval z z').trans (W₀.addEval_eq hm hm')
   rw [formalPoint_of_param_ne_zero hW h0, formalPoint_of_param_ne_zero hW h0',
-    formalPoint_of_param_ne_zero hW hp0,
-    paramPoint_add hW hm hm' h0 h0' hx hT0 hιm hι0]
-  simp only [hpcoe]
+    formalPoint_of_param_ne_zero hW (hp ▸ hι0),
+    paramPoint_add hW hm hm' h0 h0' hx hT0 (W₀.iotaEval_mem hTm) hι0]
+  simp only [hp]
 
 end
 
@@ -285,30 +249,19 @@ private lemma eq_or_eq_negPoint_of_x_cond {z z' : W₀.formalGroupLaw.Points}
         ((W₀.wEval (z ()) : v.adicCompletionIntegers K) : v.adicCompletion K)) :
     z' = z ∨ z' = W₀.negPoint z := by
   classical
-  have hm := (z ()).prop
-  have hm' := (z' ()).prop
-  have hWT0 := coe_wEval_ne_zero (W₀ := W₀) hm h0
-  have hWT0' := coe_wEval_ne_zero (W₀ := W₀) hm' h0'
-  have hns := formalPoint_nonsingular hW hm h0
-  have hns' := formalPoint_nonsingular hW hm' h0'
+  have hw0 := coe_wEval_ne_zero (W₀ := W₀) (z ()).prop h0
+  have hw0' := coe_wEval_ne_zero (W₀ := W₀) (z' ()).prop h0'
   have hxeq : ((z' () : v.adicCompletionIntegers K) : v.adicCompletion K) /
       ((W₀.wEval (z' ()) : v.adicCompletionIntegers K) : v.adicCompletion K) =
       ((z () : v.adicCompletionIntegers K) : v.adicCompletion K) /
         ((W₀.wEval (z ()) : v.adicCompletionIntegers K) : v.adicCompletion K) := by
-    rw [div_eq_div_iff hWT0' hWT0]
+    rw [div_eq_div_iff hw0' hw0]
     linear_combination -hx
-  rcases W.Y_eq_of_X_eq hns'.left hns.left hxeq with hy | hy
-  · left
-    refine formalPoint_injective hW ?_
-    rw [formalPoint_of_param_ne_zero hW h0', formalPoint_of_param_ne_zero hW h0]
-    simp only [Point.some.injEq]
-    exact ⟨hxeq, hy⟩
-  · right
-    refine formalPoint_injective hW ?_
-    rw [formalPoint_negPoint hW, formalPoint_of_param_ne_zero hW h0',
-      formalPoint_of_param_ne_zero hW h0, Point.neg_some]
-    simp only [Point.some.injEq]
-    exact ⟨hxeq, hy⟩
+  have h := (Point.X_eq_iff (h₁ := formalPoint_nonsingular hW (z' ()).prop h0')
+    (h₂ := formalPoint_nonsingular hW (z ()).prop h0)).mp hxeq
+  rw [← formalPoint_of_param_ne_zero hW h0', ← formalPoint_of_param_ne_zero hW h0,
+    ← formalPoint_negPoint hW] at h
+  exact h.imp (formalPoint_injective hW ·) (formalPoint_injective hW ·)
 
 variable [DecidableEq (v.adicCompletion K)]
 
@@ -348,38 +301,21 @@ private lemma formalPoint_add_self {z : W₀.formalGroupLaw.Points}
     (h2t : (z () : v.adicCompletionIntegers K) ≠ W₀.iotaEval (z ())) :
     formalPoint hW (z + z) = formalPoint hW z + formalPoint hW z := by
   obtain ⟨u, hu0, hune, hunneg, hnune, hnunneg, huιu⟩ := exists_aux_point h0
-  have hnu0 : ((W₀.negPoint u) () : v.adicCompletionIntegers K) ≠ 0 := by
-    rw [W₀.negPoint_apply_coe]
-    exact W₀.iotaEval_ne_zero (u ()).prop hu0
-  have c1 : formalPoint hW (z + u) = formalPoint hW z + formalPoint hW u :=
-    formalPoint_add_of_ne hW h0 hu0 hune hunneg
-  have c2 : formalPoint hW (z + W₀.negPoint u) =
-      formalPoint hW z + formalPoint hW (W₀.negPoint u) :=
-    formalPoint_add_of_ne hW h0 hnu0 hnune hnunneg
-  have hcne : z + W₀.negPoint u ≠ z + u := by
-    intro h
-    have h' := congrArg (formalPoint hW) h
-    rw [c1, c2] at h'
-    have h3 := congrArg (fun w ↦ (w () : v.adicCompletionIntegers K))
-      (formalPoint_injective hW (add_left_cancel h'))
-    rw [W₀.negPoint_apply_coe] at h3
-    exact huιu h3.symm
-  have hcnneg : z + W₀.negPoint u ≠ W₀.negPoint (z + u) := by
-    intro h
-    have h' := congrArg (formalPoint hW) h
-    simp only [c1, c2, formalPoint_negPoint hW, neg_add] at h'
-    have h'' := add_right_cancel h'
-    rw [← formalPoint_negPoint hW] at h''
-    exact h2t (congrArg (fun w ↦ (w () : v.adicCompletionIntegers K))
-      (formalPoint_injective hW h''))
-  have c3 : formalPoint hW ((z + u) + (z + W₀.negPoint u)) =
-      formalPoint hW (z + u) + formalPoint hW (z + W₀.negPoint u) :=
-    formalPoint_add_of_ne hW (add_param_ne_zero hW c1 hunneg)
-      (add_param_ne_zero hW c2 hnunneg) hcne hcnneg
-  have hkey : (z + u) + (z + W₀.negPoint u) = z + z := by
-    rw [add_add_add_comm, W₀.add_negPoint, add_zero]
-  rw [← hkey, c3, c1, c2, formalPoint_negPoint hW]
-  abel
+  have hnu0 : ((W₀.negPoint u) () : v.adicCompletionIntegers K) ≠ 0 :=
+    W₀.iotaEval_ne_zero (u ()).prop hu0
+  have hnuu : W₀.negPoint u ≠ u := ne_of_coe_ne huιu.symm
+  have hnzz : W₀.negPoint z ≠ z := ne_of_coe_ne h2t.symm
+  have c1 := formalPoint_add_of_ne hW h0 hu0 hune hunneg
+  have c2 := formalPoint_add_of_ne hW h0 hnu0 hnune hnunneg
+  have c3 := formalPoint_add_of_ne hW (add_param_ne_zero hW c1 hunneg)
+    (add_param_ne_zero hW c2 hnunneg) (fun h ↦ hnuu ?_) fun h ↦ hnzz ?_
+  · rw [add_add_add_comm, W₀.add_negPoint, add_zero, c1, c2, formalPoint_negPoint hW] at c3
+    rw [c3]
+    abel
+  · refine formalPoint_injective hW (add_left_cancel (a := formalPoint hW z) ?_)
+    rw [← c1, ← c2, h]
+  · refine formalPoint_injective hW ?_
+    simpa [c1, c2, formalPoint_negPoint hW, add_comm] using (congrArg (formalPoint hW) h).symm
 
 include hW in
 /-- The parametrization of the kernel of reduction is additive. -/
@@ -404,6 +340,20 @@ theorem formalPoint_add (z z' : W₀.formalGroupLaw.Points) :
       (fun h ↦ hnep (congrArg (fun w ↦ (w () : v.adicCompletionIntegers K)) h))
       (fun h ↦ hinv (congrArg (fun w ↦ (w () : v.adicCompletionIntegers K)) h))
 
+-- lint: allow omit: helper inside a section that includes [CharZero K]
+omit [CharZero K] in
+/-- On a point `(x, y)` of the kernel of reduction with parameter `z`, the bound
+`exp (2 * (n + 1)) ≤ v(x)` on the pole of `x` says exactly that `z` lies in `𝔪^(n+1)`. -/
+theorem exp_le_valued_iff_mem_pow_of_formalPoint_eq_some {z : W₀.formalGroupLaw.Points}
+    {x y : v.adicCompletion K} {h : W.Nonsingular x y} (hz : formalPoint hW z = .some x y h)
+    (n : ℕ) : exp (2 * (n + 1) : ℤ) ≤ Valued.v x ↔
+      (z () : v.adicCompletionIntegers K) ∈
+        maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) := by
+  have h0 : (z () : v.adicCompletionIntegers K) ≠ 0 := fun h0 ↦
+    Point.some_ne_zero h (hz.symm.trans (formalPoint_of_param_eq_zero hW h0))
+  rw [formalPoint_of_param_ne_zero hW h0, Point.some.injEq] at hz
+  rw [← hz.1, param_pow_iff (z ()).prop h0 n]
+
 /-- For an elliptic curve `W` over `K_v` with an integral model `W₀` and `n : ℕ`, the
 subgroup `E_{n+1}(K_v)` of points `(x, y)` with `exp (2 * (n + 1)) ≤ v(x)` (a pole of order
 at least `2(n + 1)` at `x`, together with `0`); this is the kernel of reduction modulo
@@ -416,58 +366,21 @@ def filtration (hW : W₀.map (algebraMap (v.adicCompletionIntegers K)
     | .zero => True
     | .some x _ _ => exp (2 * (n + 1) : ℤ) ≤ Valued.v x}
   zero_mem' := trivial
-  neg_mem' {P} hP := by
-    match P with
-    | .zero => exact hP
-    | .some x y h => rw [Set.mem_ofPred_eq, Point.neg_some]; exact hP
+  neg_mem' {P} hP := by cases P <;> exact hP
   add_mem' {P Q} hP hQ := by
     match P, Q with
-    | .zero, Q =>
-      rw [show (Point.zero : W.Point) = 0 from rfl, zero_add]
-      exact hQ
-    | .some x₁ y₁ h₁, .zero =>
-      rw [show (Point.zero : W.Point) = 0 from rfl, add_zero]
-      exact hP
+    | .zero, Q => rwa [← Point.zero_def, zero_add]
+    | .some x₁ y₁ h₁, .zero => rwa [← Point.zero_def, add_zero]
     | .some x₁ y₁ h₁, .some x₂ y₂ h₂ =>
-      rw [Set.mem_ofPred_eq] at hP hQ
-      obtain ⟨z, hz⟩ := exists_formalPoint_eq_some hW h₁
-        (le_trans (exp_le_exp.mpr (by lia)) hP)
-      obtain ⟨z', hz'⟩ := exists_formalPoint_eq_some hW h₂
-        (le_trans (exp_le_exp.mpr (by lia)) hQ)
-      have h0 : (z () : v.adicCompletionIntegers K) ≠ 0 := by
-        intro h
-        rw [formalPoint_of_param_eq_zero hW h] at hz
-        exact absurd hz (by simp)
-      have h0' : (z' () : v.adicCompletionIntegers K) ≠ 0 := by
-        intro h
-        rw [formalPoint_of_param_eq_zero hW h] at hz'
-        exact absurd hz' (by simp)
-      have hx₁ : ((z () : v.adicCompletionIntegers K) : v.adicCompletion K) /
-          ((W₀.wEval (z ()) : v.adicCompletionIntegers K) : v.adicCompletion K) = x₁ := by
-        have hz2 := hz
-        rw [formalPoint_of_param_ne_zero hW h0] at hz2
-        simp only [Point.some.injEq] at hz2
-        exact hz2.1
-      have hx₂ : ((z' () : v.adicCompletionIntegers K) : v.adicCompletion K) /
-          ((W₀.wEval (z' ()) : v.adicCompletionIntegers K) : v.adicCompletion K) = x₂ := by
-        have hz2 := hz'
-        rw [formalPoint_of_param_ne_zero hW h0'] at hz2
-        simp only [Point.some.injEq] at hz2
-        exact hz2.1
-      have hzm : (z () : v.adicCompletionIntegers K) ∈
-          maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) :=
-        (param_pow_iff (z ()).prop h0 n).mpr (by rw [hx₁]; exact hP)
-      have hzm' : (z' () : v.adicCompletionIntegers K) ∈
-          maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) :=
-        (param_pow_iff (z' ()).prop h0' n).mpr (by rw [hx₂]; exact hQ)
-      have hsum : Point.some x₁ y₁ h₁ + Point.some x₂ y₂ h₂ = formalPoint hW (z + z') := by
-        rw [formalPoint_add hW, hz, hz']
-      have hsm := add_param_mem_pow hzm hzm'
-      rcases eq_or_ne (((z + z') ()) : v.adicCompletionIntegers K) 0 with hs0 | hs0
-      · rw [Set.mem_ofPred_eq, hsum, formalPoint_of_param_eq_zero hW hs0]
-        trivial
-      · rw [Set.mem_ofPred_eq, hsum, formalPoint_of_param_ne_zero hW hs0]
-        exact (param_pow_iff ((z + z') ()).prop hs0 n).mp hsm
+      obtain ⟨z, hz⟩ := exists_formalPoint_eq_some hW h₁ ((exp_le_exp.mpr (by lia)).trans hP)
+      obtain ⟨z', hz'⟩ := exists_formalPoint_eq_some hW h₂ ((exp_le_exp.mpr (by lia)).trans hQ)
+      have hm := add_param_mem_pow
+        ((exp_le_valued_iff_mem_pow_of_formalPoint_eq_some hW hz n).mp hP)
+        ((exp_le_valued_iff_mem_pow_of_formalPoint_eq_some hW hz' n).mp hQ)
+      rw [← hz, ← hz', ← formalPoint_add hW]
+      rcases he : formalPoint hW (z + z') with _ | ⟨x, y, h⟩
+      · trivial
+      · exact (exp_le_valued_iff_mem_pow_of_formalPoint_eq_some hW he n).mpr hm
 
 variable {hW : W₀.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) = W}
   {n : ℕ}
@@ -533,6 +446,16 @@ theorem filtration_anti {m n : ℕ} (hmn : m ≤ n) : filtration hW n ≤ filtra
     refine le_trans (exp_le_exp.mpr ?_) hP
     lia
 
+theorem _root_.Valuation.map_sq_add_mul_add_of_one_lt {R Γ₀ : Type*} [Ring R]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {L a b : R} (hL : 1 < v L)
+    (ha : v a ≤ 1) (hb : v b ≤ 1) :
+    v (L ^ 2 + a * L + b) = v L ^ 2 := by
+  have haL : v (a * L) < v (L ^ 2) := by
+    rw [map_mul, map_pow]
+    exact (mul_le_of_le_one_left' ha).trans_lt (lt_self_pow₀ hL one_lt_two)
+  have h2 : v (L ^ 2 + a * L) = v L ^ 2 := by rw [v.map_add_eq_of_lt_left haL, map_pow]
+  rw [v.map_add_eq_of_lt_left (h2 ▸ hb.trans_lt (one_lt_pow₀ hL two_ne_zero)), h2]
+
 /-- If the chord slope towards the negative of the base point has valuation at least
 `exp 1`, the difference of the two (integral) points lies in the kernel of reduction. -/
 private lemma sub_mem_filtration_of_slope {x₀ y₀ x y : v.adicCompletion K}
@@ -540,32 +463,32 @@ private lemma sub_mem_filtration_of_slope {x₀ y₀ x y : v.adicCompletion K}
     (hx₀ : Valued.v x₀ ≤ 1) (hxI : Valued.v x ≤ 1)
     (hs : exp (1 : ℤ) ≤ Valued.v ((y - W.negY x₀ y₀) / (x - x₀))) :
     (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  have ha₁ : Valued.v W.a₁ ≤ 1 := valued_a₁ hW
-  have ha₂ : Valued.v W.a₂ ≤ 1 := valued_a₂ hW
-  rw [sub_eq_add_neg, Point.neg_some,
-    Point.add_some (fun hc ↦ hxx hc.1), some_mem_filtration]
-  rw [Affine.slope_of_X_ne hxx, Affine.addX]
-  set L : v.adicCompletion K := (y - W.negY x₀ y₀) / (x - x₀) with hL
-  have hL1 : (1 : ℤᵐ⁰) < Valued.v L :=
-    lt_of_lt_of_le (by rw [← exp_zero, exp_lt_exp]; lia) hs
-  have hbig : ∀ c : ℤᵐ⁰, c ≤ 1 → c < Valued.v L ^ 2 := fun c hc ↦
-    lt_of_le_of_lt hc (by
-      calc (1 : ℤᵐ⁰) < Valued.v L := hL1
-        _ = Valued.v L ^ 1 := (pow_one _).symm
-        _ < Valued.v L ^ 2 := pow_lt_pow_right₀ hL1 (by lia))
-  have hrest : Valued.v (W.a₁ * L - W.a₂ - x - x₀) < Valued.v L ^ 2 := by
-    refine lt_of_le_of_lt (Valuation.map_sub _ _ _) (max_lt (lt_of_le_of_lt
-      (Valuation.map_sub _ _ _) (max_lt (lt_of_le_of_lt (Valuation.map_sub _ _ _)
-        (max_lt ?_ (hbig _ ha₂))) (hbig _ hxI))) (hbig _ hx₀))
-    rw [map_mul]
-    calc Valued.v W.a₁ * Valued.v L ≤ 1 * Valued.v L := mul_le_mul' ha₁ le_rfl
-      _ = Valued.v L ^ 1 := by rw [one_mul, pow_one]
-      _ < Valued.v L ^ 2 := pow_lt_pow_right₀ hL1 (by lia)
-  rw [show L ^ 2 + W.a₁ * L - W.a₂ - x - x₀ = L ^ 2 + (W.a₁ * L - W.a₂ - x - x₀) by ring,
-    Valuation.map_add_eq_of_lt_left _ (by rw [map_pow]; exact hrest), map_pow]
-  refine le_trans (le_of_eq ?_) (pow_le_pow_left' hs 2)
-  rw [← exp_nsmul, nsmul_eq_mul]
-  norm_num
+  have hb : Valued.v (-(W.a₂ + (x + x₀))) ≤ 1 := by
+    rw [Valuation.map_neg]
+    exact Valuation.map_add_le _ (valued_a₂ hW) (Valuation.map_add_le _ hxI hx₀)
+  rw [sub_eq_add_neg, Point.neg_some, Point.add_some (fun hc ↦ hxx hc.1), some_mem_filtration,
+    slope_of_X_ne hxx, addX, sub_sub, sub_sub, sub_eq_add_neg,
+    Valuation.map_sq_add_mul_add_of_one_lt _ ((one_lt_exp_iff.mpr one_pos).trans_le hs)
+      (valued_a₁ hW) hb]
+  simpa [← exp_nsmul] using pow_le_pow_left' hs 2
+
+/-- At a nonsingular point with `y = negY x y` (a `2`-torsion point), the partial derivative of
+the Weierstrass polynomial in `X` does not vanish. -/
+lemma Nonsingular.evalEval_polynomialX_ne_zero_of_eq_negY {A : Type*} [CommRing A]
+    {W' : Affine A} {x y : A} (h : W'.Nonsingular x y) (hy : y = W'.negY x y) :
+    W'.polynomialX.evalEval x y ≠ 0 :=
+  h.2.resolve_right fun hc ↦ hc <| by
+    rw [evalEval_polynomialY]
+    linear_combination (norm := (rw [negY]; ring1)) hy
+
+/-- The finite-difference identity for the Weierstrass equation: for two points on `W'`, the
+product `(y₁ - negY x₂ y₂) * (y₁ - y₂)` is divisible by `x₁ - x₂`, with an explicit cofactor. -/
+lemma sub_negY_mul_sub {A : Type*} [CommRing A] {W' : Affine A} {x₁ y₁ x₂ y₂ : A}
+    (h₁ : W'.Equation x₁ y₁) (h₂ : W'.Equation x₂ y₂) :
+    (y₁ - W'.negY x₂ y₂) * (y₁ - y₂) =
+      (x₁ - x₂) * (x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W'.a₂ * (x₁ + x₂) + W'.a₄ - W'.a₁ * y₁) := by
+  rw [negY]
+  linear_combination (W'.equation_iff x₁ y₁).mp h₁ - (W'.equation_iff x₂ y₂).mp h₂
 
 /-- The congruence level around a `2`-torsion base point: the chord slope is estimated
 through the finite-difference identity, whose second factor is congruent to the partial
@@ -575,32 +498,18 @@ private lemma exists_level_sub_mem_of_two_torsion {x₀ y₀ : v.adicCompletion 
     ∃ s : ℕ, ∀ {x y : v.adicCompletion K} (h : W.Nonsingular x y),
       Valued.v (x - x₀) ≤ exp (-(s : ℤ)) → Valued.v (y - y₀) ≤ exp (-(s : ℤ)) →
       (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  have hφ0 : W.a₁ * y₀ - (3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄) ≠ 0 := by
-    refine ((W.nonsingular_iff' x₀ y₀).mp h₀).2.resolve_right fun hc ↦ hc ?_
-    rw [Affine.negY] at hψ0
-    linear_combination hψ0
+  have hψ : y₀ = W.negY x₀ y₀ := sub_eq_zero.mp hψ0
   obtain ⟨c, hc⟩ : ∃ c : ℤ,
-      Valued.v (W.a₁ * y₀ - (3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄)) = exp c :=
-    ⟨_, (exp_log (by simpa using hφ0)).symm⟩
+      Valued.v (W.a₁ * y₀ - (3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄)) = exp c := by
+    refine ⟨_, (exp_log ?_).symm⟩
+    simpa [evalEval_polynomialX] using h₀.evalEval_polynomialX_ne_zero_of_eq_negY hψ
   set s : ℕ := (1 - c).toNat
   refine ⟨s, fun {x y} h hx hy ↦ ?_⟩
   have hsc : 1 - c ≤ (s : ℤ) := Int.self_le_toNat _
-  rcases eq_or_ne x x₀ with heq | hxx
-  · -- same `x`-coordinate: the points coincide (`ψ = 0` collapses the dichotomy)
-    have hy0 : y = y₀ := by
-      rcases W.Y_eq_of_X_eq h.left h₀.left heq with hy' | hy'
-      · exact hy'
-      · rw [hy', ← sub_eq_zero, show W.negY x₀ y₀ - y₀ = -(y₀ - W.negY x₀ y₀) by ring,
-          hψ0, neg_zero]
-    have hPQ : (.some x y h : W.Point) = .some x₀ y₀ h₀ := by subst heq hy0; rfl
-    rw [hPQ, sub_self]
-    exact zero_mem _
-  · -- distinct `x`-coordinates: the finite-difference identity gives the numerator bound
-    have hid : (y - W.negY x₀ y₀) * (y - y₀) = (x - x₀) *
-        (x ^ 2 + x * x₀ + x₀ ^ 2 + W.a₂ * (x + x₀) + W.a₄ - W.a₁ * y) := by
-      rw [Affine.negY]
-      linear_combination (W.equation_iff x y).mp h.left - (W.equation_iff x₀ y₀).mp h₀.left
-    have hval := congrArg Valued.v hid
+  rcases eq_or_ne x x₀ with rfl | hxx
+  · obtain rfl : y = y₀ := (W.Y_eq_of_X_eq h.left h₀.left rfl).elim id (·.trans hψ.symm)
+    simp
+  · have hval := congrArg Valued.v (sub_negY_mul_sub h.left h₀.left)
     rw [map_mul, map_mul, valued_num_of_two_torsion hW hx₀ hc hsc hx hy] at hval
     exact sub_mem_filtration_of_slope h₀ h hxx hx₀ (valued_le_one_of_sub hx hx₀)
       (exp_one_le_valued_slope hxx hsc hy hval)
@@ -614,32 +523,21 @@ private lemma exists_level_sub_mem_of_ne_negY {x₀ y₀ : v.adicCompletion K}
       (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
   obtain ⟨c, hc⟩ : ∃ c : ℤ, Valued.v (y₀ - W.negY x₀ y₀) = exp c :=
     ⟨_, (exp_log (by simpa using hψ0)).symm⟩
-  set s : ℕ := (1 - c).toNat
-  refine ⟨s, fun {x y} h hx hy ↦ ?_⟩
-  have hsc : 1 - c ≤ (s : ℤ) := Int.self_le_toNat _
-  rcases eq_or_ne x x₀ with heq | hxx
-  · rcases W.Y_eq_of_X_eq h.left h₀.left heq with hy' | hy'
-    · have hPQ : (.some x y h : W.Point) = .some x₀ y₀ h₀ := by subst heq hy'; rfl
-      rw [hPQ, sub_self]
-      exact zero_mem _
-    · -- `y = negY`: excluded, since `y − y₀ = −ψ` is too large
-      exfalso
-      rw [hy', show W.negY x₀ y₀ - y₀ = -(y₀ - W.negY x₀ y₀) by ring, Valuation.map_neg,
-        hc, exp_le_exp] at hy
-      lia
-  · -- distinct `x`-coordinates: the numerator has valuation `v(ψ)`
-    have hnum : Valued.v (y - W.negY x₀ y₀) = exp c := by
-      rw [show y - W.negY x₀ y₀ = (y₀ - W.negY x₀ y₀) + (y - y₀) by ring,
-        Valuation.map_add_eq_of_lt_left, hc]
-      refine lt_of_le_of_lt hy ?_
-      rw [hc, exp_lt_exp]
-      lia
-    refine sub_mem_filtration_of_slope h₀ h hxx hx₀ (valued_le_one_of_sub hx hx₀) ?_
-    obtain ⟨dx, hdx⟩ : ∃ dx : ℤ, Valued.v (x - x₀) = exp dx :=
-      ⟨_, (exp_log (by simpa using sub_ne_zero.mpr hxx)).symm⟩
-    rw [map_div₀, hnum, hdx, ← exp_sub, exp_le_exp]
-    have hdx' : dx ≤ -(s : ℤ) := by rwa [hdx, exp_le_exp] at hx
+  refine ⟨(1 - c).toNat, fun {x y} h hx hy ↦ ?_⟩
+  have hlt : Valued.v (y - y₀) < Valued.v (y₀ - W.negY x₀ y₀) := by
+    grw [hy, hc, exp_lt_exp]
     lia
+  rcases eq_or_ne x x₀ with rfl | hxx
+  · obtain rfl : y = y₀ := (W.Y_eq_of_X_eq h.left h₀.left rfl).resolve_right fun hy' ↦ by
+      rw [hy', ← neg_sub, Valuation.map_neg] at hlt
+      exact hlt.false
+    rw [sub_self]
+    exact zero_mem _
+  refine sub_mem_filtration_of_slope h₀ h hxx hx₀ (valued_le_one_of_sub hx hx₀) ?_
+  rw [map_div₀, ← sub_add_sub_cancel y y₀, Valuation.map_add_eq_of_lt_right _ hlt, hc,
+    le_div_iff₀ ((Valuation.pos_iff _).mpr (sub_ne_zero.mpr hxx))]
+  grw [hx, ← exp_add, exp_le_exp]
+  lia
 
 /-- Around each integral point of the curve there is a congruence level `s` such that
 every on-curve point congruent to it modulo `𝔪^s` differs from it by an element of the
@@ -709,28 +607,27 @@ private lemma exists_sfun_eval_eq {n : ℕ} {π : v.adicCompletionIntegers K} (h
     {w : v.adicCompletionIntegers K} (hw : w ∈ maximalIdeal (v.adicCompletionIntegers K)) :
     ∃ P : filtration hW n, MvPSeries.eval (fun _ : Unit ↦ sfun P) lhat = w := by
   have hsw : MvPSeries.eval (fun _ : Unit ↦ w) ehat ∈
-      maximalIdeal (v.adicCompletionIntegers K) := ChabautyColeman.eval_unit_mem hw he0
-  obtain ⟨z, hzdef⟩ : ∃ z : W₀.formalGroupLaw.Points, z = fun _ ↦
-    ⟨π ^ n * MvPSeries.eval (fun _ : Unit ↦ w) ehat, Ideal.mul_mem_left _ _ hsw⟩ := ⟨_, rfl⟩
-  have hzpow : (z () : v.adicCompletionIntegers K) ∈
-      maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) := by
-    have hz : (z () : v.adicCompletionIntegers K)
-        = π ^ n * MvPSeries.eval (fun _ : Unit ↦ w) ehat := by rw [hzdef]
-    rw [hz, hmax, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-    obtain ⟨u, hu⟩ := Ideal.mem_span_singleton.mp (hmax ▸ hsw)
-    exact ⟨u, by rw [hu, pow_succ]; ring⟩
-  refine ⟨⟨((θ z : filtration hW 0) : W.Point), (hθ z n).mp hzpow⟩, ?_⟩
-  have hP : θ.symm (AddSubgroup.inclusion (filtration_anti (hW := hW) n.zero_le)
-      ⟨((θ z : filtration hW 0) : W.Point), (hθ z n).mp hzpow⟩) = z := by
-    rw [show AddSubgroup.inclusion (filtration_anti (hW := hW) n.zero_le)
-      ⟨((θ z : filtration hW 0) : W.Point), (hθ z n).mp hzpow⟩ = θ z from
-        Subtype.ext rfl, θ.symm_apply_apply]
-  have hsfun : sfun ⟨((θ z : filtration hW 0) : W.Point), (hθ z n).mp hzpow⟩
-      = MvPSeries.eval (fun _ : Unit ↦ w) ehat := by
-    refine mul_left_cancel₀ (pow_ne_zero n hπ0) ?_
-    rw [← hseq, hP, hzdef]
-  rw [hsfun]
-  exact ChabautyColeman.eval_eval_of_subst_eq_X hw he0 hle
+      maximalIdeal (v.adicCompletionIntegers K) := eval_unit_mem hw he0
+  let z : W₀.formalGroupLaw.Points := fun _ ↦
+    ⟨π ^ n * MvPSeries.eval (fun _ : Unit ↦ w) ehat, Ideal.mul_mem_left _ _ hsw⟩
+  have hz : (z () : v.adicCompletionIntegers K) ∈
+      maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) :=
+    pow_succ (maximalIdeal (v.adicCompletionIntegers K)) n ▸
+      Ideal.mul_mem_mul (Ideal.pow_mem_pow (hmax ▸ Ideal.mem_span_singleton_self π) n) hsw
+  have hsfun : sfun ⟨θ z, (hθ z n).mp hz⟩ = MvPSeries.eval (fun _ : Unit ↦ w) ehat :=
+    mul_left_cancel₀ (pow_ne_zero n hπ0) <| (hseq _).symm.trans congr(↑($(θ.symm_apply_apply z) ()))
+  exact ⟨_, hsfun ▸ eval_eval_of_subst_eq_X hw he0 hle⟩
+
+@[to_additive]
+theorem _root_.IsOfFinOrder.eq_one_of_forall_prime_pow_eq_one {G : Type*} [Monoid G] {x : G}
+    (hx : IsOfFinOrder x) (h : ∀ p : ℕ, p.Prime → ∀ y : G, y ^ p = 1 → y = 1) : x = 1 := by
+  by_contra hx1
+  obtain ⟨q, hq, hqx⟩ := (orderOf x).exists_prime_and_dvd (mt orderOf_eq_one_iff.mp hx1)
+  have hord := orderOf_pow_orderOf_div hx.orderOf_pos.ne' hqx
+  have hpow := pow_orderOf_eq_one (x ^ (orderOf x / q))
+  rw [hord] at hpow
+  rw [h q hq _ hpow, orderOf_one] at hord
+  exact hq.one_lt.ne hord
 
 /-- **The kernel of reduction is torsion-free** under the standard ramification condition
 (Silverman VII.3.1(b)/VII.3.4): if the residue characteristic `p` satisfies
@@ -743,35 +640,15 @@ theorem eq_zero_of_isOfFinAddOrder_of_mem_filtration {p : ℕ} (hp : p.Prime)
     (hpram : (p : v.adicCompletionIntegers K) ∉
       maximalIdeal (v.adicCompletionIntegers K) ^ (p - 1))
     {P : W.Point} (hP : P ∈ filtration hW 0) (hord : IsOfFinAddOrder P) : P = 0 := by
-  by_contra hP0
-  obtain ⟨q, hq, hqdvd⟩ := (addOrderOf P).exists_prime_and_dvd
-    fun h1 ↦ hP0 (AddMonoid.addOrderOf_eq_one_iff.mp h1)
-  have hQmem : (addOrderOf P / q) • P ∈ filtration hW 0 :=
-    AddSubgroup.nsmul_mem _ hP _
-  have hQq : q • ((addOrderOf P / q) • P) = 0 := by
-    rw [← mul_nsmul, Nat.div_mul_cancel hqdvd]
-    exact addOrderOf_nsmul_eq_zero P
-  have hQ0 : (addOrderOf P / q) • P ≠ 0 := by
-    intro h
-    have hdvd := addOrderOf_dvd_iff_nsmul_eq_zero.mpr h
-    have hnpos : 0 < addOrderOf P := hord.addOrderOf_pos
-    have hmul : addOrderOf P = q * (addOrderOf P / q) := (Nat.mul_div_cancel' hqdvd).symm
-    have hm0 : addOrderOf P / q ≠ 0 := fun h0 ↦ by rw [h0, mul_zero] at hmul; lia
-    have hle := Nat.le_of_dvd (Nat.pos_of_ne_zero hm0) hdvd
-    have h2m := Nat.mul_le_mul_right (addOrderOf P / q) hq.two_le
-    lia
-  obtain ⟨θ, hθ⟩ := exists_points_equiv_filtration (hW := hW)
-  have hz : q • θ.symm ⟨(addOrderOf P / q) • P, hQmem⟩ = 0 := by
-    rw [← map_nsmul, show q • (⟨(addOrderOf P / q) • P, hQmem⟩ : filtration hW 0) = 0 from
-      Subtype.ext (by rw [AddSubgroup.coe_nsmul]; exact hQq), map_zero]
-  have hzz : θ.symm ⟨(addOrderOf P / q) • P, hQmem⟩ = 0 := by
+  obtain ⟨θ, -⟩ := exists_points_equiv_filtration (hW := hW)
+  have hfin : IsOfFinAddOrder (θ.symm ⟨P, hP⟩) :=
+    ((Subtype.val_injective.comp θ.injective).isOfFinAddOrder_iff
+      (f := (filtration hW 0).subtype.comp θ.toAddMonoidHom)).mp (by simpa)
+  have hz : θ.symm ⟨P, hP⟩ = 0 := hfin.eq_zero_of_forall_prime_nsmul_eq_zero fun q hq z hqz ↦ by
     rcases eq_or_ne q p with rfl | hqp
-    · exact points_eq_zero_of_nsmul_residueChar hp hpmem hpram hz
-    · exact points_eq_zero_of_nsmul_prime_ne hp hq hpmem hqp hz
-  refine hQ0 ?_
-  have h1 := congrArg θ hzz
-  rw [θ.apply_symm_apply, map_zero] at h1
-  simpa using congrArg Subtype.val h1
+    · exact points_eq_zero_of_nsmul_residueChar hp hpmem hpram hqz
+    · exact points_eq_zero_of_nsmul_prime_ne hp hq hpmem hqp hqz
+  simpa using congr(((θ $hz : filtration hW 0) : W.Point))
 
 /-- Torsion points of `E(K_v)` with the same image modulo the kernel of reduction agree:
 the reduction map is injective on torsion under the ramification condition. -/
@@ -792,43 +669,39 @@ order) with kernel the next step, and it takes values in a finite quotient. -/
 private lemma relIndex_filtration_succ_ne_zero (k : ℕ) :
     (filtration hW (k + 1)).relIndex (filtration hW k) ≠ 0 := by
   obtain ⟨θ, hθ⟩ := exists_points_equiv_filtration (hW := hW)
-  -- the parameter of a point of the `k`-th filtration step
-  obtain ⟨par, hpar⟩ : ∃ par : filtration hW k → W₀.formalGroupLaw.Points,
-      par = fun P ↦ θ.symm ⟨P.val, filtration_anti (Nat.zero_le k) P.prop⟩ := ⟨_, rfl⟩
+  let par : filtration hW k →+ W₀.formalGroupLaw.Points :=
+    θ.symm.toAddMonoidHom.comp (AddSubgroup.inclusion (filtration_anti (Nat.zero_le k)))
   have hθpar (P : filtration hW k) : ((θ (par P) : filtration hW 0) : W.Point) = P.val := by
-    rw [hpar, θ.apply_symm_apply]
-  have hparam (P : filtration hW k) : ((par P) () : v.adicCompletionIntegers K) ∈
+    simp [par]
+  have hparam (P : filtration hW k) : (par P () : v.adicCompletionIntegers K) ∈
       maximalIdeal (v.adicCompletionIntegers K) ^ (k + 1) :=
-    (hθ _ k).mpr (by rw [hθpar]; exact P.prop)
-  have hpar_add (P Q : filtration hW k) : par (P + Q) = par P + par Q := by
-    simp only [hpar]
-    rw [← map_add]
-    exact congrArg θ.symm (Subtype.ext rfl)
-  -- the parameter map modulo `𝔪^(k+2)` is additive
-  have hadd (P Q : filtration hW k) :
-      Ideal.Quotient.mk (maximalIdeal (v.adicCompletionIntegers K) ^ (k + 2))
-          ((par (P + Q)) ()) =
-        Ideal.Quotient.mk (maximalIdeal (v.adicCompletionIntegers K) ^ (k + 2))
-          ((par P) ()) +
-        Ideal.Quotient.mk (maximalIdeal (v.adicCompletionIntegers K) ^ (k + 2))
-          ((par Q) ()) := by
-    rw [hpar_add]
-    exact mk_add_param (hparam P) (hparam Q)
-  obtain ⟨f, hf⟩ : ∃ f : filtration hW k →+ v.adicCompletionIntegers K ⧸
-      (maximalIdeal (v.adicCompletionIntegers K) ^ (k + 2)),
-      f = AddMonoidHom.mk'
-        (fun P ↦ Ideal.Quotient.mk _ (((par P) ()) : v.adicCompletionIntegers K)) hadd :=
-    ⟨_, rfl⟩
+    (hθ _ k).mpr (hθpar P ▸ P.prop)
+  have := finite_quotient_pow (K := K) (v := v) (k + 2)
+  let f : filtration hW k →+ v.adicCompletionIntegers K ⧸
+      maximalIdeal (v.adicCompletionIntegers K) ^ (k + 2) :=
+    AddMonoidHom.mk' (fun P ↦ Ideal.Quotient.mk _ (par P ())) fun P Q ↦ by
+      rw [map_add]
+      exact mk_add_param (hparam P) (hparam Q)
   have hker : f.ker = (filtration hW (k + 1)).addSubgroupOf (filtration hW k) := by
     ext P
-    rw [AddMonoidHom.mem_ker, AddSubgroup.mem_addSubgroupOf, hf, AddMonoidHom.mk'_apply,
+    rw [AddMonoidHom.mem_ker, AddSubgroup.mem_addSubgroupOf, AddMonoidHom.mk'_apply,
       Ideal.Quotient.eq_zero_iff_mem, hθ _ (k + 1), hθpar]
-  have hfin : Finite (v.adicCompletionIntegers K ⧸
-      (maximalIdeal (v.adicCompletionIntegers K) ^ (k + 2))) := finite_quotient_pow (k + 2)
-  have hrel : (filtration hW (k + 1)).relIndex (filtration hW k) = f.ker.index :=
-    congrArg AddSubgroup.index hker.symm
-  rw [hrel, AddSubgroup.index_ker, Nat.card_ne_zero]
-  exact ⟨⟨0, 0, map_zero f⟩, Set.Finite.to_subtype (Set.toFinite _)⟩
+  rw [AddSubgroup.relIndex, ← hker]
+  exact AddSubgroup.FiniteIndex.index_ne_zero
+
+open Topology in
+/-- If every point `x` of a compact set `s` has a witness `a` for which `r y a` holds for all `y`
+of `s` near `x`, then finitely many witnesses serve all points of `s`. -/
+theorem _root_.IsCompact.exists_finite_forall_exists_of_eventually {X α : Type*}
+    [TopologicalSpace X] {s : Set X} (hs : IsCompact s) {r : X → α → Prop}
+    (h : ∀ x ∈ s, ∃ a, ∀ᶠ y in 𝓝[s] x, r y a) :
+    ∃ P : Set α, P.Finite ∧ ∀ x ∈ s, ∃ a ∈ P, r x a := by
+  refine hs.induction_on (p := fun t ↦ ∃ P : Set α, P.Finite ∧ ∀ x ∈ t, ∃ a ∈ P, r x a)
+    ⟨∅, by simp⟩ (fun _ _ hst ↦ .imp fun _ hP ↦ ⟨hP.1, fun x hx ↦ hP.2 x (hst hx)⟩)
+    (fun _ _ ⟨P, hP, hPs⟩ ⟨Q, hQ, hQt⟩ ↦ ⟨P ∪ Q, hP.union hQ, ?_⟩) fun x hx ↦ ?_
+  · grind
+  · obtain ⟨a, ha⟩ := h x hx
+    exact ⟨_, ha, {a}, Set.finite_singleton a, fun _ hy ↦ ⟨a, rfl, hy⟩⟩
 
 /-- Finitely many integral points cover the integral locus of the curve up to elements of
 the kernel of reduction (by compactness and the local congruence levels). -/
@@ -836,35 +709,17 @@ private lemma exists_finite_integral_cover :
     ∃ P : Set W.Point, P.Finite ∧ ∀ {x y : v.adicCompletion K}
       (h : W.Nonsingular x y), Valued.v x ≤ 1 → Valued.v y ≤ 1 →
       ∃ p ∈ P, (.some x y h : W.Point) - p ∈ filtration hW 0 := by
-  obtain ⟨Z, hZdef⟩ : ∃ Z : Set ((v.adicCompletion K) × (v.adicCompletion K)),
-      Z = {p | W.Equation p.1 p.2 ∧ Valued.v p.1 ≤ 1 ∧ Valued.v p.2 ≤ 1} := ⟨_, rfl⟩
-  have hZcpt : IsCompact Z := by
-    rw [hZdef]
-    exact isCompact_integralPoints
-  have hns : ∀ p : ↥Z, W.Nonsingular p.val.1 p.val.2 := fun ⟨q, hq⟩ ↦
-    (W.equation_iff_nonsingular_of_Δ_ne_zero W.isUnit_Δ.ne_zero).mp (by
-      rw [hZdef] at hq
-      exact hq.1)
-  have hint : ∀ p : ↥Z, Valued.v p.val.1 ≤ 1 := fun ⟨q, hq⟩ ↦ by
-    rw [hZdef] at hq
-    exact hq.2.1
-  choose sfun hsfun using fun p : ↥Z ↦ exists_level_sub_mem (hns p) (hint p)
-  obtain ⟨t, ht⟩ := hZcpt.elim_finite_subcover
-    (fun p : ↥Z ↦ {b : v.adicCompletion K | Valued.v (b - p.val.1) ≤ exp (-(sfun p : ℤ))} ×ˢ
-      {b : v.adicCompletion K | Valued.v (b - p.val.2) ≤ exp (-(sfun p : ℤ))})
-    (fun p ↦ (isOpen_le_ball _ _).prod (isOpen_le_ball _ _))
-    (fun q hq ↦ Set.mem_iUnion.mpr ⟨⟨q, hq⟩, by
-      refine Set.mem_prod.mpr ⟨?_, ?_⟩ <;>
-        · rw [Set.mem_ofPred, sub_self, map_zero]
-          exact zero_le⟩)
-  refine ⟨(fun p : ↥Z ↦ (.some p.val.1 p.val.2 (hns p) : W.Point)) '' t,
-    t.finite_toSet.image _, fun {x y} h hxI hyI ↦ ?_⟩
-  have hqZ : (x, y) ∈ Z := by
-    rw [hZdef]
-    exact ⟨h.left, hxI, hyI⟩
-  obtain ⟨p, hpt, hpU⟩ := Set.mem_iUnion₂.mp (ht hqZ)
-  exact ⟨_, Set.mem_image_of_mem _ hpt,
-    hsfun p h (Set.mem_prod.mp hpU).1 (Set.mem_prod.mp hpU).2⟩
+  obtain ⟨P, hP, hcov⟩ := isCompact_integralPoints (W := W)
+    |>.exists_finite_forall_exists_of_eventually
+    (r := fun q p ↦ ∀ h : W.Nonsingular q.1 q.2,
+      (.some q.1 q.2 h : W.Point) - p ∈ filtration hW 0)
+    fun q ⟨hq, hx, _⟩ ↦ by
+      have h₀ := (W.equation_iff_nonsingular_of_Δ_ne_zero W.isUnit_Δ.ne_zero).mp hq
+      obtain ⟨s, hs⟩ := exists_level_sub_mem h₀ hx
+      refine ⟨.some _ _ h₀, mem_nhdsWithin_of_mem_nhds ?_⟩
+      filter_upwards [prod_mem_nhds ((isOpen_le_ball q.1 (-s)).mem_nhds (by simp))
+        ((isOpen_le_ball q.2 (-s)).mem_nhds (by simp))] with p hp h using hs h hp.1 hp.2
+  exact ⟨P, hP, fun h hx hy ↦ (hcov (_, _) ⟨h.1, hx, hy⟩).imp fun _ hp ↦ ⟨hp.1, hp.2 h⟩⟩
 
 /-- The kernel of reduction has finite index in `E(K_v)`: the complement consists of
 integral points, which a compactness argument covers by finitely many congruence
@@ -912,31 +767,16 @@ theorem exists_filtration_equiv (hW : W₀.map (algebraMap (v.adicCompletionInte
   obtain ⟨n, π, lhat, ehat, -, hπ0, hmax, hl0, he0, hle, hel, hadd⟩ :=
     exists_scaledLog (v := v) (K := K) W₀.formalGroupLaw
   obtain ⟨θ, hθ⟩ := exists_points_equiv_filtration (hW := hW)
-  -- the scaled parameter `s_P` of a point of the `n`-th filtration step
-  have hs (P : filtration hW n) : ∃ s ∈ maximalIdeal (v.adicCompletionIntegers K),
-      (θ.symm (AddSubgroup.inclusion (filtration_anti (hW := hW) n.zero_le) P) () :
-        v.adicCompletionIntegers K) = π ^ n * s := by
-    refine exists_pi_pow_factor hmax ((hθ _ n).mpr ?_)
-    rw [θ.apply_symm_apply, AddSubgroup.coe_inclusion]
-    exact P.prop
-  choose sfun hsmem hseq using hs
-  have hℓmem (P : filtration hW n) : MvPSeries.eval (fun _ : Unit ↦ sfun P) lhat ∈
-      maximalIdeal (v.adicCompletionIntegers K) :=
-    ChabautyColeman.eval_unit_mem (hsmem P) hl0
-  have hbij : Function.Bijective (fun P : filtration hW n ↦
-      (⟨MvPSeries.eval (fun _ : Unit ↦ sfun P) lhat, hℓmem P⟩ :
-        maximalIdeal (v.adicCompletionIntegers K))) := by
-    refine ⟨fun P Q h ↦ sfun_eval_injective θ hl0 hel hsmem hseq ?_, fun ⟨w, hw⟩ ↦ ?_⟩
-    · rwa [Subtype.mk.injEq] at h
-    · obtain ⟨P, hP⟩ := exists_sfun_eval_eq hπ0 hmax θ hθ he0 hle hseq hw
-      exact ⟨P, Subtype.ext hP⟩
+  choose sfun hsmem hseq using fun P : filtration hW n ↦ exists_pi_pow_factor hmax
+    ((hθ (θ.symm (AddSubgroup.inclusion (filtration_anti n.zero_le) P)) n).mpr (by simp))
   obtain ⟨E2⟩ := maximalIdeal_addEquiv hπ0 hmax
-  refine ⟨n, ⟨(AddEquiv.ofBijective (AddMonoidHom.mk' _ fun P Q ↦ Subtype.ext ?_)
-    hbij).trans E2⟩⟩
-  change MvPSeries.eval (fun _ : Unit ↦ sfun (P + Q)) lhat
-    = MvPSeries.eval (fun _ : Unit ↦ sfun P) lhat + MvPSeries.eval (fun _ : Unit ↦ sfun Q) lhat
-  rw [sfun_add hπ0 θ hsmem hseq P Q]
-  exact ChabautyColeman.eval_scaledFC_add W₀.formalGroupLaw hadd (hsmem P) (hsmem Q)
+  refine ⟨n, ⟨(AddEquiv.ofBijective (AddMonoidHom.mk'
+    (fun P ↦ ⟨MvPSeries.eval (fun _ : Unit ↦ sfun P) lhat, eval_unit_mem (hsmem P) hl0⟩)
+    fun P Q ↦ Subtype.ext ?_) ⟨fun P Q h ↦ ?_, fun ⟨w, hw⟩ ↦ ?_⟩).trans E2⟩⟩
+  · exact congr(MvPSeries.eval (fun _ : Unit ↦ $(sfun_add hπ0 θ hsmem hseq P Q)) lhat).trans
+      (eval_scaledFC_add W₀.formalGroupLaw hadd (hsmem P) (hsmem Q))
+  · exact sfun_eval_injective θ hl0 hel hsmem hseq (Subtype.ext_iff.mp h)
+  · exact (exists_sfun_eval_eq hπ0 hmax θ hθ he0 hle hseq hw).imp fun P ↦ Subtype.ext
 
 end WeierstrassCurve.Affine
 

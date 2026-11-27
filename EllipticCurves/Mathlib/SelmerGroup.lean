@@ -174,33 +174,8 @@ private lemma relIndex_range_comp_subtype {G : Type*} [AddCommGroup G]
     (((nsmulAddMonoidHom (α := G) n).comp U.subtype).range).relIndex
         (nsmulAddMonoidHom (α := G) n).range =
       ((nsmulAddMonoidHom (α := G) n).ker ⊔ U).index := by
-  set φG := nsmulAddMonoidHom (α := G) n
-  set B : AddSubgroup G := (φG.comp U.subtype).range
-  set C : AddSubgroup G := φG.ker ⊔ U
-  set ρ := (QuotientAddGroup.mk' (B.addSubgroupOf φG.range)).comp φG.rangeRestrict with hρdef
-  have hρ : Function.Surjective ρ :=
-    (QuotientAddGroup.mk'_surjective _).comp φG.rangeRestrict_surjective
-  have hker : ρ.ker = C := by
-    ext g
-    rw [AddMonoidHom.mem_ker, hρdef, AddMonoidHom.comp_apply, QuotientAddGroup.mk'_apply,
-      QuotientAddGroup.eq_zero_iff]
-    constructor
-    · intro ⟨u, hu⟩
-      refine AddSubgroup.mem_sup.mpr ⟨g - u, ?_, u, u.prop, by abel⟩
-      rw [AddMonoidHom.mem_ker, map_sub]
-      have : φG (u : G) = φG g := hu
-      rw [this, sub_self]
-    · intro hg
-      obtain ⟨k, hk, u, hu, rfl⟩ := AddSubgroup.mem_sup.mp hg
-      refine ⟨⟨u, hu⟩, ?_⟩
-      have hk0 : φG k = 0 := hk
-      change φG (u : G) = φG (k + u)
-      rw [map_add, hk0, zero_add]
-  calc B.relIndex φG.range
-      = Nat.card (φG.range ⧸ B.addSubgroupOf φG.range) := rfl
-    _ = Nat.card (G ⧸ C) := Nat.card_congr <| ((QuotientAddGroup.quotientKerEquivOfSurjective
-          ρ hρ).symm.trans (QuotientAddGroup.quotientAddEquivOfEq hker)).toEquiv
-    _ = C.index := rfl
+  rw [← AddMonoidHom.map_range, AddSubgroup.range_subtype, ← AddSubgroup.index_comap,
+    AddSubgroup.comap_map_eq, sup_comm]
 
 open AddSubgroup in
 /-- The second isomorphism theorem applied to `ker(n • ·)` and `U`:
@@ -235,40 +210,15 @@ theorem AddSubgroup.index_range_nsmul_mul_card_ker {G : Type*} [AddCommGroup G]
         (nsmulAddMonoidHom (α := U) n).range.index := by
   set φG := nsmulAddMonoidHom (α := G) n
   set φU := nsmulAddMonoidHom (α := U) n
-  set B : AddSubgroup G := (φG.comp U.subtype).range
-  set C : AddSubgroup G := φG.ker ⊔ U
-  -- the small subgroup `B = nU` sits in both `nG` and `U`
-  have hBA : B ≤ φG.range := by
-    rintro _ ⟨u, rfl⟩
-    exact ⟨u, rfl⟩
-  have hBU : B ≤ U := by
-    rintro _ ⟨u, rfl⟩
-    exact U.nsmul_mem u.prop n
-  have hUC : U ≤ C := le_sup_right
-  -- `B.relIndex U` is the index of `nU` in `U`
-  have hrBU : B.relIndex U = φU.range.index := by
-    have h : B.addSubgroupOf U = φU.range := by
-      ext u
-      exact ⟨fun ⟨w, hw⟩ ↦ ⟨w, Subtype.ext hw⟩, fun ⟨w, hw⟩ ↦ ⟨w, congrArg Subtype.val hw⟩⟩
-    rw [relIndex, h]
-  have hrBA : B.relIndex φG.range = C.index := relIndex_range_comp_subtype U n
-  have hUK : U.relIndex C * Nat.card φU.ker = Nat.card φG.ker :=
-    relIndex_sup_ker_mul_card_ker U n
-  -- assemble
-  have h24 : C.index * φG.range.index = φU.range.index * U.index := by
-    rw [← hrBA, ← hrBU, relIndex_mul_index hBA, relIndex_mul_index hBU]
-  have hCne : C.index ≠ 0 := by
-    intro h
-    exact FiniteIndex.index_ne_zero (H := U)
-      (Nat.eq_zero_of_zero_dvd (h ▸ AddSubgroup.index_dvd_of_le hUC))
-  have hA : φG.range.index = φU.range.index * U.relIndex C := by
-    refine Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hCne) ?_
-    rw [h24, ← relIndex_mul_index hUC]
-    ring
-  calc φG.range.index * Nat.card φU.ker
-      = φU.range.index * (U.relIndex C * Nat.card φU.ker) := by rw [hA]; ring
-    _ = φU.range.index * Nat.card φG.ker := by rw [hUK]
-    _ = Nat.card φG.ker * φU.range.index := mul_comm _ _
+  have hUC : U ≤ φG.ker ⊔ U := le_sup_right
+  have hC : (φG.ker ⊔ U).index ≠ 0 := (finiteIndex_of_le hUC).index_ne_zero
+  have h := relIndex_mul_index ((φG.range_comp U.subtype).trans_le (map_le_range ..))
+  have hU : U.map φG ≤ U := map_le_iff_le_comap.2 fun _ hu ↦ U.nsmul_mem hu n
+  rw [relIndex_range_comp_subtype, φG.range_comp, range_subtype, ← relIndex_mul_index hU,
+    relIndex, addSubgroupOf_map_nsmulAddMonoidHom_eq_range, ← relIndex_mul_index hUC] at h
+  have hA : φG.range.index = φU.range.index * U.relIndex (φG.ker ⊔ U) :=
+    mul_left_cancel₀ hC (h.trans (by ring))
+  rw [hA, mul_assoc, relIndex_sup_ker_mul_card_ker, mul_comm]
 
 /-- An additive equivalence maps the kernel of the multiplication-by-`n` map to the kernel of
 the multiplication-by-`n` map; compare `AddEquiv.map_range_nsmulAddMonoidHom`. -/
@@ -309,6 +259,16 @@ lemma Module.rank_eq_zero_of_finite (R M : Type*) [Ring R] [CharZero R] [AddComm
   rank_eq_zero_iff.mpr fun x ↦ ⟨addOrderOf x, Nat.cast_ne_zero.mpr (addOrderOf_pos x).ne',
     by rw [Nat.cast_smul_eq_nsmul]; exact addOrderOf_nsmul_eq_zero x⟩
 
+universe v in
+/-- Over a ring with the rank-nullity property, the rank of a product is the sum of the ranks.
+See `rank_prod'` for free modules over a ring with the strong rank condition. -/
+theorem rank_prod_of_hasRankNullity {R : Type*} {M N : Type v} [Ring R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] [HasRankNullity.{v} R] :
+    Module.rank R (M × N) = Module.rank R M + Module.rank R N := by
+  rw [← (LinearMap.fst R M N).rank_range_add_rank_ker,
+    LinearMap.range_eq_top.mpr Prod.fst_surjective, rank_top, LinearMap.ker_fst,
+    rank_range_of_injective _ LinearMap.inr_injective]
+
 open scoped DirectSum in
 open Module in
 /-- **The index of `n • G` in a finitely generated commutative group** `G` is
@@ -319,44 +279,18 @@ theorem AddSubgroup.index_range_nsmul_of_fg (G : Type*) [AddCommGroup G] [IsAddF
     (nsmulAddMonoidHom (α := G) n).range.index =
       n ^ finrank ℤ G * Nat.card (nsmulAddMonoidHom (α := G) n).ker := by
   obtain ⟨r, ι, fι, p, hp, e, ⟨eqv⟩⟩ := AddCommGroup.equiv_free_prod_directSum_zmod G
-  have hne (i : ι) : NeZero (p i ^ e i) := ⟨pow_ne_zero _ (hp i).pos.ne'⟩
-  have hTfin : Finite (⨁ i, ZMod (p i ^ e i)) := Finite.of_equiv _ DFinsupp.equivFunOnFintype.symm
-  have hidx : (nsmulAddMonoidHom (α := G) n).range.index
-      = (nsmulAddMonoidHom (α := (Fin r →₀ ℤ) × ⨁ i, ZMod (p i ^ e i)) n).range.index := by
-    simpa [AddEquiv.map_range_nsmulAddMonoidHom]
-      using (AddSubgroup.index_map_equiv (nsmulAddMonoidHom (α := G) n).range eqv).symm
-  have hker : Nat.card (nsmulAddMonoidHom (α := G) n).ker
-      = Nat.card (nsmulAddMonoidHom (α := (Fin r →₀ ℤ) × ⨁ i, ZMod (p i ^ e i)) n).ker := by
-    rw [← eqv.map_ker_nsmulAddMonoidHom n]
-    exact Nat.card_congr
-      (AddSubgroup.equivMapOfInjective _ eqv.toAddMonoidHom eqv.injective).toEquiv
+  have (i : ι) : NeZero (p i ^ e i) := ⟨pow_ne_zero _ (hp i).pos.ne'⟩
+  have : Finite (⨁ i, ZMod (p i ^ e i)) := Finite.of_equiv _ DFinsupp.equivFunOnFintype.symm
   have hrk : finrank ℤ G = r := by
-    have h1 : Module.rank ℤ ((Fin r →₀ ℤ) × ⨁ i, ZMod (p i ^ e i)) = r := by
-      set π := LinearMap.fst ℤ (Fin r →₀ ℤ) (⨁ i, ZMod (p i ^ e i)) with hπ
-      have h0 : Module.rank ℤ (LinearMap.ker π) = 0 := by
-        have e2 : LinearMap.ker π ≃ₗ[ℤ] ⨁ i, ZMod (p i ^ e i) :=
-          { toFun x := x.val.2
-            map_add' _ _ := rfl
-            map_smul' _ _ := rfl
-            invFun t := ⟨(0, t), rfl⟩
-            left_inv x := Subtype.ext (Prod.ext (x.prop : x.val.1 = 0).symm rfl)
-            right_inv t := rfl }
-        rw [e2.rank_eq]
-        exact Module.rank_eq_zero_of_finite ℤ _
-      rw [← π.rank_range_add_rank_ker, LinearMap.range_eq_top.mpr Prod.fst_surjective, rank_top,
-        rank_finsupp_self', Cardinal.mk_fin, h0, add_zero]
-    have h2 : finrank ℤ ((Fin r →₀ ℤ) × ⨁ i, ZMod (p i ^ e i)) = r := by
-      simp [Module.finrank, h1]
-    rw [eqv.toIntLinearEquiv.finrank_eq]
-    convert h2 using 2
-  have hkerF : (nsmulAddMonoidHom (α := Fin r →₀ ℤ) n).ker = ⊥ :=
-    (AddMonoidHom.ker_eq_bot_iff _).mpr
-      (AddSubgroup.nsmulAddMonoidHom_injective_of_isTorsionFree hn)
-  rw [hidx, hker, hrk, nsmulAddMonoidHom_range_prod, AddSubgroup.index_prod,
-    AddSubgroup.index_range_nsmul, AddSubgroup.index_range,
-    nsmulAddMonoidHom_ker_prod, Nat.card_congr (AddSubgroup.prodEquiv _ _).toEquiv,
-    Nat.card_prod, hkerF]
-  simp
+    rw [eqv.toIntLinearEquiv.finrank_eq, finrank, rank_prod_of_hasRankNullity,
+      rank_eq_zero_of_finite ℤ (⨁ i, ZMod (p i ^ e i)), add_zero]
+    simp
+  rw [eqv.index_range_nsmulAddMonoidHom,
+    ← AddSubgroup.card_map_of_injective (f := eqv.toAddMonoidHom) eqv.injective,
+    eqv.map_ker_nsmulAddMonoidHom, hrk, nsmulAddMonoidHom_range_prod,
+    AddSubgroup.index_prod, AddSubgroup.index_range_nsmul, AddSubgroup.index_range,
+    nsmulAddMonoidHom_ker_prod, Nat.card_congr (AddSubgroup.prodEquiv _ _).toEquiv, Nat.card_prod]
+  simp [hn]
 
 open Module in
 /-- The order of the group of `n`-th power classes of a finitely generated commutative group
@@ -557,6 +491,17 @@ noncomputable def sUnitLogKerEquiv : ↥(LinearMap.ker (sUnitLog K S)) ≃ₗ[�
 
 variable [Finite (ClassGroup R)]
 
+-- lint: allow omit: helper inside a section with variable [Finite (ClassGroup R)]
+omit [Finite (ClassGroup R)] in
+/-- If `v ^ n` is the principal ideal generated by `π`, then the principal fractional ideal of
+`π` has multiplicity `n` at `v` and `0` at every other prime. -/
+lemma _root_.FractionalIdeal.count_spanSingleton_algebraMap_of_pow_eq_span
+    {v : HeightOneSpectrum R} {n : ℕ} {π : R} (h : v.asIdeal ^ n = Ideal.span {π})
+    (w : HeightOneSpectrum R) [Decidable (v = w)] :
+    count K w (spanSingleton R⁰ (algebraMap R K π)) = if v = w then (n : ℤ) else 0 := by
+  rw [← coeIdeal_span_singleton, ← h, coeIdeal_pow, count_pow, count_maximal]
+  simp
+
 /-- Each prime `v ∈ S` supports an `S`-unit whose valuation vector is a nonzero multiple of the
 standard basis vector at `v` (a generator of a principal power of `v`). -/
 lemma exists_sUnit_valuation_single (v : S) :
@@ -564,27 +509,24 @@ lemma exists_sUnit_valuation_single (v : S) :
       ∀ w : S, w ≠ v → sUnitValuation K S x w = 1 := by
   classical
   obtain ⟨h, π, hpos, hπ0, hπ⟩ := (v : HeightOneSpectrum R).exists_pow_eq_span
-  have hπK : algebraMap R K π ≠ 0 :=
-    fun h0 ↦ hπ0 (IsFractionRing.injective R K (h0.trans (map_zero _).symm))
-  -- `π` is a unit at every prime other than `v`, in particular an `S`-unit
-  have hmem : Units.mk0 (algebraMap R K π) hπK ∈ S.unit K := fun w hw ↦
-    HeightOneSpectrum.valuation_algebraMap_eq_one_of_pow_eq_span
-      (fun hc ↦ hw (by rw [hc]; exact v.prop)) hπ
-  -- its valuation vector is `-h` at `v` and `0` elsewhere
-  have hval (w : S) : Multiplicative.toAdd
-      (sUnitValuation K S ⟨Units.mk0 (algebraMap R K π) hπK, hmem⟩ w) =
-        -(if (w : HeightOneSpectrum R) = v then (h : ℤ) else 0) := by
-    change Multiplicative.toAdd
-      ((w : HeightOneSpectrum R).valuationOfNeZero (Units.mk0 (algebraMap R K π) hπK)) = _
-    rw [toAdd_valuationOfNeZero, Units.val_mk0, ← coeIdeal_span_singleton, ← hπ, coeIdeal_pow,
-      count_pow, count_maximal]
-    simp only [mul_ite, mul_one, mul_zero]
-    exact congrArg Neg.neg (if_congr eq_comm rfl rfl)
-  refine ⟨⟨Units.mk0 (algebraMap R K π) hπK, hmem⟩, -(h : ℤ),
-    neg_ne_zero.mpr (Int.natCast_ne_zero.mpr hpos.ne'), ?_, fun w hne ↦ ?_⟩
-  · exact Multiplicative.toAdd.injective (by rw [toAdd_ofAdd, hval v, ite_eq_left rfl])
-  · exact Multiplicative.toAdd.injective (by
-      rw [toAdd_one, hval w, ite_eq_right (fun hc ↦ hne (Subtype.ext hc)), neg_zero])
+  have hπK : algebraMap R K π ≠ 0 := IsFractionRing.to_map_eq_zero_iff.not.mpr hπ0
+  refine ⟨⟨Units.mk0 _ hπK, fun w hw ↦ valuation_algebraMap_eq_one_of_pow_eq_span
+    (fun hc : w = v ↦ hw (hc ▸ v.prop)) hπ⟩, -(h : ℤ), by lia, ?_, fun w hne ↦ ?_⟩ <;>
+    apply Multiplicative.toAdd.injective
+  · simp [sUnitValuation_apply, toAdd_valuationOfNeZero,
+      count_spanSingleton_algebraMap_of_pow_eq_span K hπ]
+  · simp [sUnitValuation_apply, toAdd_valuationOfNeZero,
+      count_spanSingleton_algebraMap_of_pow_eq_span K hπ, Subtype.val_injective.ne hne.symm]
+
+/-- A submodule of a finite module of rank at most `|ι|` that contains a linearly independent
+family indexed by `ι` has `finrank` equal to `|ι|`. -/
+theorem _root_.Submodule.finrank_eq_card_of_linearIndependent {R M ι : Type*} [Ring R]
+    [StrongRankCondition R] [AddCommGroup M] [Module R M] [Module.Finite R M] [Fintype ι]
+    {p : Submodule R M} [Module.Finite R p] {v : ι → M} (hv : LinearIndependent R v)
+    (hvp : ∀ i, v i ∈ p) (hM : Module.finrank R M ≤ Fintype.card ι) :
+    Module.finrank R p = Fintype.card ι :=
+  (p.finrank_le.trans hM).antisymm
+    (hv.of_comp p.subtype (v := fun i ↦ (⟨v i, hvp i⟩ : p))).fintype_card_le_finrank
 
 open Module in
 /-- The range of `IsDedekindDomain.sUnitLog` has full rank `|S|`: it contains the diagonal family of
@@ -592,28 +534,16 @@ open Module in
 lemma finrank_range_sUnitLog (hS : S.Finite) :
     finrank ℤ ↥(LinearMap.range (sUnitLog K S)) = S.ncard := by
   classical
-  have hSfin : Finite S := hS.to_subtype
-  have hSfin' : Fintype S := Fintype.ofFinite S
+  have := hS.fintype
   choose x n hn hxv hxw using fun v : S ↦ exists_sUnit_valuation_single K S v
-  have hψx (v w : S) : sUnitLog K S (Additive.ofMul (x v)) w = if w = v then n v else 0 := by
-    rw [sUnitLog_apply]
+  have hx (v : S) : sUnitLog K S (Additive.ofMul (x v)) = Pi.single v (n v) := by
+    ext w
     rcases eq_or_ne w v with rfl | hne
-    · rw [ite_eq_left rfl, toMul_ofMul, hxv w, toAdd_ofAdd]
-    · rw [ite_eq_right hne, toMul_ofMul, hxw v w hne, toAdd_one]
-  have hfam : LinearIndependent ℤ fun v : S ↦ sUnitLog K S (Additive.ofMul (x v)) := by
-    refine linearIndependent_of_diagonal (fun v ↦ ?_) (fun v w hne ↦ ?_)
-    · rw [hψx v v, ite_eq_left rfl]
-      exact hn v
-    · rw [hψx v w, ite_eq_right hne]
+    · simp [sUnitLog_apply, hxv]
+    · simp [sUnitLog_apply, hxw v w hne, hne]
   rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
-  refine le_antisymm ?_ ?_
-  · have h := Submodule.finrank_le (LinearMap.range (sUnitLog K S))
-    rwa [finrank_fintype_fun_eq_card] at h
-  · have hfam' : LinearIndependent ℤ fun v : S ↦
-        (⟨sUnitLog K S (Additive.ofMul (x v)), LinearMap.mem_range_self _ _⟩ :
-          ↥(LinearMap.range (sUnitLog K S))) :=
-      hfam.of_comp (LinearMap.range (sUnitLog K S)).subtype
-    exact hfam'.fintype_card_le_finrank
+  exact Submodule.finrank_eq_card_of_linearIndependent (Pi.linearIndependent_single_of_ne_zero hn)
+    (fun v ↦ hx v ▸ LinearMap.mem_range_self _ _) (finrank_fintype_fun_eq_card ℤ).le
 
 open Module in
 /-- **Dirichlet's `S`-unit theorem**, rank version: if the class group of `R` is finite, `Rˣ` is
@@ -766,38 +696,50 @@ theorem ker_toSClassGroup [NeZero n] :
   refine (S.unitEquivUnitsInteger K).symm.toEquiv.exists_congr fun a ↦ exists_congr fun w ↦ ?_
   simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, coe_unitEquivUnitsInteger_symm]
 
+variable {K} in
+theorem _root_.FractionalIdeal.pow_mem_nDivisible (I : (FractionalIdeal R⁰ K)ˣ) :
+    I ^ n ∈ nDivisible R K n := fun v ↦ by
+  rw [Units.val_pow_eq_pow_val, count_pow]
+  exact dvd_mul_right _ _
+
+variable {K n} in
+theorem _root_.FractionalIdeal.nthRootHom_eq_of_pow_eq (hn : n ≠ 0)
+    {I : nDivisible R K n} {J : (FractionalIdeal R⁰ K)ˣ} (h : J ^ n = I) :
+    nthRootHom R K n I = J :=
+  count_injective fun v ↦ by
+    rw [nthRootHom_apply, count_nthRootFun, ← h, Units.val_pow_eq_pow_val, count_pow,
+      Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr hn)]
+
+variable {n} in
+/-- The image of `FractionalIdeal.nthRootClass` is the `n`-torsion of the class group. -/
+theorem _root_.FractionalIdeal.range_nthRootClass (hn : n ≠ 0) :
+    (nthRootClass R K n).range = (powMonoidHom n : ClassGroup R →* ClassGroup R).ker := by
+  ext c
+  rw [MonoidHom.mem_ker, powMonoidHom_apply]
+  constructor
+  · rintro ⟨u, rfl⟩
+    rw [nthRootClass_apply, ← map_pow, nthRootHom_pow]
+    exact ClassGroup.mk_eq_one_iff_exists.mpr ⟨u, rfl⟩
+  · intro hc
+    obtain ⟨I, rfl⟩ : ∃ I, ClassGroup.mk K I = c :=
+      ClassGroup.induction (K := K) (fun I ↦ ⟨I, rfl⟩) c
+    rw [← map_pow, ClassGroup.mk_eq_one_iff_exists] at hc
+    obtain ⟨x, hx⟩ := hc
+    have hmem : x ∈ unitsNDivisible R K n := Subgroup.mem_comap.mpr (hx ▸ pow_mem_nDivisible n I)
+    exact ⟨⟨x, hmem⟩, congr(ClassGroup.mk K $(nthRootHom_eq_of_pow_eq hn hx.symm))⟩
+
 /-- Exactness of the fundamental exact sequence on the right: the image of
 `IsDedekindDomain.toSClassGroup` is the `n`-torsion of the class group of the `S`-integers.
 (Surjectivity onto the full class group fails in general.) -/
 theorem range_toSClassGroup [NeZero n] :
     (toSClassGroup K S n).range =
       (powMonoidHom n : ClassGroup (S.integer K) →* ClassGroup (S.integer K)).ker := by
-  ext c
-  rw [MonoidHom.mem_ker, powMonoidHom_apply]
-  constructor
-  · rintro ⟨x, rfl⟩
-    obtain ⟨u, rfl⟩ := selmerGroupFromUnits_surjective K S n x
-    rw [toSClassGroup_selmerGroupFromUnits, nthRootClass_apply, ← map_pow, nthRootHom_pow]
-    exact ClassGroup.mk_eq_one_iff_exists.mpr ⟨(u : Kˣ), rfl⟩
-  · intro hc
-    obtain ⟨I, rfl⟩ : ∃ I, ClassGroup.mk K I = c :=
-      ClassGroup.induction (K := K) (fun I ↦ ⟨I, rfl⟩) c
-    rw [← map_pow, ClassGroup.mk_eq_one_iff_exists] at hc
-    obtain ⟨x, hx⟩ := hc
-    have hcount (v : HeightOneSpectrum (S.integer K)) :
-        count K v ((toPrincipalIdeal (S.integer K) K x : (FractionalIdeal (S.integer K)⁰ K)ˣ) :
-            FractionalIdeal (S.integer K)⁰ K) =
-          n * count K v ((I : (FractionalIdeal (S.integer K)⁰ K)ˣ) :
-            FractionalIdeal (S.integer K)⁰ K) := by
-      rw [hx, Units.val_pow_eq_pow_val, count_pow]
-    have hmem : x ∈ unitsNDivisible (S.integer K) K n := fun v ↦ by
-      rw [hcount v]; exact Dvd.intro _ rfl
-    refine ⟨selmerGroupFromUnits K S n ⟨x, hmem⟩, ?_⟩
-    rw [toSClassGroup_selmerGroupFromUnits, nthRootClass_apply]
-    congr 1
-    refine count_injective fun v ↦ ?_
-    rw [nthRootHom_apply, count_nthRootFun, coe_unitsNDivisibleToNDivisible, hcount v,
-      Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr (NeZero.ne n))]
+  have h : (toSClassGroup K S n).comp (selmerGroupFromUnits K S n) =
+      nthRootClass (S.integer K) K n :=
+    MonoidHom.ext (toSClassGroup_selmerGroupFromUnits K S n)
+  rw [← range_nthRootClass K (NeZero.ne n), ← h, MonoidHom.range_comp,
+    MonoidHom.range_eq_top_of_surjective _ (selmerGroupFromUnits_surjective K S n),
+    ← MonoidHom.range_eq_map]
 
 /-!
 ### Finiteness

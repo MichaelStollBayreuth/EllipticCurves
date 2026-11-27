@@ -392,32 +392,32 @@ lemma nthRootClass_apply (n : ℕ) (u : unitsNDivisible R K n) :
       ClassGroup.mk K (nthRootHom R K n (unitsNDivisibleToNDivisible R K n u)) :=
   rfl
 
+variable {R K} in
+/-- Two units of `K` generate the same fractional ideal exactly when they differ by a unit of
+`R`. -/
+lemma toPrincipalIdeal_eq_toPrincipalIdeal_iff {x y : Kˣ} :
+    toPrincipalIdeal R K x = toPrincipalIdeal R K y ↔
+      ∃ a : Rˣ, y = Units.map (algebraMap R K : R →* K) a * x := by
+  rw [eq_comm, ← div_eq_one, ← map_div, toPrincipalIdeal_eq_one_iff]
+  simp_rw [eq_comm (b := y / x), div_eq_iff_eq_mul]
+
+variable {R K} in
+/-- For `n ≠ 0`, `nthRootHom R K n I` is the unique `n`-th root of `I`. -/
+lemma nthRootHom_eq_iff {n : ℕ} (hn : n ≠ 0) {I : nDivisible R K n}
+    {J : (FractionalIdeal R⁰ K)ˣ} :
+    nthRootHom R K n I = J ↔ J ^ n = I :=
+  ⟨fun h ↦ h ▸ nthRootHom_pow R K n I,
+    fun h ↦ pow_left_injective hn ((nthRootHom_pow R K n I).trans h.symm)⟩
+
 /-- **Exactness of the fundamental sequence at the middle spot**: the `n`-th-root class of `u`
 vanishes exactly when `u` is a unit of `R` times an `n`-th power. -/
 lemma nthRootClass_eq_one_iff {n : ℕ} (hn : n ≠ 0) (u : unitsNDivisible R K n) :
     nthRootClass R K n u = 1 ↔
       ∃ (a : Rˣ) (w : Kˣ), (u : Kˣ) = Units.map (algebraMap R K : R →* K) a * w ^ n := by
-  rw [nthRootClass_apply, ClassGroup.mk_eq_one_iff_exists]
-  constructor
-  · intro ⟨w, hw⟩
-    -- the `n`-th power of the found generator `w` generates `(u)`, so `u / wⁿ` is a unit of `R`
-    have hpow : toPrincipalIdeal R K (w ^ n) = toPrincipalIdeal R K (u : Kˣ) := by
-      rw [map_pow, hw, nthRootHom_pow, coe_unitsNDivisibleToNDivisible]
-    have h1 : toPrincipalIdeal R K ((u : Kˣ) * (w ^ n)⁻¹) = 1 := by
-      rw [map_mul, map_inv, hpow, mul_inv_cancel]
-    obtain ⟨a, ha⟩ := (toPrincipalIdeal_eq_one_iff _).mp h1
-    exact ⟨a, w, by rw [ha]; group⟩
-  · intro ⟨a, w, hw⟩
-    -- `w` generates the `n`-th root: its valuations are `count (u) / n`
-    refine ⟨w, count_injective fun v ↦ ?_⟩
-    have hcu : count K v ((toPrincipalIdeal R K (u : Kˣ) : (FractionalIdeal R⁰ K)ˣ) :
-        FractionalIdeal R⁰ K) = n * count K v
-          ((toPrincipalIdeal R K w : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) := by
-      rw [hw, map_mul, map_pow, Units.val_mul, Units.val_pow_eq_pow_val,
-        count_mul K v (Units.ne_zero _) (pow_ne_zero _ (Units.ne_zero _)), count_pow,
-        (toPrincipalIdeal_eq_one_iff _).mpr ⟨a, rfl⟩, Units.val_one, count_one, zero_add]
-    rw [nthRootHom_apply, count_nthRootFun, coe_unitsNDivisibleToNDivisible, hcu,
-      Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr hn)]
+  simp_rw [nthRootClass_apply, ClassGroup.mk_eq_one_iff_exists, eq_comm (b := nthRootHom _ _ _ _),
+    nthRootHom_eq_iff hn, coe_unitsNDivisibleToNDivisible, ← map_pow,
+    toPrincipalIdeal_eq_toPrincipalIdeal_iff]
+  exact exists_comm
 
 end NthRootClass
 

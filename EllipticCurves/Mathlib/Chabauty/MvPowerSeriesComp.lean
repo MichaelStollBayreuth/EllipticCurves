@@ -98,41 +98,38 @@ theorem constantCoeff_prod_pow_eq_zero {b : σ → MvPowerSeries σ R}
   refine Finset.prod_eq_zero hs ?_
   rw [map_pow, hb0, zero_pow (Finsupp.mem_support_iff.mp hs)]
 
+/-- If the factors have no constant term, the products agree one degree further than the
+factors: a coefficient of degree `k` of `f * g` only involves coefficients of degree `< k` of
+`f` and `g`. -/
+theorem AgreeBelow.mul_of_constantCoeff_eq_zero {f f' g g' : MvPowerSeries σ R}
+    (hf : AgreeBelow k f f') (hg : AgreeBelow k g g') (hf0 : constantCoeff f = 0)
+    (hf'0 : constantCoeff f' = 0) (hg0 : constantCoeff g = 0) (hg'0 : constantCoeff g' = 0) :
+    AgreeBelow (k + 1) (f * g) (f' * g') := by
+  classical
+  intro d hd
+  rw [coeff_mul, coeff_mul]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  have hpe : p.1.degree + p.2.degree = d.degree := by
+    rw [← map_add, mem_antidiagonal.mp hp]
+  rcases Nat.eq_zero_or_pos p.1.degree with h1 | h1
+  · simp [(Finsupp.degree_eq_zero_iff p.1).mp h1, hf0, hf'0]
+  rcases lt_or_ge p.1.degree k with h1k | h1k
+  · rw [hf p.1 h1k, hg p.2 (by lia)]
+  · simp [(Finsupp.degree_eq_zero_iff p.2).mp (by lia), hg0, hg'0]
+
 theorem coeff_prod_pow_agree_boost {b b' : σ → MvPowerSeries σ R}
     (hb0 : ∀ s, constantCoeff (b s) = 0) (hb'0 : ∀ s, constantCoeff (b' s) = 0)
     (hbb : ∀ s, AgreeBelow k (b s) (b' s)) {m : σ →₀ ℕ} (hm2 : 2 ≤ m.degree)
     {d : σ →₀ ℕ} (hd : d.degree ≤ k) :
     coeff d (m.prod fun s e ↦ b s ^ e) = coeff d (m.prod fun s e ↦ b' s ^ e) := by
-  classical
-  have hm0 : m ≠ 0 := by rintro rfl; simp at hm2
-  obtain ⟨s, hs⟩ := Finsupp.support_nonempty_iff.mpr hm0
-  have hms : Finsupp.single s 1 ≤ m := Finsupp.single_le_iff.mpr
-    (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hs))
-  set m'' := m - Finsupp.single s 1 with hm''def
-  have hm'' : m = Finsupp.single s 1 + m'' := by rw [hm''def, add_tsub_cancel_of_le hms]
-  have hdeg'' : m''.degree = m.degree - 1 := by
-    have := congrArg Finsupp.degree hm''
-    rw [map_add, Finsupp.degree_single] at this; lia
-  have hm''0 : m'' ≠ 0 := by rw [Ne, ← Finsupp.degree_eq_zero_iff]; lia
-  have hsplit (c : σ → MvPowerSeries σ R) :
-      m.prod (fun s e ↦ c s ^ e) = c s * m''.prod fun s e ↦ c s ^ e := by
-    rw [hm'', prod_pow_single_add, pow_one]
-  rw [hsplit b, hsplit b', coeff_mul, coeff_mul]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  have hpe : p.1 + p.2 = d := by simpa using hp
-  have hpdeg : p.1.degree + p.2.degree = d.degree := by
-    rw [← map_add, hpe]
-  rcases Nat.eq_zero_or_pos p.1.degree with hp1z | hp1p
-  · have : p.1 = 0 := (Finsupp.degree_eq_zero_iff p.1).mp hp1z
-    simp [this, coeff_zero_eq_constantCoeff_apply, hb0 s, hb'0 s]
-  · have hp2 : p.2.degree < k := by lia
-    have hprod2 := AgreeBelow.prod hbb m'' p.2 hp2
-    rcases lt_or_ge p.1.degree k with hp1k | hp1k
-    · rw [hbb s p.1 hp1k, hprod2]
-    · have hp20 : p.2 = 0 := (Finsupp.degree_eq_zero_iff p.2).mp (by lia)
-      simp only [hp20, coeff_zero_eq_constantCoeff_apply,
-        constantCoeff_prod_pow_eq_zero hb0 hm''0,
-        constantCoeff_prod_pow_eq_zero hb'0 hm''0, mul_zero]
+  have hm : m ≠ 0 := by rintro rfl; simp at hm2
+  obtain ⟨s, hs⟩ := Finsupp.support_nonempty_iff.mpr hm
+  obtain ⟨m', rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr
+    (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hs)))
+  have hm' : m' ≠ 0 := by rintro rfl; simp at hm2
+  rw [prod_pow_single_add, prod_pow_single_add, pow_one, pow_one]
+  exact (hbb s).mul_of_constantCoeff_eq_zero (AgreeBelow.prod hbb m') (hb0 s) (hb'0 s)
+    (constantCoeff_prod_pow_eq_zero hb0 hm') (constantCoeff_prod_pow_eq_zero hb'0 hm') d (by lia)
 
 /-- The **boost lemma**: substituting a series `g` of order `≥ 2` into two families that
 agree below degree `k` (and have zero constant coefficients) yields results agreeing below

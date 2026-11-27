@@ -64,6 +64,26 @@ section
 
 variable {O : Type*} [CommRing O] {ι : Type*}
 
+theorem _root_.MvPowerSeries.subst_rescale {σ τ R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {a : σ → MvPowerSeries τ S} (ha : HasSubst a) (c : σ → R)
+    (f : MvPowerSeries σ R) :
+    subst a (rescale c f) = subst (fun s ↦ c s • a s) f := by
+  rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X c) ha]
+  simp [subst_smul ha, subst_X ha]
+
+theorem _root_.MvPowerSeries.rescale_subst {σ τ R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {a : σ → MvPowerSeries τ S} (ha : HasSubst a) (c : τ → S)
+    (f : MvPowerSeries σ R) :
+    rescale c (subst a f) = subst (fun s ↦ rescale c (a s)) f := by
+  simp_rw [rescale_eq_subst, subst_comp_subst_apply ha (HasSubst.smul_X c)]
+
+theorem _root_.MvPowerSeries.rescale_X {σ R : Type*} [CommSemiring R] (a : σ → R) (s : σ) :
+    rescale a (X s) = C (a s) * X s := by
+  classical
+  ext d
+  simp only [coeff_rescale, coeff_C_mul, coeff_X]
+  split_ifs with h <;> simp [h]
+
 theorem subst_descent [Finite ι] {K : Type*} [Field K] {f : O →+* K} {p : ℕ}
     (hf : Function.Injective f)
     {HL HE Hh : ι → MvPowerSeries ι O} {Lg : ι → MvPowerSeries ι K} {E : MvPowerSeries ι K} {i : ι}
@@ -72,30 +92,11 @@ theorem subst_descent [Finite ι] {K : Type*} [Field K] {f : O →+* K} {p : ℕ
     (hHh : ∀ j, (p : O) • Hh j = HL j) (hHh0 : ∀ j, constantCoeff (Hh j) = 0)
     (hLg : HasSubst Lg) (hcomp : subst Lg E = X i) :
     subst Hh (HE i) = (p : O) • X i := by
-  have hpX : HasSubst (fun j : ι ↦ (p : K) • (X j : MvPowerSeries ι K)) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by simp
   have hHhs : HasSubst Hh := hasSubst_of_constantCoeff_zero hHh0
-  have hmHh : HasSubst (fun j ↦ MvPowerSeries.map f (Hh j)) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by rw [← coeff_zero_eq_constantCoeff_apply,
-      coeff_map, coeff_zero_eq_constantCoeff_apply, hHh0, map_zero]
   apply map_injective_of_injective hf
-  calc MvPowerSeries.map f (subst Hh (HE i))
-      = subst (fun j ↦ MvPowerSeries.map f (Hh j)) (MvPowerSeries.map f (HE i)) :=
-        map_subst hHhs (HE i)
-    _ = subst (fun j ↦ MvPowerSeries.map f (Hh j)) (subst (fun j ↦ (p : K) • X j) E) := by
-        rw [hHE, rescale_const_eq_subst]
-    _ = subst (fun j ↦ (p : K) • MvPowerSeries.map f (Hh j)) E := by
-        rw [subst_comp_subst_apply hpX hmHh]
-        congr 1; funext j; rw [subst_smul hmHh, subst_X hmHh]
-    _ = subst (fun j ↦ MvPowerSeries.map f (HL j)) E := by
-        congr 1; funext j; rw [← map_natCast_smul (MvPowerSeries.map f) O K, hHh]
-    _ = subst (fun j ↦ subst (fun j ↦ (p : K) • X j) (Lg j)) E := by
-        congr 1; funext j; rw [hHL, rescale_const_eq_subst]
-    _ = subst (fun j ↦ (p : K) • X j) (subst Lg E) := (subst_comp_subst_apply hLg hpX E).symm
-    _ = subst (fun j ↦ (p : K) • X j) (X i) := by rw [hcomp]
-    _ = (p : K) • X i := by rw [subst_X hpX]
-    _ = MvPowerSeries.map f ((p : O) • X i) := by
-        rw [map_natCast_smul (MvPowerSeries.map f) O K, MvPowerSeries.map_X]
+  rw [map_subst hHhs, hHE, subst_rescale (hHhs.map f)]
+  simp_rw [← map_natCast_smul (MvPowerSeries.map f) O K, hHh, hHL, ← rescale_subst hLg, hcomp]
+  simp [rescale_X, smul_eq_C_mul]
 
 theorem decay_nsmul [TopologicalSpace O] [IsTopologicalRing O] {h : MvPowerSeries ι O} (n : ℕ)
     (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
@@ -151,6 +152,49 @@ variable {O : Type*} [CommRing O] [IsDomain O] [IsLocalRing O] [UniformSpace O]
   [IsTopologicalRing O] {ι : Type*} [Fintype ι] [DecidableEq ι]
   {K : Type*} [Field K] [CharZero K] {f : O →+* K} {p : ℕ}
 
+theorem _root_.MvPowerSeries.exists_smul_eq_of_dvd_coeff {σ R : Type*} [Semiring R] {a : R}
+    {H : MvPowerSeries σ R} (h : ∀ d, a ∣ coeff d H) : ∃ G : MvPowerSeries σ R, a • G = H := by
+  choose c hc using h
+  exact ⟨c, MvPowerSeries.ext fun d ↦ (hc d).symm⟩
+
+theorem constantCoeff_eq_zero_of_scaled_log {R L σ : Type*} [CommRing R] [Field L] [Fintype σ]
+    [DecidableEq σ] {Φ : FormalGroupLaw R σ} {f : R →+* L} {p : ℕ} (hf : Function.Injective f)
+    {H : MvPowerSeries σ R} {i : σ}
+    (hH : ∀ d, f (coeff d H) = f (p : R) ^ d.degree * coeff d ((Φ.map f).log i)) :
+    constantCoeff H = 0 :=
+  hf (by simpa [coeff_zero_eq_constantCoeff_apply, (Φ.map f).constantCoeff_log] using hH 0)
+
+/-- The integral form `H` of the `p`-scaled logarithm (`f (coeff_d H) = f(p)^{deg d} · coeff_d Λ`)
+has all its coefficients divisible by `p`, so `H = p • G` with `G` integral. -/
+theorem natCast_dvd_coeff_of_scaled_log {R L σ : Type*} [CommRing R] [IsLocalRing R] [Field L]
+    [Fintype σ] [DecidableEq σ] {Φ : FormalGroupLaw R σ} {f : R →+* L} {p : ℕ} (hp : p.Prime)
+    (hpmem : (p : R) ∈ maximalIdeal R) (hf : Function.Injective f) (hfp : f (p : R) ≠ 0)
+    {H : MvPowerSeries σ R} {i : σ}
+    (hH : ∀ d, f (coeff d H) = f (p : R) ^ d.degree * coeff d ((Φ.map f).log i)) (d : σ →₀ ℕ) :
+    (p : R) ∣ coeff d H := by
+  rcases eq_or_ne d 0 with rfl | hd0
+  · simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_eq_zero_of_scaled_log hf hH]
+  obtain ⟨c, hc⟩ := Φ.coeff_log_map_scale hp hpmem f hfp i d
+  rw [hf ((hH d).trans hc)]
+  refine dvd_mul_of_dvd_left (dvd_pow_self _ (Nat.sub_ne_zero_of_lt ?_)) c
+  exact Nat.multiplicity_lt_self (mt (Finsupp.degree_eq_zero_iff d).mp hd0)
+
+/-- If substituting `G` into `E` gives `n • X` with `n` regular, then evaluation of `G` is
+injective: evaluating the identity recovers `n • y` from `(evalT y (G i))ᵢ`. -/
+theorem injective_evalT_of_subst_eq_natCast_smul_X {R σ : Type*} [CommRing R] [IsLocalRing R]
+    [UniformSpace R] [Fact (IsAdic (maximalIdeal R))] [IsUniformAddGroup R] [CompleteSpace R]
+    [T2Space R] [IsTopologicalRing R] {G E : σ → MvPowerSeries σ R} {n : ℕ}
+    (hn : IsSMulRegular R (n : R)) (hG : HasSubst G)
+    (hGd : ∀ i, Tendsto (fun d ↦ coeff d (G i)) cofinite (𝓝 0))
+    (hEd : ∀ i, Tendsto (fun d ↦ coeff d (E i)) cofinite (𝓝 0))
+    (h : ∀ i, subst G (E i) = (n : R) • X i) :
+    Function.Injective fun y : σ → R ↦ fun i ↦ evalT y (G i) := by
+  have hE (y : σ → R) (i : σ) : evalT (fun s ↦ evalT y (G s)) (E i) = (n : R) • y i := by
+    rw [← evalT_subst y hG (hEd i) hGd, h i, evalT_natCast_smul y n (decay_X i), evalT_X]
+  intro y y' hyy
+  funext i
+  exact hn (by simpa only [hE] using congr(evalT $hyy (E i)))
+
 open scoped Classical in
 /-- **Injectivity of the formal logarithm** on `(pO)ⁿ` (`p` odd, unramified `𝔪 = pO`).
 The `p`-scaled log `HL` (with `f(coeff_d HL) = f(p)^{deg d} · coeff_d Λ`) has injective
@@ -162,67 +206,25 @@ theorem log_injective (hp : p.Prime) (hp2 : p ≠ 2)
       (∀ i d, f (coeff d (HL i)) = f (p : O) ^ d.degree * coeff d ((Φ.map f).log i)) ∧
       Function.Injective fun y : ι → O ↦ (fun i ↦ evalT y (HL i)) := by
   have hpmem : (p : O) ∈ maximalIdeal O := hpm ▸ Ideal.mem_span_singleton_self _
-  have hfp : f (p : O) ≠ 0 := by rw [map_natCast]; exact_mod_cast hp.pos.ne'
+  have hfp : f (p : O) ≠ 0 := by simpa using hp.ne_zero
   have hp0 : (p : O) ≠ 0 := fun h ↦ hfp (by rw [h, map_zero])
   choose HL hHL_scale hHL_decay using fun i ↦ Φ.exists_integral_scaled_log hp hpmem f hfp i
   choose HE hHE_scale hHE_decay using fun i ↦ Φ.exp_converges hp hp2 hpmem hfp i
   refine ⟨HL, hHL_scale, ?_⟩
-  -- each coefficient of `HL` is divisible by `p`
-  have hdvd : ∀ i d, (p : O) ∣ coeff d (HL i) := by
-    intro i d
-    rw [← Ideal.mem_span_singleton, ← hpm]
-    rcases eq_or_ne d 0 with rfl | hd0
-    · have : coeff 0 (HL i) = 0 := hf (by
-        rw [map_zero, hHL_scale i 0, map_zero Finsupp.degree, pow_zero, one_mul,
-          coeff_zero_eq_constantCoeff_apply, (Φ.map f).constantCoeff_log])
-      rw [this]; exact zero_mem _
-    · obtain ⟨c, hc⟩ := Φ.coeff_log_map_scale hp hpmem f hfp i d
-      have heq : coeff d (HL i) = (p : O) ^ (d.degree - multiplicity p d.degree) * c :=
-        hf (by rw [hHL_scale i d, hc, map_mul, map_pow])
-      have hpos : 0 < d.degree :=
-        Nat.pos_of_ne_zero fun h ↦ hd0 ((Finsupp.degree_eq_zero_iff d).mp h)
-      have hvp : 0 < d.degree - multiplicity p d.degree := by
-        lia [ChabautyColeman.pred_mul_multiplicity_le hp (Nat.one_le_iff_ne_zero.mpr hpos.ne'),
-          Nat.le_mul_of_pos_left (multiplicity p d.degree) (show 0 < p - 1 by lia [hp.two_le])]
-      rw [heq]
-      exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hpmem _ hvp)
-  choose c hc using fun i d ↦ hdvd i d
-  set Hh : ι → MvPowerSeries ι O := fun i ↦ (c i : MvPowerSeries ι O) with hHhdef
-  have hHh : ∀ i, (p : O) • Hh i = HL i := fun i ↦ by
-    ext d; rw [hHhdef]; exact (hc i d).symm
-  have hHL0 : ∀ i, constantCoeff (HL i) = 0 := fun i ↦ hf (by
-    rw [map_zero, ← coeff_zero_eq_constantCoeff_apply, hHL_scale i 0, map_zero Finsupp.degree,
-      pow_zero, one_mul, coeff_zero_eq_constantCoeff_apply, (Φ.map f).constantCoeff_log])
-  have hHh0 : ∀ i, constantCoeff (Hh i) = 0 := fun i ↦ by
-    have h2 := congrArg (coeff 0) (hHh i)
-    rw [MvPowerSeries.coeff_smul, coeff_zero_eq_constantCoeff_apply,
-      coeff_zero_eq_constantCoeff_apply, hHL0 i] at h2
-    exact (mul_eq_zero.mp h2).resolve_left hp0
-  have hHh_decay : ∀ s, Tendsto (fun d ↦ coeff d (Hh s)) cofinite (𝓝 0) := fun s ↦ by
-    refine tendsto_cancel_smul hpm hp0 ?_
-    have heq : (fun d ↦ (p : O) * coeff d (Hh s)) = fun d ↦ coeff d (HL s) := by
-      funext d; simp only [← hHh s, MvPowerSeries.coeff_smul]
-    rw [heq]; exact hHL_decay s
-  have hdescent : ∀ i, subst Hh (HE i) = (p : O) • X i := fun i ↦
-    subst_descent hf (fun j ↦ map_eq_rescale (hHL_scale j)) (map_eq_rescale (hHE_scale i))
-      hHh hHh0 (hasSubst_of_constantCoeff_zero fun s ↦ (Φ.map f).constantCoeff_log s)
-      ((Φ.map f).exp_comp_log i)
-  have hkey : ∀ (y : ι → O) (i), evalT (fun s ↦ evalT y (Hh s)) (HE i) = (p : O) • y i :=
-    fun y i ↦ by
-      rw [← evalT_subst y (hasSubst_of_constantCoeff_zero hHh0) (hHE_decay i) hHh_decay,
-        hdescent i, evalT_natCast_smul y p (decay_X i), evalT_X]
+  choose Hh hHh using fun i ↦ MvPowerSeries.exists_smul_eq_of_dvd_coeff
+    (natCast_dvd_coeff_of_scaled_log hp hpmem hf hfp (hHL_scale i))
+  have hHh0 (i : ι) : constantCoeff (Hh i) = 0 := (smul_eq_zero_iff_right hp0).mp <| by
+    rw [← constantCoeff_smul, hHh i, constantCoeff_eq_zero_of_scaled_log hf (hHL_scale i)]
+  have hHh_decay (i : ι) : Tendsto (fun d ↦ coeff d (Hh i)) cofinite (𝓝 0) :=
+    tendsto_cancel_smul hpm hp0 (by simpa [← hHh i] using hHL_decay i)
+  have hinj := injective_evalT_of_subst_eq_natCast_smul_X (IsSMulRegular.of_ne_zero hp0)
+    (hasSubst_of_constantCoeff_zero hHh0) hHh_decay hHE_decay fun i ↦
+      subst_descent hf (fun j ↦ map_eq_rescale (hHL_scale j)) (map_eq_rescale (hHE_scale i))
+        hHh hHh0 (hasSubst_of_constantCoeff_zero (Φ.map f).constantCoeff_log)
+        ((Φ.map f).exp_comp_log i)
   intro y y' hyy
-  have hHh_eq : ∀ i, evalT y (Hh i) = evalT y' (Hh i) := fun i ↦ by
-    have h := congrFun hyy i
-    simp only [] at h
-    rw [← hHh i, evalT_natCast_smul y p (hHh_decay i),
-      evalT_natCast_smul y' p (hHh_decay i), smul_eq_mul, smul_eq_mul] at h
-    exact mul_left_cancel₀ hp0 h
-  funext i
-  have hval : (p : O) • y i = (p : O) • y' i := by
-    rw [← hkey y i, ← hkey y' i, funext hHh_eq]
-  rw [smul_eq_mul, smul_eq_mul] at hval
-  exact mul_left_cancel₀ hp0 hval
+  refine hinj (funext fun i ↦ mul_left_cancel₀ hp0 ?_)
+  simpa [← hHh i, evalT_natCast_smul _ p (hHh_decay i)] using congrFun hyy i
 
 /-! ### The p-scaled formal group law -/
 
@@ -348,45 +350,12 @@ theorem subst_scaledF_descent (hf : Function.Injective f)
           (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) (HL i)
         + MvPowerSeries.subst
             (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) (HL i) := by
-  have hpX : HasSubst (fun j : ι ↦ (p : K) • (X j : MvPowerSeries ι K)) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by simp
-  have hpX2 : HasSubst (fun t : ι ⊕ ι ↦ (p : K) • (X t : MvPowerSeries (ι ⊕ ι) K)) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by simp
-  have hmsF : HasSubst fun j ↦ MvPowerSeries.map f (Φ.scaledF p j) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by
-      rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
-        Φ.constantCoeff_scaledF, map_zero]
   apply map_injective_of_injective hf
-  rw [map_add, map_subst_X_comp Sum.inl (hHL i), map_subst_X_comp Sum.inr (hHL i)]
-  calc MvPowerSeries.map f (MvPowerSeries.subst (Φ.scaledF p) (HL i))
-      = MvPowerSeries.subst (fun j ↦ MvPowerSeries.map f (Φ.scaledF p j))
-          (MvPowerSeries.map f (HL i)) := map_subst (Φ.hasSubst_scaledF p) (HL i)
-    _ = MvPowerSeries.subst (fun j ↦ MvPowerSeries.map f (Φ.scaledF p j))
-          (MvPowerSeries.subst (fun j ↦ (p : K) • X j) ((Φ.map f).log i)) := by
-        rw [hHL, rescale_const_eq_subst]
-    _ = MvPowerSeries.subst (fun j ↦ (p : K) • MvPowerSeries.map f (Φ.scaledF p j))
-          ((Φ.map f).log i) := by
-        rw [subst_comp_subst_apply hpX hmsF]
-        congr 1
-        funext j
-        rw [subst_smul hmsF, subst_X hmsF]
-    _ = MvPowerSeries.subst
-          (fun j ↦ MvPowerSeries.subst (fun t : ι ⊕ ι ↦ (p : K) • X t) ((Φ.map f).F j))
-          ((Φ.map f).log i) := by
-        congr 1
-        funext j
-        rw [Φ.map_scaledF_smul j, rescale_const_eq_subst]
-    _ = MvPowerSeries.subst (fun t : ι ⊕ ι ↦ (p : K) • X t)
-          (MvPowerSeries.subst (fun j ↦ (Φ.map f).F j) ((Φ.map f).log i)) :=
-        (subst_comp_subst_apply (Φ.map f).hasSubst_F hpX2 _).symm
-    _ = MvPowerSeries.subst
-          (fun s : ι ↦ (p : K) • (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) K))
-          ((Φ.map f).log i)
-        + MvPowerSeries.subst
-            (fun s : ι ↦ (p : K) • (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) K))
-            ((Φ.map f).log i) := by
-        rw [(Φ.map f).log_subst_F i, ← coe_substAlgHom hpX2, map_add, coe_substAlgHom hpX2,
-          subst_smulX_subst_X_comp Sum.inl, subst_smulX_subst_X_comp Sum.inr]
+  rw [map_add, map_subst_X_comp Sum.inl (hHL i), map_subst_X_comp Sum.inr (hHL i),
+    map_subst (Φ.hasSubst_scaledF p), hHL, subst_rescale ((Φ.hasSubst_scaledF p).map f)]
+  simp only [Φ.map_scaledF_smul]
+  rw [← rescale_subst (Φ.map f).hasSubst_F, (Φ.map f).log_subst_F i, map_add]
+  simp [rescale_const_eq_subst, subst_smulX_subst_X_comp]
 
 end DescentLog
 
@@ -398,6 +367,13 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [UniformSpace O]
   [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O] [T2Space O]
   [IsTopologicalRing O] {ι : Type*} [Fintype ι] [DecidableEq ι]
   {K : Type*} [Field K] [CharZero K] {f : O →+* K} {p : ℕ}
+
+theorem _root_.ChabautyColeman.MvPSeries.evalT_rename {σ τ : Type*} {e : σ → τ}
+    [TendstoCofinite e] (z : τ → O) {h : MvPowerSeries σ O}
+    (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
+    evalT z (rename e h) = evalT (z ∘ e) h := by
+  rw [rename_eq_subst, evalT_subst z (HasSubst.X_comp e) hh fun s ↦ decay_X _]
+  simp [Function.comp_def]
 
 open MvPSeries in
 /-- **The formal logarithm is a homomorphism** on `(pO)ⁿ` (`p` odd, unramified `𝔪 = pO`):
@@ -413,38 +389,17 @@ theorem log_addHom (hp : p.Prime)
         evalT (fun j ↦ evalT (Sum.elim y z) (Φ.scaledF p j)) (HL i)
           = evalT y (HL i) + evalT z (HL i) := by
   have hpmem : (p : O) ∈ maximalIdeal O := hpm ▸ Ideal.mem_span_singleton_self _
-  have hfp : f (p : O) ≠ 0 := by rw [map_natCast]; exact_mod_cast hp.pos.ne'
+  have hfp : f (p : O) ≠ 0 := by simpa using hp.ne_zero
   choose HL hHL_scale hHL_decay using fun i ↦ Φ.exists_integral_scaled_log hp hpmem f hfp i
   refine ⟨HL, hHL_scale, fun y z i ↦ ?_⟩
-  have hTCl : TendstoCofinite (Sum.inl : ι → ι ⊕ ι) :=
-    tendstoCofinite_of_injective Sum.inl_injective
-  have hTCr : TendstoCofinite (Sum.inr : ι → ι ⊕ ι) :=
-    tendstoCofinite_of_injective Sum.inr_injective
-  have hdXl : Tendsto (fun d ↦ coeff d (MvPowerSeries.subst
-      (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) (HL i))) cofinite (𝓝 0) := by
-    have h1 : (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O))
-        = X ∘ Sum.inl := rfl
-    rw [h1, ← rename_eq_subst]
-    exact decay_rename Sum.inl_injective (hHL_decay i)
-  have hdXr : Tendsto (fun d ↦ coeff d (MvPowerSeries.subst
-      (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) (HL i))) cofinite (𝓝 0) := by
-    have h1 : (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
-        = X ∘ Sum.inr := rfl
-    rw [h1, ← rename_eq_subst]
-    exact decay_rename Sum.inr_injective (hHL_decay i)
-  rw [← evalT_subst (Sum.elim y z) (Φ.hasSubst_scaledF p) (hHL_decay i)
-      (Φ.decay_scaledF hpm),
+  have := tendstoCofinite_of_injective (Sum.inl_injective (α := ι) (β := ι))
+  have := tendstoCofinite_of_injective (Sum.inr_injective (α := ι) (β := ι))
+  rw [← evalT_subst (Sum.elim y z) (Φ.hasSubst_scaledF p) (hHL_decay i) (Φ.decay_scaledF hpm),
     Φ.subst_scaledF_descent hf (fun j ↦ map_eq_rescale (hHL_scale j)) i,
-    evalT_add _ hdXl hdXr,
-    evalT_subst (Sum.elim y z) hasSubst_Xemb (hHL_decay i) fun s ↦ decay_X _,
-    evalT_subst (Sum.elim y z) hasSubst_Yemb (hHL_decay i) fun s ↦ decay_X _]
-  have hyl : (fun s ↦ MvPSeries.evalT (Sum.elim y z)
-      (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) = y :=
-    funext fun s ↦ by rw [evalT_X, Sum.elim_inl]
-  have hzr : (fun s ↦ MvPSeries.evalT (Sum.elim y z)
-      (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) = z :=
-    funext fun s ↦ by rw [evalT_X, Sum.elim_inr]
-  rw [hyl, hzr]
+    ← Function.comp_def X Sum.inl, ← Function.comp_def X Sum.inr, ← rename_eq_subst,
+    ← rename_eq_subst, evalT_add _ (decay_rename Sum.inl_injective (hHL_decay i))
+      (decay_rename Sum.inr_injective (hHL_decay i)), evalT_rename _ (hHL_decay i),
+    evalT_rename _ (hHL_decay i), Sum.elim_comp_inl, Sum.elim_comp_inr]
 
 end AddHom
 
@@ -518,37 +473,31 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [UniformSpace O]
 
 /-! ### Evaluation of the scaled group law at scaled points -/
 
+theorem _root_.Finsupp.prod_mul_pow_eq_pow_degree_mul {σ M : Type*} [CommMonoid M]
+    (d : σ →₀ ℕ) (c : M) (y : σ → M) :
+    (d.prod fun s k ↦ (c * y s) ^ k) = c ^ d.degree * d.prod fun s k ↦ y s ^ k := by
+  simp_rw [mul_pow, Finsupp.prod_mul]
+  rw [Finsupp.prod, Finset.prod_pow_eq_pow_sum, ← Finsupp.degree_apply]
+
+theorem natCast_mul_coeff_scaledF {R : Type*} [CommRing R] {κ : Type*}
+    (Ψ : FormalGroupLaw R κ) (n : ℕ) (j : κ) (d : κ ⊕ κ →₀ ℕ) :
+    (n : R) * coeff d (Ψ.scaledF n j) = (n : R) ^ d.degree * coeff d (Ψ.F j) := by
+  rcases Nat.eq_zero_or_pos d.degree with h0 | hpos
+  · obtain rfl : d = 0 := (Finsupp.degree_eq_zero_iff d).mp h0
+    simp [coeff_zero_eq_constantCoeff_apply, Ψ.constantCoeff_scaledF, Ψ.zero_constantCoeff j]
+  · rw [coeff_scaledF, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel hpos]
+
 /-- Evaluating the `p`-scaled group law and rescaling recovers the group law at the
 `p`-scaled point: `p · (F(py, pz)/p) = F(py, pz)` at the level of `evalT`. -/
 theorem natCast_mul_evalT_scaledF {p : ℕ}
     (hpm : maximalIdeal O = Ideal.span {(p : O)}) (y : ι ⊕ ι → O) (j : ι) :
     (p : O) * evalT y (Φ.scaledF p j) = evalT (fun s ↦ (p : O) * y s) (Φ.F j) := by
-  classical
   have := Fintype.ofFinite ι
-  rw [show (p : O) * evalT y (Φ.scaledF p j) = evalT y ((p : O) • Φ.scaledF p j) by
-    rw [evalT_natCast_smul y p (Φ.decay_scaledF hpm j), smul_eq_mul]]
-  rw [evalT_eq_tsum, evalT_eq_tsum]
+  rw [← smul_eq_mul, ← evalT_natCast_smul y p (Φ.decay_scaledF hpm j), evalT_eq_tsum,
+    evalT_eq_tsum]
   refine tsum_congr fun d ↦ ?_
-  rw [MvPowerSeries.coeff_smul, coeff_scaledF]
-  rcases Nat.eq_zero_or_pos d.degree with h0 | hpos
-  · obtain rfl : d = 0 := (Finsupp.degree_eq_zero_iff d).mp h0
-    simp [coeff_zero_eq_constantCoeff_apply, Φ.zero_constantCoeff j]
-  · have hprod : (d.prod fun s k ↦ ((p : O) * y s) ^ k)
-        = (p : O) ^ d.degree * d.prod fun s k ↦ y s ^ k := by
-      rw [Finsupp.prod, Finsupp.prod,
-        show (∏ s ∈ d.support, ((p : O) * y s) ^ d s)
-            = ∏ s ∈ d.support, (p : O) ^ d s * y s ^ d s from
-          Finset.prod_congr rfl fun s _ ↦ mul_pow _ _ _,
-        Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, ← Finsupp.degree_apply]
-    have hpp : (p : O) * (p : O) ^ (d.degree - 1) = (p : O) ^ d.degree := by
-      rw [← pow_succ', Nat.sub_add_cancel hpos]
-    calc (p : O) * ((p : O) ^ (d.degree - 1) * coeff d (Φ.F j))
-          * (d.prod fun s k ↦ y s ^ k)
-        = (p : O) * (p : O) ^ (d.degree - 1) * coeff d (Φ.F j)
-          * (d.prod fun s k ↦ y s ^ k) := by ring
-      _ = coeff d (Φ.F j) * ((p : O) ^ d.degree * (d.prod fun s k ↦ y s ^ k)) := by
-          rw [hpp]; ring
-      _ = coeff d (Φ.F j) * (d.prod fun s k ↦ ((p : O) * y s) ^ k) := by rw [hprod]
+  rw [MvPowerSeries.coeff_smul, Φ.natCast_mul_coeff_scaledF, Finsupp.prod_mul_pow_eq_pow_degree_mul]
+  ring
 
 end ScaledFEval
 
