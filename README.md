@@ -53,9 +53,10 @@ The proof follows the classical route:
 * The **Weak Mordell-Weil Theorem**: `E(K)/2E(K)` is finite. This is
   `finite_index_range_nsmulAddMonoidHom_two` in
   [`WeakMordellWeil.lean`](EllipticCurves/WeakMordellWeil.lean), proved over fraction fields of
-  Dedekind domains (with the finiteness hypotheses above) via the `x − T` descent map: `E(K)/2E(K)`
-  embeds into the group `Aˣ/(Aˣ)²` of square classes of the étale algebra `A = K[X]/(f)` for the
-  cubic `f` with `y² = f(x)`, with image contained in the 2-Selmer group `A(S, 2)` for any finite
+  Dedekind domains (with the finiteness hypotheses above) via the `x − T` descent map of
+  [`DescentMap.lean`](EllipticCurves/DescentMap.lean): `E(K)/2E(K)` embeds into the group
+  `Aˣ/(Aˣ)²` of square classes of the étale algebra `A = K[X]/(f)` for the cubic `f` with
+  `y² = f(x)`, with image contained in the 2-Selmer group `A(S, 2)` for any finite
   set `S` outside which the coefficients of `f` are integral and its discriminant is a unit
   (`range_μ_le_selmerGroupA`), and the latter group is finite
   (`IsDedekindDomain.finite_selmerGroup`). The image also lies in the kernel of the norm map, which
@@ -63,7 +64,8 @@ The proof follows the classical route:
   (`AdjoinRoot.norm_mk_eq_resultant`).
 
 * The **2-Selmer group** of an elliptic curve is set up in
-  [`SelmerGroup.lean`](EllipticCurves/SelmerGroup.lean): the local conditions
+  [`SelmerGroup.lean`](EllipticCurves/SelmerGroup.lean), over a number field continued in
+  [`SelmerGroupNumberField.lean`](EllipticCurves/SelmerGroupNumberField.lean): the local conditions
   `W.localCondition L ≤ Units.ModPow W.A 2` at the completions of `K`, the Selmer group
   `W.selmerGroup₂` as a subgroup of the square classes of the étale algebra cut out by them, and:
   * `range_μ_le_selmerGroup₂` together with `ker μ = 2E(K)` bounds `E(K)/2E(K)` by the Selmer group;

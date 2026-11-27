@@ -10,8 +10,9 @@ public import Mathlib
 /-!
 # Material for Mathlib
 
-This file collects the general-purpose results developed for `EllipticCurves.WeakMordellWeil`
-that have nothing to do with elliptic curves and look like candidates for Mathlib.
+This file collects the general-purpose results developed for `EllipticCurves.DescentMap` and
+`EllipticCurves.WeakMordellWeil` that have nothing to do with elliptic curves and look like
+candidates for Mathlib.
 
 * `MonoidHom.ofMapMulMulEqOne`: build a `MonoidHom` from `f 1 = 1` and
   `a * b * c = 1 → f a * f b * f c = 1`.

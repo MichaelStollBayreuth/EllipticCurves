@@ -1,3 +1,4 @@
+import EllipticCurves.DescentMap
 import EllipticCurves.InfiniteOrder
 import EllipticCurves.InfiniteOrderExample
 import EllipticCurves.IntegralModel
@@ -31,6 +32,7 @@ import EllipticCurves.MordellWeil
 import EllipticCurves.RankExample
 import EllipticCurves.ReductionAtPrime
 import EllipticCurves.SelmerGroup
+import EllipticCurves.SelmerGroupNumberField
 import EllipticCurves.VariableChange
 import EllipticCurves.WeakMordellWeil
 import EllipticCurves.WeierstrassFormalGroup.Chord

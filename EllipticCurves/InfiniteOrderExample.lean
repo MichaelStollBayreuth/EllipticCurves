@@ -24,8 +24,8 @@ Two reduction arguments for the elliptic curve `E : y² = x³ - x + 1` over `ℚ
   (`WeierstrassCurve.Affine.isAddTorsionFree_of_coprime_natCard_red`).
 
 Together with the Mordell-Weil theorem, this pins `E(ℚ)` down to a free abelian group of
-positive rank; the 2-descent machinery of `EllipticCurves.SelmerGroup` will bound the rank
-by `1`, giving `E(ℚ) ≅ ℤ`.
+positive rank; the 2-descent of `EllipticCurves.RankExample` bounds the rank by `1`, giving
+`E(ℚ) ≅ ℤ`.
 
 ## Main statements
 

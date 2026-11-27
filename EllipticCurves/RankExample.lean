@@ -8,7 +8,7 @@ module
 public import Mathlib
 public import EllipticCurves.InfiniteOrderExample
 public import EllipticCurves.MordellWeil
-public import EllipticCurves.SelmerGroup
+public import EllipticCurves.SelmerGroupNumberField
 
 /-!
 # Example: the Mordell-Weil group of `y² = x³ - x + 1` over `ℚ` is infinite cyclic
