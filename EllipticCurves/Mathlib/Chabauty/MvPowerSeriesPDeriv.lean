@@ -22,10 +22,10 @@ topologies with *any* ring topology, so the proof instals the discrete topology 
 statement remains topology-free.
 
 Also provides `MvPowerSeries.continuous_subst'`: substitution is continuous for the
-product topologies over a topological ring of coefficients — each coefficient of
-`subst a f` is a fixed finite linear combination of coefficients of `f`. (The prime
-distinguishes it from Mathlib's `MvPowerSeries.continuous_subst`, which assumes the
-discrete uniformity.)
+product topologies, for any topologies on the coefficient rings for which `R` acts continuously
+on `S` — each coefficient of `subst a f` is a fixed finite linear combination of coefficients
+of `f`. (The prime distinguishes it from Mathlib's `MvPowerSeries.continuous_subst`, which
+assumes discrete uniformities.)
 -/
 
 @[expose] public section
@@ -35,36 +35,31 @@ open scoped MvPowerSeries.WithPiTopology
 
 namespace MvPowerSeries
 
-section subst
-
-variable {σ R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+variable {σ R : Type*} [CommRing R]
 
 /-- The finiteness of `MvPowerSeries.coeff_subst_finite`, uniformly in the series substituted
 into. -/
-theorem HasSubst.hasFiniteSupport_coeff_prod_pow {τ S : Type*} [CommRing S]
-    {a : τ → MvPowerSeries σ S} (ha : HasSubst a) (e : σ →₀ ℕ) :
+theorem hasFiniteSupport_coeff_prod_pow {τ : Type*} {a : τ → MvPowerSeries σ R}
+    (ha : HasSubst a) (e : σ →₀ ℕ) :
     (fun d : τ →₀ ℕ ↦ coeff e (d.prod fun s i ↦ a s ^ i)).HasFiniteSupport := by
-  convert coeff_subst_finite ha (fun _ ↦ 1 : MvPowerSeries τ S) e using 2
-  exact (one_smul S _).symm
+  convert coeff_subst_finite ha (fun _ ↦ 1 : MvPowerSeries τ R) e using 2
+  exact (one_smul R _).symm
 
 /-- Substitution of power series is continuous, coefficientwise: each coefficient of
 `subst a f` is a fixed finite linear combination of coefficients of `f`.
-This generalizes `MvPowerSeries.continuous_subst` from discrete coefficients to any
-topological ring of coefficients. -/
-theorem continuous_subst' {τ : Type*} {a : τ → MvPowerSeries σ R}
-    (ha : MvPowerSeries.HasSubst a) :
-    Continuous (MvPowerSeries.subst a : MvPowerSeries τ R → MvPowerSeries σ R) := by
+This generalizes `MvPowerSeries.continuous_subst` from discrete uniformities to arbitrary
+topologies on the coefficient rings, `R` acting continuously on `S`. -/
+theorem continuous_subst' [TopologicalSpace R] {τ S : Type*} [CommRing S] [Algebra R S]
+    [TopologicalSpace S] [ContinuousAdd S] [ContinuousSMul R S] {a : τ → MvPowerSeries σ S}
+    (ha : HasSubst a) :
+    Continuous (subst a : MvPowerSeries τ R → MvPowerSeries σ S) := by
   refine continuous_pi fun e ↦ ?_
-  have hc := ha.hasFiniteSupport_coeff_prod_pow e
+  have hc := hasFiniteSupport_coeff_prod_pow ha e
   refine (continuous_finsetSum hc.toFinset fun d _ ↦
-    (WithPiTopology.continuous_coeff R d).mul_const (coeff e (d.prod fun s i ↦ a s ^ i))).congr
-    fun f ↦ ?_
+    (WithPiTopology.continuous_coeff R d).smul
+      (continuous_const (y := coeff e (d.prod fun s i ↦ a s ^ i)))).congr fun f ↦ ?_
   refine ((coeff_subst ha f e).trans (finsum_eq_sum_of_support_subset _ ?_)).symm
   exact (Function.support_smul_subset_right (coeff · f) _).trans hc.coe_toFinset.ge
-
-end subst
-
-variable {σ R : Type*} [CommRing R]
 
 /-- Substitution along families with vanishing constant coefficients preserves the
 constant coefficient. -/
