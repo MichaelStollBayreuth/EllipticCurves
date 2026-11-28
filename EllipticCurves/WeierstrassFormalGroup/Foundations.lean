@@ -387,8 +387,6 @@ private lemma exists_mem_maximalIdeal_ne_iotaEval [CharZero K] {t : v.adicComple
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) (h0 : t ≠ 0) :
     ∃ s ∈ maximalIdeal (v.adicCompletionIntegers K),
       s ≠ 0 ∧ s ≠ t ∧ s ≠ W₀.iotaEval t ∧ s ≠ W₀.iotaEval s := by
-  have : CharZero (v.adicCompletion K) :=
-    charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
   have ht1 : Valued.v (t : v.adicCompletion K) < 1 :=
     (mem_maximalIdeal_iff.mp hm).trans_lt (by simp)
   have ht0 : 0 < Valued.v (t : v.adicCompletion K) := pos_iff_ne_zero.mpr (by simpa using h0)
@@ -560,13 +558,7 @@ private lemma exists_ramificationBound [CharZero K] {p : ℕ} (hp : p.Prime)
     ∃ e : ℕ, e ≤ p - 2 ∧
       Valued.v ((p : v.adicCompletionIntegers K) : v.adicCompletion K) = exp (-(e : ℤ)) ∧
       (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K) ^ e := by
-  have hp0 : (p : v.adicCompletionIntegers K) ≠ 0 := fun h ↦ hp.ne_zero (by
-    have : CharZero (v.adicCompletion K) :=
-      charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
-    have h' := congrArg (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) h
-    rw [map_natCast, map_zero] at h'
-    exact_mod_cast h')
-  obtain ⟨e, -, hev⟩ := exists_valued_eq_exp_neg hpmem hp0
+  obtain ⟨e, -, hev⟩ := exists_valued_eq_exp_neg hpmem (Nat.cast_ne_zero.mpr hp.ne_zero)
   refine ⟨e, ?_, hev, (v.mem_maximalIdeal_pow_iff (K := K)).mpr hev.le⟩
   by_contra hlt
   exact hpram ((v.mem_maximalIdeal_pow_iff (K := K)).mpr (by
@@ -659,9 +651,8 @@ private lemma mk_add_param {k : ℕ} {z z' : W₀.formalGroupLaw.Points}
 private lemma finite_quotient_pow [Finite (R ⧸ v.asIdeal)] (m : ℕ) :
     Finite (v.adicCompletionIntegers K ⧸
       (maximalIdeal (v.adicCompletionIntegers K) ^ m)) := by
-  have hfin : Finite (v.adicCompletionIntegers K ⧸
-      maximalIdeal (v.adicCompletionIntegers K)) :=
-    Finite.of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
+  have : Finite (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K)) :=
+    inferInstanceAs (Finite (ResidueField _))
   exact Ideal.finite_quotient_pow (IsNoetherian.noetherian _) m
 
 /-- Closed balls (with nonzero radius) in the completion are open. -/

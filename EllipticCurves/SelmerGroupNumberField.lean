@@ -524,8 +524,6 @@ private lemma one_le_inertiaDeg (v : HeightOneSpectrum (𝓞 F)) (q : 𝕎[v].f.
   have hFD : FiniteDimensional F_[v] (AdjoinRoot (q : F_[v][X])) :=
     (AdjoinRoot.powerBasis' q.monic).finite
   have : Algebra.IsAlgebraic F_[v] (AdjoinRoot (q : F_[v][X])) := .of_finite ..
-  have : CharZero F_[v] :=
-    charZero_of_injective_algebraMap (algebraMap F F_[v]).injective
   have hsep : Algebra.IsSeparable F_[v] (AdjoinRoot (q : F_[v][X])) := inferInstance
   have := w.isPrime
   exact Ideal.inertiaDeg_pos w.asIdeal 𝒪_[v]
@@ -626,8 +624,6 @@ private noncomputable def factorPrime (q : 𝕎[v].f.Factors) :
   have hFD : FiniteDimensional F_[v] (AdjoinRoot (q : F_[v][X])) :=
     (AdjoinRoot.powerBasis' q.monic).finite
   have : Algebra.IsAlgebraic F_[v] (AdjoinRoot (q : F_[v][X])) := .of_finite ..
-  have : CharZero F_[v] :=
-    charZero_of_injective_algebraMap (algebraMap F F_[v]).injective
   have hsep : Algebra.IsSeparable F_[v] (AdjoinRoot (q : F_[v][X])) := inferInstance
   have hDed : IsDedekindDomain (integralClosure 𝒪_[v] (AdjoinRoot (q : F_[v][X]))) :=
     𝕎[v].isDedekindDomain_ringOfIntegersFactor 𝒪_[v] q
@@ -639,8 +635,6 @@ private lemma eq_factorPrime {q : 𝕎[v].f.Factors}
   have hFD : FiniteDimensional F_[v] (AdjoinRoot (q : F_[v][X])) :=
     (AdjoinRoot.powerBasis' q.monic).finite
   have : Algebra.IsAlgebraic F_[v] (AdjoinRoot (q : F_[v][X])) := .of_finite ..
-  have : CharZero F_[v] :=
-    charZero_of_injective_algebraMap (algebraMap F F_[v]).injective
   have hsep : Algebra.IsSeparable F_[v] (AdjoinRoot (q : F_[v][X])) := inferInstance
   have hDed : IsDedekindDomain (integralClosure 𝒪_[v] (AdjoinRoot (q : F_[v][X]))) :=
     𝕎[v].isDedekindDomain_ringOfIntegersFactor 𝒪_[v] q
@@ -656,8 +650,6 @@ private lemma valued_norm_projFactor (q : 𝕎[v].f.Factors)
   have hFD : FiniteDimensional F_[v] (AdjoinRoot (q : F_[v][X])) :=
     (AdjoinRoot.powerBasis' q.monic).finite
   have : Algebra.IsAlgebraic F_[v] (AdjoinRoot (q : F_[v][X])) := .of_finite ..
-  have : CharZero F_[v] :=
-    charZero_of_injective_algebraMap (algebraMap F F_[v]).injective
   have hsep : Algebra.IsSeparable F_[v] (AdjoinRoot (q : F_[v][X])) := inferInstance
   have hDed : IsDedekindDomain (integralClosure 𝒪_[v] (AdjoinRoot (q : F_[v][X]))) :=
     𝕎[v].isDedekindDomain_ringOfIntegersFactor 𝒪_[v] q
@@ -682,8 +674,6 @@ private lemma prod_valuation_deriv :
         (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f))
         ^ (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v] =
       v.valuation F W.f.discr := by
-  have : CharZero F_[v] :=
-    charZero_of_injective_algebraMap (algebraMap F F_[v]).injective
   calc ∏ q : 𝕎[v].f.Factors, (W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
         (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f))
         ^ (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v]
@@ -938,8 +928,6 @@ theorem card_range_μ_adicCompletion (v : HeightOneSpectrum (𝓞 F)) [Decidable
   rw [← Nat.card_congr (QuotientGroup.quotientKerEquivRange (μ (W := 𝕎[v]))).toEquiv,
     ker_μ_eq, ← Subgroup.index_eq_card, AddSubgroup.index_toSubgroup]
   -- the multiplication-by-2 kernel of `U ≃+ 𝒪_v` is trivial, as `𝒪_v` is torsion-free
-  have hczO : CharZero 𝒪_[v] :=
-    charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective (𝓞 F) 𝒪_[v])
   have hker : Nat.card ((nsmulAddMonoidHom (α := U) 2)).ker = 1 := by
     have : HasUniqueDiv U := Function.Injective.hasUniqueDiv e.toAddMonoidHom e.injective
     rw [AddMonoidHom.ker_nsmulAddMonoidHom two_ne_zero]
@@ -1031,8 +1019,6 @@ private lemma card_selmerGroupFactor (h2 : (2 : 𝓞 F) ∉ v.asIdeal) (q : 𝕎
   have hFD : FiniteDimensional F_[v] (AdjoinRoot (q : F_[v][X])) :=
     (AdjoinRoot.powerBasis' q.monic).finite
   have : Algebra.IsAlgebraic F_[v] (AdjoinRoot (q : F_[v][X])) := .of_finite ..
-  have : CharZero F_[v] :=
-    charZero_of_injective_algebraMap (algebraMap F F_[v]).injective
   have hsep : Algebra.IsSeparable F_[v] (AdjoinRoot (q : F_[v][X])) := inferInstance
   have hDed : IsDedekindDomain (integralClosure 𝒪_[v] (AdjoinRoot (q : F_[v][X]))) :=
     𝕎[v].isDedekindDomain_ringOfIntegersFactor 𝒪_[v] q
