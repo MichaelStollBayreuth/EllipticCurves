@@ -459,23 +459,6 @@ lemma rename_swap_interceptSeries :
   rw [interceptSeries, map_sub, map_mul, W.rename_swap_slopeSeries, rename_X, rename_rename]
   exact W.interceptSeries_eq.symm
 
--- transport of `invOfUnit` along a ring homomorphism fixing the constant coefficient
-private lemma ringHom_invOfUnit {O' : Type*} [CommRing O'] {σ' τ' : Type*} {F : Type*}
-    [FunLike F (MvPowerSeries σ' O) (MvPowerSeries τ' O')]
-    [RingHomClass F (MvPowerSeries σ' O) (MvPowerSeries τ' O')] (φ : F)
-    {D : MvPowerSeries σ' O} (hD : MvPowerSeries.constantCoeff D = 1)
-    (hD' : MvPowerSeries.constantCoeff (φ D) = 1) :
-    φ (MvPowerSeries.invOfUnit D 1) = MvPowerSeries.invOfUnit (φ D) 1 := by
-  have h1 : φ D * φ (MvPowerSeries.invOfUnit D 1) = 1 := by
-    rw [← map_mul, MvPowerSeries.mul_invOfUnit D 1 (by rw [hD]; rfl), map_one]
-  have h2 : φ D * MvPowerSeries.invOfUnit (φ D) 1 = 1 :=
-    MvPowerSeries.mul_invOfUnit _ 1 (by rw [hD']; rfl)
-  calc φ (MvPowerSeries.invOfUnit D 1)
-      = φ (MvPowerSeries.invOfUnit D 1) * (φ D * MvPowerSeries.invOfUnit (φ D) 1) := by
-        rw [h2, mul_one]
-    _ = (φ D * φ (MvPowerSeries.invOfUnit D 1)) * MvPowerSeries.invOfUnit (φ D) 1 := by ring
-    _ = MvPowerSeries.invOfUnit (φ D) 1 := by rw [h1, one_mul]
-
 lemma rename_swap_thirdRootSeries :
     MvPowerSeries.rename Sum.swap W.thirdRootSeries = W.thirdRootSeries := by
   have hD : MvPowerSeries.constantCoeff (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
@@ -485,7 +468,8 @@ lemma rename_swap_thirdRootSeries :
   rw [thirdRootSeries]
   simp only [map_sub, map_neg, map_add, map_mul, map_pow, map_one, map_ofNat, rename_X,
     MvPowerSeries.rename_C, W.rename_swap_slopeSeries, W.rename_swap_interceptSeries,
-    ringHom_invOfUnit (MvPowerSeries.rename Sum.swap) hD (by rw [constantCoeff_rename, hD])]
+    MvPowerSeries.map_invOfUnit_of_constantCoeff_eq_one (MvPowerSeries.rename Sum.swap) hD
+      (by rw [constantCoeff_rename, hD])]
   simp only [show Sum.swap (Sum.inl () : Unit ⊕ Unit) = Sum.inr () from rfl,
     show Sum.swap (Sum.inr () : Unit ⊕ Unit) = Sum.inl () from rfl]
   ring
@@ -739,7 +723,7 @@ theorem map_thirdRootSeries :
       (1 + MvPowerSeries.C (W.map φ).a₂ * (W.map φ).slopeSeries +
         MvPowerSeries.C (W.map φ).a₄ * (W.map φ).slopeSeries ^ 2 +
         MvPowerSeries.C (W.map φ).a₆ * (W.map φ).slopeSeries ^ 3) 1 := by
-    have h := ringHom_invOfUnit (MvPowerSeries.map φ)
+    have h := MvPowerSeries.map_invOfUnit_of_constantCoeff_eq_one (MvPowerSeries.map φ)
       (D := 1 + MvPowerSeries.C W.a₂ * W.slopeSeries + MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
         MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) (by simp) (by simp)
     rw [h]
@@ -758,7 +742,8 @@ theorem map_inverseSeries :
     rw [show (PowerSeries.map φ W.uSeries : PowerSeries O') = (W.map φ).uSeries
       from W.map_uSeries φ]
     exact (W.map φ).constantCoeff_uSeries
-  have h := ringHom_invOfUnit (PowerSeries.map φ) W.constantCoeff_uSeries hD'
+  have h := MvPowerSeries.map_invOfUnit_of_constantCoeff_eq_one (PowerSeries.map φ)
+    W.constantCoeff_uSeries hD'
   rw [map_neg, map_mul, PowerSeries.map_X, h, W.map_uSeries φ]
 
 theorem map_addSeries :
