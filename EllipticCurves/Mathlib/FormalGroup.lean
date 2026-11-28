@@ -133,31 +133,30 @@ end Henselian
 -/
 
 theorem IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective {R : Type*}
-    [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-    (v : HeightOneSpectrum R) : Function.Surjective (v.valuationOfNeZero (K := K)) := by
+    [CommRing R] [IsDedekindDomain R] (v : HeightOneSpectrum R) (K : Type*) [Field K]
+    [Algebra R K] [IsFractionRing R K] : Function.Surjective (v.valuationOfNeZero (K := K)) := by
   intro m
   obtain ⟨x, hx⟩ := v.valuation_surjective K m
   refine ⟨Units.mk0 x fun h ↦ ?_, by rwa [valuationOfNeZero_eq_iff]⟩
   simp [h] at hx
 
-theorem IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one {B : Type*}
-    [CommRing B] [IsDomain B] [IsDiscreteValuationRing B] {L : Type*} [Field L] [Algebra B L]
-    [IsFractionRing B L] {x : Lˣ} (hx : (maximalIdeal B).valuationOfNeZero x = 1) :
-    ∃ b : Bˣ, Units.map (algebraMap B L : B →* L) b = x := by
-  have hmem : (x : L) ∈ MonoidHom.mker ((maximalIdeal B).valuation L) := by
+theorem IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one {A : Type*}
+    [CommRing A] [IsDomain A] [IsDiscreteValuationRing A] {L : Type*} [Field L] [Algebra A L]
+    [IsFractionRing A L] {x : Lˣ} (hx : (maximalIdeal A).valuationOfNeZero x = 1) :
+    ∃ b : Aˣ, Units.map (algebraMap A L : A →* L) b = x := by
+  have hmem : (x : L) ∈ MonoidHom.mker ((maximalIdeal A).valuation L) := by
     rw [MonoidHom.mem_mker, ← HeightOneSpectrum.valuationOfNeZero_eq, hx, WithZero.coe_one]
   rw [mker_valuation_eq_isUnitSubmonoid] at hmem
   obtain ⟨b, hb, hbx⟩ := hmem
   exact ⟨hb.unit, Units.ext hbx⟩
 
-open IsDiscreteValuationRing in
 /-- Over a discrete valuation ring, every class in `L(∅, n)` comes from a unit: a representative
 of valuation `n * k`, divided by the `n`-th power of an element of valuation `k`, is a unit.
 Together with Mathlib's `IsDedekindDomain.selmerGroup.fromUnitLift_injective`, this makes
 `IsDedekindDomain.selmerGroup.fromUnitLift` bijective. -/
 theorem IsDedekindDomain.selmerGroup.fromUnitLift_surjective {B : Type*} [CommRing B]
-    [IsDedekindDomain B] [IsDiscreteValuationRing B] {L : Type*} [Field L]
-    [Algebra B L] [IsFractionRing B L] {n : ℕ} [Fact (0 < n)] :
+    [IsDomain B] [IsDiscreteValuationRing B] {L : Type*} [Field L] [Algebra B L]
+    [IsFractionRing B L] {n : ℕ} [Fact (0 < n)] :
     Function.Surjective (@fromUnitLift B _ _ L _ _ _ n _) := by
   intro x
   obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective x.val
@@ -166,9 +165,9 @@ theorem IsDedekindDomain.selmerGroup.fromUnitLift_surjective {B : Type*} [CommRi
     rw [← HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, hu]
     exact x.prop (IsDiscreteValuationRing.maximalIdeal B) (Set.notMem_empty _)
   obtain ⟨w, hw⟩ :=
-    (IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero_surjective (K := L) (.ofAdd k)
-  obtain ⟨b, hb⟩ := exists_unitsMap_eq_of_valuationOfNeZero_eq_one (B := B) (x := u * (w ^ n)⁻¹)
-    (Multiplicative.toAdd.injective (by simp [hk, hw]))
+    (IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero_surjective L (.ofAdd k)
+  obtain ⟨b, hb⟩ := IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one (A := B)
+    (x := u * (w ^ n)⁻¹) (Multiplicative.toAdd.injective (by simp [hk, hw]))
   refine ⟨QuotientGroup.mk b, Subtype.ext ?_⟩
   change QuotientGroup.mk (Units.map (algebraMap B L : B →* L) b) = x.val
   rw [hb, ← hu, Units.ModPow.mk_eq_mk_iff]
