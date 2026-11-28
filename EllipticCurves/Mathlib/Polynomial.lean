@@ -332,9 +332,9 @@ lemma mk_modByMonic (hg : g.Monic) (q : R[X]) : mk g (q %ₘ g) = mk g q := by
   simpa using mk_leftInverse hg (mk g q)
 
 lemma exists_degree_lt_mk_eq [Nontrivial R] (hg : g.Monic) (a : AdjoinRoot g) :
-    ∃ p, p.degree < g.degree ∧ a = mk g p := by
+    ∃ p, p.degree < g.degree ∧ mk g p = a := by
   obtain ⟨q, rfl⟩ := mk_surjective a
-  exact ⟨q %ₘ g, degree_modByMonic_lt q hg, (mk_modByMonic hg q).symm⟩
+  exact ⟨q %ₘ g, degree_modByMonic_lt q hg, mk_leftInverse hg (mk g q)⟩
 
 lemma mk_eq_mk_iff_of_degree_lt (hg : g.Monic) {p q : R[X]}
     (hp : p.degree < g.degree) (hq : q.degree < g.degree) :
