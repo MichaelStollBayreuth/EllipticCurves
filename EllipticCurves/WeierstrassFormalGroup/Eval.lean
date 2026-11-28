@@ -24,7 +24,71 @@ fixed-point equation in `𝔪`, the evaluated chord data (`W.slopeEval`, `W.inte
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
 
+/-- A monomial evaluated at a point whose coordinates lie in `I` lies in `I ^ d.degree`. -/
+theorem Ideal.finsuppProd_pow_mem_pow_degree {R σ : Type*} [CommSemiring R]
+    {I : Ideal R} {x : σ → R} (hx : ∀ i, x i ∈ I) (d : σ →₀ ℕ) :
+    d.prod (x · ^ ·) ∈ I ^ d.degree := by
+  rw [Finsupp.prod, Finsupp.degree_apply, ← Finset.prod_pow_eq_pow_sum]
+  exact Ideal.prod_mem_prod fun s _ ↦ Ideal.pow_mem_pow (hx s) _
+
+namespace ChabautyColeman.MvPSeries
+
+variable {σ O : Type*} [CommRing O] [UniformSpace O] [IsLocalRing O]
+  [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O] [T2Space O]
+  [IsTopologicalRing O] {z₀ : σ → O} (hz₀ : HasEval z₀)
+
+include hz₀
+
+/-- The value at points of `𝔪^k` of a series whose constant coefficient lies in `𝔪^k`
+lies in `𝔪^k`. -/
+theorem eval_mem_maximalIdeal_pow {k : ℕ} (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ k)
+    (h : MvPowerSeries σ O) (hcc : constantCoeff h ∈ maximalIdeal O ^ k) :
+    eval z₀ h ∈ maximalIdeal O ^ k := by
+  rw [← (hasSum_eval hz₀ h).tsum_eq]
+  refine tsum_mem (IsAdic.isClosed_pow Fact.out k) fun d ↦ ?_
+  rcases eq_or_ne d 0 with rfl | hd
+  · simpa using hcc
+  · exact Ideal.mul_mem_left _ _ (Ideal.finsuppProd_pow_mem hmem hd)
+
+/-- The value at points of `𝔪^j` of a series whose coefficients lie in `𝔪^a` and vanish
+below total degree `c` lies in `𝔪^(a + c·j)`. -/
+theorem eval_mem_maximalIdeal_pow_add_mul {j a c : ℕ} (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ j)
+    (h : MvPowerSeries σ O) (hcoeff : ∀ d : σ →₀ ℕ, coeff d h ∈ maximalIdeal O ^ a)
+    (hlow : ∀ d : σ →₀ ℕ, d.degree < c → coeff d h = 0) :
+    eval z₀ h ∈ maximalIdeal O ^ (a + c * j) := by
+  refine (hasSum_eval hz₀ h).tsum_eq ▸ tsum_mem (IsAdic.isClosed_pow Fact.out _) fun d ↦ ?_
+  rcases lt_or_ge d.degree c with hlt | hge
+  · simp [hlow d hlt]
+  rw [pow_add]
+  refine Ideal.mul_mem_mul (hcoeff d) (Ideal.pow_le_pow_right (Nat.mul_le_mul_right j hge) ?_)
+  simpa [← pow_mul'] using Ideal.finsuppProd_pow_mem_pow_degree hmem d
+
+/-- The value at points of `𝔪^j` of a series whose coefficients vanish below total degree
+`c` lies in `𝔪^(c·j)`. -/
+theorem eval_mem_maximalIdeal_pow_mul {j c : ℕ} (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ j)
+    (h : MvPowerSeries σ O) (hcoeff : ∀ d : σ →₀ ℕ, d.degree < c → coeff d h = 0) :
+    eval z₀ h ∈ maximalIdeal O ^ (c * j) := by
+  simpa using eval_mem_maximalIdeal_pow_add_mul hz₀ (a := 0) hmem h (by simp) hcoeff
+
+end ChabautyColeman.MvPSeries
+
 namespace WeierstrassCurve
+
+section wPoly
+
+variable {O : Type*} [CommRing O] (W : WeierstrassCurve O)
+
+/-- The Weierstrass fixed-point polynomial: the right-hand side of the equation
+`w = t³ + a₁tw + a₂t²w + a₃w² + a₄tw² + a₆w³` satisfied by `w = w(t)`. -/
+def wPoly (t r : O) : O :=
+  t ^ 3 + W.a₁ * t * r + W.a₂ * t ^ 2 * r + W.a₃ * r ^ 2 + W.a₄ * t * r ^ 2 + W.a₆ * r ^ 3
+
+/-- The Weierstrass fixed-point polynomial commutes with base change. -/
+theorem map_wPoly {B : Type*} [CommRing B] (φ : O →+* B) (t r : O) :
+    (W.map φ).wPoly (φ t) (φ r) = φ (W.wPoly t r) := by
+  simp [wPoly]
+
+end wPoly
 
 variable {O : Type*} [CommRing O] [IsLocalRing O]
 
@@ -34,11 +98,6 @@ theorem _root_.IsLocalRing.isUnit_of_sub_one_mem_maximalIdeal {u : O}
   sub_sub_cancel 1 u ▸ isUnit_one_sub_self_of_mem_nonunits _ (by simpa using neg_mem h)
 
 variable (W : WeierstrassCurve O)
-
-/-- The Weierstrass fixed-point polynomial: the right-hand side of the equation
-`w = t³ + a₁tw + a₂t²w + a₃w² + a₄tw² + a₆w³` satisfied by `w = w(t)`. -/
-def wPoly (t r : O) : O :=
-  t ^ 3 + W.a₁ * t * r + W.a₂ * t ^ 2 * r + W.a₃ * r ^ 2 + W.a₄ * t * r ^ 2 + W.a₆ * r ^ 3
 
 /-- Solutions in `𝔪` of the Weierstrass fixed-point equation at a parameter `t ∈ 𝔪` are
 unique: the difference of two solutions is contracted by a factor in `𝔪`. -/
@@ -82,64 +141,6 @@ private lemma hasEval_pairElim {t₁ t₂ : O} (h₁ : t₁ ∈ maximalIdeal O)
 
 variable [IsUniformAddGroup O] [CompleteSpace O] [T2Space O] [IsTopologicalRing O]
 
-/-- The value at points of `𝔪^k` of a series whose constant coefficient lies in `𝔪^k`
-lies in `𝔪^k`. -/
-theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow
-    {σ : Type*} {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀) {k : ℕ}
-    (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ k) (h : MvPowerSeries σ O)
-    (hcc : MvPowerSeries.constantCoeff h ∈ maximalIdeal O ^ k) :
-    MvPSeries.eval z₀ h ∈ maximalIdeal O ^ k := by
-  rw [← (MvPSeries.hasSum_eval hz₀ h).tsum_eq]
-  refine tsum_mem (IsAdic.isClosed_pow Fact.out k) fun d ↦ ?_
-  rcases eq_or_ne d 0 with rfl | hd
-  · simpa using hcc
-  · exact Ideal.mul_mem_left _ _ (Ideal.finsuppProd_pow_mem hmem hd)
-
-/-- A monomial evaluated at a point whose coordinates lie in `I` lies in `I ^ d.degree`. -/
-theorem _root_.Ideal.finsuppProd_pow_mem_pow_degree {R σ : Type*} [CommSemiring R]
-    {I : Ideal R} {x : σ → R} (hx : ∀ i, x i ∈ I) (d : σ →₀ ℕ) :
-    d.prod (x · ^ ·) ∈ I ^ d.degree := by
-  rw [Finsupp.prod, Finsupp.degree_apply, ← Finset.prod_pow_eq_pow_sum]
-  exact Ideal.prod_mem_prod fun s _ ↦ Ideal.pow_mem_pow (hx s) _
-
-/-- The value at points of `𝔪^j` of a series whose coefficients vanish below total degree
-`c` lies in `𝔪^(c·j)`. -/
-theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow_mul
-    {σ : Type*} {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀) {j c : ℕ}
-    (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ j) (h : MvPowerSeries σ O)
-    (hcoeff : ∀ d : σ →₀ ℕ, d.degree < c → MvPowerSeries.coeff d h = 0) :
-    MvPSeries.eval z₀ h ∈ maximalIdeal O ^ (c * j) := by
-  rw [← (MvPSeries.hasSum_eval hz₀ h).tsum_eq]
-  refine tsum_mem (IsAdic.isClosed_pow Fact.out _) fun d ↦ ?_
-  obtain hlt | hge := lt_or_ge d.degree c
-  · simp [hcoeff d hlt]
-  refine Ideal.mul_mem_left _ _ (Ideal.pow_le_pow_right (Nat.mul_le_mul_right j hge) ?_)
-  simpa [← pow_mul'] using Ideal.finsuppProd_pow_mem_pow_degree hmem d
-
-/-- A monomial evaluated at a point whose coordinates lie in `I ^ j` lies in
-`I ^ (degree * j)`. -/
-theorem _root_.Finsupp.prod_pow_mem_pow_degree_mul {R σ : Type*} [CommSemiring R]
-    {I : Ideal R} {j : ℕ} {z : σ → R} (hz : ∀ i, z i ∈ I ^ j) (d : σ →₀ ℕ) :
-    d.prod (fun s e ↦ z s ^ e) ∈ I ^ (d.degree * j) := by
-  rw [mul_comm, pow_mul, Finsupp.degree_apply, ← Finset.prod_pow_eq_pow_sum]
-  exact Ideal.prod_mem_prod fun s _ ↦ Ideal.pow_mem_pow (hz s) _
-
-/-- The value at points of `𝔪^j` of a series whose coefficients lie in `𝔪^a` and vanish
-below total degree `c` lies in `𝔪^(a + c·j)`. -/
-theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow_add_mul
-    {σ : Type*} {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀) {j a c : ℕ}
-    (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ j) (h : MvPowerSeries σ O)
-    (hcoeff : ∀ d : σ →₀ ℕ, MvPowerSeries.coeff d h ∈ maximalIdeal O ^ a)
-    (hlow : ∀ d : σ →₀ ℕ, d.degree < c → MvPowerSeries.coeff d h = 0) :
-    MvPSeries.eval z₀ h ∈ maximalIdeal O ^ (a + c * j) := by
-  refine (MvPSeries.hasSum_eval hz₀ h).tsum_eq ▸
-    tsum_mem (IsAdic.isClosed_pow Fact.out _) fun d ↦ ?_
-  rcases lt_or_ge d.degree c with hlt | hge
-  · simp [hlow d hlt]
-  rw [pow_add]
-  refine Ideal.mul_mem_mul (hcoeff d) (Ideal.pow_le_pow_right (Nat.mul_le_mul_right j hge) ?_)
-  simpa [← pow_mul'] using Ideal.finsuppProd_pow_mem_pow_degree hmem d
-
 /-- The value of the fixed-point series `w` at a parameter `t`. -/
 noncomputable def wEval (t : O) : O := MvPSeries.eval (fun _ : Unit ↦ t) W.wSeries
 
@@ -165,6 +166,12 @@ theorem wEval_eq : W.wEval t = W.wPoly t (W.wEval t) := by
     show (PowerSeries.X : PowerSeries O) = MvPowerSeries.X () from rfl] at h
   simp only [MvPSeries.eval_C, MvPSeries.eval_X] at h
   exact h.trans (by rw [wPoly, wEval])
+
+/-- The value `w(t)` is the unique solution in `𝔪` of the Weierstrass fixed-point equation
+at a parameter `t ∈ 𝔪`. -/
+theorem wEval_eq_of_wPoly_eq {r : O} (hr : r ∈ maximalIdeal O) (h : W.wPoly t r = r) :
+    W.wEval t = r :=
+  W.eq_of_wPoly_fixed ht (W.wEval_mem ht) hr (W.wEval_eq ht) h.symm
 
 /-- The factorization `w(t) = t³ · v(t)` of the value of `w`. -/
 theorem wEval_eq_cube_mul : W.wEval t = t ^ 3 * W.vEval t := by
@@ -334,8 +341,7 @@ include h₁ h₂
 /-- Evaluating a substituted one-variable series at a pair is evaluation at the value. -/
 private lemma eval_pair_subst_single {q : MvPowerSeries (Unit ⊕ Unit) O}
     (hq : MvPowerSeries.constantCoeff q = 0) (g : PowerSeries O) :
-    MvPSeries.eval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂)
-        (MvPowerSeries.subst (fun _ : Unit ↦ q) g) =
+    MvPSeries.eval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂) (PowerSeries.subst q g) =
       MvPSeries.eval (fun _ : Unit ↦
         MvPSeries.eval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂) q) g :=
   MvPSeries.eval_subst (hasEval_pairElim h₁ h₂)
@@ -382,22 +388,6 @@ theorem thirdRootEval_mem : W.thirdRootEval t₁ t₂ ∈ maximalIdeal O :=
     (by rintro (j | j) <;> assumption) W.thirdRootSeries
     (by rw [W.constantCoeff_thirdRootSeries]; exact zero_mem _)
 
--- lint: allow omit: helper inside a section that includes h₁ h₂
-omit h₁ h₂ in
-/-- The third-root series `t₃` satisfies `D * (t₃ + X₁ + X₂) = -N`, where `D` is the cubic's
-leading coefficient and `N` the numerator in `WeierstrassCurve.thirdRootSeries`: the defining
-formula with the inverse of `D` eliminated. -/
-theorem thirdRootSeries_relation {R : Type*} [CommRing R] (W : WeierstrassCurve R) :
-    (1 + C W.a₂ * W.slopeSeries + C W.a₄ * W.slopeSeries ^ 2 + C W.a₆ * W.slopeSeries ^ 3) *
-        (W.thirdRootSeries + X (Sum.inl ()) + X (Sum.inr ())) =
-      -(C W.a₁ * W.slopeSeries + C W.a₂ * W.interceptSeries + C W.a₃ * W.slopeSeries ^ 2 +
-        2 * C W.a₄ * W.slopeSeries * W.interceptSeries +
-        3 * C W.a₆ * W.slopeSeries ^ 2 * W.interceptSeries) := by
-  have hD := mul_invOfUnit (1 + C W.a₂ * W.slopeSeries + C W.a₄ * W.slopeSeries ^ 2 +
-    C W.a₆ * W.slopeSeries ^ 3) 1 (by simp)
-  rw [thirdRootSeries]
-  grind
-
 /-- The evaluated third-root relation, with the inverse of the cubic's leading
 coefficient eliminated. -/
 theorem thirdRootEval_relation :
@@ -425,11 +415,9 @@ theorem wEval_thirdRootEval [IsDomain O] :
 /-- The evaluated addition series is the formal inverse of the evaluated third root. -/
 theorem addEval_eq : W.addEval t₁ t₂ = W.iotaEval (W.thirdRootEval t₁ t₂) := by
   have h := congrArg (MvPSeries.evalRingHom (hasEval_pairElim h₁ h₂))
-    (show W.addSeries =
-      MvPowerSeries.subst (fun _ : Unit ↦ W.thirdRootSeries) W.inverseSeries from rfl)
+    (show W.addSeries = PowerSeries.subst W.thirdRootSeries W.inverseSeries from rfl)
   simp only [MvPSeries.evalRingHom_apply] at h
-  rw [eval_pair_subst_single h₁ h₂ W.constantCoeff_thirdRootSeries] at h
-  exact h
+  rwa [eval_pair_subst_single h₁ h₂ W.constantCoeff_thirdRootSeries] at h
 
 /-- The symmetric evaluated intercept identity: `ν̂ = w(t₂) - λ̂·t₂`. -/
 theorem interceptEval_eq' :
@@ -481,16 +469,14 @@ theorem addEval_iotaEval : W.addEval t₁ (W.iotaEval t₁) = 0 := by
   simp only [MvPSeries.evalRingHom_apply] at h
   rw [MvPSeries.eval_subst hE (MvPowerSeries.hasSubst_of_constantCoeff_zero (by
     rintro (j | j)
-    · exact MvPowerSeries.constantCoeff_X ()
+    · exact PowerSeries.constantCoeff_X
     · exact W.constantCoeff_inverseSeries))] at h
-  rw [show (fun s ↦ MvPSeries.eval (fun _ : Unit ↦ t₁)
-      ((Sum.elim (fun _ ↦ (MvPowerSeries.X () : MvPowerSeries Unit O))
-        fun _ ↦ W.inverseSeries) s)) =
+  rwa [show (fun s ↦ MvPSeries.eval (fun _ : Unit ↦ t₁)
+      ((Sum.elim (fun _ ↦ PowerSeries.X) fun _ ↦ W.inverseSeries) s)) =
       (Sum.elim (fun _ ↦ t₁) fun _ ↦ W.iotaEval t₁) from funext fun s ↦ by
     rcases s with u | u
     · exact MvPSeries.eval_X _ _
     · rfl] at h
-  exact h
 
 /-- The formal inverse on the `𝔪`-points of the formal group of a Weierstrass curve. -/
 noncomputable def negPoint (z : W.formalGroupLaw.Points) : W.formalGroupLaw.Points :=
@@ -524,21 +510,28 @@ theorem nsmul_apply_coe_eq_eval (z : W.formalGroupLaw.Points) (m : ℕ) :
     · rw [Sum.elim_inl, Sum.elim_inl, MvPSeries.eval_X]
     · rw [Sum.elim_inr, Sum.elim_inr]
 
-/-- First-order congruence for multiples: the parameter of `m • z` lies in the same
-`𝔪`-power level as the parameter of `z` and is congruent to `m` times it modulo the
-double level. -/
-theorem nsmul_apply_coe_mem_and_sub_mem {z : W.formalGroupLaw.Points} {k : ℕ} (hk : k ≠ 0)
+/-- The parameter of a multiple `m • z` lies in the same `𝔪`-power level as the parameter
+of `z`. -/
+theorem nsmul_apply_coe_mem {z : W.formalGroupLaw.Points} {k : ℕ} (hk : k ≠ 0)
     (hz : (z () : O) ∈ maximalIdeal O ^ k) (m : ℕ) :
-    ((m • z) () : O) ∈ maximalIdeal O ^ k ∧
-      ((m • z) () : O) - m • (z () : O) ∈ maximalIdeal O ^ (2 * k) := by
+    ((m • z) () : O) ∈ maximalIdeal O ^ k := by
   induction m with
   | zero => simp
   | succ m ih =>
-    have h := W.addEval_sub_add_mem hk hz ih.1
+    rw [succ_nsmul', add_apply_coe_eq_addEval]
+    exact (Submodule.sub_mem_iff_left _ (add_mem hz ih)).mp
+      (Ideal.pow_le_pow_right (by lia) (W.addEval_sub_add_mem hk hz ih))
+
+/-- First-order congruence for multiples: the parameter of `m • z` is congruent to `m` times
+the parameter of `z` modulo the double `𝔪`-power level. -/
+theorem nsmul_apply_coe_sub_nsmul_mem {z : W.formalGroupLaw.Points} {k : ℕ} (hk : k ≠ 0)
+    (hz : (z () : O) ∈ maximalIdeal O ^ k) (m : ℕ) :
+    ((m • z) () : O) - m • (z () : O) ∈ maximalIdeal O ^ (2 * k) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
     rw [succ_nsmul', add_apply_coe_eq_addEval, succ_nsmul']
-    refine ⟨(Submodule.sub_mem_iff_left _ (add_mem hz ih.1)).mp
-      (Ideal.pow_le_pow_right (by lia) h), ?_⟩
-    convert add_mem h ih.2 using 1
+    convert add_mem (W.addEval_sub_add_mem hk hz (W.nsmul_apply_coe_mem hk hz m)) ih using 1
     ring
 
 /-- The formal inverse is a right inverse for the addition of `𝔪`-points. -/
@@ -549,5 +542,20 @@ theorem add_negPoint (z : W.formalGroupLaw.Points) : z + W.negPoint z = 0 := by
     FormalGroupLaw.zero_apply_coe]
 
 end WeierstrassCurve
+
+namespace WeierstrassCurve.Affine
+
+variable {F : Type*} [Field F] {W : Affine F}
+
+/-- An affine point `(x, y)` gives the solution `(-x/y, -1/y)` of the Weierstrass fixed-point
+equation in the `(t, w)`-chart (for `y = 0` both sides are `0`). -/
+theorem wPoly_neg_div_of_equation {x y : F} (h : W.Equation x y) :
+    W.wPoly (-x / y) (-1 / y) = -1 / y := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp [WeierstrassCurve.wPoly]
+  rw [WeierstrassCurve.wPoly]
+  linear_combination (norm := field) (W.equation_iff x y).mp h / y ^ 3
+
+end WeierstrassCurve.Affine
 
 end

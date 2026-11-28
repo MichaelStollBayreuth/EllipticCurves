@@ -46,6 +46,17 @@ torsion, and preservation of the order of torsion points are transported back al
 
 open Function IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero
 
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K] (v : HeightOneSpectrum R)
+
+lemma residueHom_comp_algebraMap :
+    (residueHom v).comp (algebraMap R (v.valuation K).integer) = algebraMap R (R ⧸ v.asIdeal) :=
+  RingHom.ext (residueHom_algebraMap v)
+
+end IsDedekindDomain.HeightOneSpectrum
+
 namespace WeierstrassCurve.Affine
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
@@ -56,7 +67,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Al
 the residue field `R ⧸ v.asIdeal`: the base change of `W₀` along
 `algebraMap R (R ⧸ v.asIdeal) = Ideal.Quotient.mk v.asIdeal`.  *Good reduction* of `W₀` at `v`
 is the instance hypothesis `[(redCurve v W₀).IsElliptic]`. -/
-noncomputable abbrev redCurve (W₀ : WeierstrassCurve R) : Affine (R ⧸ v.asIdeal) :=
+abbrev redCurve (W₀ : WeierstrassCurve R) : Affine (R ⧸ v.asIdeal) :=
   ((W₀.toAffine⁄(R ⧸ v.asIdeal)) : WeierstrassCurve _).toAffine
 
 /-! ### The reduction map, defined over `K`
@@ -112,10 +123,6 @@ lemma valuation_le_one_of_equation {x y : K} (hxy : E.Equation x y)
   rw [← valued_algebraMap v]
   exact (integral_of_not_mem (map_baseChange_adicCompletionIntegers v hE) (hxy.map _)
     (not_exp_two_le v hx)).2
-
-lemma _root_.IsDedekindDomain.HeightOneSpectrum.residueHom_comp_algebraMap :
-    (residueHom v).comp (algebraMap R (v.valuation K).integer) = algebraMap R (R ⧸ v.asIdeal) :=
-  RingHom.ext (residueHom_algebraMap v)
 
 include hE in
 /-- The residues of the coordinates of a `v`-integral point of `E(K)` satisfy the reduced
@@ -185,25 +192,6 @@ instances on the completion and its residue field appear only in private lemmas 
 discharged with `classical` in the proofs of the public ones. -/
 
 section Transport
-
-/-- `𝒪_v ⧸ 𝔪_v` as an algebra over `R`, via `𝒪_v`; a local instance of this section. -/
-noncomputable local instance algebraResidueField :
-    Algebra R (ResidueField (v.adicCompletionIntegers K)) :=
-  ((IsLocalRing.residue (v.adicCompletionIntegers K)).comp
-    (algebraMap R (v.adicCompletionIntegers K))).toAlgebra
-
-/-- `𝒪_v ⧸ 𝔪_v` as an algebra over `R ⧸ v.asIdeal`, via the residue field isomorphism
-`IsDedekindDomain.HeightOneSpectrum.residueFieldEquivAdicCompletionIntegers`; a local instance of
-this section. -/
-noncomputable local instance algebraQuotientResidueField :
-    Algebra (R ⧸ v.asIdeal) (ResidueField (v.adicCompletionIntegers K)) :=
-  (v.residueFieldEquivAdicCompletionIntegers (K := K)).toRingHom.toAlgebra
-
-local instance : IsScalarTower R (R ⧸ v.asIdeal) (ResidueField (v.adicCompletionIntegers K)) :=
-  IsScalarTower.of_algebraMap_eq fun r ↦ (v.residueFieldEquivAdicCompletionIntegers_mk r).symm
-
-local instance : IsScalarTower R R (ResidueField (v.adicCompletionIntegers K)) :=
-  IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
 
 /-- The residue field isomorphism as an `R`-algebra homomorphism. -/
 private noncomputable def residueFieldAlgHom :
@@ -286,10 +274,6 @@ private local instance isElliptic_map_adicCompletionIntegers :
   refine (residue_ne_zero_iff_isUnit _).mp fun h0 ↦ ?_
   exact hΔ ((v.residueFieldEquivAdicCompletionIntegers (K := K)).injective
     (by rw [v.residueFieldEquivAdicCompletionIntegers_mk, h0, map_zero]; rfl))
-
-private lemma isElliptic_baseChange_adicCompletion [E.IsElliptic] :
-    (((E⁄(v.adicCompletion K)) : WeierstrassCurve _).toAffine).IsElliptic :=
-  inferInstanceAs ((E.map (algebraMap K (v.adicCompletion K))).IsElliptic)
 
 variable [DecidableEq K]
 

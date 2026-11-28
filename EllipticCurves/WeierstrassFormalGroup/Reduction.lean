@@ -8,6 +8,7 @@ module
 public import EllipticCurves.WeierstrassFormalGroup.Filtration
 import all EllipticCurves.WeierstrassFormalGroup.Filtration
 import all EllipticCurves.WeierstrassFormalGroup.Foundations
+import EllipticCurves.Mathlib.EllipticCurvePoint
 
 /-!
 # The point-level reduction map over the completion
@@ -38,6 +39,25 @@ change `E(K) → E(K_v)`.
 @[expose] public section
 
 open IsLocalRing
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+open WithZero
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K] {v : HeightOneSpectrum R}
+
+/-- Two integral elements of `K_v` have the same residue exactly when they are congruent
+modulo the maximal ideal, i.e. when their difference has valuation at most `exp (-1)`. -/
+theorem residue_eq_residue_iff_valued_sub_le {a b : v.adicCompletion K} (ha : Valued.v a ≤ 1)
+    (hb : Valued.v b ≤ 1) :
+    residue (v.adicCompletionIntegers K) ⟨a, ha⟩ = residue (v.adicCompletionIntegers K) ⟨b, hb⟩ ↔
+      Valued.v (a - b) ≤ exp (-1 : ℤ) := by
+  rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← pow_one (maximalIdeal _),
+    mem_maximalIdeal_pow_iff]
+  rfl
+
+end IsDedekindDomain.HeightOneSpectrum
 
 namespace WeierstrassCurve.Affine
 
@@ -117,6 +137,19 @@ private lemma coe_addY {x₁ x₂ y₁ ℓ : v.adicCompletion K} (h₁ : Valued.
     ⟨x₁, h₁⟩ ⟨y₁, hy₁⟩ ⟨x₂, h₂⟩ ⟨ℓ, hℓ⟩
 
 include hW in
+/-- `W.addX` of integral coordinates is integral. -/
+private lemma valued_addX_le {x₁ x₂ ℓ : v.adicCompletion K} (h₁ : Valued.v x₁ ≤ 1)
+    (h₂ : Valued.v x₂ ≤ 1) (hℓ : Valued.v ℓ ≤ 1) : Valued.v (W.addX x₁ x₂ ℓ) ≤ 1 :=
+  coe_addX hW h₁ h₂ hℓ ▸ valued_coe_le_one _
+
+include hW in
+/-- `W.addY` of integral coordinates is integral. -/
+private lemma valued_addY_le {x₁ x₂ y₁ ℓ : v.adicCompletion K} (h₁ : Valued.v x₁ ≤ 1)
+    (h₂ : Valued.v x₂ ≤ 1) (hy₁ : Valued.v y₁ ≤ 1) (hℓ : Valued.v ℓ ≤ 1) :
+    Valued.v (W.addY x₁ x₂ y₁ ℓ) ≤ 1 :=
+  coe_addY hW h₁ h₂ hy₁ hℓ ▸ valued_coe_le_one _
+
+include hW in
 /-- Reduction commutes with `addX` on integral coordinates. -/
 private lemma redCoord_addX {x₁ x₂ ℓ : v.adicCompletion K} (h₁ : Valued.v x₁ ≤ 1)
     (h₂ : Valued.v x₂ ≤ 1) (hℓ : Valued.v ℓ ≤ 1) (hs : Valued.v (W.addX x₁ x₂ ℓ) ≤ 1) :
@@ -155,12 +188,6 @@ private lemma res_a₂ : IsLocalRing.residue _ ⟨W.a₂, valued_a₂ hW⟩ = (a
   rw [show (⟨W.a₂, valued_a₂ hW⟩ : v.adicCompletionIntegers K) = W₀.a₂ from
     Subtype.ext (coe_a₂ hW).symm]
   exact (W₀.map_a₂ (IsLocalRing.residue (v.adicCompletionIntegers K))).symm
-
-include hW in
-private lemma res_a₃ : IsLocalRing.residue _ ⟨W.a₃, valued_a₃ hW⟩ = (adicRedCurve W₀).a₃ := by
-  rw [show (⟨W.a₃, valued_a₃ hW⟩ : v.adicCompletionIntegers K) = W₀.a₃ from
-    Subtype.ext (coe_a₃ hW).symm]
-  exact (W₀.map_a₃ (IsLocalRing.residue (v.adicCompletionIntegers K))).symm
 
 include hW in
 private lemma res_a₄ : IsLocalRing.residue _ ⟨W.a₄, valued_a₄ hW⟩ = (adicRedCurve W₀).a₄ := by
@@ -217,11 +244,6 @@ private lemma res_ficoNum {x₁ x₂ y₁ : v.adicCompletion K} (h₁ : Valued.v
 private lemma valued_sub_le {a b : v.adicCompletion K} (ha : Valued.v a ≤ 1)
     (hb : Valued.v b ≤ 1) : Valued.v (a - b) ≤ 1 :=
   (Valued.v.map_sub _ _).trans (max_le ha hb)
-
--- An integral element is not in the kernel-of-reduction range `exp 2 ≤ v x`.
-private lemma not_exp_two_le_of_le_one {a : v.adicCompletion K} (ha : Valued.v a ≤ 1) :
-    ¬ exp (2 : ℤ) ≤ Valued.v a := fun hc ↦
-  absurd (hc.trans ha) (by rw [not_le, ← exp_zero]; exact exp_lt_exp.mpr (by lia))
 
 include hW in
 /-- The finite-difference numerator of integral coordinates is integral. -/
@@ -367,16 +389,6 @@ section
 
 variable [W.IsElliptic] [DecidableEq (v.adicCompletion K)] [CharZero K]
 
-/-- In the addition formula `x₃ = ℓ² + a₁ℓ - a₂ - x₁ - x₂` the term `ℓ²` dominates when the
-slope `ℓ` is non-integral and `a₁`, `a₂`, `x₁`, `x₂` are integral. -/
-theorem valuation_addX_of_one_lt {R Γ₀ : Type*} [CommRing R] [LinearOrderedCommMonoidWithZero Γ₀]
-    (v : Valuation R Γ₀) {W : Affine R} {x₁ x₂ ℓ : R} (ha₁ : v W.a₁ ≤ 1) (ha₂ : v W.a₂ ≤ 1)
-    (hx₁ : v x₁ ≤ 1) (hx₂ : v x₂ ≤ 1) (hℓ : 1 < v ℓ) :
-    v (W.addX x₁ x₂ ℓ) = v ℓ ^ 2 := by
-  rw [addX, sub_sub, sub_sub, sub_eq_add_neg]
-  exact v.map_sq_add_mul_add_of_one_lt hℓ ha₁ <|
-    (v.map_neg _).trans_le (v.map_add_le ha₂ (v.map_add_le hx₁ hx₂))
-
 include hW in
 /-- If the tangent slope at an integral point whose reduction is `2`-torsion is large
 (`≥ exp 1`), the point's double lies in the kernel of reduction. -/
@@ -384,7 +396,7 @@ private lemma add_self_mem_filtration_of_slope {x₀ y₀ : v.adicCompletion K}
     (h₀ : W.Nonsingular x₀ y₀) (hx₀ : Valued.v x₀ ≤ 1) (hψ : y₀ ≠ W.negY x₀ y₀)
     (hs : exp (1 : ℤ) ≤ Valued.v (W.slope x₀ x₀ y₀ y₀)) :
     (.some x₀ y₀ h₀ : W.Point) + .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  rw [Point.add_some (fun hc ↦ hψ hc.2), some_mem_filtration, valuation_addX_of_one_lt Valued.v
+  rw [Point.add_some (fun hc ↦ hψ hc.2), some_mem_filtration, valuation_addX_of_one_lt
     (valued_a₁ hW) (valued_a₂ hW) hx₀ hx₀ ((one_lt_exp_iff.mpr one_pos).trans_le hs)]
   simpa using pow_le_pow_left' hs 2
 
@@ -454,12 +466,6 @@ lemma adicRed_neg (P : W.Point) : adicRed hW (-P) = - adicRed hW P := by
       · rw [Point.neg_some, adicRed_some_of_not_mem hW hx, adicRed_some_of_not_mem hW hx,
           Point.neg_some, Point.some.injEq]
         exact ⟨rfl, redCoord_negY hW _ _ _⟩
-
-/-- The partial derivative `W_Y` of a Weierstrass polynomial at `(x, y)` is `y - negY x y`. -/
-lemma evalEval_polynomialY_eq_sub_negY {S : Type*} [CommRing S] (W' : Affine S) (x y : S) :
-    W'.polynomialY.evalEval x y = y - W'.negY x y := by
-  rw [evalEval_polynomialY, negY]
-  ring
 
 open Polynomial Polynomial.Bivariate in
 /-- A polynomial over `𝒪_v` whose value at integral `(x, y)` has nonzero residue takes a value of
@@ -540,7 +546,7 @@ private lemma sub_mem_filtration_of_close_of_X_ne {x₀ y₀ : v.adicCompletion 
     calc exp 1 * Valued.v (x - x₀) ≤ exp 1 * exp (-1) := by gcongr
       _ = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
   · -- `φ` a unit: use the finite-difference identity for the numerator
-    have hval := congr(Valued.v $(sub_negY_mul_sub h.left h₀.left))
+    have hval := congr(Valued.v $(Y_sub_negY_mul_Y_sub h.left h₀.left))
     rw [map_mul, map_mul, valued_num_of_two_torsion hW hx₀ (hφ1.trans exp_zero.symm)
       (by norm_num) hx hy] at hval
     exact exp_one_le_valued_slope hxx (by norm_num) hy hval
@@ -572,17 +578,6 @@ private lemma exists_level_one_sub_mem {x₀ y₀ : v.adicCompletion K} (h₀ : 
         exact neg_mem (add_self_mem_filtration_of_sub_negY_small hW h₀ hx₀ hy₀ hψsmall hψ0)
   · exact sub_mem_filtration_of_close_of_X_ne hW h₀ hx₀ hy₀ h hxx hx hy
 
--- lint: allow omit: helper belongs next to `valued_sub_le`, before these section variables
-omit [DecidableEq (v.adicCompletion K)] [CharZero K] in
-/-- Two integral elements of `K_v` have the same residue exactly when they are congruent
-modulo the maximal ideal, i.e. when their difference has valuation at most `exp (-1)`. -/
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.residue_eq_iff_valued_sub_le
-    {a b : v.adicCompletion K} (ha : Valued.v a ≤ 1) (hb : Valued.v b ≤ 1) :
-    res (⟨a, ha⟩ : v.adicCompletionIntegers K) = res ⟨b, hb⟩ ↔
-      Valued.v (a - b) ≤ exp (-1 : ℤ) := by
-  rw [← sub_eq_zero, ← res_sub ha hb (valued_sub_le ha hb), residue_eq_zero_iff,
-    mem_maximalIdeal_iff]
-
 include hW in
 /-- **Congruence criterion**: equal reductions of two points differ by a kernel-of-reduction
 element. -/
@@ -603,8 +598,8 @@ lemma sub_mem_filtration_of_red_eq {P Q : W.Point} (hPQ : adicRed hW P = adicRed
     obtain ⟨hxi₀, hyi₀⟩ := integral_of_not_mem hW h₀.left hQm
     rw [adicRed_some_of_not_mem hW hPm, adicRed_some_of_not_mem hW hQm, Point.some.injEq] at hPQ
     exact exists_level_one_sub_mem hW h₀ hxi₀ hyi₀ hxy
-      ((residue_eq_iff_valued_sub_le hxi hxi₀).mp hPQ.1)
-      ((residue_eq_iff_valued_sub_le hyi hyi₀).mp hPQ.2)
+      ((residue_eq_residue_iff_valued_sub_le hxi hxi₀).mp hPQ.1)
+      ((residue_eq_residue_iff_valued_sub_le hyi hyi₀).mp hPQ.2)
 
 include hW in
 /-- `adicRed` is injective on torsion: a torsion point in the kernel of reduction is zero. -/
@@ -634,15 +629,14 @@ private lemma adicRed_add_of_reduced_ne_neg {x₁ x₂ y₁ y₂ : v.adicComplet
   rw [adicRed_some_of_not_mem hW hP, adicRed_some_of_not_mem hW hQ, Point.neg_some, ne_eq,
     Point.some.injEq] at hne
   have hℓ := valued_slope_le hW hx₁ hx₂ hy₁ hy₂ h₁.left h₂.left hne
-  have haX : Valued.v (W.addX x₁ x₂ (W.slope x₁ x₂ y₁ y₂)) ≤ 1 :=
-    coe_addX hW hx₁ hx₂ hℓ ▸ valued_coe_le_one _
-  have haY : Valued.v (W.addY x₁ x₂ y₁ (W.slope x₁ x₂ y₁ y₂)) ≤ 1 :=
-    coe_addY hW hx₁ hx₂ hy₁ hℓ ▸ valued_coe_le_one _
+  have haX := valued_addX_le hW hx₁ hx₂ hℓ
+  have hX := (haX.trans_lt (one_lt_exp_iff.mpr two_pos)).not_ge
+  have haY := valued_addY_le hW hx₁ hx₂ hy₁ hℓ
   have hslope := red_slope hW hx₁ hx₂ hy₁ hy₂ h₁.left h₂.left hℓ hne
   rw [Point.add_some (not_eq_and_eq_negY hW hx₁ hx₂ hy₁ hy₂ hne), some_mem_filtration,
-    adicRed_some_of_not_mem hW (not_exp_two_le_of_le_one haX), adicRed_some_of_not_mem hW hP,
-    adicRed_some_of_not_mem hW hQ, Point.add_some hne, Point.some.injEq]
-  exact ⟨not_exp_two_le_of_le_one haX, (redCoord_addX hW hx₁ hx₂ hℓ haX).trans (by rw [hslope]),
+    adicRed_some_of_not_mem hW hX, adicRed_some_of_not_mem hW hP, adicRed_some_of_not_mem hW hQ,
+    Point.add_some hne, Point.some.injEq]
+  exact ⟨hX, (redCoord_addX hW hx₁ hx₂ hℓ haX).trans (by rw [hslope]),
     (redCoord_addY hW hx₁ hx₂ hy₁ hℓ haY).trans (by rw [hslope])⟩
 
 include hW in

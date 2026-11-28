@@ -22,6 +22,41 @@ coefficient-ring maps.
 
 @[expose] public section
 
+namespace MvPowerSeries
+
+-- for a substitution `a` sending `s₀` to `X t` and every other variable to `0`, only the term
+-- `d = single s₀ n` of `MvPowerSeries.coeff_subst` contributes to the coefficient of `X t ^ n`
+private lemma coeff_single_prod_pow_of_eq_X {σ τ R : Type*} [CommSemiring R] [DecidableEq σ]
+    {a : σ → MvPowerSeries τ R} {s₀ : σ} {t : τ} (ha₀ : a s₀ = X t) (ha : ∀ s ≠ s₀, a s = 0)
+    (d : σ →₀ ℕ) (n : ℕ) :
+    coeff (Finsupp.single t n) (d.prod fun s e ↦ a s ^ e) =
+      if d = Finsupp.single s₀ n then 1 else 0 := by
+  classical
+  by_cases hd : d.support ⊆ {s₀}
+  · rw [Finsupp.support_subset_singleton.mp hd,
+      Finsupp.prod_single_index (h := fun s e ↦ a s ^ e) (pow_zero _), ha₀, X_pow_eq,
+      coeff_monomial]
+    simp [Finsupp.single_eq_single_iff, eq_comm]
+  · obtain ⟨s, hs, hss₀⟩ := Finset.not_subset.mp hd
+    rw [Finsupp.prod, Finset.prod_eq_zero hs (by rw [ha s (by simpa using hss₀),
+      zero_pow (Finsupp.mem_support_iff.mp hs)]), map_zero, ite_eq_right]
+    exact fun h ↦ hd (h ▸ Finsupp.support_single_subset)
+
+/-- If `a` sends `s₀` to `X t` and every other variable to `0`, the coefficient of `X t ^ n` in
+`subst a f` is the image of the coefficient of `X s₀ ^ n` in `f`. -/
+theorem coeff_single_subst_of_eq_X {σ τ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {a : σ → MvPowerSeries τ S} {s₀ : σ} {t : τ} (ha₀ : a s₀ = X t) (ha : ∀ s ≠ s₀, a s = 0)
+    (f : MvPowerSeries σ R) (n : ℕ) :
+    coeff (Finsupp.single t n) (subst a f) = algebraMap R S (coeff (Finsupp.single s₀ n) f) := by
+  classical
+  have hS : HasSubst a := ⟨fun s ↦ by by_cases h : s = s₀ <;> simp [h, ha₀, ha],
+    fun _ ↦ (Set.finite_singleton s₀).subset fun s hs ↦ by_contra fun h ↦ hs (by simp [ha s h])⟩
+  simp_rw [coeff_subst hS, coeff_single_prod_pow_of_eq_X ha₀ ha, smul_ite, smul_zero]
+  rw [finsum_eq_single _ (Finsupp.single s₀ n) fun d hd ↦ ite_eq_right hd, ite_eq_left rfl,
+    Algebra.smul_def, mul_one]
+
+end MvPowerSeries
+
 open ChabautyColeman PowerSeries IsDedekindDomain
 
 namespace WeierstrassCurve
@@ -41,8 +76,9 @@ Weierstrass equation in the coordinates `(t, w)`. -/
 noncomputable def wStep (w : PowerSeries O) : PowerSeries O :=
   W.wStepAt X w
 
-private lemma wStepAt_contract {q u v : PowerSeries O} (hq : X ∣ q) (hu : X ∣ u) (hv : X ∣ v)
-    {k : ℕ} (h : X ^ k ∣ u - v) : X ^ (k + 1) ∣ W.wStepAt q u - W.wStepAt q v := by
+private lemma X_pow_succ_dvd_wStepAt_sub_wStepAt {q u v : PowerSeries O} (hq : X ∣ q)
+    (hu : X ∣ u) (hv : X ∣ v) {k : ℕ} (h : X ^ k ∣ u - v) :
+    X ^ (k + 1) ∣ W.wStepAt q u - W.wStepAt q v := by
   have : W.wStepAt q u - W.wStepAt q v = (u - v) * (C W.a₁ * q + C W.a₂ * q ^ 2 +
       C W.a₃ * (u + v) + C W.a₄ * q * (u + v) + C W.a₆ * (u ^ 2 + u * v + v ^ 2)) := by
     simp only [wStepAt]
@@ -59,7 +95,7 @@ private lemma eq_of_wStepAt_fixed {q v v' : PowerSeries O} (hq : X ∣ q) (hv : 
     induction k with
     | zero => simp
     | succ k ih =>
-      have := W.wStepAt_contract hq hv hv' ih
+      have := W.X_pow_succ_dvd_wStepAt_sub_wStepAt hq hv hv' ih
       rwa [← h, ← h'] at this
   ext n
   have h0 := X_pow_dvd_iff.mp (key (n + 1)) n (by lia)
@@ -71,10 +107,6 @@ private lemma X_dvd_wStep {w : PowerSeries O} (hw : X ∣ w) : X ∣ W.wStep w :
     C W.a₄ * X * (X * u ^ 2) + C W.a₆ * (X ^ 2 * u ^ 3), ?_⟩
   simp only [wStep, wStepAt]
   ring
-
-private lemma wStep_contract {u v : PowerSeries O} (hu : X ∣ u) (hv : X ∣ v) {k : ℕ}
-    (h : X ^ k ∣ u - v) : X ^ (k + 1) ∣ W.wStep u - W.wStep v :=
-  W.wStepAt_contract dvd_rfl hu hv h
 
 private lemma X_dvd_iterate (m : ℕ) : X ∣ (W.wStep)^[m] (0 : PowerSeries O) := by
   induction m with
@@ -88,7 +120,7 @@ private lemma iterate_congr (m d : ℕ) :
   | succ m ih =>
     rw [show m + 1 + d = (m + d) + 1 by ring, Function.iterate_succ_apply',
       Function.iterate_succ_apply']
-    exact W.wStep_contract (W.X_dvd_iterate _) (W.X_dvd_iterate _) ih
+    exact W.X_pow_succ_dvd_wStepAt_sub_wStepAt dvd_rfl (W.X_dvd_iterate _) (W.X_dvd_iterate _) ih
 
 /-- The power series `w(t) ∈ O⟦t⟧` describing a Weierstrass curve near the origin in the
 coordinates `t = -x/y`, `w = -1/y`: the unique solution with `w ≡ t³ mod t⁴` of the
@@ -124,7 +156,7 @@ private theorem wSeries_eq_wStep : W.wSeries = W.wStep W.wSeries := by
     have h1 := W.X_pow_dvd_wSeries_sub_iterate (m + 1)
     have h2 : X ^ (m + 1) ∣ (W.wStep)^[m + 1] (0 : PowerSeries O) - W.wStep W.wSeries := by
       rw [Function.iterate_succ_apply']
-      exact W.wStep_contract (W.X_dvd_iterate m) hX
+      exact W.X_pow_succ_dvd_wStepAt_sub_wStepAt dvd_rfl (W.X_dvd_iterate m) hX
         (dvd_sub_comm.mp (W.X_pow_dvd_wSeries_sub_iterate m))
     have := dvd_add h1 h2
     rwa [sub_add_sub_cancel] at this
@@ -155,7 +187,7 @@ theorem coeff_wSeries_of_lt {k : ℕ} (hk : k < 3) : coeff k W.wSeries = 0 :=
   X_pow_dvd_iff.mp W.X_pow_three_dvd_wSeries k hk
 
 @[simp]
-theorem coeff_wSeries_three : coeff 3 W.wSeries = 1 := by
+theorem coeff_three_wSeries : coeff 3 W.wSeries = 1 := by
   have h4 : X ^ 4 ∣ W.wStep W.wSeries - X ^ 3 := by
     obtain ⟨u, hu⟩ := W.X_pow_three_dvd_wSeries
     refine ⟨C W.a₁ * u + C W.a₂ * (X * u) + C W.a₃ * (X ^ 2 * u ^ 2) +
@@ -175,6 +207,14 @@ theorem wSeries_eq :
       PowerSeries.C W.a₄ * X * W.wSeries ^ 2 + PowerSeries.C W.a₆ * W.wSeries ^ 3 :=
   W.wSeries_eq_wStep
 
+-- a power series `L` with `t·L = w(t)` satisfies the Weierstrass equation divided by `t`
+private lemma eq_of_X_mul_eq_wSeries {L : PowerSeries O} (h : X * L = W.wSeries) :
+    L = X ^ 2 + C W.a₁ * X * L + C W.a₂ * X ^ 2 * L + C W.a₃ * X * L ^ 2 +
+      C W.a₄ * X ^ 2 * L ^ 2 + C W.a₆ * X ^ 2 * L ^ 3 := by
+  have hw := W.wSeries_eq
+  rw [← h] at hw
+  exact X_mul_cancel (by linear_combination hw)
+
 /-- The unit part of `wSeries`: `w = t³·v` with `v(0) = 1`. -/
 noncomputable def vSeries : PowerSeries O :=
   (W.X_pow_three_dvd_wSeries).choose
@@ -185,10 +225,14 @@ lemma wSeries_eq_X_pow_three_mul : W.wSeries = X ^ 3 * W.vSeries :=
 @[simp]
 lemma constantCoeff_vSeries : constantCoeff W.vSeries = 1 := by
   have h := congrArg (coeff 3) W.wSeries_eq_X_pow_three_mul
-  rw [W.coeff_wSeries_three, show (3 : ℕ) = 0 + 3 from rfl,
+  rw [W.coeff_three_wSeries, show (3 : ℕ) = 0 + 3 from rfl,
     PowerSeries.coeff_X_pow_mul] at h
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
   exact h.symm
+
+theorem coeff_three_wSeries_mul (f : PowerSeries O) :
+    coeff 3 (W.wSeries * f) = PowerSeries.constantCoeff f := by
+  simp [W.wSeries_eq_X_pow_three_mul, mul_assoc, coeff_X_pow_mul']
 
 /-!
 ### The chord construction
@@ -307,6 +351,23 @@ noncomputable def thirdRootSeries : MvPowerSeries (Unit ⊕ Unit) O :=
 lemma constantCoeff_thirdRootSeries : constantCoeff W.thirdRootSeries = 0 := by
   simp [thirdRootSeries]
 
+/-- The third-root series `t₃` satisfies `D * (t₃ + X₁ + X₂) = -N`, where `D` is the cubic's
+leading coefficient and `N` the numerator in `WeierstrassCurve.thirdRootSeries`: the defining
+formula with the inverse of `D` eliminated. -/
+lemma mul_thirdRootSeries_add_X_add_X :
+    (1 + MvPowerSeries.C W.a₂ * W.slopeSeries + MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
+        MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) *
+      (W.thirdRootSeries + MvPowerSeries.X (Sum.inl ()) + MvPowerSeries.X (Sum.inr ())) =
+      -(MvPowerSeries.C W.a₁ * W.slopeSeries + MvPowerSeries.C W.a₂ * W.interceptSeries +
+        MvPowerSeries.C W.a₃ * W.slopeSeries ^ 2 +
+        2 * MvPowerSeries.C W.a₄ * W.slopeSeries * W.interceptSeries +
+        3 * MvPowerSeries.C W.a₆ * W.slopeSeries ^ 2 * W.interceptSeries) := by
+  have h := MvPowerSeries.mul_invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
+    MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 + MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1
+    (by simp)
+  rw [thirdRootSeries]
+  grind
+
 /-- The series `u(t) = 1 - a₁t - a₃w(t)`: minus the denominator `y` of the coordinates
 `x = t/w`, `y = -1/w` of the negative of the point with parameter `t`, rescaled by `w`. -/
 noncomputable def uSeries : PowerSeries O :=
@@ -330,6 +391,13 @@ noncomputable def inverseSeries : PowerSeries O :=
 @[simp]
 lemma constantCoeff_inverseSeries : PowerSeries.constantCoeff W.inverseSeries = 0 := by
   simp [inverseSeries]
+
+/-- The formal inverse `WeierstrassCurve.inverseSeries` is `-t + O(t²)`. -/
+theorem X_sq_dvd_X_add_inverseSeries :
+    (PowerSeries.X : PowerSeries O) ^ 2 ∣ PowerSeries.X + W.inverseSeries := by
+  obtain ⟨c, hc⟩ := PowerSeries.X_dvd_iff.mpr
+    (show PowerSeries.constantCoeff (1 - PowerSeries.invOfUnit W.uSeries 1) = 0 by simp)
+  exact ⟨c, by rw [inverseSeries]; linear_combination PowerSeries.X * hc⟩
 
 lemma hasSubst_inverseSeries : PowerSeries.HasSubst (W.inverseSeries : PowerSeries O) :=
   PowerSeries.HasSubst.of_constantCoeff_zero' W.constantCoeff_inverseSeries
@@ -426,25 +494,22 @@ lemma rename_swap_interceptSeries :
   rw [interceptSeries, map_sub, map_mul, W.rename_swap_slopeSeries, rename_X, rename_rename]
   exact W.interceptSeries_eq.symm
 
-private lemma rename_swap_invOfUnit {D : MvPowerSeries (Unit ⊕ Unit) O}
-    (hD : MvPowerSeries.constantCoeff D = 1) :
-    MvPowerSeries.rename Sum.swap (MvPowerSeries.invOfUnit D 1) =
-      MvPowerSeries.invOfUnit (MvPowerSeries.rename Sum.swap D) 1 := by
-  have h1 : MvPowerSeries.rename Sum.swap D *
-      MvPowerSeries.rename Sum.swap (MvPowerSeries.invOfUnit D 1) = 1 := by
+-- transport of `invOfUnit` along a ring homomorphism fixing the constant coefficient
+private lemma ringHom_invOfUnit {O' : Type*} [CommRing O'] {σ' τ' : Type*} {F : Type*}
+    [FunLike F (MvPowerSeries σ' O) (MvPowerSeries τ' O')]
+    [RingHomClass F (MvPowerSeries σ' O) (MvPowerSeries τ' O')] (φ : F)
+    {D : MvPowerSeries σ' O} (hD : MvPowerSeries.constantCoeff D = 1)
+    (hD' : MvPowerSeries.constantCoeff (φ D) = 1) :
+    φ (MvPowerSeries.invOfUnit D 1) = MvPowerSeries.invOfUnit (φ D) 1 := by
+  have h1 : φ D * φ (MvPowerSeries.invOfUnit D 1) = 1 := by
     rw [← map_mul, MvPowerSeries.mul_invOfUnit D 1 (by rw [hD]; rfl), map_one]
-  have h2 : MvPowerSeries.rename Sum.swap D *
-      MvPowerSeries.invOfUnit (MvPowerSeries.rename Sum.swap D) 1 =
-      1 :=
-    MvPowerSeries.mul_invOfUnit _ 1 (by rw [constantCoeff_rename, hD]; rfl)
-  calc MvPowerSeries.rename Sum.swap (MvPowerSeries.invOfUnit D 1)
-      = MvPowerSeries.rename Sum.swap (MvPowerSeries.invOfUnit D 1) *
-        (MvPowerSeries.rename Sum.swap D *
-          MvPowerSeries.invOfUnit (MvPowerSeries.rename Sum.swap D) 1) := by rw [h2, mul_one]
-    _ = (MvPowerSeries.rename Sum.swap D *
-          MvPowerSeries.rename Sum.swap (MvPowerSeries.invOfUnit D 1)) *
-        MvPowerSeries.invOfUnit (MvPowerSeries.rename Sum.swap D) 1 := by ring
-    _ = MvPowerSeries.invOfUnit (MvPowerSeries.rename Sum.swap D) 1 := by rw [h1, one_mul]
+  have h2 : φ D * MvPowerSeries.invOfUnit (φ D) 1 = 1 :=
+    MvPowerSeries.mul_invOfUnit _ 1 (by rw [hD']; rfl)
+  calc φ (MvPowerSeries.invOfUnit D 1)
+      = φ (MvPowerSeries.invOfUnit D 1) * (φ D * MvPowerSeries.invOfUnit (φ D) 1) := by
+        rw [h2, mul_one]
+    _ = (φ D * φ (MvPowerSeries.invOfUnit D 1)) * MvPowerSeries.invOfUnit (φ D) 1 := by ring
+    _ = MvPowerSeries.invOfUnit (φ D) 1 := by rw [h1, one_mul]
 
 lemma rename_swap_thirdRootSeries :
     MvPowerSeries.rename Sum.swap W.thirdRootSeries = W.thirdRootSeries := by
@@ -455,7 +520,7 @@ lemma rename_swap_thirdRootSeries :
   rw [thirdRootSeries]
   simp only [map_sub, map_neg, map_add, map_mul, map_pow, map_one, map_ofNat, rename_X,
     MvPowerSeries.rename_C, W.rename_swap_slopeSeries, W.rename_swap_interceptSeries,
-    rename_swap_invOfUnit hD]
+    ringHom_invOfUnit (MvPowerSeries.rename Sum.swap) hD (by rw [constantCoeff_rename, hD])]
   simp only [show Sum.swap (Sum.inl () : Unit ⊕ Unit) = Sum.inr () from rfl,
     show Sum.swap (Sum.inr () : Unit ⊕ Unit) = Sum.inl () from rfl]
   ring
@@ -538,33 +603,6 @@ private lemma subst_unitR_interceptSeries :
   rw [h2]
   linear_combination -W.X_mul_subst_unitR_slopeSeries
 
--- transport of `invOfUnit` along a ring homomorphism fixing the constant coefficient
-private lemma ringHom_invOfUnit {O' : Type*} [CommRing O'] {σ' τ' : Type*} {F : Type*}
-    [FunLike F (MvPowerSeries σ' O) (MvPowerSeries τ' O')]
-    [RingHomClass F (MvPowerSeries σ' O) (MvPowerSeries τ' O')] (φ : F)
-    {D : MvPowerSeries σ' O} (hD : MvPowerSeries.constantCoeff D = 1)
-    (hD' : MvPowerSeries.constantCoeff (φ D) = 1) :
-    φ (MvPowerSeries.invOfUnit D 1) = MvPowerSeries.invOfUnit (φ D) 1 := by
-  have h1 : φ D * φ (MvPowerSeries.invOfUnit D 1) = 1 := by
-    rw [← map_mul, MvPowerSeries.mul_invOfUnit D 1 (by rw [hD]; rfl), map_one]
-  have h2 : φ D * MvPowerSeries.invOfUnit (φ D) 1 = 1 :=
-    MvPowerSeries.mul_invOfUnit _ 1 (by rw [hD']; rfl)
-  calc φ (MvPowerSeries.invOfUnit D 1)
-      = φ (MvPowerSeries.invOfUnit D 1) * (φ D * MvPowerSeries.invOfUnit (φ D) 1) := by
-        rw [h2, mul_one]
-    _ = (φ D * φ (MvPowerSeries.invOfUnit D 1)) * MvPowerSeries.invOfUnit (φ D) 1 := by ring
-    _ = MvPowerSeries.invOfUnit (φ D) 1 := by rw [h1, one_mul]
-
-/-- A power series `L` with `t·L = w(t)` satisfies the Weierstrass equation divided by `t`. -/
-theorem eq_of_X_mul_eq_wSeries {L : PowerSeries O} (h : PowerSeries.X * L = W.wSeries) :
-    L = PowerSeries.X ^ 2 + PowerSeries.C W.a₁ * PowerSeries.X * L +
-      PowerSeries.C W.a₂ * PowerSeries.X ^ 2 * L + PowerSeries.C W.a₃ * PowerSeries.X * L ^ 2 +
-      PowerSeries.C W.a₄ * PowerSeries.X ^ 2 * L ^ 2 +
-      PowerSeries.C W.a₆ * PowerSeries.X ^ 2 * L ^ 3 := by
-  have hw := W.wSeries_eq
-  rw [← h] at hw
-  exact PowerSeries.X_mul_cancel (by linear_combination hw)
-
 /-- Specializing the third-root series at `t₂ = 0` gives the formal inverse. -/
 theorem subst_unitR_thirdRootSeries :
     MvPowerSeries.subst (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
@@ -625,37 +663,6 @@ theorem subst_unitL_addSeries :
     | .inr () => rfl
   rw [h]
   exact W.subst_unitR_addSeries
-
-/-- For a substitution `a` sending `s₀` to `X t` and every other variable to `0`, only the term
-`d = single s₀ n` of `MvPowerSeries.coeff_subst` contributes to the coefficient of `X t ^ n`. -/
-theorem _root_.MvPowerSeries.coeff_single_prod_pow_of_eq_X {σ τ R : Type*} [CommSemiring R]
-    [DecidableEq σ] {a : σ → MvPowerSeries τ R} {s₀ : σ} {t : τ} (ha₀ : a s₀ = X t)
-    (ha : ∀ s ≠ s₀, a s = 0) (d : σ →₀ ℕ) (n : ℕ) :
-    coeff (Finsupp.single t n) (d.prod fun s e ↦ a s ^ e) =
-      if d = Finsupp.single s₀ n then 1 else 0 := by
-  classical
-  by_cases hd : d.support ⊆ {s₀}
-  · rw [Finsupp.support_subset_singleton.mp hd,
-      Finsupp.prod_single_index (h := fun s e ↦ a s ^ e) (pow_zero _), ha₀,
-      MvPowerSeries.X_pow_eq, MvPowerSeries.coeff_monomial]
-    simp [Finsupp.single_eq_single_iff, eq_comm]
-  · obtain ⟨s, hs, hss₀⟩ := Finset.not_subset.mp hd
-    rw [Finsupp.prod, Finset.prod_eq_zero hs (by rw [ha s (by simpa using hss₀),
-      zero_pow (Finsupp.mem_support_iff.mp hs)]), map_zero, ite_eq_right]
-    exact fun h ↦ hd (h ▸ Finsupp.support_single_subset)
-
-/-- If `a` sends `s₀` to `X t` and every other variable to `0`, the coefficient of `X t ^ n` in
-`subst a f` is the image of the coefficient of `X s₀ ^ n` in `f`. -/
-theorem _root_.MvPowerSeries.coeff_single_subst_of_eq_X {σ τ R S : Type*} [Finite σ]
-    [CommRing R] [CommRing S] [Algebra R S] {a : σ → MvPowerSeries τ S} {s₀ : σ} {t : τ}
-    (ha₀ : a s₀ = X t) (ha : ∀ s ≠ s₀, a s = 0) (f : MvPowerSeries σ R) (n : ℕ) :
-    coeff (Finsupp.single t n) (subst a f) = algebraMap R S (coeff (Finsupp.single s₀ n) f) := by
-  classical
-  have hS : HasSubst a := hasSubst_of_constantCoeff_zero fun s ↦ by
-    by_cases h : s = s₀ <;> simp [h, ha₀, ha]
-  simp_rw [coeff_subst hS, coeff_single_prod_pow_of_eq_X ha₀ ha, smul_ite, smul_zero]
-  rw [finsum_eq_single _ (Finsupp.single s₀ n) fun d hd ↦ ite_eq_right hd, ite_eq_left rfl,
-    Algebra.smul_def, mul_one]
 
 /-- Extract a linear coefficient from an axis substitution: if substituting `X` at `s₀` and
 `0` at the other variable turns `f` into `X`, the linear coefficient of `f` at `s₀` is `1`. -/

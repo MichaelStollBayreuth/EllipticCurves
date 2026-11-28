@@ -6,9 +6,9 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.WeierstrassFormalGroup.Foundations
-public import EllipticCurves.IntegralModel
 public import EllipticCurves.VariableChange
 import all EllipticCurves.WeierstrassFormalGroup.Foundations
+import EllipticCurves.Mathlib.EllipticCurvePoint
 
 /-!
 # The formal point, the filtration, and the structure of `E(K_v)`
@@ -25,6 +25,33 @@ structure theorem: `E(K_v)` has a finite-index subgroup isomorphic to `(𝒪_v, 
 
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
+
+/-- An element of finite order is trivial if the monoid has no element of prime order. -/
+@[to_additive
+/-- An element of finite order is zero if the monoid has no element of prime order. -/]
+theorem IsOfFinOrder.eq_one_of_forall_prime_pow_eq_one {G : Type*} [Monoid G] {x : G}
+    (hx : IsOfFinOrder x) (h : ∀ p : ℕ, p.Prime → ∀ y : G, y ^ p = 1 → y = 1) : x = 1 := by
+  by_contra hx1
+  obtain ⟨q, hq, hqx⟩ := (orderOf x).exists_prime_and_dvd (mt orderOf_eq_one_iff.mp hx1)
+  have hord := orderOf_pow_orderOf_div hx.orderOf_pos.ne' hqx
+  have hpow := pow_orderOf_eq_one (x ^ (orderOf x / q))
+  rw [hord] at hpow
+  rw [h q hq _ hpow, orderOf_one] at hord
+  exact hq.one_lt.ne hord
+
+open Topology in
+/-- If every point `x` of a compact set `s` has a witness `a` for which `r y a` holds for all `y`
+of `s` near `x`, then finitely many witnesses serve all points of `s`. -/
+theorem IsCompact.exists_finite_forall_exists_of_eventually {X α : Type*}
+    [TopologicalSpace X] {s : Set X} (hs : IsCompact s) {r : X → α → Prop}
+    (h : ∀ x ∈ s, ∃ a, ∀ᶠ y in 𝓝[s] x, r y a) :
+    ∃ P : Set α, P.Finite ∧ ∀ x ∈ s, ∃ a ∈ P, r x a := by
+  refine hs.induction_on (p := fun t ↦ ∃ P : Set α, P.Finite ∧ ∀ x ∈ t, ∃ a ∈ P, r x a)
+    ⟨∅, by simp⟩ (fun _ _ hst ↦ .imp fun _ hP ↦ ⟨hP.1, fun x hx ↦ hP.2 x (hst hx)⟩)
+    (fun _ _ ⟨P, hP, hPs⟩ ⟨Q, hQ, hQt⟩ ↦ ⟨P ∪ Q, hP.union hQ, ?_⟩) fun x hx ↦ ?_
+  · grind
+  · obtain ⟨a, ha⟩ := h x hx
+    exact ⟨_, ha, {a}, Set.finite_singleton a, fun _ hy ↦ ⟨a, rfl, hy⟩⟩
 
 namespace WeierstrassCurve.Affine
 
@@ -85,28 +112,6 @@ theorem formalPoint_injective : Function.Injective (formalPoint hW) := by
     rw [hw, div_left_inj₀ (coe_wEval_ne_zero (z' ()).prop h0')] at h
     exact_mod_cast h.1
 
-/-- The Weierstrass fixed-point polynomial commutes with base change. -/
-theorem _root_.WeierstrassCurve.map_wPoly {A B : Type*} [CommRing A] [CommRing B]
-    (W : WeierstrassCurve A) (φ : A →+* B) (t r : A) :
-    (W.map φ).wPoly (φ t) (φ r) = φ (W.wPoly t r) := by
-  simp [WeierstrassCurve.wPoly]
-
-/-- An affine point `(x, y)` with `y ≠ 0` gives the solution `(-x/y, -1/y)` of the Weierstrass
-fixed-point equation in the `(t, w)`-chart. -/
-theorem wPoly_neg_div_of_equation {F : Type*} [Field F] {W : Affine F} {x y : F}
-    (h : W.Equation x y) (hy : y ≠ 0) : W.wPoly (-x / y) (-1 / y) = -1 / y := by
-  rw [WeierstrassCurve.wPoly]
-  linear_combination (norm := field) (W.equation_iff x y).mp h / y ^ 3
-
-/-- The value `w(t)` is the unique solution in `𝔪` of the Weierstrass fixed-point equation
-at a parameter `t ∈ 𝔪`. -/
-theorem _root_.WeierstrassCurve.wEval_eq_of_wPoly_eq {O : Type*} [CommRing O] [IsLocalRing O]
-    [UniformSpace O] [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O]
-    [T2Space O] [IsTopologicalRing O] (W : WeierstrassCurve O) {t r : O}
-    (ht : t ∈ maximalIdeal O) (hr : r ∈ maximalIdeal O) (h : W.wPoly t r = r) :
-    W.wEval t = r :=
-  W.eq_of_wPoly_fixed ht (W.wEval_mem ht) hr (W.wEval_eq ht) h.symm
-
 /-- Every affine point with a pole of order at least `2` at `x` comes from a parameter
 in `𝔪`. -/
 theorem exists_formalPoint_eq_some {x y : v.adicCompletion K} (h : W.Nonsingular x y)
@@ -123,7 +128,7 @@ theorem exists_formalPoint_eq_some {x y : v.adicCompletion K} (h : W.Nonsingular
   have hw : W₀.wEval t = r := by
     refine W₀.wEval_eq_of_wPoly_eq htm (mem_maximalIdeal_iff.mpr hr) (Subtype.ext ?_)
     rw [← algebraMap_eq_coe, ← map_wPoly, hW]
-    exact wPoly_neg_div_of_equation h.left hy0
+    exact wPoly_neg_div_of_equation h.left
   refine ⟨fun _ ↦ ⟨t, htm⟩, (formalPoint_of_param_ne_zero hW ht0).trans ?_⟩
   simp only [Point.some.injEq, hw, t, r]
   constructor <;> field
@@ -149,37 +154,10 @@ theorem formalPoint_negPoint (z : W₀.formalGroupLaw.Points) :
       formalPoint_of_param_ne_zero hW (by rw [W₀.negPoint_apply_coe]; exact hι0),
       Point.neg_some]
     simp only [Point.some.injEq, W₀.negPoint_apply_coe]
-    have hWT0 := coe_wEval_ne_zero (W₀ := W₀) hm h0
-    have hDU0 := coe_duEval_ne_zero (W₀ := W₀) hm
-    constructor
-    · rw [coe_iotaEval_eq hm, coe_wEval_iotaEval hm]
-      field_simp
-    · rw [coe_wEval_iotaEval hm, Affine.negY]
-      field_simp
-      linear_combination -coe_uEval_mul_duEval hm +
-        ((W₀.duEval (z ()) : v.adicCompletionIntegers K) : v.adicCompletion K) *
-          coe_uEval_eq hW hm
-
--- lint: allow omit: helper inside a section with a `DecidableEq` variable
-omit [DecidableEq (v.adicCompletion K)] in
-private lemma coe_iotaEval_div_wEval_iotaEval
-    (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
-    ((W₀.iotaEval t : v.adicCompletionIntegers K) : v.adicCompletion K) /
-        ((W₀.wEval (W₀.iotaEval t) : v.adicCompletionIntegers K) : v.adicCompletion K) =
-      (t : v.adicCompletion K) / (W₀.wEval t : v.adicCompletion K) := by
-  rw [coe_iotaEval_eq hm, coe_wEval_iotaEval hm, neg_div_neg_eq,
-    mul_div_mul_right _ _ (coe_duEval_ne_zero hm)]
-
--- lint: allow omit: helper inside a section with `IsElliptic` and `DecidableEq` variables
-omit [W.IsElliptic] [DecidableEq (v.adicCompletion K)] in
-include hW in
-private lemma neg_one_div_coe_wEval_iotaEval
-    (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
-    -1 / ((W₀.wEval (W₀.iotaEval t) : v.adicCompletionIntegers K) : v.adicCompletion K) =
-      (1 - W.a₁ * t - W.a₃ * (W₀.wEval t : v.adicCompletion K)) /
-        (W₀.wEval t : v.adicCompletion K) := by
-  rw [coe_wEval_iotaEval hm, ← coe_uEval_eq hW hm, neg_div_neg_eq, ← coe_uEval_mul_duEval hm,
-    mul_div_mul_right _ _ (coe_duEval_ne_zero hm)]
+    have hw0 := coe_wEval_ne_zero (W₀ := W₀) hm h0
+    refine ⟨coe_iotaEval_div_coe_wEval_iotaEval hm, ?_⟩
+    rw [neg_one_div_coe_wEval_iotaEval hW hm, Affine.negY]
+    field
 
 include hW in
 /-- The chord addition at the level of parameters: for `t₁, t₂ ∈ 𝔪` nonzero with distinct
@@ -189,16 +167,15 @@ private lemma paramPoint_add {t₁ t₂ : v.adicCompletionIntegers K}
     (hm : t₁ ∈ maximalIdeal (v.adicCompletionIntegers K))
     (hm' : t₂ ∈ maximalIdeal (v.adicCompletionIntegers K))
     (h0 : t₁ ≠ 0) (h0' : t₂ ≠ 0)
-    (hx : ((t₁ : v.adicCompletion K)) *
+    (hx : (t₁ : v.adicCompletion K) *
         ((W₀.wEval t₂ : v.adicCompletionIntegers K) : v.adicCompletion K) ≠
-      ((t₂ : v.adicCompletion K)) *
+      (t₂ : v.adicCompletion K) *
         ((W₀.wEval t₁ : v.adicCompletionIntegers K) : v.adicCompletion K))
-    (hT0 : W₀.thirdRootEval t₁ t₂ ≠ 0)
-    (hιm : W₀.iotaEval (W₀.thirdRootEval t₁ t₂) ∈ maximalIdeal (v.adicCompletionIntegers K))
-    (hι0 : W₀.iotaEval (W₀.thirdRootEval t₁ t₂) ≠ 0) :
+    (hT0 : W₀.thirdRootEval t₁ t₂ ≠ 0) :
     (.some _ _ (formalPoint_nonsingular hW hm h0) : W.Point) +
         .some _ _ (formalPoint_nonsingular hW hm' h0') =
-      .some _ _ (formalPoint_nonsingular hW hιm hι0) := by
+      .some _ _ (formalPoint_nonsingular hW (W₀.iotaEval_mem (W₀.thirdRootEval_mem hm hm'))
+        (W₀.iotaEval_ne_zero (W₀.thirdRootEval_mem hm hm') hT0)) := by
   have hTm := W₀.thirdRootEval_mem hm hm'
   have hslope := congr(($(W₀.slopeEval_mul_sub hm hm') : v.adicCompletion K))
   have hNc := congr(($(W₀.interceptEval_eq hm hm') : v.adicCompletion K))
@@ -211,7 +188,8 @@ private lemma paramPoint_add {t₁ t₂ : v.adicCompletionIntegers K}
     (coe_wEval_ne_zero hm h0) (coe_wEval_ne_zero hm' h0') (coe_wEval_ne_zero hTm hT0)
     (sub_ne_zero.mpr hx) (formalPoint_nonsingular hW hm h0) (formalPoint_nonsingular hW hm' h0')
   rw [hsum, Point.some.injEq]
-  exact ⟨(coe_iotaEval_div_wEval_iotaEval hTm).symm, (neg_one_div_coe_wEval_iotaEval hW hTm).symm⟩
+  exact ⟨(coe_iotaEval_div_coe_wEval_iotaEval hTm).symm,
+    (neg_one_div_coe_wEval_iotaEval hW hTm).symm⟩
 
 include hW in
 /-- The chord case of additivity: two nonzero parameters whose points have distinct
@@ -232,7 +210,7 @@ private lemma formalPoint_add_of_x_ne {z z' : W₀.formalGroupLaw.Points}
   have hp := (W₀.add_apply_coe_eq_addEval z z').trans (W₀.addEval_eq hm hm')
   rw [formalPoint_of_param_ne_zero hW h0, formalPoint_of_param_ne_zero hW h0',
     formalPoint_of_param_ne_zero hW (hp ▸ hι0),
-    paramPoint_add hW hm hm' h0 h0' hx hT0 (W₀.iotaEval_mem hTm) hι0]
+    paramPoint_add hW hm hm' h0 h0' hx hT0]
   simp only [hp]
 
 end
@@ -285,6 +263,18 @@ private lemma add_param_ne_zero {z w : W₀.formalGroupLaw.Points}
   rw [formalPoint_negPoint hW]
   exact eq_neg_of_add_eq_zero_right hc.symm
 
+/-- On a point `(x, y)` of the kernel of reduction with parameter `z`, the parameter lies in
+`𝔪^(n+1)` exactly when `x` has a pole of order at least `2(n + 1)`. -/
+theorem mem_pow_iff_exp_le_valued_of_formalPoint_eq_some {z : W₀.formalGroupLaw.Points}
+    {x y : v.adicCompletion K} {h : W.Nonsingular x y} (hz : formalPoint hW z = .some x y h)
+    (n : ℕ) :
+    (z () : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) ↔
+      exp (2 * (n + 1) : ℤ) ≤ Valued.v x := by
+  have h0 : (z () : v.adicCompletionIntegers K) ≠ 0 := fun h0 ↦
+    Point.some_ne_zero h (hz.symm.trans (formalPoint_of_param_eq_zero hW h0))
+  rw [formalPoint_of_param_ne_zero hW h0, Point.some.injEq] at hz
+  rw [← hz.1, param_pow_iff (z ()).prop h0 n]
+
 variable [CharZero K]
 
 include hW in
@@ -294,7 +284,7 @@ private lemma formalPoint_add_self {z : W₀.formalGroupLaw.Points}
     (h0 : (z () : v.adicCompletionIntegers K) ≠ 0)
     (h2t : (z () : v.adicCompletionIntegers K) ≠ W₀.iotaEval (z ())) :
     formalPoint hW (z + z) = formalPoint hW z + formalPoint hW z := by
-  obtain ⟨u, hu0, hune, hunneg, hnune, hnunneg, huιu⟩ := exists_aux_point h0
+  obtain ⟨u, hu0, hune, hunneg, hnune, hnunneg, huιu⟩ := exists_ne_negPoint h0
   have hnuu : W₀.negPoint u ≠ u := ne_of_coe_ne huιu.symm
   have hnzz : W₀.negPoint z ≠ z := ne_of_coe_ne h2t.symm
   have c1 := formalPoint_add_of_ne hW h0 hu0 hune hunneg
@@ -332,20 +322,6 @@ theorem formalPoint_add (z z' : W₀.formalGroupLaw.Points) :
       (fun h ↦ hnep (congrArg (fun w ↦ (w () : v.adicCompletionIntegers K)) h))
       (fun h ↦ hinv (congrArg (fun w ↦ (w () : v.adicCompletionIntegers K)) h))
 
--- lint: allow omit: helper inside a section that includes [CharZero K]
-omit [CharZero K] in
-/-- On a point `(x, y)` of the kernel of reduction with parameter `z`, the bound
-`exp (2 * (n + 1)) ≤ v(x)` on the pole of `x` says exactly that `z` lies in `𝔪^(n+1)`. -/
-theorem exp_le_valued_iff_mem_pow_of_formalPoint_eq_some {z : W₀.formalGroupLaw.Points}
-    {x y : v.adicCompletion K} {h : W.Nonsingular x y} (hz : formalPoint hW z = .some x y h)
-    (n : ℕ) : exp (2 * (n + 1) : ℤ) ≤ Valued.v x ↔
-      (z () : v.adicCompletionIntegers K) ∈
-        maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) := by
-  have h0 : (z () : v.adicCompletionIntegers K) ≠ 0 := fun h0 ↦
-    Point.some_ne_zero h (hz.symm.trans (formalPoint_of_param_eq_zero hW h0))
-  rw [formalPoint_of_param_ne_zero hW h0, Point.some.injEq] at hz
-  rw [← hz.1, param_pow_iff (z ()).prop h0 n]
-
 /-- For an elliptic curve `W` over `K_v` with an integral model `W₀` and `n : ℕ`, the
 subgroup `E_{n+1}(K_v)` of points `(x, y)` with `exp (2 * (n + 1)) ≤ v(x)` (a pole of order
 at least `2(n + 1)` at `x`, together with `0`); this is the kernel of reduction modulo
@@ -367,12 +343,12 @@ def filtration (hW : W₀.map (algebraMap (v.adicCompletionIntegers K)
       obtain ⟨z, hz⟩ := exists_formalPoint_eq_some hW h₁ ((exp_le_exp.mpr (by lia)).trans hP)
       obtain ⟨z', hz'⟩ := exists_formalPoint_eq_some hW h₂ ((exp_le_exp.mpr (by lia)).trans hQ)
       have hm := add_param_mem_pow
-        ((exp_le_valued_iff_mem_pow_of_formalPoint_eq_some hW hz n).mp hP)
-        ((exp_le_valued_iff_mem_pow_of_formalPoint_eq_some hW hz' n).mp hQ)
+        ((mem_pow_iff_exp_le_valued_of_formalPoint_eq_some hW hz n).mpr hP)
+        ((mem_pow_iff_exp_le_valued_of_formalPoint_eq_some hW hz' n).mpr hQ)
       rw [← hz, ← hz', ← formalPoint_add hW]
       rcases he : formalPoint hW (z + z') with _ | ⟨x, y, h⟩
       · trivial
-      · exact (exp_le_valued_iff_mem_pow_of_formalPoint_eq_some hW he n).mpr hm
+      · exact (mem_pow_iff_exp_le_valued_of_formalPoint_eq_some hW he n).mp hm
 
 variable {hW : W₀.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) = W}
   {n : ℕ}
@@ -433,16 +409,6 @@ theorem filtration_anti {m n : ℕ} (hmn : m ≤ n) : filtration hW n ≤ filtra
     refine le_trans (exp_le_exp.mpr ?_) hP
     lia
 
-theorem _root_.Valuation.map_sq_add_mul_add_of_one_lt {R Γ₀ : Type*} [Ring R]
-    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {L a b : R} (hL : 1 < v L)
-    (ha : v a ≤ 1) (hb : v b ≤ 1) :
-    v (L ^ 2 + a * L + b) = v L ^ 2 := by
-  have haL : v (a * L) < v (L ^ 2) := by
-    rw [map_mul, map_pow]
-    exact (mul_le_of_le_one_left' ha).trans_lt (lt_self_pow₀ hL one_lt_two)
-  have h2 : v (L ^ 2 + a * L) = v L ^ 2 := by rw [v.map_add_eq_of_lt_left haL, map_pow]
-  rw [v.map_add_eq_of_lt_left (h2 ▸ hb.trans_lt (one_lt_pow₀ hL two_ne_zero)), h2]
-
 /-- If the chord slope towards the negative of the base point has valuation at least
 `exp 1`, the difference of two points with integral `x`-coordinates lies in the kernel of
 reduction. -/
@@ -451,53 +417,30 @@ private lemma sub_mem_filtration_of_slope {x₀ y₀ x y : v.adicCompletion K}
     (hx₀ : Valued.v x₀ ≤ 1) (hxI : Valued.v x ≤ 1)
     (hs : exp (1 : ℤ) ≤ Valued.v ((y - W.negY x₀ y₀) / (x - x₀))) :
     (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  have hb : Valued.v (-(W.a₂ + (x + x₀))) ≤ 1 :=
-    (Valuation.map_neg _ _).trans_le <| Valuation.map_add_le _ (valued_a₂ hW) <|
-      Valuation.map_add_le _ hxI hx₀
   rw [sub_eq_add_neg, Point.neg_some, Point.add_some (fun hc ↦ hxx hc.1), some_mem_filtration,
-    slope_of_X_ne hxx, addX, sub_sub, sub_sub, sub_eq_add_neg,
-    Valuation.map_sq_add_mul_add_of_one_lt _ ((one_lt_exp_iff.mpr one_pos).trans_le hs)
-      (valued_a₁ hW) hb]
+    slope_of_X_ne hxx, valuation_addX_of_one_lt (valued_a₁ hW) (valued_a₂ hW) hxI hx₀
+      ((one_lt_exp_iff.mpr one_pos).trans_le hs)]
   simpa [← exp_nsmul] using pow_le_pow_left' hs 2
-
-/-- At a nonsingular point with `y = negY x y` (a `2`-torsion point), the partial derivative of
-the Weierstrass polynomial in `X` does not vanish. -/
-lemma Nonsingular.evalEval_polynomialX_ne_zero_of_eq_negY {A : Type*} [CommRing A]
-    {W' : Affine A} {x y : A} (h : W'.Nonsingular x y) (hy : y = W'.negY x y) :
-    W'.polynomialX.evalEval x y ≠ 0 :=
-  h.2.resolve_right fun hc ↦ hc <| by
-    rw [evalEval_polynomialY]
-    linear_combination (norm := (rw [negY]; ring1)) hy
-
-/-- The finite-difference identity for the Weierstrass equation: for two points on `W'`, the
-product `(y₁ - negY x₂ y₂) * (y₁ - y₂)` is divisible by `x₁ - x₂`, with an explicit cofactor. -/
-lemma sub_negY_mul_sub {A : Type*} [CommRing A] {W' : Affine A} {x₁ y₁ x₂ y₂ : A}
-    (h₁ : W'.Equation x₁ y₁) (h₂ : W'.Equation x₂ y₂) :
-    (y₁ - W'.negY x₂ y₂) * (y₁ - y₂) =
-      (x₁ - x₂) * (x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W'.a₂ * (x₁ + x₂) + W'.a₄ - W'.a₁ * y₁) := by
-  rw [negY]
-  linear_combination (W'.equation_iff x₁ y₁).mp h₁ - (W'.equation_iff x₂ y₂).mp h₂
 
 /-- The congruence level around a `2`-torsion base point: the chord slope is estimated
 through the finite-difference identity, whose second factor is congruent to the partial
 derivative in `x` (nonvanishing by nonsingularity). -/
 private lemma exists_level_sub_mem_of_two_torsion {x₀ y₀ : v.adicCompletion K}
-    (h₀ : W.Nonsingular x₀ y₀) (hx₀ : Valued.v x₀ ≤ 1) (hψ0 : y₀ - W.negY x₀ y₀ = 0) :
+    (h₀ : W.Nonsingular x₀ y₀) (hx₀ : Valued.v x₀ ≤ 1) (hψ : y₀ = W.negY x₀ y₀) :
     ∃ s : ℕ, ∀ {x y : v.adicCompletion K} (h : W.Nonsingular x y),
       Valued.v (x - x₀) ≤ exp (-(s : ℤ)) → Valued.v (y - y₀) ≤ exp (-(s : ℤ)) →
       (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  have hψ : y₀ = W.negY x₀ y₀ := sub_eq_zero.mp hψ0
   obtain ⟨c, hc⟩ : ∃ c : ℤ,
       Valued.v (W.a₁ * y₀ - (3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄)) = exp c := by
     refine ⟨_, (exp_log ?_).symm⟩
-    simpa [evalEval_polynomialX] using h₀.evalEval_polynomialX_ne_zero_of_eq_negY hψ
+    simpa [evalEval_polynomialX] using ((nonsingular_iff_of_Y_eq_negY hψ).mp h₀).2
   set s : ℕ := (1 - c).toNat
   refine ⟨s, fun {x y} h hx hy ↦ ?_⟩
   have hsc : 1 - c ≤ (s : ℤ) := Int.self_le_toNat _
   rcases eq_or_ne x x₀ with rfl | hxx
   · obtain rfl : y = y₀ := (W.Y_eq_of_X_eq h.left h₀.left rfl).elim id (·.trans hψ.symm)
     simp
-  · have hval := congr(Valued.v $(sub_negY_mul_sub h.left h₀.left))
+  · have hval := congr(Valued.v $(Y_sub_negY_mul_Y_sub h.left h₀.left))
     rw [map_mul, map_mul, valued_num_of_two_torsion hW hx₀ hc hsc hx hy] at hval
     exact sub_mem_filtration_of_slope h₀ h hxx hx₀ (valued_le_one_of_sub hx hx₀)
       (exp_one_le_valued_slope hxx hsc hy hval)
@@ -505,12 +448,12 @@ private lemma exists_level_sub_mem_of_two_torsion {x₀ y₀ : v.adicCompletion 
 /-- The congruence level around a non-`2`-torsion base point: the slope numerator is
 dominated by `ψ = y₀ - negY x₀ y₀`. -/
 private lemma exists_level_sub_mem_of_ne_negY {x₀ y₀ : v.adicCompletion K}
-    (h₀ : W.Nonsingular x₀ y₀) (hx₀ : Valued.v x₀ ≤ 1) (hψ0 : y₀ - W.negY x₀ y₀ ≠ 0) :
+    (h₀ : W.Nonsingular x₀ y₀) (hx₀ : Valued.v x₀ ≤ 1) (hψ : y₀ ≠ W.negY x₀ y₀) :
     ∃ s : ℕ, ∀ {x y : v.adicCompletion K} (h : W.Nonsingular x y),
       Valued.v (x - x₀) ≤ exp (-(s : ℤ)) → Valued.v (y - y₀) ≤ exp (-(s : ℤ)) →
       (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
   obtain ⟨c, hc⟩ : ∃ c : ℤ, Valued.v (y₀ - W.negY x₀ y₀) = exp c :=
-    ⟨_, (exp_log (by simpa using hψ0)).symm⟩
+    ⟨_, (exp_log (by simpa [sub_eq_zero] using hψ)).symm⟩
   refine ⟨(1 - c).toNat, fun {x y} h hx hy ↦ ?_⟩
   have hlt : Valued.v (y - y₀) < Valued.v (y₀ - W.negY x₀ y₀) := by
     grw [hy, hc, exp_lt_exp]
@@ -534,9 +477,9 @@ private lemma exists_level_sub_mem {x₀ y₀ : v.adicCompletion K} (h₀ : W.No
     ∃ s : ℕ, ∀ {x y : v.adicCompletion K} (h : W.Nonsingular x y),
       Valued.v (x - x₀) ≤ exp (-(s : ℤ)) → Valued.v (y - y₀) ≤ exp (-(s : ℤ)) →
       (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  rcases eq_or_ne (y₀ - W.negY x₀ y₀) 0 with hψ0 | hψ0
-  · exact exists_level_sub_mem_of_two_torsion h₀ hx₀ hψ0
-  · exact exists_level_sub_mem_of_ne_negY h₀ hx₀ hψ0
+  rcases eq_or_ne y₀ (W.negY x₀ y₀) with hψ | hψ
+  · exact exists_level_sub_mem_of_two_torsion h₀ hx₀ hψ
+  · exact exists_level_sub_mem_of_ne_negY h₀ hx₀ hψ
 
 private lemma sfun_add {n : ℕ} {π : v.adicCompletionIntegers K} (hπ0 : π ≠ 0)
     (θ : W₀.formalGroupLaw.Points ≃+ filtration hW 0) {sfun : filtration hW n →
@@ -579,7 +522,7 @@ private lemma sfun_eval_injective {n : ℕ} {π : v.adicCompletionIntegers K}
   exact AddSubgroup.inclusion_injective _ (θ.symm.injective h2)
 
 private lemma exists_sfun_eval_eq {n : ℕ} {π : v.adicCompletionIntegers K} (hπ0 : π ≠ 0)
-    (hmax : maximalIdeal (v.adicCompletionIntegers K) = Ideal.span {π})
+    (hπ : π ∈ maximalIdeal (v.adicCompletionIntegers K))
     (θ : W₀.formalGroupLaw.Points ≃+ filtration hW 0)
     (hθ : ∀ (z : W₀.formalGroupLaw.Points) (m : ℕ),
       ((z () : v.adicCompletionIntegers K) ∈
@@ -600,22 +543,11 @@ private lemma exists_sfun_eval_eq {n : ℕ} {π : v.adicCompletionIntegers K} (h
   have hz : (z () : v.adicCompletionIntegers K) ∈
       maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) :=
     pow_succ (maximalIdeal (v.adicCompletionIntegers K)) n ▸
-      Ideal.mul_mem_mul (Ideal.pow_mem_pow (hmax ▸ Ideal.mem_span_singleton_self π) n) hsw
+      Ideal.mul_mem_mul (Ideal.pow_mem_pow hπ n) hsw
   have hsfun : sfun ⟨θ z, (hθ z n).mp hz⟩ = MvPSeries.eval (fun _ : Unit ↦ w) ehat :=
     mul_left_cancel₀ (pow_ne_zero n hπ0) <|
       (hseq _).symm.trans congr(↑($(θ.symm_apply_apply z) ()))
   exact ⟨_, hsfun ▸ eval_eval_of_subst_eq_X hw he0 hle⟩
-
-@[to_additive]
-theorem _root_.IsOfFinOrder.eq_one_of_forall_prime_pow_eq_one {G : Type*} [Monoid G] {x : G}
-    (hx : IsOfFinOrder x) (h : ∀ p : ℕ, p.Prime → ∀ y : G, y ^ p = 1 → y = 1) : x = 1 := by
-  by_contra hx1
-  obtain ⟨q, hq, hqx⟩ := (orderOf x).exists_prime_and_dvd (mt orderOf_eq_one_iff.mp hx1)
-  have hord := orderOf_pow_orderOf_div hx.orderOf_pos.ne' hqx
-  have hpow := pow_orderOf_eq_one (x ^ (orderOf x / q))
-  rw [hord] at hpow
-  rw [h q hq _ hpow, orderOf_one] at hord
-  exact hq.one_lt.ne hord
 
 /-- **The kernel of reduction is torsion-free** under the standard ramification condition
 (Silverman VII.3.1(b)/VII.3.4): if the residue characteristic `p` satisfies
@@ -637,24 +569,13 @@ theorem eq_zero_of_isOfFinAddOrder_of_mem_filtration {p : ℕ} (hp : p.Prime)
     · exact points_eq_zero_of_nsmul_prime_ne hp hq hpmem hqp hqz
   simpa using congr((θ $hz : W.Point))
 
-/-- Torsion points of `E(K_v)` with the same image modulo the kernel of reduction agree:
-the reduction map is injective on torsion under the ramification condition. -/
-theorem isOfFinAddOrder.eq_of_sub_mem_filtration {p : ℕ} (hp : p.Prime)
-    (hpmem : (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K))
-    (hpram : (p : v.adicCompletionIntegers K) ∉
-      maximalIdeal (v.adicCompletionIntegers K) ^ (p - 1))
-    {P Q : W.Point} (hP : IsOfFinAddOrder P) (hQ : IsOfFinAddOrder Q)
-    (h : P - Q ∈ filtration hW 0) : P = Q :=
-  sub_eq_zero.mp (eq_zero_of_isOfFinAddOrder_of_mem_filtration hp hpmem hpram h
-    (sub_eq_add_neg P Q ▸ hP.add hQ.neg))
-
 variable [Finite (R ⧸ v.asIdeal)]
 
 /-- Each filtration step has finite index in the previous one: the parameter map modulo
 `𝔪^(k+2)` is additive on the `k`-th step (the formal group law is `t₁ + t₂` to first
 order) with kernel the next step, and it takes values in a finite quotient. -/
-private lemma relIndex_filtration_succ_ne_zero (k : ℕ) :
-    (filtration hW (k + 1)).relIndex (filtration hW k) ≠ 0 := by
+private lemma isFiniteRelIndex_filtration_succ (k : ℕ) :
+    (filtration hW (k + 1)).IsFiniteRelIndex (filtration hW k) := by
   obtain ⟨θ, hθ⟩ := exists_points_equiv_filtration (hW := hW)
   let par : filtration hW k →+ W₀.formalGroupLaw.Points :=
     θ.symm.toAddMonoidHom.comp (AddSubgroup.inclusion (filtration_anti (Nat.zero_le k)))
@@ -673,22 +594,8 @@ private lemma relIndex_filtration_succ_ne_zero (k : ℕ) :
     ext P
     rw [AddMonoidHom.mem_ker, AddSubgroup.mem_addSubgroupOf, AddMonoidHom.mk'_apply,
       Ideal.Quotient.eq_zero_iff_mem, hθ _ (k + 1), hθpar]
-  rw [AddSubgroup.relIndex, ← hker]
-  exact AddSubgroup.FiniteIndex.index_ne_zero
-
-open Topology in
-/-- If every point `x` of a compact set `s` has a witness `a` for which `r y a` holds for all `y`
-of `s` near `x`, then finitely many witnesses serve all points of `s`. -/
-theorem _root_.IsCompact.exists_finite_forall_exists_of_eventually {X α : Type*}
-    [TopologicalSpace X] {s : Set X} (hs : IsCompact s) {r : X → α → Prop}
-    (h : ∀ x ∈ s, ∃ a, ∀ᶠ y in 𝓝[s] x, r y a) :
-    ∃ P : Set α, P.Finite ∧ ∀ x ∈ s, ∃ a ∈ P, r x a := by
-  refine hs.induction_on (p := fun t ↦ ∃ P : Set α, P.Finite ∧ ∀ x ∈ t, ∃ a ∈ P, r x a)
-    ⟨∅, by simp⟩ (fun _ _ hst ↦ .imp fun _ hP ↦ ⟨hP.1, fun x hx ↦ hP.2 x (hst hx)⟩)
-    (fun _ _ ⟨P, hP, hPs⟩ ⟨Q, hQ, hQt⟩ ↦ ⟨P ∪ Q, hP.union hQ, ?_⟩) fun x hx ↦ ?_
-  · grind
-  · obtain ⟨a, ha⟩ := h x hx
-    exact ⟨_, ha, {a}, Set.finite_singleton a, fun _ hy ↦ ⟨a, rfl, hy⟩⟩
+  rw [AddSubgroup.isFiniteRelIndex_iff_finiteIndex, ← hker]
+  infer_instance
 
 /-- Finitely many integral points cover the integral locus of the curve up to elements of
 the kernel of reduction (by compactness and the local congruence levels). -/
@@ -733,16 +640,14 @@ theorem filtration_zero_finiteIndex (hW : W₀.map (algebraMap (v.adicCompletion
 
 /-- Each step of the valuation filtration on the points of an elliptic curve over `K_v` has
 finite index, by induction: each step has finite index in the previous one
-(`relIndex_filtration_succ_ne_zero`), and the `0`-th step has finite index in `E(K_v)`. -/
+(`isFiniteRelIndex_filtration_succ`), and the `0`-th step has finite index in `E(K_v)`. -/
 theorem filtration_finiteIndex (hW : W₀.map (algebraMap (v.adicCompletionIntegers K)
     (v.adicCompletion K)) = W) (n : ℕ) : (filtration hW n).FiniteIndex := by
   induction n with
   | zero => exact filtration_zero_finiteIndex hW
   | succ k ih =>
-    have h1 : (filtration hW (k + 1)).index ≠ 0 := by
-      rw [← AddSubgroup.relIndex_mul_index (filtration_anti (hW := hW) (Nat.le_succ k))]
-      exact Nat.mul_ne_zero (relIndex_filtration_succ_ne_zero k) ih.index_ne_zero
-    exact ⟨h1⟩
+    exact AddSubgroup.isFiniteRelIndex_top_iff.mp <| (isFiniteRelIndex_filtration_succ k).trans
+      AddSubgroup.isFiniteRelIndex_of_finiteIndex
 
 /-- Some step of the valuation filtration on the points of an elliptic curve over `K_v` is
 isomorphic to the additive group of `𝒪_v`: for `𝔪^k` past the ramification of the residue
@@ -764,7 +669,8 @@ theorem exists_filtration_equiv (hW : W₀.map (algebraMap (v.adicCompletionInte
   · exact congr(MvPSeries.eval (fun _ : Unit ↦ $(sfun_add hπ0 θ hsmem hseq P Q)) lhat).trans
       (eval_scaledFC_add W₀.formalGroupLaw hadd (hsmem P) (hsmem Q))
   · exact sfun_eval_injective θ hl0 hel hsmem hseq (Subtype.ext_iff.mp h)
-  · exact (exists_sfun_eval_eq hπ0 hmax θ hθ he0 hle hseq hw).imp fun P ↦ Subtype.ext
+  · exact (exists_sfun_eval_eq hπ0 (hmax ▸ Ideal.mem_span_singleton_self π) θ hθ he0 hle hseq
+      hw).imp fun P ↦ Subtype.ext
 
 end WeierstrassCurve.Affine
 
@@ -786,11 +692,11 @@ This is the structure theorem coming from the formal group of the curve: pass to
 integral model and take a suitable step of the valuation filtration. -/
 theorem exists_finiteIndex_addSubgroup_equiv_adicCompletionIntegers :
     ∃ U : AddSubgroup W.Point, U.FiniteIndex ∧ Nonempty (U ≃+ (v.adicCompletionIntegers K)) := by
-  obtain ⟨C, W₀, hW⟩ := exists_variableChange_map_eq v W
-  obtain ⟨n, ⟨e⟩⟩ := exists_filtration_equiv hW
-  refine ⟨(filtration hW n).map (Point.equivVariableChange W C : _ →+ _), ⟨?_⟩, ?_⟩
+  obtain ⟨C, W₀, hW⟩ := exists_isIntegral (v.adicCompletionIntegers K) W
+  obtain ⟨n, ⟨e⟩⟩ := exists_filtration_equiv hW.symm
+  refine ⟨(filtration hW.symm n).map (Point.equivVariableChange W C : _ →+ _), ⟨?_⟩, ?_⟩
   · rw [AddSubgroup.index_map_equiv]
-    exact (filtration_finiteIndex hW n).index_ne_zero
+    exact (filtration_finiteIndex hW.symm n).index_ne_zero
   · exact ⟨((AddEquiv.addSubgroupMap (Point.equivVariableChange W C) _).symm.trans e)⟩
 
 end WeierstrassCurve.Affine

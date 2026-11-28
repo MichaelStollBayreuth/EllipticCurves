@@ -25,8 +25,8 @@ square-class lemmas it rests on (Mathlib-upstreaming candidates).
 
   This is the multiplicative (`𝔾ₘ`) analogue of the additive structure theorem
   `WeierstrassCurve.Affine.exists_finiteIndex_addSubgroup_equiv_adicCompletionIntegers` (in
-  `EllipticCurves.WeierstrassFormalGroup`, fed by the integral model of
-  `EllipticCurves.IntegralModel`). It is proved here: `𝒪_v` is a complete discrete valuation
+  `EllipticCurves.WeierstrassFormalGroup.Filtration`, fed by Mathlib's
+  `WeierstrassCurve.exists_isIntegral`). It is proved here: `𝒪_v` is a complete discrete valuation
   ring, hence Henselian (`henselianLocalRing_adicCompletionIntegers`), so by the theory of
   finite algebras over Henselian local rings (see `EllipticCurves.Mathlib.Henselian`, vendored
   from the FLT project) its integral closure `B` in `L` is a Henselian discrete valuation ring
