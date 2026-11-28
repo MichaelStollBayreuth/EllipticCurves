@@ -20,6 +20,19 @@ formal group law, assembled in `EllipticCurves.WeierstrassFormalGroup.GroupLaw`.
 
 @[expose] public section
 
+/-- Vieta's formulas for a cubic: if `x ≠ y` are roots of `a X ^ 3 + b X ^ 2 + c X + d` and `z`
+is the third root as determined by `b = a * -(x + y + z)`, then the other two coefficients are
+`a` times the elementary symmetric functions of `x, y, z`, as in `Cubic.c_eq_three_roots` and
+`Cubic.d_eq_three_roots`. -/
+theorem vieta_formula_cubic {R : Type*} [CommRing R] [NoZeroDivisors R] {a b c d x y z : R}
+    (hx : a * x ^ 3 + b * x ^ 2 + c * x + d = 0) (hy : a * y ^ 3 + b * y ^ 2 + c * y + d = 0)
+    (hxy : x ≠ y) (hz : b = a * -(x + y + z)) :
+    c = a * (x * y + x * z + y * z) ∧ d = a * -(x * y * z) := by
+  have hc : c = a * (x * y + x * z + y * z) := by
+    refine eq_of_sub_eq_zero ((mul_eq_zero.mp ?_).resolve_left (sub_ne_zero.mpr hxy))
+    linear_combination hx - hy - (x ^ 2 - y ^ 2) * hz
+  exact ⟨hc, by linear_combination hx - x * hc - x ^ 2 * hz⟩
+
 open ChabautyColeman PowerSeries IsDedekindDomain
 
 namespace WeierstrassCurve
@@ -31,6 +44,41 @@ variable {O : Type*} [CommRing O] (W : WeierstrassCurve O)
 section Chord
 
 open MvPowerSeries
+
+/-- A point `(q, w)` of the Weierstrass equation in the `(t, w)`-chart on the line
+`w = Λ q + N` gives a root `q` of the chord cubic. -/
+private lemma chord_cubic_eq_zero {q w Λ N : O}
+    (hw : w = q ^ 3 + W.a₁ * q * w + W.a₂ * q ^ 2 * w + W.a₃ * w ^ 2 +
+      W.a₄ * q * w ^ 2 + W.a₆ * w ^ 3)
+    (hl : w = Λ * q + N) :
+    (1 + W.a₂ * Λ + W.a₄ * Λ ^ 2 + W.a₆ * Λ ^ 3) * q ^ 3 +
+      (W.a₁ * Λ + W.a₂ * N + W.a₃ * Λ ^ 2 + 2 * W.a₄ * Λ * N + 3 * W.a₆ * Λ ^ 2 * N) * q ^ 2 +
+      (W.a₁ * N + 2 * W.a₃ * Λ * N + W.a₄ * N ^ 2 + 3 * W.a₆ * Λ * N ^ 2 - Λ) * q +
+      (W.a₃ * N ^ 2 + W.a₆ * N ^ 3 - N) = 0 := by
+  subst hl
+  linear_combination -hw
+
+/-- The `x`-coordinates `q / w` of the three intersection points of the line `w = Λ q + N` with
+the Weierstrass equation in the `(t, w)`-chart add up to `(Λ / N) ^ 2 + a₁ (Λ / N) - a₂`, in a
+form free of denominators. -/
+private lemma chord_sum_x_mul_eq [NoZeroDivisors O] {q₁ q₂ w₁ w₂ Λ N T₃ wT : O}
+    (hw₁ : w₁ = q₁ ^ 3 + W.a₁ * q₁ * w₁ + W.a₂ * q₁ ^ 2 * w₁ + W.a₃ * w₁ ^ 2 +
+      W.a₄ * q₁ * w₁ ^ 2 + W.a₆ * w₁ ^ 3)
+    (hw₂ : w₂ = q₂ ^ 3 + W.a₁ * q₂ * w₂ + W.a₂ * q₂ ^ 2 * w₂ + W.a₃ * w₂ ^ 2 +
+      W.a₄ * q₂ * w₂ ^ 2 + W.a₆ * w₂ ^ 3)
+    (hl₁ : w₁ = Λ * q₁ + N) (hl₂ : w₂ = Λ * q₂ + N) (hwT : wT = Λ * T₃ + N)
+    (hT₃ : (1 + W.a₂ * Λ + W.a₄ * Λ ^ 2 + W.a₆ * Λ ^ 3) * (T₃ + q₁ + q₂) =
+      -(W.a₁ * Λ + W.a₂ * N + W.a₃ * Λ ^ 2 + 2 * W.a₄ * Λ * N + 3 * W.a₆ * Λ ^ 2 * N))
+    (hA : 1 + W.a₂ * Λ + W.a₄ * Λ ^ 2 + W.a₆ * Λ ^ 3 ≠ 0) (hq : q₁ ≠ q₂) :
+    N ^ 2 * (T₃ * w₁ * w₂ + q₁ * w₂ * wT + q₂ * w₁ * wT) =
+      (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2) * w₁ * w₂ * wT := by
+  obtain ⟨hc, hd⟩ := vieta_formula_cubic (z := T₃) (W.chord_cubic_eq_zero hw₁ hl₁)
+    (W.chord_cubic_eq_zero hw₂ hl₂) hq (by linear_combination hT₃)
+  subst hl₁ hl₂ hwT
+  refine mul_left_cancel₀ hA ?_
+  linear_combination Λ ^ 2 * (3 * N ^ 2 - Λ * (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2)) * hd -
+    Λ * N * (2 * N ^ 2 - Λ * (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2)) * hc +
+    N ^ 2 * (N ^ 2 - Λ * (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2)) * hT₃
 
 section FieldChord
 
@@ -59,53 +107,6 @@ lemma chord_point_nonsingular {q w : F}
 
 variable [DecidableEq F]
 
-/-- Vieta's formulas for a cubic: if `x ≠ y` are roots of `a X ^ 3 + b X ^ 2 + c X + d` and `z`
-is the third root as determined by `a (x + y + z) = -b`, then the other two elementary symmetric
-functions of `x, y, z` are given by the coefficients `c` and `d`. -/
-theorem _root_.vieta_formula_cubic {R : Type*} [CommRing R] [NoZeroDivisors R] {a b c d x y z : R}
-    (hx : a * x ^ 3 + b * x ^ 2 + c * x + d = 0) (hy : a * y ^ 3 + b * y ^ 2 + c * y + d = 0)
-    (hxy : x ≠ y) (hz : a * (x + y + z) = -b) :
-    a * (x * y + x * z + y * z) = c ∧ a * (x * y * z) = -d := by
-  have hc : a * (x * y + x * z + y * z) = c := by
-    refine eq_of_sub_eq_zero ((mul_eq_zero.mp ?_).resolve_left (sub_ne_zero.mpr hxy))
-    linear_combination hy - hx + (x ^ 2 - y ^ 2) * hz
-  exact ⟨hc, by linear_combination hx + x * hc - x ^ 2 * hz⟩
-
-/-- A point `(q, w)` of the Weierstrass equation in the `(t, w)`-chart on the line
-`w = Λ q + N` gives a root `q` of the chord cubic. -/
-lemma chord_cubic_eq_zero {q w Λ N : O}
-    (hw : w = q ^ 3 + W.a₁ * q * w + W.a₂ * q ^ 2 * w + W.a₃ * w ^ 2 +
-      W.a₄ * q * w ^ 2 + W.a₆ * w ^ 3)
-    (hl : w = Λ * q + N) :
-    (1 + W.a₂ * Λ + W.a₄ * Λ ^ 2 + W.a₆ * Λ ^ 3) * q ^ 3 +
-      (W.a₁ * Λ + W.a₂ * N + W.a₃ * Λ ^ 2 + 2 * W.a₄ * Λ * N + 3 * W.a₆ * Λ ^ 2 * N) * q ^ 2 +
-      (W.a₁ * N + 2 * W.a₃ * Λ * N + W.a₄ * N ^ 2 + 3 * W.a₆ * Λ * N ^ 2 - Λ) * q +
-      (W.a₃ * N ^ 2 + W.a₆ * N ^ 3 - N) = 0 := by
-  subst hl
-  linear_combination -hw
-
-/-- The `x`-coordinates `q / w` of the three intersection points of the line `w = Λ q + N` with
-the Weierstrass equation in the `(t, w)`-chart add up to `(Λ / N) ^ 2 + a₁ (Λ / N) - a₂`, in a
-form free of denominators. -/
-lemma chord_sum_x_mul_eq [NoZeroDivisors O] {q₁ q₂ w₁ w₂ Λ N T₃ wT : O}
-    (hw₁ : w₁ = q₁ ^ 3 + W.a₁ * q₁ * w₁ + W.a₂ * q₁ ^ 2 * w₁ + W.a₃ * w₁ ^ 2 +
-      W.a₄ * q₁ * w₁ ^ 2 + W.a₆ * w₁ ^ 3)
-    (hw₂ : w₂ = q₂ ^ 3 + W.a₁ * q₂ * w₂ + W.a₂ * q₂ ^ 2 * w₂ + W.a₃ * w₂ ^ 2 +
-      W.a₄ * q₂ * w₂ ^ 2 + W.a₆ * w₂ ^ 3)
-    (hl₁ : w₁ = Λ * q₁ + N) (hl₂ : w₂ = Λ * q₂ + N) (hwT : wT = Λ * T₃ + N)
-    (hT₃ : (1 + W.a₂ * Λ + W.a₄ * Λ ^ 2 + W.a₆ * Λ ^ 3) * (T₃ + q₁ + q₂) =
-      -(W.a₁ * Λ + W.a₂ * N + W.a₃ * Λ ^ 2 + 2 * W.a₄ * Λ * N + 3 * W.a₆ * Λ ^ 2 * N))
-    (hA : (1 + W.a₂ * Λ + W.a₄ * Λ ^ 2 + W.a₆ * Λ ^ 3) ≠ 0) (hq : q₁ ≠ q₂) :
-    N ^ 2 * (T₃ * w₁ * w₂ + q₁ * w₂ * wT + q₂ * w₁ * wT) =
-      (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2) * w₁ * w₂ * wT := by
-  obtain ⟨hc, hd⟩ := vieta_formula_cubic (z := T₃) (W.chord_cubic_eq_zero hw₁ hl₁)
-    (W.chord_cubic_eq_zero hw₂ hl₂) hq (by linear_combination hT₃)
-  subst hl₁ hl₂ hwT
-  refine mul_left_cancel₀ hA ?_
-  linear_combination Λ ^ 2 * (3 * N ^ 2 - Λ * (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2)) * hd +
-    Λ * N * (2 * N ^ 2 - Λ * (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2)) * hc +
-    N ^ 2 * (N ^ 2 - Λ * (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2)) * hT₃
-
 private lemma chord_addX_addY {q₁ q₂ w₁ w₂ Λ N T₃ wT : F}
     (hw₁ : w₁ = q₁ ^ 3 + WF.a₁ * q₁ * w₁ + WF.a₂ * q₁ ^ 2 * w₁ + WF.a₃ * w₁ ^ 2 +
       WF.a₄ * q₁ * w₁ ^ 2 + WF.a₆ * w₁ ^ 3)
@@ -116,7 +117,7 @@ private lemma chord_addX_addY {q₁ q₂ w₁ w₂ Λ N T₃ wT : F}
     (hT₃ : (1 + WF.a₂ * Λ + WF.a₄ * Λ ^ 2 + WF.a₆ * Λ ^ 3) * (T₃ + q₁ + q₂) =
       -(WF.a₁ * Λ + WF.a₂ * N + WF.a₃ * Λ ^ 2 + 2 * WF.a₄ * Λ * N + 3 * WF.a₆ * Λ ^ 2 * N))
     (hwT : wT = Λ * T₃ + N)
-    (hA : (1 + WF.a₂ * Λ + WF.a₄ * Λ ^ 2 + WF.a₆ * Λ ^ 3) ≠ 0)
+    (hA : 1 + WF.a₂ * Λ + WF.a₄ * Λ ^ 2 + WF.a₆ * Λ ^ 3 ≠ 0)
     (hw₁0 : w₁ ≠ 0) (hw₂0 : w₂ ≠ 0) (hwT0 : wT ≠ 0)
     (hx : q₁ * w₂ - q₂ * w₁ ≠ 0) :
     T₃ / wT = WF.toAffine.addX (q₁ / w₁) (q₂ / w₂)
@@ -152,7 +153,7 @@ lemma chord_point_add {q₁ q₂ w₁ w₂ Λ N T₃ wT : F}
     (hT₃ : (1 + WF.a₂ * Λ + WF.a₄ * Λ ^ 2 + WF.a₆ * Λ ^ 3) * (T₃ + q₁ + q₂) =
       -(WF.a₁ * Λ + WF.a₂ * N + WF.a₃ * Λ ^ 2 + 2 * WF.a₄ * Λ * N + 3 * WF.a₆ * Λ ^ 2 * N))
     (hwT : wT = Λ * T₃ + N)
-    (hA : (1 + WF.a₂ * Λ + WF.a₄ * Λ ^ 2 + WF.a₆ * Λ ^ 3) ≠ 0)
+    (hA : 1 + WF.a₂ * Λ + WF.a₄ * Λ ^ 2 + WF.a₆ * Λ ^ 3 ≠ 0)
     (hw₁0 : w₁ ≠ 0) (hw₂0 : w₂ ≠ 0) (hwT0 : wT ≠ 0)
     (hx : q₁ * w₂ - q₂ * w₁ ≠ 0)
     (h₁ : WF.toAffine.Nonsingular (q₁ / w₁) (-1 / w₁))

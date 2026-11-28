@@ -48,18 +48,6 @@ private lemma X_inl_ne_X_inr :
   have h1 := congrArg (MvPowerSeries.coeff (Finsupp.single (Sum.inl ()) 1)) h
   simp [MvPowerSeries.coeff_X, Finsupp.single_eq_single_iff] at h1
 
-/-- If a cubic `a t³ + b t² + c t + d` vanishes at two distinct points `x` and `y` of a ring
-without zero divisors, then it also vanishes at the third root `z` given by Vieta's formula
-`a (x + y + z) = -b`. -/
-theorem _root_.cubic_eq_zero_of_cubic_eq_zero_of_ne {R : Type*} [CommRing R] [NoZeroDivisors R]
-    {a b c d x y z : R} (hxy : x ≠ y) (hx : a * x ^ 3 + b * x ^ 2 + c * x + d = 0)
-    (hy : a * y ^ 3 + b * y ^ 2 + c * y + d = 0) (hz : a * (x + y + z) + b = 0) :
-    a * z ^ 3 + b * z ^ 2 + c * z + d = 0 := by
-  have h : (x - y) * (a * (x ^ 2 + x * y + y ^ 2) + b * (x + y) + c) = 0 := by
-    linear_combination hx - hy
-  linear_combination hx + (z - x) * (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr hxy) +
-    (z - x) * (z - y) * hz
-
 -- the chord `w = l t + n` through the points with parameters `x ≠ y` on the curve
 -- `w = t³ + a₁ t w + a₂ t² w + a₃ w² + a₄ t w² + a₆ w³` meets it again at the parameter `z`
 private lemma chord_third_root {R : Type*} [CommRing R] [NoZeroDivisors R]
@@ -75,10 +63,11 @@ private lemma chord_third_root {R : Type*} [CommRing R] [NoZeroDivisors R]
       W'.a₃ * (l * z + n) ^ 2 + W'.a₄ * z * (l * z + n) ^ 2 + W'.a₆ * (l * z + n) ^ 3 := by
   set a := 1 + W'.a₂ * l + W'.a₄ * l ^ 2 + W'.a₆ * l ^ 3
   set b := W'.a₁ * l + W'.a₂ * n + W'.a₃ * l ^ 2 + 2 * W'.a₄ * l * n + 3 * W'.a₆ * l ^ 2 * n
-  linear_combination -cubic_eq_zero_of_cubic_eq_zero_of_ne (a := a) (b := b) (z := z)
+  obtain ⟨hc, hd⟩ := vieta_formula_cubic (a := a) (b := b) (z := z)
     (c := W'.a₁ * n + 2 * W'.a₃ * l * n + W'.a₄ * n ^ 2 + 3 * W'.a₆ * l * n ^ 2 - l)
-    (d := W'.a₃ * n ^ 2 + W'.a₆ * n ^ 3 - n) hxy (by linear_combination -hx)
-    (by linear_combination -hy) (by linear_combination a * hz - b * hu)
+    (d := W'.a₃ * n ^ 2 + W'.a₆ * n ^ 3 - n) (by linear_combination -hx)
+    (by linear_combination -hy) hxy (by linear_combination a * hz - b * hu)
+  linear_combination -z ^ 2 * (a * hz - b * hu) - z * hc - hd
 
 set_option maxRecDepth 4000 in
 /-- Vieta: the chord value at the third root satisfies the Weierstrass equation there. -/
