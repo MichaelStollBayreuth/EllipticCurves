@@ -436,8 +436,8 @@ lemma μ₀_mul_eq_one (P : W.Point) : W.μ₀ P * W.μ₀ (-P) = 1 := by
   | 0 => simp
   | .some x y h => rw [Point.neg_some h, μ₀_some, μ₀_some, ← sq, Units.ModPow.pow_eq_one]
 
-variable {xP yP xQ yQ xR yR : K} (hP : W.Nonsingular xP yP) (hQ : W.Nonsingular xQ yQ)
-  (hR : W.Nonsingular xR yR) (hPQR : some xP yP hP + some xQ yQ hQ + some xR yR hR = 0)
+variable {xP yP xQ yQ xR yR : K} {hP : W.Nonsingular xP yP} {hQ : W.Nonsingular xQ yQ}
+  {hR : W.Nonsingular xR yR} (hPQR : some xP yP hP + some xQ yQ hQ + some xR yR hR = 0)
 
 include hPQR
 
@@ -487,24 +487,24 @@ private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_ne_of_ne (h : W.f.eval xP 
 private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero (h : W.f.eval xP = 0) :
     W.μX xP * W.μX xQ * W.μX xR = 1 := by
   by_cases hQ₀ : W.f.eval xQ = 0
-  · exact μX_mul_mul_eq_one_of_eval_f_eq_zero_of_eval_f_eq_zero hP hQ hR hPQR h hQ₀
+  · exact μX_mul_mul_eq_one_of_eval_f_eq_zero_of_eval_f_eq_zero hPQR h hQ₀
   by_cases hR₀ : W.f.eval xR = 0
   · rw [mul_right_comm]
     rw [add_right_comm] at hPQR
-    exact μX_mul_mul_eq_one_of_eval_f_eq_zero_of_eval_f_eq_zero hP hR hQ hPQR h hR₀
-  exact μX_mul_mul_eq_one_of_eval_f_eq_zero_of_ne_of_ne hP hQ hR hPQR h hQ₀ hR₀
+    exact μX_mul_mul_eq_one_of_eval_f_eq_zero_of_eval_f_eq_zero hPQR h hR₀
+  exact μX_mul_mul_eq_one_of_eval_f_eq_zero_of_ne_of_ne hPQR h hQ₀ hR₀
 
 lemma μX_mul_mul_eq_one : W.μX xP * W.μX xQ * W.μX xR = 1 := by
   rcases eq_or_ne (W.f.eval xP) 0 with HP | HP
-  · exact μX_mul_mul_eq_one_of_eval_f_eq_zero hP hQ hR hPQR HP
+  · exact μX_mul_mul_eq_one_of_eval_f_eq_zero hPQR HP
   rcases eq_or_ne (W.f.eval xQ) 0 with HQ | HQ
   · rw [mul_comm (W.μX xP)]
     rw [add_comm (Point.some xP ..)] at hPQR
-    exact μX_mul_mul_eq_one_of_eval_f_eq_zero hQ hP hR hPQR HQ
+    exact μX_mul_mul_eq_one_of_eval_f_eq_zero hPQR HQ
   rcases eq_or_ne (W.f.eval xR) 0 with HR | HR
   · rw [mul_comm, ← mul_assoc]
     rw [add_comm, ← add_assoc] at hPQR
-    exact μX_mul_mul_eq_one_of_eval_f_eq_zero hR hP hQ hPQR HR
+    exact μX_mul_mul_eq_one_of_eval_f_eq_zero hPQR HR
   rw [μX_of_eval_f_ne_zero HP, μX_of_eval_f_ne_zero HQ, μX_of_eval_f_ne_zero HR]
   simp only [← QuotientGroup.mk_mul, ← IsUnit.unit_mul,
     Units.ModPow.mk_eq_one_iff_exists_val_eq_pow, IsUnit.unit_spec]
@@ -528,7 +528,7 @@ lemma μ₀_mul_mul_eq_one_of_add_add_eq_zero {P Q R : W.Point} (hPQR : P + Q + 
     rw [μ₀_zero, mul_one, hPQR, μ₀_mul_eq_one]
   | .some xP yP hP, .some xQ yQ hQ, .some xR yR hR =>
     simp only [μ₀_some]
-    exact μX_mul_mul_eq_one hP hQ hR hPQR
+    exact μX_mul_mul_eq_one hPQR
 
 /-- The descent map as a group homomorphism. -/
 noncomputable def μ : Multiplicative W.Point →* W.M :=
@@ -605,7 +605,7 @@ lemma exists_eq_two_smul_iff' {x y : K} (h : W.Nonsingular x y) :
 
 section kernel
 
-variable {x y : K} (h : W.Nonsingular x y)
+variable {x y : K} {h : W.Nonsingular x y}
 
 include h
 
@@ -655,8 +655,8 @@ private lemma eq_two_smul_of_μ_eq_one_of_eq (hμ : (μ <| .ofAdd <| .some x y h
 lemma eq_two_smul_of_μ_eq_one (hμ : (μ <| .ofAdd <| .some x y h) = 1) :
     ∃ P : W.Point, .some x y h = 2 • P := by
   rcases eq_or_ne (W.f.eval x) 0 with hx | hx
-  · exact eq_two_smul_of_μ_eq_one_of_eq h hμ hx
-  · exact eq_two_smul_of_μ_eq_one_of_ne h hμ hx
+  · exact eq_two_smul_of_μ_eq_one_of_eq hμ hx
+  · exact eq_two_smul_of_μ_eq_one_of_ne hμ hx
 
 end kernel
 
@@ -670,7 +670,7 @@ lemma ker_μ_eq : (μ (W := W)).ker = (nsmulAddMonoidHom 2).range.toSubgroup := 
   constructor
   · match P with
     | 0 => exact fun _ ↦ ⟨0, by simp⟩
-    | .some x y h => exact fun hμ ↦ (eq_two_smul_of_μ_eq_one h hμ).imp fun Q hQ ↦ hQ.symm
+    | .some x y h => exact fun hμ ↦ (eq_two_smul_of_μ_eq_one hμ).imp fun Q hQ ↦ hQ.symm
   · rintro ⟨Q, rfl⟩
     exact μ₀_two_nsmul Q
 
