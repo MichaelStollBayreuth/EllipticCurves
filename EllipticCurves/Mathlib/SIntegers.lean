@@ -417,11 +417,6 @@ lemma valuation_heightOneSpectrumEquiv (v : {v : HeightOneSpectrum R // v ∉ S}
 ### The class group
 -/
 
-/-- `𝒪_S` is torsion-free over `R`, as `R` embeds into it. -/
-instance isTorsionFree : Module.IsTorsionFree R (S.integer K) := by
-  rw [Module.isTorsionFree_iff_algebraMap_injective]
-  exact FaithfulSMul.algebraMap_injective R (S.integer K)
-
 /-- Extension of ideals `Cl(R) → Cl(𝒪_S)` is surjective: every ideal of `𝒪_S` is extended from
 `R` (`IsDedekindDomain.SInteger.map_comap_eq`). -/
 lemma extendedHom_surjective :
