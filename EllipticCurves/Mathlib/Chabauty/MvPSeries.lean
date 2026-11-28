@@ -480,6 +480,13 @@ theorem eval_subst (h : MvPowerSeries τ O) :
 
 end subst
 
+theorem eval_rescale (a : σ → O) (f : MvPowerSeries σ O) :
+    eval z₀ (rescale a f) = eval (a * z₀) f := by
+  rw [rescale_eq_subst, eval_subst hz₀ (HasSubst.smul_X a)]
+  congr 1
+  ext s
+  simp [smul_eq_C_mul, eval_mul hz₀]
+
 end MvPSeries
 
 end ChabautyColeman

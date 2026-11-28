@@ -505,14 +505,6 @@ theorem eval_scaledFC_add (Φ : FormalGroupLaw O Unit) {c : O}
       funext fun s ↦ by rw [eval_X, Sum.elim_inr]] at h1
   exact h1
 
-theorem MvPSeries.eval_rescale {σ : Type*} {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀)
-    (a : σ → O) (f : MvPowerSeries σ O) :
-    eval z₀ (rescale a f) = eval (a * z₀) f := by
-  rw [rescale_eq_subst, eval_subst hz₀ (HasSubst.smul_X a)]
-  congr 1
-  ext s
-  simp [smul_eq_C_mul, eval_mul hz₀]
-
 open FormalGroupLaw in
 /-- Compatibility of the scaled formal group sum with the original one: evaluating `F` at
 `(c·s₁, c·s₂)` is `c` times the evaluated scaled sum. -/
