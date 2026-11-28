@@ -8,6 +8,8 @@ module
 public import EllipticCurves.Mathlib.Basic
 public import Mathlib
 
+import EllipticCurves.Mathlib.Polynomial
+
 /-!
 # The `x - T` descent map of an elliptic curve
 
@@ -17,7 +19,7 @@ field `K`. This file defines the étale algebra `A = K[X]/⟨f⟩`, the group `M
 square classes and the `x - T` descent map `μ : E(K) → M`, and shows that `μ` is a homomorphism
 with kernel `2E(K)`. These are Steps 1–4 of the proof of the weak Mordell-Weil theorem in
 `EllipticCurves.WeakMordellWeil`; the general-purpose material developed along the way lives in
-`EllipticCurves.Mathlib.Basic`.
+`EllipticCurves.Mathlib.Basic` and `EllipticCurves.Mathlib.Polynomial`.
 
 ## Main definitions
 

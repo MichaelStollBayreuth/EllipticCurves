@@ -261,8 +261,8 @@ instance isLocalRing_integralClosure :
   -- so the corresponding corner is the whole ring
   have hbij : Function.Bijective
       (algebraMap (integralClosure (v.adicCompletionIntegers K) L) (he.idem i).Corner) := by
-    refine ⟨?_, (he.idem i).toCorner_surjective⟩
-    rw [RingHom.injective_iff_ker_eq_bot, (he.idem i).ker_toCorner, hi, sub_self,
+    refine ⟨?_, (he.idem i).algebraMap_corner_surjective⟩
+    rw [RingHom.injective_iff_ker_eq_bot, (he.idem i).ker_algebraMap_corner, hi, sub_self,
       Ideal.span_singleton_eq_bot]
   exact @RingEquiv.isLocalRing _ _ _ (hloc i) _ (RingEquiv.ofBijective _ hbij).symm
 

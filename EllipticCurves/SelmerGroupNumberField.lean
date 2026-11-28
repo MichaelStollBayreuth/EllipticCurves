@@ -58,20 +58,12 @@ primes along the embeddings of the field factors and their completions.
 
 @[expose] public section
 
-open Polynomial IsDedekindDomain
+namespace WithZero
 
-namespace WeierstrassCurve.Affine
-
-variable {K : Type*} [Field K] (W : Affine K)
-
-section WithZeroArith
-
-/- Private helpers for the norm-parity argument at places with `v(disc f) = exp (-1)`:
+/- Helpers for the norm-parity argument at places with `v(disc f) = exp (-1)`:
 arithmetic in the value group `ℤᵐ⁰`, extraction of the unique critical index from a weighted
 product of integral values equal to `exp (-1)`, and parity of the critical component of a
 weighted product that is a square. -/
-
-open WithZero
 
 private lemma eq_exp_neg_one_or_eq_one {t : ℤᵐ⁰} (h1 : exp (-1) ≤ t) (h2 : t ≤ 1) :
     t = exp (-1) ∨ t = 1 := by
@@ -98,13 +90,6 @@ private lemma sum_mul_log_eq {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} (h
       exp_log (ht q)]
   rw [← hprod, h, log_exp]
 
-theorem _root_.Finset.exists_eq_one_of_sum_eq_one {ι : Type*} {s : Finset ι} {f : ι → ℤ}
-    (hf : ∀ i ∈ s, 0 ≤ f i) (h : ∑ i ∈ s, f i = 1) :
-    ∃ i ∈ s, f i = 1 ∧ ∀ j ∈ s, j ≠ i → f j = 0 := by
-  obtain ⟨i, hi, hfi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h ▸ one_ne_zero)
-  refine ⟨i, hi, by lia [Finset.single_le_sum hf hi, hf i hi], fun j hj hji ↦ ?_⟩
-  lia [Finset.add_le_sum hf hi hj hji.symm, hf j hj, hf i hi]
-
 private lemma exists_unique_neg_one_of_sum {ι : Type*} [Fintype ι] {e : ι → ℕ} {l : ι → ℤ}
     (hl : ∀ q, l q ≤ 0) (he : ∀ q, 1 ≤ e q) (hsum : ∑ q, (e q : ℤ) * l q = -1) :
     ∃ q₀, e q₀ = 1 ∧ l q₀ = -1 ∧ ∀ q ≠ q₀, l q = 0 := by
@@ -130,7 +115,53 @@ private lemma even_log_of_prod_eq_sq {ι : Type*} [Fintype ι] {t : ι → ℤ�
   obtain ⟨c, hc⟩ := hdvd
   exact ⟨log s - c, by push_cast at hsum ⊢; lia⟩
 
-end WithZeroArith
+/-- In `ℤᵐ⁰`, if a product `∏ i, t i ^ e i` of elements `t i ≤ 1` with exponents `e i ≥ 1`
+equals `exp (-1)`, then all factors but one are `1`, and the exponent of that one is `1`. -/
+theorem exists_eq_one_and_forall_ne_eq_one_of_prod_pow_eq_exp_neg_one
+    {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} {e : ι → ℕ} (ht : ∀ i, t i ≤ 1) (he : ∀ i, 1 ≤ e i)
+    (hprod : ∏ i, t i ^ e i = exp (-1)) : ∃ i₀, e i₀ = 1 ∧ ∀ i ≠ i₀, t i = 1 := by
+  have ht0 (i : ι) : t i ≠ 0 :=
+    ne_zero_pow (Nat.one_le_iff_ne_zero.mp (he i))
+      (Finset.prod_ne_zero_iff.mp (hprod ▸ exp_ne_zero) i (Finset.mem_univ i))
+  have hl (i : ι) : log (t i) ≤ 0 := by
+    simpa using (log_le_log (ht0 i) one_ne_zero).mpr (ht i)
+  obtain ⟨i₀, he₁, -, hrest⟩ :=
+    exists_unique_neg_one_of_sum hl he (by rw [sum_mul_log_eq ht0 e hprod, log_exp])
+  exact ⟨i₀, he₁, fun i hi ↦ by rw [← exp_log (ht0 i), hrest i hi, exp_zero]⟩
+
+end WithZero
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R)
+
+/-- The quotient of the ring of integers of the completion of `K` at `v` by the `e`-th power of
+its maximal ideal has `#(R ⧸ v) ^ e` elements. -/
+theorem card_quotient_maximalIdeal_pow_adicCompletionIntegers (e : ℕ) :
+    Nat.card (v.adicCompletionIntegers K ⧸
+        IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ e) =
+      Nat.card (R ⧸ v.asIdeal) ^ e := by
+  rw [← Submodule.cardQuot_apply, cardQuot_pow_of_prime (IsDiscreteValuationRing.not_a_field _),
+    Submodule.cardQuot_apply,
+    ← Nat.card_congr (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv]
+
+/-- A nonzero element `r` of `R` generates the `n`-th power of the maximal ideal of the ring of
+integers of the completion at `v`, where `n` is the multiplicity of `v` in `(r)`. -/
+theorem span_singleton_algebraMap_eq_maximalIdeal_pow {r : R} (hr : r ≠ 0) :
+    Ideal.span {algebraMap R (v.adicCompletionIntegers K) r} =
+      IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^
+        (Associates.mk v.asIdeal).count (Associates.mk (Ideal.span {r})).factors := by
+  refine v.span_singleton_eq_maximalIdeal_pow ((v.valuedAdicCompletion_eq_valuation r).trans ?_)
+  rw [v.valuation_of_algebraMap, v.intValuation_if_neg hr]
+
+end IsDedekindDomain.HeightOneSpectrum
+
+open Polynomial IsDedekindDomain
+
+namespace WeierstrassCurve.Affine
+
+variable {K : Type*} [Field K] (W : Affine K)
 
 -- Degree counting for the squarefree cubic: `2 ^ (g - 1) ≤ r + 1` for `g` factors, `r` of them
 -- linear — the pointwise bound `2 ≤ deg q + [deg q = 1]` sums to `2g ≤ 3 + r`, and `g ≤ 3`.
@@ -443,13 +474,22 @@ private lemma comap_localFactorIntegerEmb_ne_bot (p : W.f.Factors)
 private lemma localFactorEmb_projFactor (p : W.f.Factors)
     (w : HeightOneSpectrum (W.ringOfIntegersFactor (𝓞 F) p)) [w.asIdeal.LiesOver v.asIdeal]
     (a : W.A) :
-    W.localFactorEmb v p w (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f
-        (W.localFactor v p w) (W.mapA F_[v] a)) =
-      algebraMap (𝕃 p) (w.adicCompletion (𝕃 p))
-        (projFactor W.f_ne_zero W.squarefree_f p a) := by
+    W.localFactorEmb v p w (projFactor 𝕎[v].squarefree_f (W.localFactor v p w) (W.mapA F_[v] a)) =
+      algebraMap (𝕃 p) (w.adicCompletion (𝕃 p)) (projFactor W.squarefree_f p a) := by
   obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective a
   rw [mapA_mk, projFactor_mk, projFactor_mk, localFactorEmb, AdjoinRoot.lift_mk]
   exact W.aeval_root_adicCompletion v p w g
+
+-- `WeierstrassCurve.Affine.localFactorEmb_projFactor` on units.
+private lemma units_map_localFactorEmb_projFactor (p : W.f.Factors)
+    (w : HeightOneSpectrum (W.ringOfIntegersFactor (𝓞 F) p)) [w.asIdeal.LiesOver v.asIdeal]
+    (a : W.Aˣ) :
+    Units.map (W.localFactorEmb v p w : _ →* _)
+        (Units.map (projFactor 𝕎[v].squarefree_f (W.localFactor v p w)).toMonoidHom
+          (Units.map (W.mapA F_[v]).toMonoidHom a)) =
+      Units.map (algebraMap (𝕃 p) (w.adicCompletion (𝕃 p))).toMonoidHom
+        (Units.map (projFactor W.squarefree_f p).toMonoidHom a) :=
+  Units.ext (W.localFactorEmb_projFactor v p w a)
 
 -- Unfolding of the local unramifiedness condition into per-factor divisibilities.
 private lemma localRes_mem_selmerGroupA_iff (S : Set (HeightOneSpectrum 𝒪_[v])) (a : W.Aˣ) :
@@ -458,7 +498,7 @@ private lemma localRes_mem_selmerGroupA_iff (S : Set (HeightOneSpectrum 𝒪_[v]
       (w' : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)),
       w' ∉ HeightOneSpectrum.primesAbove 𝒪_[v] (𝕎[v].ringOfIntegersFactor 𝒪_[v] q) S →
       (2 : ℤ) ∣ Multiplicative.toAdd (w'.valuationOfNeZero
-        (Units.map (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q).toMonoidHom
+        (Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
           (Units.map (W.mapA F_[v]).toMonoidHom a))) := by
   rw [localRes_mk]
   exact 𝕎[v].mem_selmerGroupA_unit_iff 𝒪_[v] S _
@@ -470,32 +510,36 @@ private lemma dvd_toAdd_valuationOfNeZero_of_localFactor (p : W.f.Factors)
     (h : (2 : ℤ) ∣ Multiplicative.toAdd ((HeightOneSpectrum.comapOfNeBot
         (W.localFactorIntegerEmb v p w) (IsDiscreteValuationRing.maximalIdeal _)
         (W.comap_localFactorIntegerEmb_ne_bot v p w)).valuationOfNeZero
-      (Units.map (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f
-        (W.localFactor v p w)).toMonoidHom
+      (Units.map (projFactor 𝕎[v].squarefree_f (W.localFactor v p w)).toMonoidHom
         (Units.map (W.mapA F_[v]).toMonoidHom a)))) :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero
-      (Units.map (projFactor W.f_ne_zero W.squarefree_f p).toMonoidHom a)) := by
+      (Units.map (projFactor W.squarefree_f p).toMonoidHom a)) := by
   have hkey := HeightOneSpectrum.dvd_toAdd_valuationOfNeZero_map
     (W.localFactorEmb v p w) (W.localFactorIntegerEmb v p w)
     (W.algebraMap_comp_localFactorIntegerEmb v p w)
     (IsDiscreteValuationRing.maximalIdeal _)
     (W.comap_localFactorIntegerEmb_ne_bot v p w) _ h
-  have hunits : Units.map (W.localFactorEmb v p w : _ →* _)
-      (Units.map (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f
-        (W.localFactor v p w)).toMonoidHom
-        (Units.map (W.mapA F_[v]).toMonoidHom a)) =
-      Units.map (algebraMap (𝕃 p) (w.adicCompletion (𝕃 p))).toMonoidHom
-        (Units.map (projFactor W.f_ne_zero W.squarefree_f p).toMonoidHom a) :=
-    Units.ext (W.localFactorEmb_projFactor v p w (a : W.A))
-  rwa [hunits, HeightOneSpectrum.valuationOfNeZero_maximalIdeal_adicCompletionIntegers] at hkey
+  rwa [W.units_map_localFactorEmb_projFactor v p w a,
+    HeightOneSpectrum.valuationOfNeZero_maximalIdeal_adicCompletionIntegers] at hkey
 
 -- The base-change maps of the field factors are compatible with the CRT projections.
 private lemma map_projFactor {p : W.f.Factors} {q : 𝕎[v].f.Factors}
     (hq : (q : F_[v][X]) ∣ (p : F[X]).map (algebraMap F F_[v])) (a : W.A) :
-    AdjoinRoot.map (algebraMap F F_[v]) _ _ hq (projFactor W.f_ne_zero W.squarefree_f p a) =
-      projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q (W.mapA F_[v] a) := by
+    AdjoinRoot.map (algebraMap F F_[v]) _ _ hq (projFactor W.squarefree_f p a) =
+      projFactor 𝕎[v].squarefree_f q (W.mapA F_[v] a) := by
   obtain ⟨g, rfl⟩ := mk_surjective a
   rw [projFactor_mk, AdjoinRoot.map_mk, mapA_mk, projFactor_mk]
+
+variable {v} in
+-- `WeierstrassCurve.Affine.map_projFactor` on units: the base-change maps of the field factors
+-- are compatible with the CRT projections of the unit groups.
+private lemma units_map_projFactor {p : W.f.Factors} {q : 𝕎[v].f.Factors}
+    (hq : (q : F_[v][X]) ∣ (p : F[X]).map (algebraMap F F_[v])) (a : W.Aˣ) :
+    Units.map (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq : _ →* _)
+        (Units.map (projFactor W.squarefree_f p).toMonoidHom a) =
+      Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
+        (Units.map (W.mapA F_[v]).toMonoidHom a) :=
+  Units.ext (W.map_projFactor v hq a)
 
 end Semilocal
 
@@ -669,38 +713,24 @@ private lemma prod_valuation_deriv :
   calc ∏ q : 𝕎[v].f.Factors, (W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
         (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f))
         ^ (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v]
-      = ∏ q : 𝕎[v].f.Factors, Valued.v (Algebra.norm F_[v] (projFactor 𝕎[v].f_ne_zero
-          𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (derivative 𝕎[v].f)))) := by
+      = ∏ q : 𝕎[v].f.Factors, Valued.v (Algebra.norm F_[v] (projFactor 𝕎[v].squarefree_f q
+          (AdjoinRoot.mk 𝕎[v].f (derivative 𝕎[v].f)))) := by
         refine Finset.prod_congr rfl fun q _ ↦ ?_
         rw [projFactor_mk,
           W.valued_norm_projFactor v q (W.factorPrime v q) (W.mk_derivative_ne_zero v q)]
     _ = Valued.v (Algebra.norm F_[v] (AdjoinRoot.mk 𝕎[v].f (derivative 𝕎[v].f))) := by
-        rw [norm_eq_prod_norm_projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f, map_prod]
+        rw [norm_eq_prod_norm_projFactor 𝕎[v].squarefree_f, map_prod]
     _ = v.valuation F W.f.discr := by
         rw [𝕎[v].norm_mk_derivative_f three_ne_zero, Valuation.map_neg,
           W.baseChange_discr_f F_[v]]
         exact v.valuedAdicCompletion_eq_valuation' _
-
-/-- In `ℤᵐ⁰`, if a product `∏ i, t i ^ e i` of elements `t i ≤ 1` with exponents `e i ≥ 1`
-equals `exp (-1)`, then all factors but one are `1`, and the exponent of that one is `1`. -/
-theorem _root_.WithZero.exists_eq_one_and_forall_ne_eq_one_of_prod_pow_eq_exp_neg_one
-    {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} {e : ι → ℕ} (ht : ∀ i, t i ≤ 1) (he : ∀ i, 1 ≤ e i)
-    (hprod : ∏ i, t i ^ e i = exp (-1)) : ∃ i₀, e i₀ = 1 ∧ ∀ i ≠ i₀, t i = 1 := by
-  have ht0 (i : ι) : t i ≠ 0 :=
-    ne_zero_pow (Nat.one_le_iff_ne_zero.mp (he i))
-      (Finset.prod_ne_zero_iff.mp (hprod ▸ exp_ne_zero) i (Finset.mem_univ i))
-  have hl (i : ι) : log (t i) ≤ 0 := by
-    simpa using (log_le_log (ht0 i) one_ne_zero).mpr (ht i)
-  obtain ⟨i₀, he₁, -, hrest⟩ :=
-    exists_unique_neg_one_of_sum hl he (by rw [sum_mul_log_eq ht0 e hprod, log_exp])
-  exact ⟨i₀, he₁, fun i hi ↦ by rw [← exp_log (ht0 i), hrest i hi, exp_zero]⟩
 
 -- Step 2: at a place with `v (disc f) = exp (-1)` there is a unique "critical" factor;
 -- it has inertia degree `1`, and at every other factor `f' θ` is a `w`-unit.
 private lemma exists_critical_factor (hW : W.IsIntegralAt (v.valuation F))
     (hd : v.valuation F W.f.discr = exp (-1)) :
     ∃ q₀ : 𝕎[v].f.Factors, (W.factorPrime v q₀).asIdeal.inertiaDeg 𝒪_[v] = 1 ∧
-      ∀ q, q ≠ q₀ → ∀ w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q),
+      ∀ q ≠ q₀, ∀ w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q),
         w.valuation (AdjoinRoot (q : F_[v][X]))
           (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f)) = 1 := by
   have hint (q : 𝕎[v].f.Factors) (w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)) :
@@ -717,36 +747,34 @@ private lemma exists_critical_factor (hW : W.IsIntegralAt (v.valuation F))
 private lemma prod_valuation_sub_root {x y : F_[v]} (h : 𝕎[v].toAffine.Equation x y)
     (hx : 𝕎[v].f.eval x ≠ 0) :
     ∏ q : 𝕎[v].f.Factors, (W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
-        (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))
+        (projFactor 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))
         ^ (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v] =
       Valued.v y ^ 2 := by
   calc ∏ q : 𝕎[v].f.Factors, (W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
-        (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))
+        (projFactor 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))
         ^ (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v]
-      = ∏ q : 𝕎[v].f.Factors, Valued.v (Algebra.norm F_[v] (projFactor 𝕎[v].f_ne_zero
-          𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))) := by
+      = ∏ q : 𝕎[v].f.Factors, Valued.v (Algebra.norm F_[v] (projFactor 𝕎[v].squarefree_f q
+          (AdjoinRoot.mk 𝕎[v].f (C x - X)))) := by
         refine Finset.prod_congr rfl fun q _ ↦ ?_
         rw [W.valued_norm_projFactor v q (W.factorPrime v q)
-          ((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
-            (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).ne_zero]
+          ((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (projFactor 𝕎[v].squarefree_f q)).ne_zero]
     _ = Valued.v (Algebra.norm F_[v] (AdjoinRoot.mk 𝕎[v].f (C x - X))) := by
-        rw [norm_eq_prod_norm_projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f, map_prod]
+        rw [norm_eq_prod_norm_projFactor 𝕎[v].squarefree_f, map_prod]
     _ = Valued.v y ^ 2 := by
-        rw [𝕎[v].norm_mk_C_sub_X x, (equation_iff_eval_f_eq_sq 𝕎[v].toAffine x y).mp h,
-          map_pow]
+        rw [AdjoinRoot.norm_mk_C_sub_X 𝕎[v].monic_f,
+          (equation_iff_eval_f_eq_sq 𝕎[v].toAffine x y).mp h, map_pow]
 
 -- At a factor where `f' θ` is a unit, the valuation of `x - θ` is even: this is
 -- `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`, in the `log ∘ valuation` form that
--- `even_log_of_prod_eq_sq` consumes.
+-- `WithZero.even_log_of_prod_eq_sq` consumes.
 private lemma even_log_valuation_projFactor (hW : W.IsIntegralAt (v.valuation F))
     {x y : F_[v]} (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0)
     {q : 𝕎[v].f.Factors}
     (hq : (W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
       (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f)) = 1) :
     (2 : ℤ) ∣ log ((W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
-      (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))) := by
-  have hu := (isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
-    (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)
+      (projFactor 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))) := by
+  have hu := (isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (projFactor 𝕎[v].squarefree_f q)
   rw [← hu.unit_spec, ← valuationOfNeZero_eq]
   exact 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h hx hu.unit
     (hu.unit_spec.trans (𝕎[v].projFactor_mk_C_sub_X x q)) _
@@ -758,19 +786,18 @@ are even by `even_log_valuation_projFactor`, and the critical weight is `1`. -/
 private lemma even_valuationOfNeZero_critical (hW : W.IsIntegralAt (v.valuation F))
     {x y : F_[v]} (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0)
     {q₀ : 𝕎[v].f.Factors} (he : (W.factorPrime v q₀).asIdeal.inertiaDeg 𝒪_[v] = 1)
-    (hother : ∀ q, q ≠ q₀ → ∀ w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q),
+    (hother : ∀ q ≠ q₀, ∀ w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q),
       w.valuation (AdjoinRoot (q : F_[v][X]))
         (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f)) = 1)
     (u : (AdjoinRoot (q₀ : F_[v][X]))ˣ)
     (hu : (u : AdjoinRoot (q₀ : F_[v][X])) =
-      projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q₀ (AdjoinRoot.mk 𝕎[v].f (C x - X)))
+      projFactor 𝕎[v].squarefree_f q₀ (AdjoinRoot.mk 𝕎[v].f (C x - X)))
     (w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q₀)) :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
   obtain rfl := W.eq_factorPrime v w (W.factorPrime v q₀)
   have hdvd := even_log_of_prod_eq_sq
     (fun q ↦ ((W.factorPrime v q).valuation _).ne_zero_iff.mpr
-      ((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
-        (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).ne_zero)
+      ((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (projFactor 𝕎[v].squarefree_f q)).ne_zero)
     he (fun q hq ↦ W.even_log_valuation_projFactor v hW h hx (hother q hq _))
     (W.prod_valuation_sub_root v h hx)
   rwa [← hu, ← valuationOfNeZero_eq] at hdvd
@@ -782,12 +809,12 @@ private lemma mem_selmerGroupFactor_empty_of_eval_f_eq_zero (hW : W.IsIntegralAt
     (hd : exp (-1 : ℤ) ≤ v.valuation F W.f.discr) {x : F_[v]} (hx : 𝕎[v].f.eval x = 0)
     (q : 𝕎[v].f.Factors) :
     (((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-      (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).unit :
+      (projFactor 𝕎[v].squarefree_f q)).unit :
         Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
   rw [𝕎[v].mem_selmerGroupFactor_unit_iff 𝒪_[v] ∅ q]
   intro w _
   set u := ((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-    (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).unit with hudef
+    (projFactor 𝕎[v].squarefree_f q)).unit with hudef
   have hdisc : exp (-1 : ℤ) ≤ (w.under 𝒪_[v]).valuation F_[v] 𝕎[v].f.discr := by
     rw [W.baseChange_discr_f F_[v], v.valuation_adicCompletion_algebraMap]
     exact hd
@@ -804,8 +831,7 @@ private lemma mem_selmerGroupFactor_empty_of_eval_f_eq_zero (hW : W.IsIntegralAt
 private lemma mem_selmerGroupFactor_empty_of_eval_f_ne_zero (hW : W.IsIntegralAt (v.valuation F))
     (hd : v.valuation F W.f.discr = exp (-1)) {x y : F_[v]}
     (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0) (q : 𝕎[v].f.Factors) :
-    (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
-      (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).unit :
+    (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (projFactor 𝕎[v].squarefree_f q)).unit :
         Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
   rw [𝕎[v].mem_selmerGroupFactor_unit_iff 𝒪_[v] ∅ q]
   intro w _
@@ -849,19 +875,6 @@ theorem range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr {v : HeightOneSpe
 
 end OddPlace
 
-open AdjoinRoot in
--- `WeierstrassCurve.Affine.map_projFactor` on units: the base-change maps of the field factors
--- are compatible with the CRT projections of the unit groups.
-private lemma units_map_projFactor {v : HeightOneSpectrum (𝓞 F)} {p : W.f.Factors}
-    {q : 𝕎[v].f.Factors} (hq : (q : F_[v][X]) ∣ (p : F[X]).map (algebraMap F F_[v]))
-    (a : W.Aˣ) :
-    Units.map (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq : _ →* _)
-        (Units.map (projFactor W.f_ne_zero W.squarefree_f p).toMonoidHom a) =
-      Units.map (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q).toMonoidHom
-        (Units.map (W.mapA F_[v]).toMonoidHom a) :=
-  Units.ext (W.map_projFactor v hq a)
-
-open AdjoinRoot in
 /-- Semilocal comparison, global to local: an `S`-unramified square class localizes to a fully
 unramified class at every finite place outside `S`.
 
@@ -890,7 +903,6 @@ theorem localRes_mem_selmerGroupA {v : HeightOneSpectrum (𝓞 F)}
   rw [← W.under_comapOfNeBot_integerMapOfDvd v hq w]
   exact (HeightOneSpectrum.mem_primesAbove_iff (𝓞 F) _ _ _).mp hmem
 
-open AdjoinRoot in
 /-- Semilocal comparison, local to global: a square class that localizes to an unramified
 class at every finite place is `S`-unramified.
 
@@ -921,29 +933,6 @@ residue characteristic is odd), at a real place `‖2‖_v⁻¹ = 1/2`, and at a
 local points generates the full local image.
 -/
 
-/-- The quotient of the ring of integers of the completion of `K` at `v` by the `e`-th power of
-its maximal ideal has `#(R ⧸ v) ^ e` elements. -/
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.card_quot_maximalIdeal_pow_adicCompletionIntegers
-    {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
-    [IsFractionRing R K] (v : HeightOneSpectrum R) (e : ℕ) :
-    Nat.card (v.adicCompletionIntegers K ⧸
-        IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ e) =
-      Nat.card (R ⧸ v.asIdeal) ^ e := by
-  rw [← Submodule.cardQuot_apply, cardQuot_pow_of_prime (IsDiscreteValuationRing.not_a_field _),
-    Submodule.cardQuot_apply,
-    ← Nat.card_congr (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv]
-
-/-- A nonzero element `r` of `R` generates the `n`-th power of the maximal ideal of the ring of
-integers of the completion at `v`, where `n` is the multiplicity of `v` in `(r)`. -/
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.span_singleton_algebraMap_eq_maximalIdeal_pow
-    {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
-    [IsFractionRing R K] (v : HeightOneSpectrum R) {r : R} (hr : r ≠ 0) :
-    Ideal.span {algebraMap R (v.adicCompletionIntegers K) r} =
-      IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^
-        (Associates.mk v.asIdeal).count (Associates.mk (Ideal.span {r})).factors := by
-  refine v.span_singleton_eq_maximalIdeal_pow ((v.valuedAdicCompletion_eq_valuation r).trans ?_)
-  rw [v.valuation_of_algebraMap, v.intValuation_if_neg hr]
-
 -- `#(𝒪_v/2𝒪_v) = (#𝔽_v)^(v(2))`: the ideal `(2)` of `𝒪_v` is the `v(2)`-th power of its
 -- maximal ideal.
 private lemma index_range_nsmul_two (v : HeightOneSpectrum (𝓞 F)) :
@@ -951,7 +940,7 @@ private lemma index_range_nsmul_two (v : HeightOneSpectrum (𝓞 F)) :
       Nat.card (𝓞 F ⧸ v.asIdeal) ^
         (Associates.mk v.asIdeal).count (Associates.mk (Ideal.span {(2 : 𝓞 F)})).factors := by
   rw [AddMonoidHom.range_nsmulAddMonoidHom, Nat.cast_ofNat,
-    ← v.card_quot_maximalIdeal_pow_adicCompletionIntegers (K := F),
+    ← v.card_quotient_maximalIdeal_pow_adicCompletionIntegers (K := F),
     ← v.span_singleton_algebraMap_eq_maximalIdeal_pow two_ne_zero, map_ofNat]
   rfl
 
@@ -1013,7 +1002,7 @@ attribute [local instance] instFintypeFactorsBaseChange
 
 -- The projection of a scalar to a field factor is the scalar.
 private lemma projFactor_algebraMap (q : 𝕎[v].f.Factors) (c : F_[v]) :
-    projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q (algebraMap F_[v] 𝕎[v].A c) =
+    projFactor 𝕎[v].squarefree_f q (algebraMap F_[v] 𝕎[v].A c) =
       algebraMap F_[v] (AdjoinRoot (q : F_[v][X])) c := by
   rw [AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C (f := 𝕎[v].f) c, projFactor_mk,
     AdjoinRoot.mk_C, AdjoinRoot.algebraMap_eq]
@@ -1023,7 +1012,7 @@ private lemma projFactor_algebraMap (q : 𝕎[v].f.Factors) (c : F_[v]) :
 private lemma valuation_projFactor_scalar (q : 𝕎[v].f.Factors)
     (w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)) (c : 𝒪_[v]ˣ) :
     w.valuation (AdjoinRoot (q : F_[v][X]))
-      ((Units.map (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q).toMonoidHom
+      ((Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
         (Units.map (algebraMap F_[v] 𝕎[v].A).toMonoidHom
           (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)) :
         AdjoinRoot (q : F_[v][X]))) = 1 := by
@@ -1045,7 +1034,7 @@ private lemma scalarClass_mem_selmerGroupA (c : 𝒪_[v]ˣ) :
   rw [scalarClass, mem_selmerGroupA_unit_iff]
   intro q w _
   have hdvd := w.dvd_toAdd_valuationOfNeZero (n := 2) (z := 1)
-    (u := Units.map (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q).toMonoidHom
+    (u := Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
       (Units.map (algebraMap F_[v] 𝕎[v].A).toMonoidHom
         (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)))
     (by rw [W.valuation_projFactor_scalar v q w c]; simp)
@@ -1056,12 +1045,9 @@ private lemma card_selmerGroupA_eq_prod :
     Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅) =
       ∏ q : 𝕎[v].f.Factors, Nat.card (𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q) := by
   calc Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅)
-      = Nat.card (𝕎[v].selmerGroupPi 𝒪_[v] ∅) :=
-        Nat.card_congr (Equiv.subtypeEquiv (AdjoinRoot.modPowEquivPiFactors
-          𝕎[v].f_ne_zero 𝕎[v].squarefree_f 2).toEquiv fun _ ↦ Iff.rfl)
-    _ = Nat.card ((q : 𝕎[v].f.Factors) → (𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q)) := by
-        refine Nat.card_congr ((Equiv.subtypeEquivRight fun x ↦ ?_).trans Equiv.subtypePiEquivPi)
-        simp [selmerGroupPi, Subgroup.mem_pi]
+      = Nat.card ((q : 𝕎[v].f.Factors) → (𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q)) :=
+        Nat.card_congr ((Equiv.subtypeEquiv (AdjoinRoot.modPowEquivPiFactors 𝕎[v].squarefree_f
+          2).toEquiv (mem_selmerGroupA_iff _ _ _)).trans Equiv.subtypePiEquivPi)
     _ = ∏ q : 𝕎[v].f.Factors, Nat.card (𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q) := Nat.card_pi
 
 -- Each factor contributes exactly two square classes at odd residue characteristic.
@@ -1129,7 +1115,7 @@ private lemma card_inf_ker_le_card_range_μ {v : HeightOneSpectrum (𝓞 F)}
     _ ≤ Nat.card {q : 𝕎[v].f.Factors // (q : F_[v][X]).natDegree = 1} + 1 :=
         𝕎[v].two_pow_le_card_linear_factors
     _ = Nat.card {x : F_[v] // 𝕎[v].f.eval x = 0} + 1 := by
-        rw [Nat.card_congr Polynomial.Factors.linearEquivRoots]
+        rw [Nat.card_congr Polynomial.Factors.linearFactorsEquivRoots]
     _ = Nat.card (nsmulAddMonoidHom (α := 𝕎[v].Point) 2).ker :=
         𝕎[v].card_ker_nsmul_two.symm
     _ = Nat.card (μ (W := 𝕎[v])).range :=
@@ -1175,7 +1161,6 @@ theorem inf_le_localCondition_adicCompletion {v : HeightOneSpectrum (𝓞 F)} [D
   refine ⟨W.localRes_mem_selmerGroupA hv hm.1, ?_⟩
   rw [MonoidHom.mem_ker, W.normM_localRes, MonoidHom.mem_ker.mp hm.2, map_one]
 
-open scoped Classical in
 /-- **Upper bound for the 2-Selmer group**: over a number field, every 2-Selmer class is
 unramified away from `W.discBadPrimes (𝓞 F)` and has trivial norm. Only the places where
 `disc f` vanishes to order at least `2` or a coefficient has a pole enter: at every other
@@ -1184,6 +1169,7 @@ unramified classes. -/
 theorem selmerGroup₂_le_selmerGroupA_inf_ker :
     W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion) ≤
       W.selmerGroupA (𝓞 F) (W.discBadPrimes (𝓞 F)) ⊓ (normM (W := W)).ker := by
+  classical
   intro m hm
   obtain ⟨h1, h2, -⟩ := (W.mem_selmerGroup₂_iff (𝓞 F) _).mp hm
   refine Subgroup.mem_inf.mpr ⟨W.mem_selmerGroupA_of_forall_localRes fun v hv ↦ ?_,
@@ -1223,7 +1209,6 @@ theorem selmerGroup₂_eq_badPrimes₂ :
       (W.exp_neg_one_le_valuation_discr_of_notMem_discBadPrimes (𝓞 F) hv')
       (Subgroup.mem_inf.mpr ⟨hA, h1⟩)
 
-open scoped Classical in
 /-- The 2-Selmer group of an elliptic curve over a number field is finite. -/
 theorem finite_selmerGroup₂
     [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor (𝓞 F) p))]
@@ -1234,21 +1219,6 @@ theorem finite_selmerGroup₂
   exact Finite.of_injective _ (Subgroup.inclusion_injective hle)
 
 open Module in
-/-- The everywhere-unramified `2`-Selmer group of a field factor of `W.A` has at most
-`#(𝒪ˣ/(𝒪ˣ)²) = 2 ^ (rank + 1)` elements when the factor's ring of integers `𝒪` has trivial
-class group, where `rank` is the unit rank of `𝒪`. -/
-theorem card_selmerGroupFactor_empty_le (R : Type*) [CommRing R] [IsDedekindDomain R]
-    [Algebra R F] [IsFractionRing R F] (p : W.f.Factors)
-    [Subsingleton (ClassGroup (W.ringOfIntegersFactor R p))]
-    [IsMulFG (W.ringOfIntegersFactor R p)ˣ] :
-    Nat.card (W.selmerGroupFactor R ∅ p) ≤
-      2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor R p)ˣ) + 1) := by
-  have : CharZero (𝕃 p) := charZero_of_injective_algebraMap (algebraMap F (𝕃 p)).injective
-  rw [selmerGroupFactor, selmerGroupAbove_empty, ← Units.card_modPow_two _ (by simp)]
-  exact card_selmerGroup_empty_le (𝕃 p) 2
-
-open Module in
-open scoped Classical in
 /-- **The Selmer group bound from trivial class groups**: if
 `WeierstrassCurve.Affine.discBadPrimes` is empty (e.g. an integral model with squarefree
 `disc f`, `WeierstrassCurve.Affine.discBadPrimes_eq_empty`), the class group of the ring of

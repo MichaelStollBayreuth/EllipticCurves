@@ -7,6 +7,8 @@ module
 
 public import Mathlib
 
+import EllipticCurves.Mathlib.Basic
+
 /-!
 # The group of fractional ideals is free abelian on the primes
 
@@ -31,6 +33,8 @@ this file does.
 * `FractionalIdeal.nthRootClass_eq_one_iff`: the class of the `n`-th root of the principal ideal
   `(u)` is trivial exactly when `u` is a unit of `R` times an `n`-th power. This is the exactness
   of the fundamental sequence of the Selmer group at the middle spot.
+* `FractionalIdeal.range_nthRootClass`: the image of the `n`-th-root class map is the
+  `n`-torsion of the class group, the exactness of that sequence on the right.
 
 This is general material, candidate for upstreaming to Mathlib.
 -/
@@ -75,6 +79,14 @@ lemma toPrincipalIdeal_eq_one_iff (u : Kˣ) :
     toPrincipalIdeal R K u = 1 ↔ ∃ a : Rˣ, Units.map (algebraMap R K : R →* K) a = u := by
   rw [← Units.val_inj, coe_toPrincipalIdeal, Units.val_one, spanSingleton_eq_one_iff u.ne_zero]
   exact ⟨fun ⟨a, ha⟩ ↦ ⟨a, Units.ext ha⟩, fun ⟨a, ha⟩ ↦ ⟨a, by rw [← ha]; rfl⟩⟩
+
+/-- The form of `FractionalIdeal.spanSingleton_eq_spanSingleton` for `toPrincipalIdeal`, with
+the unit of `R` acting through `Units.map` instead of `•`. -/
+lemma toPrincipalIdeal_eq_toPrincipalIdeal_iff {x y : Kˣ} :
+    toPrincipalIdeal R K x = toPrincipalIdeal R K y ↔
+      ∃ a : Rˣ, y = Units.map (algebraMap R K : R →* K) a * x := by
+  rw [eq_comm, ← div_eq_one, ← map_div, toPrincipalIdeal_eq_one_iff]
+  simp_rw [eq_comm (b := y / x), div_eq_iff_eq_mul]
 
 /-- `ClassGroup.mk I = 1` exactly when the unit fractional ideal `I` is principal, with the
 generator provided as a unit of `K`. Variant of `ClassGroup.mk_eq_one_iff` avoiding
@@ -177,18 +189,6 @@ lemma factorization_unitOfPrime (v : HeightOneSpectrum R) :
   rw [toAdd_ofAdd, factorization_apply, coe_unitOfPrime, Finsupp.single_apply,
     count_maximal K w v]
 
-/-- The group of nonzero fractional ideals is torsion-free: taking `n`-th powers is injective
-for `n ≠ 0`. In particular the `n`-th root in `FractionalIdeal.exists_pow_eq` is unique. -/
-lemma pow_left_injective {n : ℕ} (hn : n ≠ 0) :
-    Function.Injective fun I : (FractionalIdeal R⁰ K)ˣ ↦ I ^ n := by
-  intro I J h
-  have h2 := congrArg (Multiplicative.toAdd <| factorization ·) h
-  simp only [map_pow, toAdd_pow] at h2
-  refine factorization.injective (Multiplicative.toAdd.injective (Finsupp.ext fun v ↦ ?_))
-  have := congrArg (· v) h2
-  simp only [Finsupp.smul_apply, nsmul_eq_mul] at this
-  exact mul_left_cancel₀ (Int.natCast_ne_zero.mpr hn) this
-
 /-- The class of a height one prime in the class group. -/
 noncomputable def _root_.IsDedekindDomain.HeightOneSpectrum.classGroupMk
     (v : HeightOneSpectrum R) : ClassGroup R :=
@@ -283,6 +283,16 @@ theorem toAdd_valuationOfNeZero (v : HeightOneSpectrum R) (x : Kˣ) :
   rw [WithZero.exp_eq_coe_ofAdd, WithZero.coe_inj] at h
   rw [h, toAdd_ofAdd]
 
+variable (K) in
+/-- The valuation vector of a generator `π` of a principal power `v ^ n` of a prime, as provided
+by `IsDedekindDomain.HeightOneSpectrum.exists_pow_eq_span`; the analogue of
+`FractionalIdeal.count_maximal`. -/
+lemma count_spanSingleton_algebraMap_of_pow_eq_span {v : HeightOneSpectrum R} {n : ℕ} {π : R}
+    (h : v.asIdeal ^ n = Ideal.span {π}) (w : HeightOneSpectrum R) [Decidable (v = w)] :
+    count K w (spanSingleton R⁰ (algebraMap R K π)) = if v = w then (n : ℤ) else 0 := by
+  rw [← coeIdeal_span_singleton, ← h, coeIdeal_pow, count_pow, count_maximal]
+  simp
+
 /-!
 ### The `n`-th root as a homomorphism
 
@@ -310,6 +320,12 @@ lemma mem_nDivisible {n : ℕ} {I : (FractionalIdeal R⁰ K)ˣ} :
     I ∈ nDivisible R K n ↔ ∀ v, (n : ℤ) ∣ count K v (I : FractionalIdeal R⁰ K) :=
   Iff.rfl
 
+variable {R K} in
+lemma pow_mem_nDivisible (n : ℕ) (I : (FractionalIdeal R⁰ K)ˣ) : I ^ n ∈ nDivisible R K n :=
+  fun v ↦ by
+    rw [Units.val_pow_eq_pow_val, count_pow]
+    exact dvd_mul_right _ _
+
 /-- The `n`-th root ideal of `I`: its valuations divided by `n`. -/
 noncomputable def nthRootFun (n : ℕ) (I : (FractionalIdeal R⁰ K)ˣ) : (FractionalIdeal R⁰ K)ˣ :=
   ofFinsupp (Finsupp.mapRange (· / (n:ℤ)) (by simp) (toFinsupp I))
@@ -334,10 +350,18 @@ variable {R K} in
 
 /-- The `n`-th root homomorphism is a genuine `n`-th root. -/
 lemma nthRootHom_pow (n : ℕ) (I : nDivisible R K n) :
-    (nthRootHom R K n I) ^ n = (I : (FractionalIdeal R⁰ K)ˣ) :=
+    nthRootHom R K n I ^ n = (I : (FractionalIdeal R⁰ K)ˣ) :=
   count_injective fun v ↦ by
     rw [Units.val_pow_eq_pow_val, count_pow, nthRootHom_apply, count_nthRootFun,
       Int.mul_ediv_cancel' (I.prop v)]
+
+variable {R K} in
+/-- For `n ≠ 0`, `nthRootHom R K n I` is the unique `n`-th root of `I`. -/
+lemma nthRootHom_eq_iff {n : ℕ} (hn : n ≠ 0) {I : nDivisible R K n}
+    {J : (FractionalIdeal R⁰ K)ˣ} :
+    nthRootHom R K n I = J ↔ J ^ n = I :=
+  ⟨fun h ↦ h ▸ nthRootHom_pow R K n I,
+    fun h ↦ pow_left_injective hn ((nthRootHom_pow R K n I).trans h.symm)⟩
 
 /-- **`n`-th roots of fractional ideals**: if every valuation of `I` is divisible by `n`, then
 `I` is an `n`-th power; the root is unique for `n ≠ 0` by `FractionalIdeal.nthRootHom_eq_iff`. -/
@@ -393,31 +417,33 @@ lemma nthRootClass_apply (n : ℕ) (u : unitsNDivisible R K n) :
   rfl
 
 variable {R K} in
-/-- The form of `FractionalIdeal.spanSingleton_eq_spanSingleton` for `toPrincipalIdeal`, with
-the unit of `R` acting through `Units.map` instead of `•`. -/
-lemma toPrincipalIdeal_eq_toPrincipalIdeal_iff {x y : Kˣ} :
-    toPrincipalIdeal R K x = toPrincipalIdeal R K y ↔
-      ∃ a : Rˣ, y = Units.map (algebraMap R K : R →* K) a * x := by
-  rw [eq_comm, ← div_eq_one, ← map_div, toPrincipalIdeal_eq_one_iff]
-  simp_rw [eq_comm (b := y / x), div_eq_iff_eq_mul]
-
-variable {R K} in
-/-- For `n ≠ 0`, `nthRootHom R K n I` is the unique `n`-th root of `I`. -/
-lemma nthRootHom_eq_iff {n : ℕ} (hn : n ≠ 0) {I : nDivisible R K n}
-    {J : (FractionalIdeal R⁰ K)ˣ} :
-    nthRootHom R K n I = J ↔ J ^ n = I :=
-  ⟨fun h ↦ h ▸ nthRootHom_pow R K n I,
-    fun h ↦ pow_left_injective hn ((nthRootHom_pow R K n I).trans h.symm)⟩
-
 /-- **Exactness of the fundamental sequence at the middle spot**: the `n`-th-root class of `u`
 vanishes exactly when `u` is a unit of `R` times an `n`-th power. -/
-lemma nthRootClass_eq_one_iff {n : ℕ} (hn : n ≠ 0) (u : unitsNDivisible R K n) :
+lemma nthRootClass_eq_one_iff {n : ℕ} (hn : n ≠ 0) {u : unitsNDivisible R K n} :
     nthRootClass R K n u = 1 ↔
       ∃ (a : Rˣ) (w : Kˣ), (u : Kˣ) = Units.map (algebraMap R K : R →* K) a * w ^ n := by
   simp_rw [nthRootClass_apply, ClassGroup.mk_eq_one_iff_exists, eq_comm (b := nthRootHom _ _ _ _),
     nthRootHom_eq_iff hn, coe_unitsNDivisibleToNDivisible, ← map_pow,
     toPrincipalIdeal_eq_toPrincipalIdeal_iff]
   exact exists_comm
+
+/-- **Exactness of the fundamental sequence on the right**: the image of the `n`-th-root class
+map `FractionalIdeal.nthRootClass` is the `n`-torsion of the class group. -/
+theorem range_nthRootClass {n : ℕ} (hn : n ≠ 0) :
+    (nthRootClass R K n).range = (powMonoidHom n : ClassGroup R →* ClassGroup R).ker := by
+  ext c
+  rw [MonoidHom.mem_ker, powMonoidHom_apply]
+  constructor
+  · rintro ⟨u, rfl⟩
+    rw [nthRootClass_apply, ← map_pow, nthRootHom_pow]
+    exact ClassGroup.mk_eq_one_iff_exists.mpr ⟨u, rfl⟩
+  · intro hc
+    obtain ⟨I, rfl⟩ : ∃ I, ClassGroup.mk K I = c :=
+      ClassGroup.induction (K := K) (fun I ↦ ⟨I, rfl⟩) c
+    rw [← map_pow, ClassGroup.mk_eq_one_iff_exists] at hc
+    obtain ⟨x, hx⟩ := hc
+    have hmem : x ∈ unitsNDivisible R K n := Subgroup.mem_comap.mpr (hx ▸ pow_mem_nDivisible n I)
+    exact ⟨⟨x, hmem⟩, congr(ClassGroup.mk K $((nthRootHom_eq_iff hn).mpr hx.symm))⟩
 
 end NthRootClass
 

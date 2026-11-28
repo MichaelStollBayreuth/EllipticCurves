@@ -74,28 +74,6 @@ cardinality bound for `A(S,2)`. It feeds the Selmer-group computations of this f
 
 section Norm
 
-/-- The norm of `x - θ` is `f x`. -/
-lemma norm_mk_C_sub_X (x : K) : Algebra.norm K (AdjoinRoot.mk W.f (C x - X)) = W.f.eval x := by
-  have hd : (C x - X).natDegree = 1 := by compute_degree!
-  rw [AdjoinRoot.norm_mk_eq_resultant W.monic_f, hd, resultant_C_sub_X _ _ _ le_rfl]
-
-/-- For monic `q`, the class of `C a - X + q` modulo `q * (X - C a)` has norm `q.eval a ^ 2`:
-modulo `X - C a` it is `q.eval a`, and modulo `q` it is `C a - X`, whose norm is `q.eval a` too. -/
-lemma _root_.AdjoinRoot.norm_mk_C_sub_X_add {R : Type*} [CommRing R] {q : R[X]} (hq : q.Monic)
-    (a : R) :
-    Algebra.norm R (AdjoinRoot.mk (q * (X - C a)) (C a - X + q)) = q.eval a ^ 2 := by
-  nontriviality R
-  have hle : (C a - X).natDegree ≤ 1 := by compute_degree
-  have hp : (C a - X + q).natDegree ≤ q.natDegree + 1 :=
-    natDegree_add_le_of_degree_le (hle.trans le_add_self) (Nat.le_succ _)
-  have h := resultant_add_mul_right q (C a - X) 1 q.natDegree (q.natDegree + 1) (by simp) le_rfl
-  rw [mul_one, hq.resultant_congr_right hle le_add_self, resultant_C_sub_X _ _ _ le_rfl] at h
-  rw [AdjoinRoot.norm_mk_eq_resultant (hq.mul (monic_X_sub_C a)),
-    ← (hq.mul (monic_X_sub_C a)).resultant_congr_right le_rfl hp,
-    hq.natDegree_mul (monic_X_sub_C a), resultant_mul_left _ _ _ _ hp, natDegree_X_sub_C,
-    resultant_X_sub_C_left _ _ _ hp, h]
-  simp [sq]
-
 /-- If `x` is a root of `f`, then the norm of `x - θ + fCofactor x`, which is the element
 representing `f' θ` in this case, is the square `(f' x)²`. -/
 lemma norm_mk_C_sub_X_add_fCofactor {x : K} (hx : W.f.eval x = 0) :
@@ -188,13 +166,13 @@ Writing `f = (X - θ₁) * (X - θ₂) * (X - θ₃)` over a splitting field, th
 * if `f x = 0`, then `N (f' θ) = (f' x)²`, again a square.
 
 Both are instances of `AdjoinRoot.norm_mk_eq_resultant`: the norm of `AdjoinRoot.mk g p` for monic
-`g` is the resultant of `g` and `p`. `WeierstrassCurve.Affine.norm_mk_C_sub_X` and
+`g` is the resultant of `g` and `p`. `AdjoinRoot.norm_mk_C_sub_X` and
 `WeierstrassCurve.Affine.norm_mk_C_sub_X_add_fCofactor` deduce them from it by resultant algebra;
 in the second case the factorization `f = fCofactor x * (X - C x)` splits the resultant into two
 factors, each equal to `(W.fCofactor x).eval x = f' x` (`AdjoinRoot.norm_mk_C_sub_X_add`).
 
-`AdjoinRoot.norm_mk_eq_resultant` is proved in `EllipticCurves.Mathlib.Basic`; it is a general fact
-about `AdjoinRoot g` for monic `g` and looks worth upstreaming.
+`AdjoinRoot.norm_mk_eq_resultant` is proved in `EllipticCurves.Mathlib.Polynomial`; it is a general
+fact about `AdjoinRoot g` for monic `g` and looks worth upstreaming.
 -/
 
 section Step5
@@ -211,7 +189,7 @@ lemma normM_μX_eq_one {x y : K} (h : W.Equation x y) : W.normM (W.μX x) = 1 :=
     exact ⟨3 * x ^ 2 + 2 * W.a₂ * x + W.a₄, W.norm_mk_C_sub_X_add_fCofactor hx⟩
   · rw [μX_of_eval_f_ne_zero hx, normM, Units.ModPow.map_unit,
       Units.ModPow.mk_eq_one_iff_exists_val_eq_pow, IsUnit.unit_spec]
-    exact ⟨y, by rw [W.norm_mk_C_sub_X, (equation_iff_eval_f_eq_sq W x y).mp h]⟩
+    exact ⟨y, by rw [AdjoinRoot.norm_mk_C_sub_X W.monic_f, (equation_iff_eval_f_eq_sq W x y).mp h]⟩
 
 @[simp]
 lemma normM_μ₀_eq_one (P : W.Point) : W.normM (W.μ₀ P) = 1 := by
@@ -389,8 +367,7 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF] (R : Type*) [CommRing R] [IsDedekindDo
 lemma neg_one_mem_selmerGroupA : (QuotientGroup.mk (-1 : W.Aˣ) : W.M) ∈ W.selmerGroupA R S := by
   rw [mem_selmerGroupA_unit_iff]
   intro p w hw
-  set u := Units.map (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p).toMonoidHom
-    (-1 : W.Aˣ) with hu
+  set u := Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom (-1 : W.Aˣ) with hu
   have hsq : u ^ 2 = 1 := by rw [hu, ← map_pow]; simp
   have h1 : w.valuationOfNeZero u = 1 := by
     have h := congrArg w.valuationOfNeZero hsq
@@ -398,6 +375,20 @@ lemma neg_one_mem_selmerGroupA : (QuotientGroup.mk (-1 : W.Aˣ) : W.M) ∈ W.sel
     exact pow_eq_one_iff_left two_ne_zero |>.mp h
   rw [h1]
   simp
+
+open Module in
+/-- The everywhere-unramified `2`-Selmer group of a field factor of `W.A` has at most
+`#(𝒪ˣ/(𝒪ˣ)²) = 2 ^ (rank + 1)` elements when the factor's ring of integers `𝒪` has trivial
+class group, where `rank` is the unit rank of `𝒪`. -/
+theorem card_selmerGroupFactor_empty_le [CharZero K] (p : W.f.Factors)
+    [Subsingleton (ClassGroup (W.ringOfIntegersFactor R p))]
+    [IsMulFG (W.ringOfIntegersFactor R p)ˣ] :
+    Nat.card (W.selmerGroupFactor R ∅ p) ≤
+      2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor R p)ˣ) + 1) := by
+  have : CharZero (AdjoinRoot (p : K[X])) :=
+    charZero_of_injective_algebraMap (algebraMap K (AdjoinRoot (p : K[X]))).injective
+  rw [selmerGroupFactor, selmerGroupAbove_empty, ← Units.card_modPow_two _ (by simp)]
+  exact card_selmerGroup_empty_le (AdjoinRoot (p : K[X])) 2
 
 variable [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor R p))]
   [(p : W.f.Factors) → IsMulFG (W.ringOfIntegersFactor R p)ˣ]
@@ -410,10 +401,10 @@ theorem card_selmerGroupA_le_prod [Fintype W.f.Factors] (hS : S.Finite) :
     W.finite_selmerGroupFactor R S hS p
   rw [← Nat.card_pi]
   refine Nat.card_le_card_of_injective
-    (fun m p ↦ ⟨AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2 m.val p,
+    (fun m p ↦ ⟨AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 m.val p,
       (W.mem_selmerGroupA_iff R S m.val).mp m.prop p⟩) fun m m' h ↦ ?_
   refine Subtype.ext
-    ((AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2).injective (funext fun p ↦ ?_))
+    ((AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2).injective (funext fun p ↦ ?_))
   exact congr(Subtype.val ($h p))
 
 end SelmerGroupA
@@ -597,8 +588,7 @@ theorem card_range_μ_of_isAlgClosed [IsAlgClosed L] :
     Units.ModPow.subsingleton_of_isAlgClosed_of_isIntegral L _ two_ne_zero
   -- hence the ambient group of square classes, and with it the image of `μ`, is trivial
   have hsub : Subsingleton (Units.ModPow (W⁄L).toAffine.A 2) :=
-    (AdjoinRoot.modPowEquivPiFactors (W⁄L).toAffine.f_ne_zero
-      (W⁄L).toAffine.squarefree_f 2).toEquiv.subsingleton
+    (AdjoinRoot.modPowEquivPiFactors (W⁄L).toAffine.squarefree_f 2).toEquiv.subsingleton
   exact Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, ⟨1⟩⟩
 
 variable [DecidableEq K]
@@ -703,7 +693,7 @@ carry it out over `ℝ` directly and transport it to a real completion by the is
 
 section RealPlace
 
-/- The square-class sign layer lives in `EllipticCurves.Mathlib.RealEtale`: for a nonzero squarefree
+/- The square-class sign layer lives in `EllipticCurves.Mathlib.RealEtale`: for a squarefree
 real polynomial `f`, the square class of a unit of `ℝ[X]/(f)` is trivial exactly when its value
 at every real root of `f` is nonnegative (`Polynomial.mk_eq_one_iff_forall_eval_nonneg`, from the
 sign decomposition `Polynomial.modPowEtaleEquiv`). The descent map below is one consumer. -/
@@ -738,7 +728,6 @@ the values of the `x - T` map `μX` at the real roots to compute the image of `�
 instance : Finite 𝓡 := (finite_setOfPred_isRoot W'.f_ne_zero).to_subtype
 noncomputable instance : Fintype 𝓡 := Fintype.ofFinite _
 instance : Finite W'.f.Factors := Polynomial.Factors.finite W'.f_ne_zero
-noncomputable instance : Fintype W'.f.Factors := Fintype.ofFinite _
 noncomputable instance : Fintype {p : W'.f.Factors // (p : ℝ[X]).natDegree = 2} :=
   Fintype.ofFinite _
 
@@ -751,13 +740,12 @@ private lemma exists_min_root (hpos : 0 < Nat.card 𝓡) :
 
 variable [W'.IsElliptic] [W'.IsCharNeTwoNF]
 
-instance : Finite W'.M :=
-  Finite.of_equiv _ (modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f).symm.toEquiv
+instance : Finite W'.M := Finite.of_equiv _ (modPowEtaleEquiv W'.squarefree_f).symm.toEquiv
 
 -- A real cubic has one or three real roots (`#roots + 2·#(quadratic factors) = 3`).
 private lemma card_roots_eq_one_or_three :
     Nat.card 𝓡 = 1 ∨ Nat.card 𝓡 = 3 := by
-  have h := Polynomial.card_realRoots_add_card_deg2 W'.f_ne_zero W'.squarefree_f
+  have h := Polynomial.card_realRoots_add_card_deg2 W'.squarefree_f
   rw [W'.natDegree_f, ← Nat.card_eq_fintype_card] at h
   lia
 
@@ -765,12 +753,11 @@ private lemma card_roots_eq_one_or_three :
 private lemma unit_class_ne_one_of_evalRoot_neg {a : W'.A} (ha : IsUnit a) {e : ℝ}
     (he : W'.f.eval e = 0) (hlt : (etaleEvalHom W'.f a).1 ⟨e, he⟩ < 0) :
     (QuotientGroup.mk ha.unit : W'.M) ≠ 1 := fun hone ↦
-  absurd ((mk_eq_one_iff_forall_eval_nonneg W'.f_ne_zero W'.squarefree_f ha).mp hone ⟨e, he⟩)
-    (not_le.mpr hlt)
+  absurd ((mk_eq_one_iff_forall_eval_nonneg W'.squarefree_f ha).mp hone ⟨e, he⟩) (not_le.mpr hlt)
 
 -- Norm kernel: the product of the sign entries of any element of the descent image is trivial.
 private lemma prod_modPowEtaleEquiv_μ_eq_one {t : W'.M} (ht : t ∈ (μ (W := W')).range) :
-    (∏ e, modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f t e) = 1 := by
+    (∏ e, modPowEtaleEquiv W'.squarefree_f t e) = 1 := by
   rw [Polynomial.prod_modPowEtaleEquiv]
   exact (congrArg (Units.ModPow.realEquivOfEven two_ne_zero even_two)
     (MonoidHom.mem_ker.mp (range_μ_le_ker_normM ht))).trans (map_one _)
@@ -781,8 +768,8 @@ private lemma prod_modPowEtaleEquiv_μ_eq_one {t : W'.M} (ht : t ∈ (μ (W := W
 -- trivial product over an odd number of roots.
 private lemma modPowEtaleEquiv_μ₀_smallest_eq_one {e₀ : 𝓡} (hmin : ∀ e : 𝓡, (e₀ : ℝ) ≤ e)
     (hodd : Odd (Nat.card 𝓡)) (P : W'.Point) :
-    modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f (W'.μ₀ P) e₀ = 1 := by
-  set Φ := modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f with hΦ
+    modPowEtaleEquiv W'.squarefree_f (W'.μ₀ P) e₀ = 1 := by
+  set Φ := modPowEtaleEquiv W'.squarefree_f with hΦ
   rcases P with _ | ⟨x, y, h⟩
   · exact congr($(map_one Φ) e₀)
   have hprod : (∏ e, Φ (W'.μ₀ (.some x y h)) e) = 1 :=
@@ -806,8 +793,8 @@ private lemma modPowEtaleEquiv_μ₀_smallest_eq_one {e₀ : 𝓡} (hmin : ∀ e
 -- trivial at the smallest root — the intersection of the two kernels.
 private lemma mem_kernels_of_mem_range {e₀ : 𝓡} (hmin : ∀ e : 𝓡, (e₀ : ℝ) ≤ e)
     (hodd : Odd (Nat.card 𝓡)) {t : W'.M} (ht : t ∈ (μ (W := W')).range) :
-    (∏ e, modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f t e) = 1 ∧
-      modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f t e₀ = 1 := by
+    (∏ e, modPowEtaleEquiv W'.squarefree_f t e) = 1 ∧
+      modPowEtaleEquiv W'.squarefree_f t e₀ = 1 := by
   refine ⟨W'.prod_modPowEtaleEquiv_μ_eq_one ht, ?_⟩
   obtain ⟨g, rfl⟩ := MonoidHom.mem_range.mp ht
   exact W'.modPowEtaleEquiv_μ₀_smallest_eq_one hmin hodd g.toAdd
@@ -817,7 +804,7 @@ private lemma card_range_μ_le_card_patterns {e₀ : 𝓡} (hmin : ∀ e : 𝓡,
     (hodd : Odd (Nat.card 𝓡)) :
     Nat.card (μ (W := W')).range ≤
       Nat.card {s : 𝓡 → Multiplicative (ZMod 2) // (∏ e, s e) = 1 ∧ s e₀ = 1} := by
-  set Φ := modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f
+  set Φ := modPowEtaleEquiv W'.squarefree_f
   set S : Subgroup (𝓡 → Multiplicative (ZMod 2)) :=
     (μ (W := W')).range.map (Φ : W'.M →* _) with hS
   set T : Set (𝓡 → Multiplicative (ZMod 2)) :=

@@ -6,6 +6,7 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.DescentMap
+public import EllipticCurves.Mathlib.Polynomial
 public import EllipticCurves.Mathlib.SelmerGroup
 public import Mathlib
 
@@ -20,7 +21,7 @@ integers of the field factors of `K[X]/⟨f⟩` — that are theorems when `K` i
 proof is the classical `x - T` map argument: the descent map `μ : E(K) → M = Aˣ/(Aˣ)²` of
 `EllipticCurves.DescentMap`, where `A = K[X]/⟨f⟩`, has kernel `2E(K)`, and its image lies in a
 finite group. The general-purpose material developed along the way lives in
-`EllipticCurves.Mathlib.Basic`.
+`EllipticCurves.Mathlib.Basic` and `EllipticCurves.Mathlib.Polynomial`.
 
 ## Main definitions
 
@@ -73,8 +74,8 @@ be assembled out of `selmerGroup`s, not defined from scratch.
 
 The obstruction is that `A = AdjoinRoot f` is an étale algebra, not a field, so it has no
 `HeightOneSpectrum`. The way around this is the decomposition of `A` into a product of fields,
-provided by `EllipticCurves.Mathlib.Basic`: as `f` is separable, `AdjoinRoot.equivPiFactors` gives
-`A ≃ₐ[K] ((p : W.f.Factors) → AdjoinRoot p)`, a finite product of finite separable field
+provided by `EllipticCurves.Mathlib.Polynomial`: as `f` is separable, `AdjoinRoot.equivPiFactors`
+gives `A ≃ₐ[K] ((p : W.f.Factors) → AdjoinRoot p)`, a finite product of finite separable field
 extensions of `K` indexed by the monic irreducible factors `p` of `f`, and correspondingly
 `AdjoinRoot.modPowEquivPiFactors` gives
 `W.M = Units.ModPow A 2 ≃* ((p : W.f.Factors) → Units.ModPow (AdjoinRoot p) 2)`.
@@ -100,9 +101,9 @@ With that in hand:
   `x - θ` is a `w`-unit, or the cofactor is, and then `w (x - θ) = w y ^ 2`.
 
 Step 7 (finiteness of `A(S,2)`) then reduces to finiteness of the `2`-Selmer group of each
-factor, which needs the primes above `S` to be finite in number, the class group of
-`ringOfIntegersFactor R p` to be finite, and its unit group to be finitely generated — i.e.
-number fields. Mathlib lists finiteness of `selmerGroup` as a TODO.
+factor (`IsDedekindDomain.finite_selmerGroupOfEquiv`), which needs the primes above `S` to be
+finite in number, the class group of `ringOfIntegersFactor R p` to be finite, and its unit group
+to be finitely generated — i.e. number fields. Mathlib lists finiteness of `selmerGroup` as a TODO.
 
 Note that the valuation computation stays inside the single field factor `K[X]/(p)`; no splitting
 field is needed. That `f' θ` is a unit at every good prime
@@ -116,7 +117,8 @@ as a subgroup of `W.M`), and finally `WeierstrassCurve.Affine.range_μ_le_selmer
 general ingredients `AdjoinRoot.isSeparable_of_separable` (so that
 `IsIntegralClosure.isDedekindDomain` applies to each factor),
 `IsDedekindDomain.HeightOneSpectrum.primesAbove` (the `S i`) and
-`IsDedekindDomain.selmerGroupAbove` are in `EllipticCurves.Mathlib.Basic`.
+`IsDedekindDomain.selmerGroupAbove` are in `EllipticCurves.Mathlib.Polynomial` and
+`EllipticCurves.Mathlib.Basic`.
 -/
 
 section Cubic
@@ -679,15 +681,13 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF]
 
 /-- The image of the generic `x - T` representative in the field factor `K[X]/(p)` is `x - θ`. -/
 lemma projFactor_mk_C_sub_X (x : K) (p : W.f.Factors) :
-    AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p (AdjoinRoot.mk W.f (C x - X)) =
-      ι p x - θ p := by
+    AdjoinRoot.projFactor W.squarefree_f p (AdjoinRoot.mk W.f (C x - X)) = ι p x - θ p := by
   rw [AdjoinRoot.projFactor_mk, map_sub, AdjoinRoot.mk_X, AdjoinRoot.mk_C,
     AdjoinRoot.algebraMap_eq]
 
 /-- The image of the `2`-torsion `x - T` representative in the field factor `K[X]/(p)`. -/
 lemma projFactor_mk_C_sub_X_add_fCofactor (x : K) (p : W.f.Factors) :
-    AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p
-        (AdjoinRoot.mk W.f (C x - X + W.fCofactor x)) =
+    AdjoinRoot.projFactor W.squarefree_f p (AdjoinRoot.mk W.f (C x - X + W.fCofactor x)) =
       ι p x - θ p + AdjoinRoot.mk (p : K[X]) (W.fCofactor x) := by
   rw [AdjoinRoot.projFactor_mk, map_add, map_sub, AdjoinRoot.mk_X, AdjoinRoot.mk_C,
     AdjoinRoot.algebraMap_eq]
@@ -701,23 +701,19 @@ noncomputable def selmerGroupFactor (p : W.f.Factors) :
     Subgroup (Units.ModPow (𝕃 p) 2) :=
   IsDedekindDomain.selmerGroupAbove R (W.ringOfIntegersFactor R p) (𝕃 p) S 2
 
-/-- `A(S,2)` in the product decomposition: the product of the `2`-Selmer groups of the field
-factors of `W.A`. -/
-noncomputable def selmerGroupPi :
-    Subgroup ((p : W.f.Factors) → Units.ModPow (𝕃 p) 2) :=
-  Subgroup.pi Set.univ (W.selmerGroupFactor R S)
-
 /-- `A(S,2)`, as a subgroup of `W.M`: the classes whose image in each field factor lies in the
-`2`-Selmer group of that factor. Step 6 asserts that `im μ ≤ A(S,2)` for `S` the bad primes. -/
+`2`-Selmer group of that factor, i.e. the Selmer group `IsDedekindDomain.selmerGroupOfEquiv` of
+the étale algebra `W.A` for its decomposition `AdjoinRoot.modPowEquivPiFactors`. Step 6 asserts
+that `im μ ≤ A(S,2)` for `S` the bad primes. -/
 noncomputable def selmerGroupA : Subgroup W.M :=
-  (W.selmerGroupPi R S).comap
-    (AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2).toMonoidHom
+  selmerGroupOfEquiv (fun p : W.f.Factors ↦ 𝕃 p) (W.ringOfIntegersFactor R)
+    (fun p ↦ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S) 2
+    (AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2)
 
 lemma mem_selmerGroupA_iff (m : W.M) :
     m ∈ W.selmerGroupA R S ↔ ∀ p : W.f.Factors,
-      AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2 m p ∈
-        W.selmerGroupFactor R S p := by
-  simp [selmerGroupA, selmerGroupPi, Subgroup.mem_pi]
+      AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 m p ∈ W.selmerGroupFactor R S p :=
+  mem_selmerGroupOfEquiv_iff ..
 
 /-!
 #### The arithmetic input
@@ -755,7 +751,7 @@ lemma mem_selmerGroupA_unit_iff (a : W.Aˣ) :
       ∀ (p : W.f.Factors) (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)),
         w ∉ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S →
           (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero
-            (Units.map (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p).toMonoidHom a)) := by
+            (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom a)) := by
   rw [mem_selmerGroupA_iff]
   refine forall_congr' fun p ↦ ?_
   rw [AdjoinRoot.modPowEquivPiFactors_mk, mem_selmerGroupFactor_unit_iff]
@@ -767,8 +763,7 @@ include hS hSd in
 of `x - θ`. -/
 lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
     (hx : W.f.eval x ≠ 0) (p : W.f.Factors) :
-    (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
-      (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p)).unit :
+    (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (AdjoinRoot.projFactor W.squarefree_f p)).unit :
         Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
   rw [W.mem_selmerGroupFactor_unit_iff R S p]
   intro w hw
@@ -786,13 +781,13 @@ unit at every prime `w` not lying above `S`. Its valuation is therefore `0`, in 
 lemma mem_selmerGroupFactor_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0)
     (p : W.f.Factors) :
     (((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-      (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p)).unit :
+      (AdjoinRoot.projFactor W.squarefree_f p)).unit :
         Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
   rw [W.mem_selmerGroupFactor_unit_iff R S p]
   intro w hw
   have hv := W.under_notMem_of_notMem_primesAbove R p hw
   set u := ((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-    (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p)).unit with hudef
+    (AdjoinRoot.projFactor W.squarefree_f p)).unit with hudef
   have hd1 : WithZero.exp (-1 : ℤ) ≤ (w.under R).valuation K W.f.discr := by
     rw [hSd _ hv]
     exact (WithZero.exp_le_exp.mpr (by lia)).trans_eq WithZero.exp_zero
@@ -810,8 +805,7 @@ include hS hSd in
 /-- The heart of Step 6: for a point `(x, y)` of `W` and a field factor `K[X]/(p)` of `W.A`,
 the square class of the image of the `x - T` map lies in the `2`-Selmer group of that factor. -/
 lemma μX_component_mem_selmerGroupFactor {x y : K} (h : W.Equation x y) (p : W.f.Factors) :
-    AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2 (W.μX x) p ∈
-      W.selmerGroupFactor R S p := by
+    AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 (W.μX x) p ∈ W.selmerGroupFactor R S p := by
   rcases eq_or_ne (W.f.eval x) 0 with hx | hx
   · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
     exact W.mem_selmerGroupFactor_of_eval_f_eq_zero R S hS hSd hx p
@@ -857,13 +851,10 @@ theorem finite_selmerGroupFactor (hS : S.Finite) (p : W.f.Factors) :
     (HeightOneSpectrum.primesAbove_finite R (W.ringOfIntegersFactor R p) hS)
 
 /-- **Step 7**: `A(S,2)` is finite, for a finite set `S`. -/
-theorem finite_selmerGroupA (hS : S.Finite) : Finite (W.selmerGroupA R S) := by
+theorem finite_selmerGroupA (hS : S.Finite) : Finite (W.selmerGroupA R S) :=
   have := Polynomial.Factors.finite W.f_ne_zero
-  have (p : W.f.Factors) : Finite (W.selmerGroupFactor R S p) :=
-    W.finite_selmerGroupFactor R S hS p
-  have : Finite (W.selmerGroupPi R S) := Subgroup.instFinitePi
-  exact Subgroup.finite_comap_of_injective
-    (AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2).injective (W.selmerGroupPi R S)
+  finite_selmerGroupOfEquiv _ _ _ 2
+    (fun p ↦ HeightOneSpectrum.primesAbove_finite R (W.ringOfIntegersFactor R p) hS) _
 
 variable [DecidableEq K]
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib
 public import EllipticCurves.Mathlib.Basic
+public import EllipticCurves.Mathlib.Polynomial
 
 /-!
 # Real étale algebras: the sign decomposition of `ℝ[X]/f`
@@ -23,8 +24,6 @@ intended to generalize to the descent maps of hyperelliptic curves and their Jac
   `ℝˣ →* Multiplicative (ZMod 2)`, and the resulting isomorphism
   `Units.ModPow ℝ n ≃* Multiplicative (ZMod 2)` for even `n ≠ 0`
   (`Units.ModPow.subsingleton_real_of_odd` for odd `n`).
-* `Polynomial.evalUpperEquiv`: for an irreducible real quadratic `p`, evaluation at the root
-  with positive imaginary part gives `AdjoinRoot p ≃ₐ[ℝ] ℂ`.
 * `Polynomial.etaleEquiv`: the evaluation isomorphism
   `AdjoinRoot f ≃ₐ[ℝ] ({x // f.eval x = 0} → ℝ) × ({p : f.Factors // (p).natDegree = 2} → ℂ)`.
 * `Polynomial.modPowEtaleEquiv`: the induced
@@ -109,6 +108,10 @@ lemma subsingleton_real_of_odd (ho : Odd n) : Subsingleton (Units.ModPow ℝ n) 
 
 end Units.ModPow
 
+lemma Irreducible.natDegree_eq_one_or_eq_two {p : ℝ[X]} (hp : Irreducible p) :
+    p.natDegree = 1 ∨ p.natDegree = 2 := by
+  lia [hp.natDegree_pos, hp.natDegree_le_two]
+
 namespace Polynomial
 
 variable {p : ℝ[X]} (hp : Irreducible p) (hd : p.natDegree = 2)
@@ -144,32 +147,6 @@ lemma upperRoot_im_pos : 0 < (upperRoot hp).im := by
   · exact h
   · rw [Complex.conj_im]
     exact neg_pos.mpr ((not_lt.mp h).lt_of_ne hne)
-
-lemma finrank_adjoinRoot (hp0 : p ≠ 0) : Module.finrank ℝ (AdjoinRoot p) = p.natDegree := by
-  have h := (AdjoinRoot.powerBasis hp0).finrank
-  rwa [AdjoinRoot.powerBasis_dim hp0] at h
-
-/-- Evaluation at the upper-half-plane root: an `ℝ`-algebra hom `ℝ[X]/p → ℂ`. -/
-def evalUpperHom : AdjoinRoot p →ₐ[ℝ] ℂ :=
-  AdjoinRoot.liftAlgHom p (Algebra.ofId ℝ ℂ) (upperRoot hp)
-    (by have := aeval_upperRoot hp; simpa [aeval_def] using this)
-
-include hp in
-lemma evalUpperHom_injective : Function.Injective (evalUpperHom hp) :=
-  have : Fact (Irreducible p) := ⟨hp⟩
-  (evalUpperHom hp).toRingHom.injective
-
-/-- Evaluation at the upper-half-plane root gives an `ℝ`-algebra isomorphism `ℝ[X]/p ≃ ℂ`
-for an irreducible real quadratic `p`. -/
-def evalUpperEquiv : AdjoinRoot p ≃ₐ[ℝ] ℂ :=
-  have : Fact (Irreducible p) := ⟨hp⟩
-  AlgEquiv.ofBijective (evalUpperHom hp) ⟨evalUpperHom_injective hp, by
-    have hsurj : Function.Surjective ⇑(evalUpperHom hp).toLinearMap := by
-      rw [← LinearMap.range_eq_top]
-      apply Submodule.eq_top_of_finrank_eq
-      rw [LinearMap.finrank_range_of_inj (evalUpperHom_injective hp), finrank_adjoinRoot hp.ne_zero,
-        hd, Complex.finrank_real_complex]
-    exact hsurj⟩
 
 /-! ### The evaluation isomorphism `ℝ[X]/f ≃ ∏ℝ × ∏ℂ` -/
 
@@ -227,39 +204,30 @@ lemma etaleEvalHom_mk (q : ℝ[X]) : etaleEvalHom f (AdjoinRoot.mk f q) = aeval 
     (etaleEvalHom f (AdjoinRoot.mk f q)).2 p = aeval (upperRoot p.val.irreducible) q := by
   rw [etaleEvalHom_mk, aeval_etaleTuple_snd]
 
-lemma Factors.dvd_iff_forall_dvd {K : Type*} [Field K] {f q : K[X]} (hf : f ≠ 0)
-    (hsq : Squarefree f) : f ∣ q ↔ ∀ p : f.Factors, (p : K[X]) ∣ q := by
-  simp_rw [← Ideal.mem_span_singleton, span_eq_iInf_span hf hsq, Ideal.mem_iInf]
-
-lemma _root_.Irreducible.natDegree_eq_one_or_eq_two {p : ℝ[X]} (hp : Irreducible p) :
-    p.natDegree = 1 ∨ p.natDegree = 2 := by
-  lia [hp.natDegree_pos, hp.natDegree_le_two]
-
 -- Each irreducible factor of `f` divides any `q` that vanishes at all the evaluation points.
-lemma etaleEvalHom_injective (hf : f ≠ 0) (hsq : Squarefree f) :
-    Function.Injective (etaleEvalHom f) := by
+lemma etaleEvalHom_injective (hsq : Squarefree f) : Function.Injective (etaleEvalHom f) := by
   refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ ?_
   obtain ⟨q, rfl⟩ := AdjoinRoot.mk_surjective a
-  refine AdjoinRoot.mk_eq_zero.mpr <| (Factors.dvd_iff_forall_dvd hf hsq).mpr fun p ↦ ?_
+  refine AdjoinRoot.mk_eq_zero.mpr <| (Factors.dvd_iff_forall_dvd hsq).mpr fun p ↦ ?_
   obtain h1 | h2 := p.irreducible.natDegree_eq_one_or_eq_two
-  · obtain ⟨x, hx⟩ := Factors.linearEquivRoots.symm.surjective ⟨p, h1⟩
-    rw [← congr(($hx).val.val)]
+  · obtain ⟨x, hx⟩ := Factors.linearFactorsEquivRoots.symm.surjective ⟨p, h1⟩
+    rw [← congr(($hx).val.val), Factors.coe_linearFactorsEquivRoots_symm_apply]
     exact dvd_iff_isRoot.mpr (by simpa using congr($ha.1 x))
   · exact (p.irreducible.dvd_iff_aeval_eq_zero (aeval_upperRoot _)).mp
       (by simpa using congr($ha.2 ⟨p, h2⟩))
 
-lemma sum_natDegree_factors [Fintype f.Factors] (hf : f ≠ 0) (hsq : Squarefree f) :
+lemma sum_natDegree_factors [Fintype f.Factors] (hsq : Squarefree f) :
     ∑ p : f.Factors, (p : ℝ[X]).natDegree = f.natDegree := by
   rw [← natDegree_prod _ _ fun p _ ↦ p.ne_zero]
-  exact natDegree_eq_of_degree_eq (degree_eq_degree_of_associated (Factors.associated_prod hf hsq))
+  exact natDegree_eq_of_degree_eq (degree_eq_degree_of_associated (Factors.associated_prod hsq))
 
 -- `#{real roots} + 2·#{degree-2 factors} = deg f`.
 open Finset in
 lemma card_realRoots_add_card_deg2 [Fintype {x : ℝ // f.eval x = 0}]
-    [Fintype {p : f.Factors // (p : ℝ[X]).natDegree = 2}] (hf : f ≠ 0) (hsq : Squarefree f) :
+    [Fintype {p : f.Factors // (p : ℝ[X]).natDegree = 2}] (hsq : Squarefree f) :
     Fintype.card {x : ℝ // f.eval x = 0} +
       Fintype.card {p : f.Factors // (p : ℝ[X]).natDegree = 2} * 2 = f.natDegree := by
-  have := Factors.finite hf
+  have := Factors.finite hsq.ne_zero
   have := Fintype.ofFinite f.Factors
   have hsum : ∑ p : f.Factors, (p : ℝ[X]).natDegree
       = ∑ p : f.Factors, if (p : ℝ[X]).natDegree = 1 then (1 : ℕ) else 2 :=
@@ -267,39 +235,43 @@ lemma card_realRoots_add_card_deg2 [Fintype {x : ℝ // f.eval x = 0}]
   have hfilter : Finset.univ.filter (fun p : f.Factors ↦ ¬ (p : ℝ[X]).natDegree = 1)
       = Finset.univ.filter (fun p : f.Factors ↦ (p : ℝ[X]).natDegree = 2) :=
     filter_congr fun p _ ↦ by lia [p.irreducible.natDegree_eq_one_or_eq_two]
-  rw [Fintype.card_congr Factors.linearEquivRoots.symm, Fintype.card_subtype,
-    Fintype.card_subtype, ← sum_natDegree_factors hf hsq, hsum, Finset.sum_ite, hfilter,
+  rw [Fintype.card_congr Factors.linearFactorsEquivRoots.symm, Fintype.card_subtype,
+    Fintype.card_subtype, ← sum_natDegree_factors hsq, hsum, Finset.sum_ite, hfilter,
     Finset.sum_const, Finset.sum_const, smul_eq_mul, smul_eq_mul, mul_one]
 
-open Finset in
-lemma finrank_etaleTarget (hf : f ≠ 0) (hsq : Squarefree f) :
+lemma finrank_etaleTarget (hsq : Squarefree f) :
     Module.finrank ℝ (({x : ℝ // f.eval x = 0} → ℝ) ×
       ({p : f.Factors // (p : ℝ[X]).natDegree = 2} → ℂ)) = f.natDegree := by
-  have : Finite {x : ℝ // f.eval x = 0} := (finite_setOfPred_isRoot hf).to_subtype
+  have : Finite {x : ℝ // f.eval x = 0} := (finite_setOfPred_isRoot hsq.ne_zero).to_subtype
   have : Fintype {x : ℝ // f.eval x = 0} := Fintype.ofFinite _
-  have : Finite f.Factors := Factors.finite hf
+  have : Finite f.Factors := Factors.finite hsq.ne_zero
   have : Fintype {p : f.Factors // (p : ℝ[X]).natDegree = 2} := Fintype.ofFinite _
   rw [Module.finrank_prod, Module.finrank_pi, Module.finrank_pi_fintype]
   simp only [Complex.finrank_real_complex, Finset.sum_const, smul_eq_mul, Finset.card_univ]
-  exact card_realRoots_add_card_deg2 hf hsq
+  exact card_realRoots_add_card_deg2 hsq
 
-/-- For nonzero squarefree `f`, evaluation gives an `ℝ`-algebra isomorphism
+/-- For squarefree `f`, evaluation gives an `ℝ`-algebra isomorphism
 `ℝ[X]/f ≃ (real roots → ℝ) × (degree-2 factors → ℂ)`. -/
-def etaleEquiv (hf : f ≠ 0) (hsq : Squarefree f) :
+def etaleEquiv (hsq : Squarefree f) :
     AdjoinRoot f ≃ₐ[ℝ]
       ({x : ℝ // f.eval x = 0} → ℝ) × ({p : f.Factors // (p : ℝ[X]).natDegree = 2} → ℂ) :=
-  have : Finite {x : ℝ // f.eval x = 0} := (finite_setOfPred_isRoot hf).to_subtype
+  have : Finite {x : ℝ // f.eval x = 0} := (finite_setOfPred_isRoot hsq.ne_zero).to_subtype
   have : Fintype {x : ℝ // f.eval x = 0} := Fintype.ofFinite _
-  have : Finite f.Factors := Factors.finite hf
+  have : Finite f.Factors := Factors.finite hsq.ne_zero
   have : Fintype f.Factors := Fintype.ofFinite _
   have : Fintype {p : f.Factors // (p : ℝ[X]).natDegree = 2} := Fintype.ofFinite _
-  AlgEquiv.ofBijective (etaleEvalHom f) ⟨etaleEvalHom_injective hf hsq, by
+  AlgEquiv.ofBijective (etaleEvalHom f) ⟨etaleEvalHom_injective hsq, by
     have hsurj : Function.Surjective ⇑(etaleEvalHom f).toLinearMap := by
       rw [← LinearMap.range_eq_top]
       apply Submodule.eq_top_of_finrank_eq
-      rw [LinearMap.finrank_range_of_inj (etaleEvalHom_injective hf hsq), finrank_adjoinRoot hf,
-        finrank_etaleTarget hf hsq]
+      rw [LinearMap.finrank_range_of_inj (etaleEvalHom_injective hsq),
+        AdjoinRoot.finrank_eq_natDegree hsq.ne_zero, finrank_etaleTarget hsq]
     exact hsurj⟩
+
+@[simp]
+lemma etaleEquiv_apply (hsq : Squarefree f) (a : AdjoinRoot f) :
+    etaleEquiv hsq a = etaleEvalHom f a :=
+  rfl
 
 end Polynomial
 
@@ -308,6 +280,10 @@ namespace QuotientGroup
 /-- The isomorphism between the quotient of a product by the image of the `n`-th power map and
 the product of the quotients by the images of the `n`-th power maps on the factors; the binary
 analogue of `QuotientGroup.mulEquivPiModRangePowMonoidHom`. -/
+@[to_additive addEquivProdModRangeNSMulAddMonoidHom
+  /-- The isomorphism between the quotient of a product by the image of the multiplication-by-`n`
+  map and the product of the quotients by the images of the multiplication-by-`n` maps on the
+  factors; the binary analogue of `QuotientAddGroup.addEquivPiModRangeNSMulAddMonoidHom`. -/]
 def mulEquivProdModRangePowMonoidHom (G H : Type*) [CommGroup G] [CommGroup H] (n : ℕ) :
     (G × H) ⧸ (powMonoidHom n).range ≃*
       (G ⧸ (powMonoidHom n).range) × (H ⧸ (powMonoidHom n).range) :=
@@ -323,15 +299,28 @@ def mulEquivProdModRangePowMonoidHom (G H : Type*) [CommGroup G] [CommGroup H] (
     exact ⟨fun ⟨w, hw⟩ ↦ ⟨⟨w.1, congrArg Prod.fst hw⟩, ⟨w.2, congrArg Prod.snd hw⟩⟩,
       fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ ⟨(a, b), Prod.ext ha hb⟩⟩
 
+@[to_additive (attr := simp) addEquivProdModRangeNSMulAddMonoidHom_apply]
+lemma mulEquivProdModRangePowMonoidHom_apply {G H : Type*} [CommGroup G] [CommGroup H] (n : ℕ)
+    (x : G × H) :
+    mulEquivProdModRangePowMonoidHom G H n ↑x = (↑x.1, ↑x.2) :=
+  rfl
+
 end QuotientGroup
 
 namespace Units.ModPow
 
 /-- Taking `n`-th power classes of units commutes with binary products. -/
+@[to_additive prodEquiv
+  /-- Taking additive units modulo `n`-th multiples commutes with binary products. -/]
 def prodEquiv (A B : Type*) [CommMonoid A] [CommMonoid B] (n : ℕ) :
     Units.ModPow (A × B) n ≃* Units.ModPow A n × Units.ModPow B n :=
   (QuotientGroup.congr _ _ _ (MulEquiv.prodUnits.map_range_powMonoidHom n)).trans
     (QuotientGroup.mulEquivProdModRangePowMonoidHom Aˣ Bˣ n)
+
+@[to_additive (attr := simp) prodEquiv_mk]
+lemma prodEquiv_mk {A B : Type*} [CommMonoid A] [CommMonoid B] (n : ℕ) (u : (A × B)ˣ) :
+    prodEquiv A B n ↑u = (↑(MulEquiv.prodUnits u).1, ↑(MulEquiv.prodUnits u).2) :=
+  rfl
 
 end Units.ModPow
 
@@ -339,10 +328,10 @@ namespace Polynomial
 
 variable {f : ℝ[X]}
 
-/-- The square classes of units of `ℝ[X]/f` (for `f` nonzero squarefree) are the
-sign patterns at the real roots of `f`: `Units.ModPow (ℝ[X]/f) 2` is the power of
-`Multiplicative (ZMod 2)` indexed by the real roots (the complex factors contribute nothing). -/
-def modPowEtaleEquiv (hf : f ≠ 0) (hsq : Squarefree f) :
+/-- The square classes of units of `ℝ[X]/f` (for `f` squarefree) are the sign patterns at the
+real roots of `f`: `Units.ModPow (ℝ[X]/f) 2` is the power of `Multiplicative (ZMod 2)` indexed by
+the real roots (the complex factors contribute nothing). -/
+def modPowEtaleEquiv (hsq : Squarefree f) :
     Units.ModPow (AdjoinRoot f) 2 ≃* ({x : ℝ // f.eval x = 0} → Multiplicative (ZMod 2)) :=
   have : Subsingleton (Units.ModPow ℂ 2) := Units.ModPow.subsingleton_of_isAlgClosed ℂ two_ne_zero
   have : Subsingleton (Units.ModPow ({p : f.Factors // (p : ℝ[X]).natDegree = 2} → ℂ) 2) :=
@@ -350,7 +339,7 @@ def modPowEtaleEquiv (hf : f ≠ 0) (hsq : Squarefree f) :
       2).toEquiv.subsingleton
   have : Unique (Units.ModPow ({p : f.Factors // (p : ℝ[X]).natDegree = 2} → ℂ) 2) :=
     uniqueOfSubsingleton 1
-  (Units.ModPow.congr (etaleEquiv hf hsq).toMulEquiv 2).trans <|
+  (Units.ModPow.congr (etaleEquiv hsq).toMulEquiv 2).trans <|
     (Units.ModPow.prodEquiv _ _ 2).trans <|
       (MulEquiv.prodCongr
         ((Units.ModPow.piEquiv (fun _ : {x : ℝ // f.eval x = 0} ↦ ℝ) 2).trans
@@ -358,111 +347,47 @@ def modPowEtaleEquiv (hf : f ≠ 0) (hsq : Squarefree f) :
         (MulEquiv.refl _)).trans
       MulEquiv.prodUnique
 
+lemma modPowEtaleEquiv_mk (hsq : Squarefree f) (u : (AdjoinRoot f)ˣ)
+    (x : {x : ℝ // f.eval x = 0}) :
+    modPowEtaleEquiv hsq (QuotientGroup.mk u) x =
+      Real.unitsSign (Units.map ((Pi.evalMonoidHom (fun _ ↦ ℝ) x).comp (MonoidHom.fst _ _))
+        (Units.mapEquiv (etaleEquiv hsq).toMulEquiv u)) :=
+  rfl
+
 /-- The sign entry, at a real root `x`, of the square class of a unit `a` of `ℝ[X]/f` is trivial
 exactly when the value `a(x)` there is nonnegative. -/
-lemma modPowEtaleEquiv_mk_apply (hf : f ≠ 0) (hsq : Squarefree f) {a : AdjoinRoot f}
-    (ha : IsUnit a) (x : {x : ℝ // f.eval x = 0}) :
-    modPowEtaleEquiv hf hsq (QuotientGroup.mk ha.unit) x = 1 ↔ 0 ≤ (etaleEvalHom f a).1 x := by
-  rw [show modPowEtaleEquiv hf hsq (QuotientGroup.mk ha.unit) x
-        = Real.unitsSign (Units.map ((Pi.evalMonoidHom (fun _ ↦ ℝ) x).comp (MonoidHom.fst _ _))
-            (Units.mapEquiv (etaleEquiv hf hsq).toMulEquiv ha.unit)) from rfl,
-    Real.unitsSign_eq_one_iff]
-  simp only [Units.coe_map, MonoidHom.coe_comp, Function.comp_apply, Pi.evalMonoidHom_apply,
-    MonoidHom.coe_fst, Units.coe_mapEquiv, IsUnit.unit_spec]
-  rfl
+lemma modPowEtaleEquiv_mk_apply (hsq : Squarefree f) {a : AdjoinRoot f} (ha : IsUnit a)
+    (x : {x : ℝ // f.eval x = 0}) :
+    modPowEtaleEquiv hsq (QuotientGroup.mk ha.unit) x = 1 ↔ 0 ≤ (etaleEvalHom f a).1 x := by
+  simp [modPowEtaleEquiv_mk, Real.unitsSign_eq_one_iff]
 
 /-- **The sign characterization**: the square class of a unit `a` of `ℝ[X]/f`
 is trivial exactly when its value at every real root of `f` is nonnegative. -/
-lemma mk_eq_one_iff_forall_eval_nonneg (hf : f ≠ 0) (hsq : Squarefree f) {a : AdjoinRoot f}
-    (ha : IsUnit a) :
+lemma mk_eq_one_iff_forall_eval_nonneg (hsq : Squarefree f) {a : AdjoinRoot f} (ha : IsUnit a) :
     (QuotientGroup.mk ha.unit : Units.ModPow (AdjoinRoot f) 2) = 1 ↔
       ∀ x : {x : ℝ // f.eval x = 0}, 0 ≤ (etaleEvalHom f a).1 x := by
-  rw [← map_eq_one_iff (modPowEtaleEquiv hf hsq) (modPowEtaleEquiv hf hsq).injective, funext_iff]
+  rw [← map_eq_one_iff (modPowEtaleEquiv hsq) (modPowEtaleEquiv hsq).injective, funext_iff]
   exact forall_congr' fun x ↦ by
-    rw [Pi.one_apply]; exact modPowEtaleEquiv_mk_apply hf hsq ha x
+    rw [Pi.one_apply]; exact modPowEtaleEquiv_mk_apply hsq ha x
 
 /-- The sign entry at a real root `e` of the square class of the linear polynomial `x - T =
 C x - X` is trivial exactly when `e ≤ x` (its value at `e` being `x - e`). This computes the sign
 of the `x - T` descent map at the real roots. -/
-lemma modPowEtaleEquiv_mk_C_sub_X_apply (hf : f ≠ 0) (hsq : Squarefree f) {x : ℝ}
+lemma modPowEtaleEquiv_mk_C_sub_X_apply (hsq : Squarefree f) {x : ℝ}
     (hu : IsUnit (AdjoinRoot.mk f (C x - X))) (e : {x : ℝ // f.eval x = 0}) :
-    modPowEtaleEquiv hf hsq (QuotientGroup.mk hu.unit) e = 1 ↔ (e : ℝ) ≤ x := by
+    modPowEtaleEquiv hsq (QuotientGroup.mk hu.unit) e = 1 ↔ (e : ℝ) ≤ x := by
   rw [modPowEtaleEquiv_mk_apply, etaleEvalHom_mk_fst]
   simp only [eval_sub, eval_C, eval_X, sub_nonneg]
-
-/-- The minimal polynomial over `ℝ` of a non-real complex number has degree `2`. -/
-lemma minpoly_complex_natDegree_eq_two {z : ℂ} (hz : z.im ≠ 0) : (minpoly ℝ z).natDegree = 2 := by
-  have hint : IsIntegral ℝ z := Algebra.IsIntegral.isIntegral z
-  refine le_antisymm (minpoly.irreducible hint).natDegree_le_two ?_
-  by_contra h
-  interval_cases hdeg : (minpoly ℝ z).natDegree
-  · exact absurd hdeg (minpoly.natDegree_pos hint).ne'
-  · obtain ⟨r, hr⟩ := minpoly.mem_range_of_degree_eq_one ℝ z
-      (by rw [degree_eq_natDegree (minpoly.ne_zero hint), hdeg]; rfl)
-    exact hz (by rw [← hr]; simp)
-
-/-- The minimal polynomial over `ℝ` of a non-real `z`, mapped to `ℂ`, is `(X - z̄)(X - z)`. -/
-lemma map_minpoly_complex {z : ℂ} (hz : z.im ≠ 0) :
-    (minpoly ℝ z).map (algebraMap ℝ ℂ) = (X - C (starRingEnd ℂ z)) * (X - C z) := by
-  have hint : IsIntegral ℝ z := Algebra.IsIntegral.isIntegral z
-  have hdvd := (minpoly ℝ z).mul_star_dvd_of_aeval_eq_zero_im_ne_zero (minpoly.aeval ℝ z) hz
-  have hm2 : ((minpoly ℝ z).map (algebraMap ℝ ℂ)).Monic := (minpoly.monic hint).map _
-  have hpm : ((X - C (starRingEnd ℂ z)) * (X - C z)).Monic :=
-    (monic_X_sub_C _).mul (monic_X_sub_C _)
-  have hdeg : ((X - C (starRingEnd ℂ z)) * (X - C z)).natDegree
-      = ((minpoly ℝ z).map (algebraMap ℝ ℂ)).natDegree := by
-    rw [natDegree_map, minpoly_complex_natDegree_eq_two hz,
-      natDegree_mul (X_sub_C_ne_zero _) (X_sub_C_ne_zero _), natDegree_X_sub_C, natDegree_X_sub_C]
-  exact (eq_of_monic_of_associated hpm hm2
-    (associated_of_dvd_of_natDegree_le hdvd hm2.ne_zero hdeg.ge)).symm
-
-/-- The complex roots of the minimal polynomial over `ℝ` of a non-real `z` are `z` and `z̄`. -/
-lemma root_minpoly_complex_eq {z w : ℂ} (hz : z.im ≠ 0) (hw : aeval w (minpoly ℝ z) = 0) :
-    w = z ∨ w = starRingEnd ℂ z := by
-  rw [aeval_def, ← eval_map, map_minpoly_complex hz] at hw
-  simp only [eval_mul, eval_sub, eval_X, eval_C, mul_eq_zero, sub_eq_zero] at hw
-  tauto
-
-/-- The root of an irreducible real quadratic in the open upper half-plane is `upperRoot`. -/
-lemma upperRoot_eq_of_aeval_eq_zero {p : ℝ[X]} (hp : Irreducible p) (hd : p.natDegree = 2) {z : ℂ}
-    (hz : aeval z p = 0) (him : 0 < z.im) : upperRoot hp = z := by
-  have hirr := minpoly.irreducible (Algebra.IsIntegral.isIntegral (R := ℝ) z)
-  have hdvd := hirr.dvd_symm hp (minpoly.dvd ℝ z hz)
-  refine (root_minpoly_complex_eq him.ne'
-    (aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (aeval_upperRoot hp))).resolve_right fun h ↦ ?_
-  have hpos := upperRoot_im_pos hp hd
-  rw [h, Complex.conj_im] at hpos
-  linarith
-
-/-- The degree-2 factors of a real polynomial `f` correspond to the roots of `f` in the open
-upper half-plane, via `upperRoot` (with inverse the real minimal polynomial). -/
-def deg2FactorEquivUpperRoots :
-    {p : f.Factors // (p : ℝ[X]).natDegree = 2} ≃ {z : ℂ // aeval z f = 0 ∧ 0 < z.im} where
-  toFun p := ⟨upperRoot p.val.irreducible,
-    (p.val.irreducible.dvd_iff_aeval_eq_zero (aeval_upperRoot p.val.irreducible)).mpr p.val.dvd,
-    upperRoot_im_pos p.val.irreducible p.prop⟩
-  invFun z :=
-    have hint : IsIntegral ℝ (z : ℂ) := Algebra.IsIntegral.isIntegral _
-    ⟨⟨minpoly ℝ (z : ℂ), minpoly.monic hint, minpoly.irreducible hint, minpoly.dvd ℝ _ z.prop.1⟩,
-      minpoly_complex_natDegree_eq_two z.prop.2.ne'⟩
-  left_inv p := Subtype.ext (Subtype.ext
-    (minpoly.eq_of_irreducible_of_monic p.val.irreducible (aeval_upperRoot p.val.irreducible)
-      p.val.monic).symm)
-  right_inv z := Subtype.ext <|
-    upperRoot_eq_of_aeval_eq_zero (minpoly.irreducible (Algebra.IsIntegral.isIntegral _))
-      (minpoly_complex_natDegree_eq_two z.prop.2.ne') (minpoly.aeval ℝ _) z.prop.2
 
 /-- The `ℝ`-norm of an element of `ℝ[X]/f` is the product of its
 values at the real roots times the product of the `normSq` (nonnegative!) of its values at the
 upper roots — the product of the component norms under `etaleEquiv`. -/
 lemma norm_etale [Fintype {x : ℝ // f.eval x = 0}]
-    [Fintype {p : f.Factors // (p : ℝ[X]).natDegree = 2}] (hf : f ≠ 0) (hsq : Squarefree f)
-    (a : AdjoinRoot f) :
+    [Fintype {p : f.Factors // (p : ℝ[X]).natDegree = 2}] (hsq : Squarefree f) (a : AdjoinRoot f) :
     Algebra.norm ℝ a
-      = (∏ x : {x : ℝ // f.eval x = 0}, (etaleEquiv hf hsq a).1 x)
-        * ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2},
-            ((etaleEquiv hf hsq a).2 p).normSq := by
-  rw [← Algebra.norm_eq_of_algEquiv (etaleEquiv hf hsq) a, Algebra.norm_prod, Algebra.norm_pi,
+      = (∏ x : {x : ℝ // f.eval x = 0}, (etaleEquiv hsq a).1 x)
+        * ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2}, ((etaleEquiv hsq a).2 p).normSq := by
+  rw [← Algebra.norm_eq_of_algEquiv (etaleEquiv hsq) a, Algebra.norm_prod, Algebra.norm_pi,
     Algebra.norm_pi]
   congr 1
   · exact Finset.prod_congr rfl fun x _ ↦ by rw [Algebra.norm_self]; rfl
@@ -470,63 +395,30 @@ lemma norm_etale [Fintype {x : ℝ // f.eval x = 0}]
 
 /-! ### The norm as a product of signs -/
 
-/-- The sign of the norm of a unit `a` of `ℝ[X]/f`, read through
-`Units.ModPow.realEquivOfEven`, is the product of the sign entries of its square class under
-`Polynomial.modPowEtaleEquiv`: the degree-2 factors contribute the positive `Complex.normSq`. -/
-lemma normM_eq_prod_modPowEtale [Fintype {x : ℝ // f.eval x = 0}] (hf : f ≠ 0)
-    (hsq : Squarefree f) {a : AdjoinRoot f} (ha : IsUnit a) :
-    Units.ModPow.realEquivOfEven two_ne_zero even_two
-        (Units.ModPow.map (Algebra.norm ℝ) 2 (QuotientGroup.mk ha.unit))
-      = ∏ x : {x : ℝ // f.eval x = 0}, modPowEtaleEquiv hf hsq (QuotientGroup.mk ha.unit) x := by
-  have := Factors.finite hf
-  have := Fintype.ofFinite {p : f.Factors // (p : ℝ[X]).natDegree = 2}
-  rw [Units.ModPow.map_unit, Units.ModPow.realEquivOfEven_mk,
-    show (∏ x : {x : ℝ // f.eval x = 0}, modPowEtaleEquiv hf hsq (QuotientGroup.mk ha.unit) x)
-      = Real.unitsSign (∏ x : {x : ℝ // f.eval x = 0},
-          Units.map ((Pi.evalMonoidHom (fun _ ↦ ℝ) x).comp (MonoidHom.fst _ _))
-            (Units.mapEquiv (etaleEquiv hf hsq).toMulEquiv ha.unit)) from
-        (map_prod Real.unitsSign _ _).symm]
-  refine Real.unitsSign_congr ?_
-  rw [IsUnit.unit_spec, Units.coe_prod]
-  simp only [Units.coe_map, MonoidHom.comp_apply, Pi.evalMonoidHom_apply, MonoidHom.coe_fst,
-    Units.coe_mapEquiv, IsUnit.unit_spec]
-  have hpos : 0 < ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2},
-      ((etaleEquiv hf hsq a).2 p).normSq := by
-    refine Finset.prod_pos fun p _ ↦ Complex.normSq_pos.mpr ?_
-    exact ((Prod.isUnit_iff.mp (ha.map (etaleEquiv hf hsq))).2.map (Pi.evalMonoidHom _ p)).ne_zero
-  change 0 < Algebra.norm ℝ a ↔ 0 < ∏ x : {x : ℝ // f.eval x = 0}, (etaleEquiv hf hsq a).1 x
-  rw [norm_etale hf hsq a, mul_pos_iff_of_pos_right hpos]
-
 /-- The product of the sign entries of a square class `g` of units of `ℝ[X]/f` under
 `Polynomial.modPowEtaleEquiv` is the sign of its norm, read through
-`Units.ModPow.realEquivOfEven`; on the class of a unit this is
-`Polynomial.normM_eq_prod_modPowEtale`. -/
-lemma prod_modPowEtaleEquiv [Fintype {x : ℝ // f.eval x = 0}] (hf : f ≠ 0) (hsq : Squarefree f)
+`Units.ModPow.realEquivOfEven`: the degree-2 factors contribute the positive `Complex.normSq`. -/
+lemma prod_modPowEtaleEquiv [Fintype {x : ℝ // f.eval x = 0}] (hsq : Squarefree f)
     (g : Units.ModPow (AdjoinRoot f) 2) :
-    (∏ x : {x : ℝ // f.eval x = 0}, modPowEtaleEquiv hf hsq g x)
+    (∏ x : {x : ℝ // f.eval x = 0}, modPowEtaleEquiv hsq g x)
       = Units.ModPow.realEquivOfEven two_ne_zero even_two
           (Units.ModPow.map (Algebra.norm ℝ) 2 g) := by
+  have := Factors.finite hsq.ne_zero
+  have := Fintype.ofFinite {p : f.Factors // (p : ℝ[X]).natDegree = 2}
   induction g using QuotientGroup.induction_on with
   | H u =>
-    have hb := normM_eq_prod_modPowEtale hf hsq u.isUnit
-    rw [IsUnit.unit_of_val_units] at hb
-    exact hb.symm
-
-/-- If the norm class of a unit `a` of `ℝ[X]/f` is trivial, then the product of its values at the
-real roots is nonnegative (the complex factors give the positive `normSq`). -/
-lemma prod_val_nonneg_of_map_norm_eq_one [Fintype {x : ℝ // f.eval x = 0}] (hf : f ≠ 0)
-    (hsq : Squarefree f) {a : AdjoinRoot f} (ha : IsUnit a)
-    (h : Units.ModPow.map (Algebra.norm ℝ) 2 (QuotientGroup.mk ha.unit) = 1) :
-    0 ≤ ∏ x : {x : ℝ // f.eval x = 0}, (etaleEquiv hf hsq a).1 x := by
-  have := Factors.finite hf
-  have := Fintype.ofFinite {p : f.Factors // (p : ℝ[X]).natDegree = 2}
-  rw [Units.ModPow.map_unit, Units.ModPow.mk_eq_one_iff_isSquare, IsUnit.unit_spec,
-    Real.isSquare_iff, norm_etale hf hsq a] at h
-  have hpos : (0:ℝ) < ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2},
-      ((etaleEquiv hf hsq a).2 p).normSq := by
-    refine Finset.prod_pos fun p _ ↦ Complex.normSq_pos.mpr ?_
-    exact ((Prod.isUnit_iff.mp (ha.map (etaleEquiv hf hsq))).2.map (Pi.evalMonoidHom _ p)).ne_zero
-  exact (mul_nonneg_iff_of_pos_right hpos).mp h
+    simp only [modPowEtaleEquiv_mk, ← map_prod, Units.ModPow.map_mk,
+      Units.ModPow.realEquivOfEven_mk]
+    refine Real.unitsSign_congr ?_
+    simp only [Units.coe_prod, Units.coe_map, MonoidHom.comp_apply, Pi.evalMonoidHom_apply,
+      MonoidHom.coe_fst, Units.coe_mapEquiv]
+    have hpos : 0 < ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2},
+        ((etaleEquiv hsq u).2 p).normSq := by
+      refine Finset.prod_pos fun p _ ↦ Complex.normSq_pos.mpr ?_
+      exact ((Prod.isUnit_iff.mp (u.isUnit.map (etaleEquiv hsq))).2.map
+        (Pi.evalMonoidHom _ p)).ne_zero
+    rw [norm_etale hsq u, mul_pos_iff_of_pos_right hpos]
+    rfl
 
 end Polynomial
 
