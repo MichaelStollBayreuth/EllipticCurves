@@ -454,9 +454,10 @@ lemma sUnitLog_apply (x : Additive (S.unit K)) (w : S) :
     sUnitLog K S x w = Multiplicative.toAdd (sUnitValuation K S (Additive.toMul x) w) :=
   rfl
 
+variable {K S} in
 /-- The kernel of `IsDedekindDomain.sUnitLog` is the kernel of `IsDedekindDomain.sUnitValuation`,
 i.e. the `∅`-units. -/
-lemma mem_ker_sUnitLog_iff (x : Additive (S.unit K)) :
+lemma mem_ker_sUnitLog_iff {x : Additive (S.unit K)} :
     x ∈ LinearMap.ker (sUnitLog K S) ↔
       Additive.toMul x ∈ MonoidHom.ker (sUnitValuation K S) := by
   simp only [LinearMap.mem_ker, MonoidHom.mem_ker]
@@ -478,10 +479,10 @@ noncomputable def sUnitLogKerEquiv : ↥(LinearMap.ker (sUnitLog K S)) ≃ₗ[�
   AddEquiv.toIntLinearEquiv <|
     AddEquiv.trans
       { toFun := fun x ↦ Additive.ofMul
-          (⟨Additive.toMul x.val, (mem_ker_sUnitLog_iff K S _).mp x.prop⟩ :
+          (⟨Additive.toMul x.val, mem_ker_sUnitLog_iff.mp x.prop⟩ :
             ↥(MonoidHom.ker (sUnitValuation K S)))
         invFun := fun y ↦ ⟨Additive.ofMul ((Additive.toMul y : _) : S.unit K),
-          (mem_ker_sUnitLog_iff K S _).mpr (Additive.toMul y).prop⟩
+          mem_ker_sUnitLog_iff.mpr (Additive.toMul y).prop⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl }
@@ -653,7 +654,7 @@ lemma ker_selmerGroupFromUnits_le [NeZero n] :
   rw [MonoidHom.mem_ker] at hu ⊢
   have : (QuotientGroup.mk (u : Kˣ) : Units.ModPow K n) = 1 := congr(Subtype.val $hu)
   obtain ⟨w, hw⟩ := Units.ModPow.mk_eq_one_iff.mp this
-  exact (nthRootClass_eq_one_iff _ _ (NeZero.ne n) u).mpr ⟨1, w, by rwa [map_one, one_mul]⟩
+  exact (nthRootClass_eq_one_iff (NeZero.ne n)).mpr ⟨1, w, by rwa [map_one, one_mul]⟩
 
 /-- The right-hand map of the fundamental exact sequence: a Selmer class is sent to the ideal
 class of the `n`-th root of the principal ideal `(u)` of any representative `u`, in the class
@@ -689,8 +690,7 @@ theorem ker_toSClassGroup [NeZero n] :
     (toSClassGroup K S n).ker = (sUnitToSelmer K S n).range := by
   ext x
   obtain ⟨u, rfl⟩ := selmerGroupFromUnits_surjective K S n x
-  rw [MonoidHom.mem_ker, toSClassGroup_selmerGroupFromUnits,
-    nthRootClass_eq_one_iff _ _ (NeZero.ne n)]
+  rw [MonoidHom.mem_ker, toSClassGroup_selmerGroupFromUnits, nthRootClass_eq_one_iff (NeZero.ne n)]
   simp only [MonoidHom.mem_range, Subtype.ext_iff, coe_sUnitToSelmer, coe_selmerGroupFromUnits,
     eq_comm (b := (QuotientGroup.mk (u : Kˣ) : Units.ModPow K n)), Units.ModPow.mk_eq_mk_iff]
   refine (S.unitEquivUnitsInteger K).symm.toEquiv.exists_congr fun a ↦ exists_congr fun w ↦ ?_

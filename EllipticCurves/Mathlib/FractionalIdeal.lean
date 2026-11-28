@@ -406,9 +406,10 @@ lemma nthRootClass_apply (n : ℕ) (u : unitsNDivisible R K n) :
       ClassGroup.mk K (nthRootHom R K n (unitsNDivisibleToNDivisible R K n u)) :=
   rfl
 
+variable {R K} in
 /-- **Exactness of the fundamental sequence at the middle spot**: the `n`-th-root class of `u`
 vanishes exactly when `u` is a unit of `R` times an `n`-th power. -/
-lemma nthRootClass_eq_one_iff {n : ℕ} (hn : n ≠ 0) (u : unitsNDivisible R K n) :
+lemma nthRootClass_eq_one_iff {n : ℕ} (hn : n ≠ 0) {u : unitsNDivisible R K n} :
     nthRootClass R K n u = 1 ↔
       ∃ (a : Rˣ) (w : Kˣ), (u : Kˣ) = Units.map (algebraMap R K : R →* K) a * w ^ n := by
   simp_rw [nthRootClass_apply, ClassGroup.mk_eq_one_iff_exists, eq_comm (b := nthRootHom _ _ _ _),
