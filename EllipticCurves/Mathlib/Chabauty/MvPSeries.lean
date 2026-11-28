@@ -66,6 +66,40 @@ theorem Finsupp.tendsto_degree_cofinite {ι : Type*} [Finite ι] :
   rw [Filter.eventually_cofinite]
   exact (Finsupp.finite_of_degree_le b).subset fun d hd ↦ le_of_lt (by simpa using hd)
 
+/-- Unlike `tendsto_mul_cofinite_nhds_zero`, the second factor may depend on the first index,
+and no continuity of the multiplication is needed. Both linearity conditions are used: for an
+open two-sided ideal `I`, the product lies in `I` because `f a ∈ I` for all but finitely many
+`a`, and for each remaining `a` because `g a b ∈ I` for all but finitely many `b`. -/
+theorem IsLinearTopology.tendsto_mul_cofinite_nhds_zero {α β R : Type*} [Ring R]
+    [TopologicalSpace R] [IsLinearTopology R R] [IsLinearTopology Rᵐᵒᵖ R] {f : α → R}
+    {g : α → β → R} (hf : Tendsto f cofinite (𝓝 0)) (hg : ∀ a, Tendsto (g a) cofinite (𝓝 0)) :
+    Tendsto (fun p : α × β ↦ f p.1 * g p.1 p.2) cofinite (𝓝 0) := by
+  simp only [IsLinearTopology.hasBasis_twoSidedIdeal.tendsto_right_iff, eventually_cofinite,
+    SetLike.mem_coe] at hf hg ⊢
+  intro I hI
+  refine ((hf I hI).biUnion fun a _ ↦ (hg a I hI).image (Prod.mk a)).subset ?_
+  intro ⟨a, b⟩ h
+  simp only [Set.mem_iUnion, Set.mem_image, Set.mem_ofPred_eq, Prod.mk.injEq]
+  exact ⟨a, fun ha ↦ h (I.mul_mem_right _ _ ha), b, fun hb ↦ h (I.mul_mem_left _ _ hb), rfl, rfl⟩
+
+/-- The `HasSum` form of `MvPowerSeries.coeff_subst`: the sum has finite support, so it holds
+for any topology on `S`. -/
+theorem MvPowerSeries.hasSum_coeff_subst {σ τ R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [TopologicalSpace S] {a : σ → MvPowerSeries τ S} (ha : HasSubst a)
+    (f : MvPowerSeries σ R) (e : τ →₀ ℕ) :
+    HasSum (fun d ↦ coeff d f • coeff e (d.prod fun s n ↦ a s ^ n)) (coeff e (subst a f)) := by
+  rw [coeff_subst ha f e, ← tsum_eq_finsum (L := .unconditional _) (coeff_subst_finite ha f e)]
+  exact (summable_of_hasFiniteSupport (coeff_subst_finite ha f e)).hasSum
+
+/-- A nonconstant monomial evaluated at a point whose coordinates lie in an ideal `I` lies
+in `I`. -/
+theorem Ideal.finsuppProd_pow_mem {σ R : Type*} [CommSemiring R] {I : Ideal R} {z : σ → R}
+    (hz : ∀ i, z i ∈ I) {d : σ →₀ ℕ} (hd : d ≠ 0) :
+    (d.prod fun s e ↦ z s ^ e) ∈ I := by
+  obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hd
+  exact I.prod_mem hi <|
+    I.pow_mem_of_mem (hz i) _ <| Nat.pos_of_ne_zero <| Finsupp.mem_support_iff.mp hi
+
 namespace ChabautyColeman
 
 namespace MvPSeries
@@ -283,22 +317,6 @@ theorem evalT_prod (z : σ → O) {ι : Type*} {b : ι → MvPowerSeries σ O}
 
 variable {τ : Type*}
 
-/-- Unlike `tendsto_mul_cofinite_nhds_zero`, the second factor may depend on the first index,
-and no continuity of the multiplication is needed. Both linearity conditions are used: for an
-open two-sided ideal `I`, the product lies in `I` because `f a ∈ I` for all but finitely many
-`a`, and for each remaining `a` because `g a b ∈ I` for all but finitely many `b`. -/
-theorem _root_.IsLinearTopology.tendsto_mul_cofinite_nhds_zero {α β R : Type*} [Ring R]
-    [TopologicalSpace R] [IsLinearTopology R R] [IsLinearTopology Rᵐᵒᵖ R] {f : α → R}
-    {g : α → β → R} (hf : Tendsto f cofinite (𝓝 0)) (hg : ∀ a, Tendsto (g a) cofinite (𝓝 0)) :
-    Tendsto (fun p : α × β ↦ f p.1 * g p.1 p.2) cofinite (𝓝 0) := by
-  simp only [IsLinearTopology.hasBasis_twoSidedIdeal.tendsto_right_iff, eventually_cofinite,
-    SetLike.mem_coe] at hf hg ⊢
-  intro I hI
-  refine ((hf I hI).biUnion fun a _ ↦ (hg a I hI).image (Prod.mk a)).subset ?_
-  intro ⟨a, b⟩ h
-  simp only [Set.mem_iUnion, Set.mem_image, Set.mem_ofPred_eq, Prod.mk.injEq]
-  exact ⟨a, fun ha ↦ h (I.mul_mem_right _ _ ha), b, fun hb ↦ h (I.mul_mem_left _ _ hb), rfl, rfl⟩
-
 /-- Joint summability of the terms `coeff_m g · coeff_e(∏ aᵐ) · zᵉ` over `(m, e)`: the double
 series behind `ChabautyColeman.MvPSeries.evalT_subst`. -/
 private theorem summable_subst_terms (z : τ → O) {a : σ → MvPowerSeries τ O}
@@ -310,15 +328,6 @@ private theorem summable_subst_terms (z : τ → O) {a : σ → MvPowerSeries τ
     IsLinearTopology.tendsto_mul_cofinite_nhds_zero hg fun m ↦
       IsLinearTopology.tendsto_mul_zero_of_left _ (fun e ↦ e.prod fun s e ↦ z s ^ e)
         (decay_prod ha m)
-
-/-- The `HasSum` form of `MvPowerSeries.coeff_subst`: the sum has finite support, so it holds
-for any topology on `S`. -/
-theorem _root_.MvPowerSeries.hasSum_coeff_subst {R S : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] [TopologicalSpace S] {a : σ → MvPowerSeries τ S} (ha : HasSubst a)
-    (f : MvPowerSeries σ R) (e : τ →₀ ℕ) :
-    HasSum (fun d ↦ coeff d f • coeff e (d.prod fun s n ↦ a s ^ n)) (coeff e (subst a f)) := by
-  rw [coeff_subst ha f e, ← tsum_eq_finsum (L := .unconditional _) (coeff_subst_finite ha f e)]
-  exact (summable_of_hasFiniteSupport (coeff_subst_finite ha f e)).hasSum
 
 /-- **`evalT` composes with substitution**: evaluating a formal substitution at `z` is
 evaluating the outer series at the family of values of the inner series. Both `g` and each
@@ -384,18 +393,6 @@ theorem eval_sub (h₁ h₂ : MvPowerSeries σ O) :
     eval z₀ (h₁ - h₂) = eval z₀ h₁ - eval z₀ h₂ := by
   simpa using map_sub (evalRingHom hz₀) h₁ h₂
 
--- lint: allow omit: helper inside a section that includes hz₀
-omit hz₀ in
-/-- A nonconstant monomial evaluated at a point whose coordinates lie in an ideal `I` lies
-in `I`. -/
-theorem _root_.Ideal.finsuppProd_pow_mem {R : Type*} [CommSemiring R] {I : Ideal R} {z : σ → R}
-    (hz : ∀ i, z i ∈ I) {d : σ →₀ ℕ} (hd : d ≠ 0) :
-    (d.prod fun s e ↦ z s ^ e) ∈ I := by
-  obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hd
-  exact I.prod_mem hi <|
-    I.pow_mem_of_mem (hz i) _ <| Nat.pos_of_ne_zero <| Finsupp.mem_support_iff.mp hi
-
-include hz₀ in
 /-- The value of a multivariate power series at a point of the maximal ideal is
 congruent to its constant coefficient modulo the maximal ideal. -/
 theorem eval_sub_constantCoeff_mem (hmem : ∀ i, z₀ i ∈ maximalIdeal O)
@@ -411,7 +408,6 @@ theorem eval_sub_constantCoeff_mem (hmem : ∀ i, z₀ i ∈ maximalIdeal O)
   have := ((hasSum_eval hz₀ h).update 0 0).tsum_eq ▸ tsum_mem isClosed_maximalIdeal hval
   simpa [neg_add_eq_sub] using this
 
-include hz₀ in
 /-- Values of a power series with constant coefficient in the maximal ideal lie in the
 maximal ideal. -/
 theorem eval_mem_maximalIdeal (hmem : ∀ i, z₀ i ∈ maximalIdeal O)
@@ -422,7 +418,7 @@ theorem eval_mem_maximalIdeal (hmem : ∀ i, z₀ i ∈ maximalIdeal O)
 
 section algHomCompat
 
-variable {τ : Type*} {ψ : MvPowerSeries τ O →ₐ[O] MvPowerSeries σ O} (hψ : Continuous ψ)
+variable {ψ : MvPowerSeries τ O →ₐ[O] MvPowerSeries σ O} (hψ : Continuous ψ)
 
 include hψ
 
@@ -467,7 +463,7 @@ end algHomCompat
 
 section subst
 
-variable {τ : Type*} {a : τ → MvPowerSeries σ O} (ha : MvPowerSeries.HasSubst a)
+variable {a : τ → MvPowerSeries σ O} (ha : MvPowerSeries.HasSubst a)
 
 include ha
 
