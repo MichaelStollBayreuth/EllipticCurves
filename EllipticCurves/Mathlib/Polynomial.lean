@@ -108,7 +108,6 @@ private lemma resultant_derivative_X_sub_C_mul [Nontrivial R] (hg : g.Monic)
     resultant_add_mul_derivative hg hdeg x] at h
   rw [hder, h]; ring
 
-/-- The discriminant of `(X - C r) * g` for monic `g` is `g.discr * g.eval r ^ 2`. -/
 theorem discr_X_sub_C_mul (hg : g.Monic) (r : R) :
     ((X - C r) * g).discr = g.discr * g.eval r ^ 2 := by
   nontriviality R
