@@ -27,7 +27,11 @@ product topologies, for any topologies on the coefficient rings for which `R` ac
 on `S` — each coefficient of `subst a f` is a fixed finite linear combination of coefficients
 of `f`. (The prime distinguishes it from Mathlib's `MvPowerSeries.continuous_subst`, which
 assumes discrete uniformities.) The coefficient lemma `MvPowerSeries.coeff_single_mul_X` reads
-off the linear coefficients of a product `φ * X s`.
+off the linear coefficients of a product `φ * X s`, and `MvPowerSeries.coeff_single_subst_of_eq_X`
+the coefficients of `X t ^ n` in `subst a f` for a family `a` sending one variable to `X t` and
+all others to `0`. An iterated substitution `subst b (subst a f)` of a series without constant
+term vanishes when `subst b` kills every `a s` (`MvPowerSeries.subst_subst_eq_zero`), and over a
+nontrivial ring the variables are nonzero (`MvPowerSeries.X_ne_zero`).
 -/
 
 @[expose] public section
@@ -56,12 +60,47 @@ end Derivation
 
 namespace MvPowerSeries
 
+theorem X_ne_zero {σ R : Type*} [Semiring R] [Nontrivial R] (s : σ) :
+    (X s : MvPowerSeries σ R) ≠ 0 :=
+  fun h ↦ by simpa using congr(coeff (Finsupp.single s 1) $h)
+
 theorem coeff_single_mul_X {σ R : Type*} [Semiring R] [DecidableEq σ] (φ : MvPowerSeries σ R)
     (s t : σ) : coeff (Finsupp.single t 1) (φ * X s) = if s = t then constantCoeff φ else 0 := by
   rw [X_def, coeff_mul_monomial]
   obtain rfl | h := eq_or_ne s t
   · simp
   · simp [Finsupp.single_le_iff, h]
+
+-- for a substitution `a` sending `s₀` to `X t` and every other variable to `0`, only the term
+-- `d = single s₀ n` of `MvPowerSeries.coeff_subst` contributes to the coefficient of `X t ^ n`
+private lemma coeff_single_prod_pow_of_eq_X {σ τ R : Type*} [CommSemiring R] [DecidableEq σ]
+    {a : σ → MvPowerSeries τ R} {s₀ : σ} {t : τ} (ha₀ : a s₀ = X t) (ha : ∀ s ≠ s₀, a s = 0)
+    (d : σ →₀ ℕ) (n : ℕ) :
+    coeff (Finsupp.single t n) (d.prod fun s e ↦ a s ^ e) =
+      if d = Finsupp.single s₀ n then 1 else 0 := by
+  classical
+  by_cases hd : d.support ⊆ {s₀}
+  · rw [Finsupp.support_subset_singleton.mp hd,
+      Finsupp.prod_single_index (h := fun s e ↦ a s ^ e) (pow_zero _), ha₀, X_pow_eq,
+      coeff_monomial]
+    simp [Finsupp.single_eq_single_iff, eq_comm]
+  · obtain ⟨s, hs, hss₀⟩ := Finset.not_subset.mp hd
+    rw [Finsupp.prod, Finset.prod_eq_zero hs (by rw [ha s (by simpa using hss₀),
+      zero_pow (Finsupp.mem_support_iff.mp hs)]), map_zero, ite_eq_right]
+    exact fun h ↦ hd (h ▸ Finsupp.support_single_subset)
+
+/-- If `a` sends `s₀` to `X t` and every other variable to `0`, the coefficient of `X t ^ n` in
+`subst a f` is the image of the coefficient of `X s₀ ^ n` in `f`. -/
+theorem coeff_single_subst_of_eq_X {σ τ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {a : σ → MvPowerSeries τ S} {s₀ : σ} {t : τ} (ha₀ : a s₀ = X t) (ha : ∀ s ≠ s₀, a s = 0)
+    (f : MvPowerSeries σ R) (n : ℕ) :
+    coeff (Finsupp.single t n) (subst a f) = algebraMap R S (coeff (Finsupp.single s₀ n) f) := by
+  classical
+  have hS : HasSubst a := ⟨fun s ↦ by by_cases h : s = s₀ <;> simp [h, ha₀, ha],
+    fun _ ↦ (Set.finite_singleton s₀).subset fun s hs ↦ by_contra fun h ↦ hs (by simp [ha s h])⟩
+  simp_rw [coeff_subst hS, coeff_single_prod_pow_of_eq_X ha₀ ha, smul_ite, smul_zero]
+  rw [finsum_eq_single _ (Finsupp.single s₀ n) fun d hd ↦ ite_eq_right hd, ite_eq_left rfl,
+    Algebra.smul_def, mul_one]
 
 variable {σ R : Type*} [CommRing R]
 
@@ -104,6 +143,13 @@ theorem constantCoeff_subst_of_constantCoeff_zero {τ : Type*}
       Finset.prod_eq_zero hs (by
         rw [map_pow, ha' s, zero_pow (Nat.pos_of_ne_zero
           (Finsupp.mem_support_iff.mp hs)).ne']), mul_zero]
+
+theorem subst_subst_eq_zero {τ υ : Type*} {a : σ → MvPowerSeries τ R}
+    {b : τ → MvPowerSeries υ R} (ha : HasSubst a) (hb : HasSubst b)
+    (hab : ∀ s, subst b (a s) = 0) {f : MvPowerSeries σ R} (hf : constantCoeff f = 0) :
+    subst b (subst a f) = 0 := by
+  rw [subst_comp_subst_apply ha hb, funext hab]
+  exact subst_zero_of_constantCoeff_zero hf
 
 /-- `pderiv s` is continuous for the product topology: each coefficient of the derivative is
 a fixed multiple of a single coefficient of the argument. This is what carries the calculus

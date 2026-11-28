@@ -21,24 +21,6 @@ curve, together with the inverse property `subst_inverseSeries_addSeries`.
 
 @[expose] public section
 
-namespace MvPowerSeries
-
-variable {σ R : Type*}
-
-theorem X_ne_zero [Semiring R] [Nontrivial R] (s : σ) : (X s : MvPowerSeries σ R) ≠ 0 :=
-  fun h ↦ by simpa using congr(coeff (Finsupp.single s 1) $h)
-
-variable [CommRing R]
-
-theorem subst_subst_eq_zero {τ υ : Type*} {a : σ → MvPowerSeries τ R}
-    {b : τ → MvPowerSeries υ R} (ha : HasSubst a) (hb : HasSubst b)
-    (hab : ∀ s, subst b (a s) = 0) {f : MvPowerSeries σ R} (hf : constantCoeff f = 0) :
-    subst b (subst a f) = 0 := by
-  rw [subst_comp_subst_apply ha hb, funext hab]
-  exact subst_zero_of_constantCoeff_zero hf
-
-end MvPowerSeries
-
 open ChabautyColeman PowerSeries IsDedekindDomain
 
 namespace WeierstrassCurve
