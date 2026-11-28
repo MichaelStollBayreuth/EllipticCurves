@@ -114,11 +114,10 @@ identity `WeierstrassCurve.Affine.aeval_f_mul_add_aeval_derivative_f_mul_eq_disc
 In this file: `WeierstrassCurve.Affine.badPrimes` (`S`) and its finiteness,
 `WeierstrassCurve.Affine.ringOfIntegersFactor`, `WeierstrassCurve.Affine.selmerGroupA` (`A(S,2)`,
 as a subgroup of `W.M`), and finally `WeierstrassCurve.Affine.range_μ_le_selmerGroupA`. The
-general ingredients `AdjoinRoot.isSeparable_of_separable` (so that
-`IsIntegralClosure.isDedekindDomain` applies to each factor),
-`IsDedekindDomain.HeightOneSpectrum.primesAbove` (the `S i`) and
-`IsDedekindDomain.selmerGroupAbove` are in `EllipticCurves.Mathlib.Polynomial` and
-`EllipticCurves.Mathlib.Basic`.
+general ingredient `AdjoinRoot.isSeparable_of_separable` (so that
+`IsIntegralClosure.isDedekindDomain` applies to each factor) is in
+`EllipticCurves.Mathlib.Polynomial`, and `IsDedekindDomain.HeightOneSpectrum.primesAbove` (the
+primes of a factor above `S`) in `EllipticCurves.Mathlib.Basic`.
 -/
 
 section Cubic
@@ -659,7 +658,8 @@ variable (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFraction
 its ring of integers lying above the primes in `S`. -/
 noncomputable def selmerGroupFactor (p : W.f.Factors) :
     Subgroup (Units.ModPow (𝕃 p) 2) :=
-  IsDedekindDomain.selmerGroupAbove R (W.ringOfIntegersFactor R p) (𝕃 p) S 2
+  selmerGroup (R := W.ringOfIntegersFactor R p) (K := 𝕃 p)
+    (S := HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S) (n := 2)
 
 /-- `A(S,2)`, as a subgroup of `W.M`: the classes whose image in each field factor lies in the
 `2`-Selmer group of that factor, under the decomposition `AdjoinRoot.modPowEquivPiFactors` of the

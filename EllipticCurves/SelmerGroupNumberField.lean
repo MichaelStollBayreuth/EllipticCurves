@@ -1020,7 +1020,7 @@ private lemma card_selmerGroupFactor (h2 : (2 : 𝓞 F) ∉ v.asIdeal) (q : 𝕎
       (AdjoinRoot (q : F_[v][X])) :=
     isFractionRing_ringOfIntegersFactor (W := 𝕎[v]) 𝒪_[v] q
   -- identify the factor Selmer group with `L(∅, 2)` and count via the interface statement
-  rw [selmerGroupFactor, IsDedekindDomain.selmerGroupAbove_empty]
+  rw [selmerGroupFactor, HeightOneSpectrum.primesAbove_empty]
   exact HeightOneSpectrum.card_selmerGroup_integralClosure (K := F) v
     (AdjoinRoot (q : F_[v][X])) h2
 

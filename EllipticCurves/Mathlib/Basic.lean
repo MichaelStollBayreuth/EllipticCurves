@@ -31,7 +31,7 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   with values in a monoid.
 * `IsDedekindDomain.HeightOneSpectrum.finite_setOf_valuation_ne_one`,
   `IsDedekindDomain.HeightOneSpectrum.primesAbove` and its finiteness
-  `IsDedekindDomain.HeightOneSpectrum.primesAbove_finite`, `IsDedekindDomain.selmerGroupAbove`,
+  `IsDedekindDomain.HeightOneSpectrum.primesAbove_finite`,
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_iff`,
   `IsDedekindDomain.HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log`,
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective`,
@@ -633,27 +633,6 @@ lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_finite [Module.IsTorsionFre
     (fun a _ b _ hab ↦ HeightOneSpectrum.ext hab)
 
 end
-
-variable [IsDedekindDomain B]
-
-/-- The `S`-Selmer group of `L`, where `B` is a Dedekind domain with fraction field `L` and `S`
-is a set of primes of `R`: the classes of `Lˣ` modulo `n`-th powers whose valuation is divisible
-by `n` at every prime of `B` not lying above `S`. -/
-def IsDedekindDomain.selmerGroupAbove (L : Type*) [Field L] [Algebra B L] [IsFractionRing B L]
-    (S : Set (HeightOneSpectrum R)) (n : ℕ) : Subgroup (Units.ModPow L n) :=
-  selmerGroup (R := B) (K := L) (S := HeightOneSpectrum.primesAbove R B S) (n := n)
-
-lemma IsDedekindDomain.mem_selmerGroupAbove_iff (L : Type*) [Field L] [Algebra B L]
-    [IsFractionRing B L] (S : Set (HeightOneSpectrum R)) (n : ℕ) (x : Units.ModPow L n) :
-    x ∈ selmerGroupAbove R B L S n ↔
-      ∀ w ∉ HeightOneSpectrum.primesAbove R B S, w.valuationOfNeZeroMod n x = 1 :=
-  Iff.rfl
-
-lemma IsDedekindDomain.selmerGroupAbove_empty (L : Type*) [Field L] [Algebra B L]
-    [IsFractionRing B L] (n : ℕ) :
-    selmerGroupAbove R B L (∅ : Set (HeightOneSpectrum R)) n =
-      selmerGroup (R := B) (K := L) (S := (∅ : Set (HeightOneSpectrum B))) (n := n) := by
-  rw [selmerGroupAbove, HeightOneSpectrum.primesAbove_empty]
 
 end PrimesAbove
 

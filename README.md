@@ -210,7 +210,7 @@ Beyond the formal-group files above, [`EllipticCurves/Mathlib/`](EllipticCurves/
   finitely generated, of rank `rank R^× + #S`).
 * [`Basic.lean`](EllipticCurves/Mathlib/Basic.lean): general-purpose ingredients on groups,
   valuations and Dedekind domains, e.g. the primes of an extension lying above a set of primes
-  and the Selmer group above them (`IsDedekindDomain.selmerGroupAbove`).
+  (`IsDedekindDomain.HeightOneSpectrum.primesAbove`).
 * [`Polynomial.lean`](EllipticCurves/Mathlib/Polynomial.lean): the decomposition of an étale
   algebra `K[X]/(f)` (for `f` squarefree) into a product of field factors, norms on `AdjoinRoot`
   via resultants (`AdjoinRoot.norm_mk_eq_resultant`) and as products over the field factors

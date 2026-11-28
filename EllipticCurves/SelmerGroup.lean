@@ -388,7 +388,7 @@ theorem card_selmerGroupFactor_empty_le [CharZero K] (p : W.f.Factors)
       2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor R p)ˣ) + 1) := by
   have : CharZero (AdjoinRoot (p : K[X])) :=
     charZero_of_injective_algebraMap (algebraMap K (AdjoinRoot (p : K[X]))).injective
-  rw [selmerGroupFactor, selmerGroupAbove_empty, ← Units.card_modPow_two _ (by simp)]
+  rw [selmerGroupFactor, HeightOneSpectrum.primesAbove_empty, ← Units.card_modPow_two _ (by simp)]
   exact card_selmerGroup_empty_le (AdjoinRoot (p : K[X])) 2
 
 variable [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor R p))]
