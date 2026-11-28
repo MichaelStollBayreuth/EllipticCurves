@@ -195,14 +195,6 @@ open Polynomial
 variable {L Γ : Type*} [CommRing L] [LinearOrderedCommGroupWithZero Γ] (v : Valuation L Γ)
   {t a b : L}
 
-lemma Valuation.map_natCast_le_one {R : Type*} [Ring R] (v : Valuation R Γ) (n : ℕ) :
-    v (n : R) ≤ 1 := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rw [Nat.cast_succ]
-    exact (v.map_add _ _).trans (max_le ih v.map_one.le)
-
 /-- If a product of two integral elements is a unit, then each factor is a unit. -/
 lemma Valuation.eq_one_of_mul_eq_one (ha : v a ≤ 1) (hb : v b ≤ 1) (hab : v (a * b) = 1) :
     v a = 1 := by

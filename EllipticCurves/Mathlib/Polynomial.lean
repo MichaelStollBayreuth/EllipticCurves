@@ -127,14 +127,6 @@ lemma mem_degreeLT_natDegree_iff {q : R[X]} (hg : g ≠ 0) :
     q ∈ degreeLT R g.natDegree ↔ q.degree < g.degree := by
   rw [mem_degreeLT, degree_eq_natDegree hg]
 
-/-- A monic real polynomial that is irreducible of degree `2` is positive definite: being
-irreducible of degree `> 1` it has no real root, and its leading coefficient is `1 > 0`. -/
-theorem eval_pos_of_monic_of_irreducible_of_natDegree_eq_two {q : ℝ[X]}
-    (hm : q.Monic) (hirr : Irreducible q) (hd : q.natDegree = 2) (x : ℝ) : 0 < q.eval x :=
-  zero_lt_eval_of_roots_lt_of_leadingCoeff_nonneg
-    (fun y hy ↦ absurd hy (hirr.not_isRoot_of_natDegree_ne_one (by lia)))
-    (hm.leadingCoeff ▸ zero_le_one)
-
 section
 
 variable [Nontrivial R] {q : R[X]} {n : ℕ}
@@ -367,17 +359,6 @@ lemma degreeLTEquiv_apply [Nontrivial R] (hg : g.Monic)
     (q : degreeLT R g.natDegree) :
     degreeLTEquiv hg q = mk g (q : R[X]) :=
   rfl
-
-/-- For a monic irreducible quadratic `q : ℝ[X]`, the field `ℝ[X]/(q)` is `ℂ`: it is a degree-`2`
-(hence not `ℝ`) algebraic extension of `ℝ`, and every such extension is `ℝ` or `ℂ`. -/
-theorem nonempty_algEquiv_complex {q : ℝ[X]} (hm : q.Monic) (hirr : Irreducible q)
-    (hd : q.natDegree = 2) : Nonempty (AdjoinRoot q ≃ₐ[ℝ] ℂ) := by
-  have : Fact (Irreducible q) := ⟨hirr⟩
-  have : FiniteDimensional ℝ (AdjoinRoot q) := (powerBasis' hm).finite
-  refine (Real.nonempty_algEquiv_or (AdjoinRoot q)).resolve_left fun ⟨e⟩ ↦
-    absurd e.toLinearEquiv.finrank_eq (by
-      rw [Module.finrank_self, (powerBasis' hm).finrank, powerBasis'_dim, hd]
-      norm_num)
 
 /-- The norm of `mk g p` is the determinant of multiplication by `p` on `R[X]_(g.natDegree)`,
 because `degreeLTEquiv hg` conjugates the latter into multiplication by `mk g p`. -/
@@ -723,18 +704,6 @@ lemma modPowEquivPiFactors_unit (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ) {a
       ((ha.map (projFactor hf hsq p)).unit :
         Units.ModPow (AdjoinRoot (p : K[X])) n) :=
   (modPowEquivPiFactors_mk ..).trans (congrArg _ (Units.ext rfl))
-
-/-- The class of a unit of `K[X]/(f)` is trivial exactly when its components at all field
-factors are trivial. -/
-lemma modPow_mk_eq_one_iff_forall_factors (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ)
-    (u : (AdjoinRoot f)ˣ) :
-    (QuotientGroup.mk u : Units.ModPow (AdjoinRoot f) n) = 1 ↔
-      ∀ p : f.Factors,
-        (QuotientGroup.mk (Units.map (projFactor hf hsq p).toMonoidHom u) :
-          Units.ModPow (AdjoinRoot (p : K[X])) n) = 1 := by
-  rw [← map_eq_one_iff (modPowEquivPiFactors hf hsq n) (modPowEquivPiFactors hf hsq n).injective,
-    funext_iff]
-  exact forall_congr' fun p ↦ by rw [modPowEquivPiFactors_mk, Pi.one_apply]
 
 /-- The norm of an element of `K[X]/(f)` is the product of the norms of its components in the
 field factors. -/
