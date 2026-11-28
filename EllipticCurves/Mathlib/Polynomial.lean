@@ -167,10 +167,6 @@ lemma divByMonic_mem_degreeLT (hg : g.Monic)
   by_contra! hcon
   exact h <| (divByMonic_eq_zero_iff hg).mpr <| degree_lt_degree hcon
 
-lemma eq_zero_of_monic_dvd_of_degree_lt (hg : g.Monic) (hdvd : g ∣ q)
-    (hq : q.degree < g.degree) : q = 0 :=
-  ((modByMonic_eq_self_iff hg).mpr hq).symm.trans <| (modByMonic_eq_zero_iff_dvd hg).mpr hdvd
-
 private lemma Monic.divMod_mul_add (hg : g.Monic) (v u : R[X]) :
     (g * v + u) /ₘ g = v + u /ₘ g ∧ (g * v + u) %ₘ g = u %ₘ g := by
   refine div_modByMonic_unique _ _ hg ⟨?_, degree_modByMonic_lt u hg⟩
@@ -353,11 +349,8 @@ noncomputable def degreeLTEquiv [Nontrivial R] (hg : g.Monic) :
   ofBijective ((mkₐ g).toLinearMap ∘ₗ (degreeLT R g.natDegree).subtype) <| by
     constructor
     · intro ⟨q, hq⟩ ⟨q', hq'⟩ h
-      replace h : mk g q = mk g q' := h
-      rw [mk_eq_mk] at h
       rw [mem_degreeLT_natDegree_iff hg.ne_zero] at hq hq'
-      refine Subtype.ext (sub_eq_zero.mp <| eq_zero_of_monic_dvd_of_degree_lt hg h ?_)
-      exact (degree_sub_le q q').trans_lt (max_lt hq hq')
+      exact Subtype.ext ((mk_eq_mk_iff_of_degree_lt hg hq hq').mp h)
     · intro a
       obtain ⟨q, rfl⟩ := mk_surjective a
       exact ⟨⟨q %ₘ g, modByMonic_mem_degreeLT hg q⟩, mk_modByMonic hg q⟩
