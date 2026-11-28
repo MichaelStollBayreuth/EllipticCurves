@@ -307,20 +307,12 @@ lemma isMaximal_map_asIdeal {v : HeightOneSpectrum R} (hv : v ∉ S) :
     (v.isMaximal.eq_of_le (hM.isPrime.comap f).ne_top hcle).symm
   rwa [← map_comap_eq K S M, hceq] at hM
 
-/-- The extension of `v` to `𝒪_S` is a nonzero ideal: `v` is nonzero and the map is injective. -/
-lemma map_asIdeal_ne_bot {v : HeightOneSpectrum R} (hv : v ∉ S) :
-    Ideal.map (algebraMap R (S.integer K)) v.asIdeal ≠ ⊥ := by
-  intro h
-  refine v.ne_bot ?_
-  rw [← comap_map_asIdeal K S hv, h,
-    Ideal.comap_bot_of_injective _ (FaithfulSMul.algebraMap_injective R (S.integer K))]
-
 /-- The prime of `𝒪_S` above a prime `v ∉ S` of `R`: the extension of `v`. -/
 noncomputable def primeOfNotMem {v : HeightOneSpectrum R} (hv : v ∉ S) :
     HeightOneSpectrum (S.integer K) where
   asIdeal := Ideal.map (algebraMap R (S.integer K)) v.asIdeal
   isPrime := (isMaximal_map_asIdeal K S hv).isPrime
-  ne_bot := map_asIdeal_ne_bot K S hv
+  ne_bot := Ideal.map_ne_bot_of_ne_bot v.ne_bot
 
 @[simp] lemma primeOfNotMem_asIdeal {v : HeightOneSpectrum R} (hv : v ∉ S) :
     (primeOfNotMem K S hv).asIdeal = Ideal.map (algebraMap R (S.integer K)) v.asIdeal :=
@@ -364,7 +356,7 @@ lemma comap_map_pow {v : HeightOneSpectrum R} (hv : v ∉ S) (n : ℕ) :
     (Ideal.map (algebraMap R (S.integer K)) (v.asIdeal ^ n)).comap
         (algebraMap R (S.integer K)) = v.asIdeal ^ n := by
   set f := algebraMap R (S.integer K) with hf
-  have hP0 : Ideal.map f v.asIdeal ≠ 0 := map_asIdeal_ne_bot K S hv
+  have hP0 : Ideal.map f v.asIdeal ≠ 0 := Ideal.map_ne_bot_of_ne_bot v.ne_bot
   have hPnu : ¬ IsUnit (Ideal.map f v.asIdeal) :=
     fun h ↦ map_asIdeal_ne_top K S hv (Ideal.isUnit_iff.mp h)
   refine le_antisymm ?_ Ideal.le_comap_map
