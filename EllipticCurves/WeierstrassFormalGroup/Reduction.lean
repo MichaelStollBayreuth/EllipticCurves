@@ -370,16 +370,6 @@ section
 
 variable [W.IsElliptic] [DecidableEq (v.adicCompletion K)] [CharZero K]
 
-/-- In the addition formula `x₃ = ℓ² + a₁ℓ - a₂ - x₁ - x₂` the term `ℓ²` dominates when the
-slope `ℓ` is non-integral and `a₁`, `a₂`, `x₁`, `x₂` are integral. -/
-theorem valuation_addX_of_one_lt {R Γ₀ : Type*} [CommRing R] [LinearOrderedCommMonoidWithZero Γ₀]
-    (v : Valuation R Γ₀) {W : Affine R} {x₁ x₂ ℓ : R} (ha₁ : v W.a₁ ≤ 1) (ha₂ : v W.a₂ ≤ 1)
-    (hx₁ : v x₁ ≤ 1) (hx₂ : v x₂ ≤ 1) (hℓ : 1 < v ℓ) :
-    v (W.addX x₁ x₂ ℓ) = v ℓ ^ 2 := by
-  rw [addX, sub_sub, sub_sub, sub_eq_add_neg]
-  exact v.map_sq_add_mul_add_of_one_lt ha₁
-    ((v.map_neg _).trans_le (v.map_add_le ha₂ (v.map_add_le hx₁ hx₂))) hℓ
-
 include hW in
 /-- If the tangent slope at an integral point whose reduction is `2`-torsion is large
 (`≥ exp 1`), the point's double lies in the kernel of reduction. -/
@@ -387,7 +377,7 @@ private lemma add_self_mem_filtration_of_slope {x₀ y₀ : v.adicCompletion K}
     (h₀ : W.Nonsingular x₀ y₀) (hx₀ : Valued.v x₀ ≤ 1) (hψ : y₀ ≠ W.negY x₀ y₀)
     (hs : exp (1 : ℤ) ≤ Valued.v (W.slope x₀ x₀ y₀ y₀)) :
     (.some x₀ y₀ h₀ : W.Point) + .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  rw [Point.add_some (fun hc ↦ hψ hc.2), some_mem_filtration, valuation_addX_of_one_lt Valued.v
+  rw [Point.add_some (fun hc ↦ hψ hc.2), some_mem_filtration, valuation_addX_of_one_lt
     (valued_a₁ hW) (valued_a₂ hW) hx₀ hx₀ ((one_lt_exp_iff.mpr one_pos).trans_le hs)]
   simpa using pow_le_pow_left' hs 2
 
@@ -457,12 +447,6 @@ lemma adicRed_neg (P : W.Point) : adicRed hW (-P) = - adicRed hW P := by
       · rw [Point.neg_some, adicRed_some_of_not_mem hW hx, adicRed_some_of_not_mem hW hx,
           Point.neg_some, Point.some.injEq]
         exact ⟨rfl, redCoord_negY hW _ _ _⟩
-
-/-- The partial derivative `W_Y` of a Weierstrass polynomial at `(x, y)` is `y - negY x y`. -/
-lemma evalEval_polynomialY_eq_sub_negY {S : Type*} [CommRing S] (W' : Affine S) (x y : S) :
-    W'.polynomialY.evalEval x y = y - W'.negY x y := by
-  rw [evalEval_polynomialY, negY]
-  ring
 
 open Polynomial Polynomial.Bivariate in
 /-- A polynomial over `𝒪_v` whose value at integral `(x, y)` has nonzero residue takes a value of

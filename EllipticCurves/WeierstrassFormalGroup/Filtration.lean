@@ -26,18 +26,6 @@ structure theorem: `E(K_v)` has a finite-index subgroup isomorphic to `(𝒪_v, 
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
 
-/-- At an argument `t` with `v t > 1`, the leading term dominates the value of a monic quadratic
-with integral coefficients. -/
-theorem Valuation.map_sq_add_mul_add_of_one_lt {R Γ₀ : Type*} [Ring R]
-    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {t a b : R} (ha : v a ≤ 1)
-    (hb : v b ≤ 1) (ht : 1 < v t) :
-    v (t ^ 2 + a * t + b) = v t ^ 2 := by
-  have hat : v (a * t) < v (t ^ 2) := by
-    rw [map_mul, map_pow]
-    exact (mul_le_of_le_one_left' ha).trans_lt (lt_self_pow₀ ht one_lt_two)
-  have h2 : v (t ^ 2 + a * t) = v t ^ 2 := by rw [v.map_add_eq_of_lt_left hat, map_pow]
-  rw [v.map_add_eq_of_lt_left (h2 ▸ hb.trans_lt (one_lt_pow₀ ht two_ne_zero)), h2]
-
 /-- An element of finite order is trivial if the monoid has no element of prime order. -/
 @[to_additive
 /-- An element of finite order is zero if the monoid has no element of prime order. -/]
@@ -429,12 +417,8 @@ private lemma sub_mem_filtration_of_slope {x₀ y₀ x y : v.adicCompletion K}
     (hx₀ : Valued.v x₀ ≤ 1) (hxI : Valued.v x ≤ 1)
     (hs : exp (1 : ℤ) ≤ Valued.v ((y - W.negY x₀ y₀) / (x - x₀))) :
     (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  have hb : Valued.v (-(W.a₂ + (x + x₀))) ≤ 1 :=
-    (Valuation.map_neg _ _).trans_le <| Valuation.map_add_le _ (valued_a₂ hW) <|
-      Valuation.map_add_le _ hxI hx₀
   rw [sub_eq_add_neg, Point.neg_some, Point.add_some (fun hc ↦ hxx hc.1), some_mem_filtration,
-    slope_of_X_ne hxx, addX, sub_sub, sub_sub, sub_eq_add_neg,
-    Valuation.map_sq_add_mul_add_of_one_lt _ (valued_a₁ hW) hb
+    slope_of_X_ne hxx, valuation_addX_of_one_lt (valued_a₁ hW) (valued_a₂ hW) hxI hx₀
       ((one_lt_exp_iff.mpr one_pos).trans_le hs)]
   simpa [← exp_nsmul] using pow_le_pow_left' hs 2
 
