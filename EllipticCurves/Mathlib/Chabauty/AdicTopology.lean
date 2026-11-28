@@ -79,17 +79,6 @@ theorem IsAdic.isTopologicallyNilpotent_of_mem (hI : IsAdic I) {a : R} (ha : a �
     simpa [IsTopologicallyNilpotent, hI.hasBasis_nhds_zero.tendsto_right_iff]
   exact fun m ↦ ⟨m, fun n hn ↦ Ideal.pow_le_pow_right hn (Ideal.pow_mem_pow ha _)⟩
 
-open Filter Topology in
-/-- In an `I`-adic ring, a family lying in growing powers of `I` (the exponents tending to
-`∞`) tends to `0`. -/
-theorem IsAdic.tendsto_zero_of_mem_pow (hI : IsAdic I) {γ : Type*} {l : Filter γ}
-    {g : γ → R} {e : γ → ℕ} (hg : ∀ i, g i ∈ I ^ e i) (he : Tendsto e l atTop) :
-    Tendsto g l (𝓝 0) := by
-  rw [hI.hasBasis_nhds_zero.tendsto_right_iff]
-  intro k _
-  filter_upwards [he.eventually_ge_atTop k] with i hi
-  exact Ideal.pow_le_pow_right hi (hg i)
-
 namespace IsLocalRing
 
 variable [IsLocalRing R] [Fact (IsAdic (maximalIdeal R))]

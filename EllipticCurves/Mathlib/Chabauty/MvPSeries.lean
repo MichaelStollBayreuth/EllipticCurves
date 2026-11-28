@@ -12,10 +12,6 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
 public import EllipticCurves.Mathlib.Chabauty.AdicTopology
 
-public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
-
-import EllipticCurves.Mathlib.Finsupp
-
 /-!
 # The p-adic kit: multivariate evaluation
 
@@ -42,54 +38,14 @@ The chain rule mentioned in the blueprint node is `MvPowerSeries.pderiv_subst` i
 `EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv`: Mathlib provides the formal partial
 derivative `MvPowerSeries.pderiv`, but no chain rule for `subst`.
 
-For power series whose coefficients *decay* (tend to `0` cofinitely), evaluation
-converges at *any* family of points of `O` — not only those in the maximal ideal —
-because the terms tend to `0` for a bounded point family; this is
-`ChabautyColeman.MvPSeries.evalT`, agreeing with `eval` where the latter converges
-(`ChabautyColeman.MvPSeries.evalT_eq_eval`).
-
-Blueprint nodes: `def:mv-eval`, `def:mv-evalT`.
+Blueprint node: `def:mv-eval`.
 -/
 
 @[expose] public section
 
 
-open MvPowerSeries IsLocalRing Filter Topology
+open MvPowerSeries IsLocalRing Filter
 open scoped MvPowerSeries.WithPiTopology
-
-/-- On `ι →₀ ℕ` with `ι` finite, the total degree tends to `∞` along the cofinite
-filter: only finitely many multi-indices have degree below any bound. -/
-theorem Finsupp.tendsto_degree_cofinite {ι : Type*} [Finite ι] :
-    Filter.Tendsto (Finsupp.degree : (ι →₀ ℕ) → ℕ) Filter.cofinite Filter.atTop := by
-  rw [Filter.tendsto_atTop]
-  intro b
-  rw [Filter.eventually_cofinite]
-  exact (Finsupp.finite_of_degree_le b).subset fun d hd ↦ le_of_lt (by simpa using hd)
-
-/-- Unlike `tendsto_mul_cofinite_nhds_zero`, the second factor may depend on the first index,
-and no continuity of the multiplication is needed. Both linearity conditions are used: for an
-open two-sided ideal `I`, the product lies in `I` because `f a ∈ I` for all but finitely many
-`a`, and for each remaining `a` because `g a b ∈ I` for all but finitely many `b`. -/
-theorem IsLinearTopology.tendsto_mul_cofinite_nhds_zero {α β R : Type*} [Ring R]
-    [TopologicalSpace R] [IsLinearTopology R R] [IsLinearTopology Rᵐᵒᵖ R] {f : α → R}
-    {g : α → β → R} (hf : Tendsto f cofinite (𝓝 0)) (hg : ∀ a, Tendsto (g a) cofinite (𝓝 0)) :
-    Tendsto (fun p : α × β ↦ f p.1 * g p.1 p.2) cofinite (𝓝 0) := by
-  simp only [IsLinearTopology.hasBasis_twoSidedIdeal.tendsto_right_iff, eventually_cofinite,
-    SetLike.mem_coe] at hf hg ⊢
-  intro I hI
-  refine ((hf I hI).biUnion fun a _ ↦ (hg a I hI).image (Prod.mk a)).subset ?_
-  intro ⟨a, b⟩ h
-  simp only [Set.mem_iUnion, Set.mem_image, Set.mem_ofPred_eq, Prod.mk.injEq]
-  exact ⟨a, fun ha ↦ h (I.mul_mem_right _ _ ha), b, fun hb ↦ h (I.mul_mem_left _ _ hb), rfl, rfl⟩
-
-/-- The `HasSum` form of `MvPowerSeries.coeff_subst`: the sum has finite support, so it holds
-for any topology on `S`. -/
-theorem MvPowerSeries.hasSum_coeff_subst {σ τ R S : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] [TopologicalSpace S] {a : σ → MvPowerSeries τ S} (ha : HasSubst a)
-    (f : MvPowerSeries σ R) (e : τ →₀ ℕ) :
-    HasSum (fun d ↦ coeff d f • coeff e (d.prod fun s n ↦ a s ^ n)) (coeff e (subst a f)) := by
-  rw [coeff_subst ha f e, ← tsum_eq_finsum (L := .unconditional _) (coeff_subst_finite ha f e)]
-  exact (summable_of_hasFiniteSupport (coeff_subst_finite ha f e)).hasSum
 
 /-- A monomial evaluated at a point whose coordinates lie in `I` lies in `I ^ d.degree`. -/
 theorem Ideal.finsuppProd_pow_mem_pow_degree {σ R : Type*} [CommSemiring R] {I : Ideal R}
@@ -134,71 +90,6 @@ theorem eval_X (z₀ : σ → O) (s : σ) : eval z₀ (X s) = z₀ s :=
 theorem eval_zero (z₀ : σ → O) : eval z₀ (0 : MvPowerSeries σ O) = 0 := by
   rw [show (0 : MvPowerSeries σ O) = C 0 from (map_zero _).symm, eval_C]
 
-/-- Evaluation of a multivariate power series with decaying coefficients at an arbitrary
-family of points of `O` (junk if the defining series does not converge). Unlike
-`MvPSeries.eval`, the evaluation points need not lie in the maximal ideal; convergence is
-supplied instead by the decay of the coefficients. -/
-noncomputable def evalT (z : σ → O) (h : MvPowerSeries σ O) : O :=
-  ∑' d : σ →₀ ℕ, coeff d h * d.prod fun s e ↦ z s ^ e
-
-theorem evalT_eq_tsum (z : σ → O) (h : MvPowerSeries σ O) :
-    evalT z h = ∑' d : σ →₀ ℕ, coeff d h * d.prod fun s e ↦ z s ^ e :=
-  rfl
-
-@[simp]
-theorem evalT_zero (z : σ → O) : evalT z (0 : MvPowerSeries σ O) = 0 := by
-  simp [evalT_eq_tsum]
-
-@[simp]
-theorem evalT_C (z : σ → O) (r : O) : evalT z (C r) = r := by
-  classical
-  rw [evalT_eq_tsum, tsum_eq_single 0]
-  · simp
-  · intro d hd
-    rw [coeff_C, ite_eq_right hd, zero_mul]
-
-@[simp]
-theorem evalT_X (z : σ → O) (s : σ) : evalT z (X s : MvPowerSeries σ O) = z s := by
-  classical
-  rw [evalT_eq_tsum, tsum_eq_single (Finsupp.single s 1)]
-  · simp [coeff_X, Finsupp.prod_single_index]
-  · intro d hd
-    rw [coeff_X, ite_eq_right hd, zero_mul]
-
-@[simp]
-theorem evalT_one (z : σ → O) : evalT z (1 : MvPowerSeries σ O) = 1 := by
-  rw [show (1 : MvPowerSeries σ O) = C 1 from (map_one _).symm, evalT_C]
-
-/-- The constant power series `1` has decaying coefficients. -/
-theorem decay_one : Tendsto (fun d ↦ coeff d (1 : MvPowerSeries σ O)) cofinite (𝓝 0) := by
-  classical
-  refine tendsto_nhds_of_eventually_eq ?_
-  rw [eventually_cofinite]
-  refine Set.Finite.subset (Set.finite_singleton 0) fun d hd ↦ ?_
-  simp only [Set.mem_ofPred_eq] at hd
-  simp only [Set.mem_singleton_iff]
-  by_contra hne
-  exact hd (by rw [coeff_one, ite_eq_right hne])
-
-/-- Coefficient decay is preserved by renaming the variables along an injection. -/
-theorem decay_rename {τ : Type*} {e : σ → τ} (he : Function.Injective e) [TendstoCofinite e]
-    {h : MvPowerSeries σ O} (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
-    Tendsto (fun x ↦ coeff x (rename e h)) cofinite (𝓝 0) := by
-  refine tendsto_def.mpr fun U hU ↦ mem_cofinite.mpr ?_
-  have h1 : {d : σ →₀ ℕ | coeff d h ∉ U}.Finite := by
-    have h2 := tendsto_def.mp hh U hU
-    rw [mem_cofinite] at h2
-    exact h2.subset fun d hd ↦ hd
-  refine ((h1.image (Finsupp.mapDomain e)).subset fun x hx ↦ ?_)
-  rw [Set.mem_compl_iff, Set.mem_preimage] at hx
-  by_cases hxr : x ∈ Set.range (Finsupp.mapDomain e)
-  · obtain ⟨d, rfl⟩ := hxr
-    refine ⟨d, ?_, rfl⟩
-    rwa [Set.mem_ofPred_eq, ← coeff_embDomain_rename ⟨e, he⟩ h d,
-      Finsupp.embDomain_eq_mapDomain]
-  · rw [coeff_rename_eq_zero e h hxr] at hx
-    exact absurd (mem_of_mem_nhds hU) hx
-
 section substContinuity
 
 variable [IsTopologicalRing O]
@@ -222,134 +113,8 @@ theorem hasEval_of_mem [Finite σ] {z₀ : σ → O} (hz₀ : ∀ i, z₀ i ∈ 
     rw [Filter.cofinite_eq_bot]
     exact tendsto_bot
 
-/-- A sufficient condition for the coefficients of a multivariate power series to decay
-(hence for `evalT` to converge): each coefficient lies in a power of the maximal ideal
-whose exponent tends to `∞` cofinitely. -/
-theorem tendsto_coeff_zero_of_mem_pow {h : MvPowerSeries σ O} {e : (σ →₀ ℕ) → ℕ}
-    (hmem : ∀ d, coeff d h ∈ maximalIdeal O ^ e d) (he : Tendsto e cofinite atTop) :
-    Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0) :=
-  (Fact.out : IsAdic (maximalIdeal O)).tendsto_zero_of_mem_pow hmem he
-
-variable [IsUniformAddGroup O] [CompleteSpace O]
-
-/-- The defining series of `evalT` is summable when the coefficients of `h` decay. -/
-theorem summable_evalT (z : σ → O) {h : MvPowerSeries σ O}
-    (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
-    Summable fun d : σ →₀ ℕ ↦ coeff d h * d.prod fun s e ↦ z s ^ e :=
-  NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-    (IsLinearTopology.tendsto_mul_zero_of_left _ _ hh)
-
-theorem hasSum_evalT (z : σ → O) {h : MvPowerSeries σ O}
-    (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
-    HasSum (fun d : σ →₀ ℕ ↦ coeff d h * d.prod fun s e ↦ z s ^ e) (evalT z h) :=
-  (summable_evalT z hh).hasSum
-
-variable [T2Space O] [IsTopologicalRing O]
-
-/-- `evalT` is additive on power series with decaying coefficients. -/
-theorem evalT_add (z : σ → O) {h₁ h₂ : MvPowerSeries σ O}
-    (hh₁ : Tendsto (fun d ↦ coeff d h₁) cofinite (𝓝 0))
-    (hh₂ : Tendsto (fun d ↦ coeff d h₂) cofinite (𝓝 0)) :
-    evalT z (h₁ + h₂) = evalT z h₁ + evalT z h₂ := by
-  have hsum := (hasSum_evalT z hh₁).add (hasSum_evalT z hh₂)
-  simp only [← add_mul, ← map_add] at hsum
-  exact hsum.tsum_eq
-
-/-- The product of two coefficient-decaying power series again has decaying coefficients
-(the coefficients are the Cauchy convolution of two null sequences). -/
-theorem decay_mul {g₁ g₂ : MvPowerSeries σ O}
-    (hh₁ : Tendsto (fun d ↦ coeff d g₁) cofinite (𝓝 0))
-    (hh₂ : Tendsto (fun d ↦ coeff d g₂) cofinite (𝓝 0)) :
-    Tendsto (fun d ↦ coeff d (g₁ * g₂)) cofinite (𝓝 0) := by
-  classical
-  have s₁ : Summable fun d ↦ coeff d g₁ :=
-    NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero hh₁
-  have s₂ : Summable fun d ↦ coeff d g₂ :=
-    NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero hh₂
-  have hs : Summable fun n ↦ coeff n (g₁ * g₂) :=
-    (summable_sum_mul_antidiagonal_of_summable_mul (s₁.mul_of_nonarchimedean s₂)).congr
-      fun n ↦ (coeff_mul n g₁ g₂).symm
-  exact hs.tendsto_cofinite_zero
-
-/-- `evalT` is multiplicative on power series with decaying coefficients: the Cauchy product
-of the two convergent value series. -/
-theorem evalT_mul (z : σ → O) {g₁ g₂ : MvPowerSeries σ O}
-    (hh₁ : Tendsto (fun d ↦ coeff d g₁) cofinite (𝓝 0))
-    (hh₂ : Tendsto (fun d ↦ coeff d g₂) cofinite (𝓝 0)) :
-    evalT z (g₁ * g₂) = evalT z g₁ * evalT z g₂ := by
-  classical
-  have h₁ := summable_evalT z hh₁
-  have h₂ := summable_evalT z hh₂
-  simp_rw [evalT_eq_tsum,
-    h₁.tsum_mul_tsum_eq_tsum_sum_antidiagonal h₂ (h₁.mul_of_nonarchimedean h₂),
-    mul_comm (coeff _ _), ← coeff_rescale, ← coeff_mul, ← map_mul]
-
-theorem decay_pow {g : MvPowerSeries σ O}
-    (hh : Tendsto (fun d ↦ coeff d g) cofinite (𝓝 0)) (n : ℕ) :
-    Tendsto (fun d ↦ coeff d (g ^ n)) cofinite (𝓝 0) := by
-  induction n with
-  | zero => simpa using decay_one
-  | succ n ih => rw [pow_succ]; exact decay_mul ih hh
-
-/-- A product `∏ᵢ (b i)^{mᵢ}` of coefficient-decaying series has decaying coefficients. -/
-theorem decay_prod {ι : Type*} {b : ι → MvPowerSeries σ O}
-    (hb : ∀ s, Tendsto (fun d ↦ coeff d (b s)) cofinite (𝓝 0)) (m : ι →₀ ℕ) :
-    Tendsto (fun d ↦ coeff d (m.prod fun s e ↦ b s ^ e)) cofinite (𝓝 0) := by
-  classical
-  induction m using Finsupp.induction with
-  | zero => simpa using decay_one
-  | single_add s n m' hs hn ih =>
-    rw [Finsupp.prod_single_add_pow]
-    exact decay_mul (decay_pow (hb s) n) ih
-
-theorem evalT_pow (z : σ → O) {g : MvPowerSeries σ O}
-    (hh : Tendsto (fun d ↦ coeff d g) cofinite (𝓝 0)) (n : ℕ) :
-    evalT z (g ^ n) = evalT z g ^ n := by
-  induction n with
-  | zero => rw [pow_zero, pow_zero, evalT_one]
-  | succ n ih => rw [pow_succ, pow_succ, evalT_mul z (decay_pow hh n) hh, ih]
-
-/-- `evalT` is multiplicative on products of powers of decaying series: it evaluates
-`∏ᵢ (b i)^{mᵢ}` at the family of values `evalT z (b i)`. -/
-theorem evalT_prod (z : σ → O) {ι : Type*} {b : ι → MvPowerSeries σ O}
-    (hb : ∀ s, Tendsto (fun d ↦ coeff d (b s)) cofinite (𝓝 0)) (m : ι →₀ ℕ) :
-    evalT z (m.prod fun s e ↦ b s ^ e) = m.prod fun s e ↦ evalT z (b s) ^ e := by
-  classical
-  induction m using Finsupp.induction with
-  | zero => rw [Finsupp.prod_zero_index, Finsupp.prod_zero_index, evalT_one]
-  | single_add s n m' hs hn ih =>
-    rw [Finsupp.prod_single_add_pow, Finsupp.prod_single_add_pow,
-      evalT_mul z (decay_pow (hb s) n) (decay_prod hb m'), evalT_pow z (hb s) n, ih]
-
-variable {τ : Type*}
-
-/-- Joint summability of the terms `coeff_m g · coeff_e(∏ aᵐ) · zᵉ` over `(m, e)`: the double
-series behind `ChabautyColeman.MvPSeries.evalT_subst`. -/
-private theorem summable_subst_terms (z : τ → O) {a : σ → MvPowerSeries τ O}
-    {g : MvPowerSeries σ O} (hg : Tendsto (fun d ↦ coeff d g) cofinite (𝓝 0))
-    (ha : ∀ s, Tendsto (fun d ↦ coeff d (a s)) cofinite (𝓝 0)) :
-    Summable fun p : (σ →₀ ℕ) × (τ →₀ ℕ) ↦
-      coeff p.1 g * (coeff p.2 (p.1.prod fun s e ↦ a s ^ e) * p.2.prod fun s e ↦ z s ^ e) :=
-  NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
-    IsLinearTopology.tendsto_mul_cofinite_nhds_zero hg fun m ↦
-      IsLinearTopology.tendsto_mul_zero_of_left _ (fun e ↦ e.prod fun s e ↦ z s ^ e)
-        (decay_prod ha m)
-
-/-- **`evalT` composes with substitution**: evaluating a formal substitution at `z` is
-evaluating the outer series at the family of values of the inner series. Both `g` and each
-`a s` must have decaying coefficients. -/
-theorem evalT_subst (z : τ → O) {a : σ → MvPowerSeries τ O} (ha_subst : MvPowerSeries.HasSubst a)
-    {g : MvPowerSeries σ O} (hg : Tendsto (fun d ↦ coeff d g) cofinite (𝓝 0))
-    (ha : ∀ s, Tendsto (fun d ↦ coeff d (a s)) cofinite (𝓝 0)) :
-    evalT z (subst a g) = evalT (fun s ↦ evalT z (a s)) g := by
-  have hsum := (summable_subst_terms z hg ha).hasSum
-  have hbye := ((Equiv.prodComm _ _).hasSum_iff.mpr hsum).prod_fiberwise fun e ↦ by
-    simpa [mul_assoc] using (hasSum_coeff_subst ha_subst g e).mul_right (e.prod fun s n ↦ z s ^ n)
-  refine hbye.tsum_eq.trans ((hsum.prod_fiberwise fun m ↦
-    (hasSum_evalT z (decay_prod ha m)).mul_left (coeff m g)).unique ?_)
-  exact (hasSum_evalT _ hg).congr_fun fun m ↦ congr(coeff m g * $(evalT_prod z ha m))
-
-variable {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀)
+variable [IsUniformAddGroup O] [CompleteSpace O] [T2Space O] [IsTopologicalRing O]
+variable {τ : Type*} {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀)
 
 include hz₀ in
 /-- The defining series of `MvPSeries.eval` converges. -/
@@ -361,11 +126,6 @@ include hz₀ in
 theorem eval_eq_tsum (h : MvPowerSeries σ O) :
     eval z₀ h = ∑' d : σ →₀ ℕ, coeff d h * d.prod fun s e ↦ z₀ s ^ e :=
   (hasSum_eval hz₀ h).tsum_eq.symm
-
-include hz₀ in
-/-- On a legitimate (point-nilpotent) evaluation point, `evalT` agrees with `eval`. -/
-theorem evalT_eq_eval (h : MvPowerSeries σ O) : evalT z₀ h = eval z₀ h :=
-  (hasSum_eval hz₀ h).tsum_eq
 
 /-- Evaluation at a legitimate point, as a ring homomorphism. -/
 noncomputable def evalRingHom (hz₀ : MvPowerSeries.HasEval z₀) : MvPowerSeries σ O →+* O :=
