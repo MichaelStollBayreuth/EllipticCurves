@@ -20,6 +20,8 @@ descent maps of elliptic curves, that look like candidates for Mathlib.
   `Polynomial.divByMonic_mem_degreeLT`.
 * `AdjoinRoot.norm_mk_eq_resultant`: for monic `g`, the norm of `AdjoinRoot.mk g p` is the
   resultant of `g` and `p`. This links `Polynomial.resultant` to `Algebra.norm`.
+* `Polynomial.Monic.isUnit_discr_iff_isCoprime_derivative`: a monic polynomial is separable
+  exactly when its discriminant is a unit.
 * `Polynomial.discr_X_sub_C_mul`: splitting off a linear factor multiplies the discriminant by the
   square of the evaluation, `((X - C r) * g).discr = g.discr * g.eval r ^ 2`.
 * `AdjoinRoot.discr_powerBasis_eq_discr`: the discriminant of the power basis of `K[X]/(f)` is
@@ -69,6 +71,18 @@ lemma Monic.resultant_congr_right (hg : g.Monic) {p : R[X]} {n₁ n₂ : ℕ}
     g.resultant p g.natDegree n₂ = g.resultant p g.natDegree n₁ := by
   rw [← Nat.add_sub_cancel' h₂, resultant_add_right_deg _ _ _ _ _ h₁, hg.coeff_natDegree,
     one_pow, one_mul]
+
+/-- A monic polynomial is separable (`Polynomial.Separable` is defined as the right-hand side)
+exactly when its discriminant is a unit. -/
+theorem Monic.isUnit_discr_iff_isCoprime_derivative (hg : g.Monic) :
+    IsUnit g.discr ↔ IsCoprime g (derivative g) := by
+  obtain h0 | hpos := g.natDegree.eq_zero_or_pos
+  · rw [eq_one_of_monic_natDegree_zero hg h0]
+    simp [by simpa using discr_C (1 : R), isCoprime_one_left]
+  rw [← isUnit_resultant_iff_isCoprime hg,
+    ← hg.resultant_congr_right le_rfl (natDegree_derivative_le g),
+    resultant_deriv (natDegree_pos_iff_degree_pos.mp hpos), hg.leadingCoeff, mul_one,
+    IsUnit.mul_iff, and_iff_right (isUnit_neg_one.pow _)]
 
 private lemma resultant_X_sub_C_add_mul_derivative (hdeg : 0 < g.natDegree) (x : R) :
     (X - C x).resultant (g + (X - C x) * derivative g) 1 g.natDegree = g.eval x := by

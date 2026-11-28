@@ -109,7 +109,7 @@ Note that the valuation computation stays inside the single field factor `K[X]/(
 field is needed. That `f' θ` is a unit at every good prime
 (`WeierstrassCurve.Affine.valuation_deriv_root_eq_one`) needs exactly that the coefficients of the
 cubic are integral and `disc f` is a unit there — which is what `Δ ∈ badPrimes` buys, via the Bézout
-identity behind `WeierstrassCurve.Affine.separable_f`.
+identity `WeierstrassCurve.Affine.aeval_f_mul_add_aeval_derivative_f_mul_eq_discr`.
 
 In this file: `WeierstrassCurve.Affine.badPrimes` (`S`) and its finiteness,
 `WeierstrassCurve.Affine.ringOfIntegersFactor`, `WeierstrassCurve.Affine.selmerGroupA` (`A(S,2)`,
@@ -526,7 +526,7 @@ include hW hd in
 /-- If the coefficients of the cubic are integral and `disc f` is a unit at the prime below
 `w`, then `f' θ = 3 θ ^ 2 + 2 a₂ θ + a₄` is a `w`-unit.
 
-Evaluating the Bézout identity behind `WeierstrassCurve.Affine.separable_f` at `θ` gives
+Evaluating the Bézout identity between `f` and `f'` at `θ` gives
 `f'(θ) * c(θ) = disc f` (`WeierstrassCurve.Affine.deriv_root_mul_eq_discr_f`) for an explicit
 quadratic `c` with `w`-integral coefficients. Both factors are integral at `w` and the product is a
 unit, so both are units. -/

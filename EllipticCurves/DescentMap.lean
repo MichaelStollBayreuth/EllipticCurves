@@ -147,13 +147,8 @@ lemma aeval_f_mul_add_aeval_derivative_f_mul_eq_discr {A : Type*} [CommRing A] [
   simp only [f, map_add, map_mul, map_pow, map_sub, map_ofNat, aeval_C, aeval_X]
   ring
 
-lemma separable_f [W.IsElliptic] [W.IsCharNeTwoNF] : W.f.Separable := by
-  have h := W.aeval_f_mul_add_aeval_derivative_f_mul_eq_discr (X : K[X])
-  simp only [aeval_X_left, AlgHom.id_apply, algebraMap_eq] at h
-  obtain ⟨d, c, h⟩ : ∃ d c : K[X], W.f * d + derivative W.f * c = C W.f.discr := ⟨_, _, h⟩
-  refine ⟨C W.f.discr⁻¹ * d, C W.f.discr⁻¹ * c, ?_⟩
-  rw [mul_assoc, mul_assoc, ← mul_add, mul_comm d, mul_comm c, h, ← C_mul,
-    inv_mul_cancel₀ W.discr_f_ne_zero, C_1]
+lemma separable_f [W.IsElliptic] [W.IsCharNeTwoNF] : W.f.Separable :=
+  W.monic_f.isUnit_discr_iff_isCoprime_derivative.mp W.discr_f_ne_zero.isUnit
 
 lemma squarefree_f [W.IsElliptic] [W.IsCharNeTwoNF] : Squarefree W.f :=
   (separable_f W).squarefree
