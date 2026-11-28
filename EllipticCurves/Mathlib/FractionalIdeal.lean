@@ -46,8 +46,6 @@ open scoped nonZeroDivisors
 
 variable {R : Type*} [CommRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
-namespace FractionalIdeal
-
 /-!
 ### The kernel of the principal-ideal map
 
@@ -58,28 +56,30 @@ sequence. This part needs `R` to be a domain only.
 
 section PrincipalIdeal
 
+open FractionalIdeal
+
 variable [IsDomain R]
 
-/-- `toPrincipalIdeal x = 1` exactly when `x` is a unit of `R`: the kernel of the principal-ideal
-map is the image of `Rˣ`. -/
-lemma toPrincipalIdeal_eq_one_iff (u : Kˣ) :
-    toPrincipalIdeal R K u = 1 ↔ ∃ a : Rˣ, Units.map (algebraMap R K : R →* K) a = u := by
+/-- `toPrincipalIdeal R K u = 1` exactly when `u` comes from a unit of `R`: the kernel of the
+principal-ideal map is the image of `Rˣ`. -/
+lemma toPrincipalIdeal_eq_one_iff {u : Kˣ} :
+    toPrincipalIdeal R K u = 1 ↔ ∃ a : Rˣ, u = Units.map (algebraMap R K : R →* K) a := by
   rw [← Units.val_inj, coe_toPrincipalIdeal, Units.val_one, ← map_one (spanSingleton R⁰), eq_comm,
     spanSingleton_eq_spanSingleton]
-  simp [Units.ext_iff, Units.smul_def, Algebra.smul_def]
+  simp [Units.ext_iff, Units.smul_def, Algebra.smul_def, eq_comm (a := (u : K))]
 
 /-- The form of `FractionalIdeal.spanSingleton_eq_spanSingleton` for `toPrincipalIdeal`, with
 the unit of `R` acting through `Units.map` instead of `•`. -/
 lemma toPrincipalIdeal_eq_toPrincipalIdeal_iff {x y : Kˣ} :
     toPrincipalIdeal R K x = toPrincipalIdeal R K y ↔
-      ∃ a : Rˣ, y = Units.map (algebraMap R K : R →* K) a * x := by
-  rw [eq_comm, ← div_eq_one, ← map_div, toPrincipalIdeal_eq_one_iff]
-  simp_rw [eq_comm (b := y / x), div_eq_iff_eq_mul]
+      ∃ a : Rˣ, x = Units.map (algebraMap R K : R →* K) a * y := by
+  rw [← div_eq_one, ← map_div, toPrincipalIdeal_eq_one_iff]
+  simp_rw [div_eq_iff_eq_mul]
 
 /-- `ClassGroup.mk I = 1` exactly when the unit fractional ideal `I` is principal, with the
 generator provided as a unit of `K`. Variant of `ClassGroup.mk_eq_one_iff` avoiding
 `Submodule.IsPrincipal`. -/
-lemma _root_.ClassGroup.mk_eq_one_iff_exists {I : (FractionalIdeal R⁰ K)ˣ} :
+lemma ClassGroup.mk_eq_one_iff_exists {I : (FractionalIdeal R⁰ K)ˣ} :
     ClassGroup.mk K I = 1 ↔ ∃ x : Kˣ, toPrincipalIdeal R K x = I := by
   rw [ClassGroup.mk_eq_one_iff]
   constructor
@@ -94,11 +94,13 @@ lemma _root_.ClassGroup.mk_eq_one_iff_exists {I : (FractionalIdeal R⁰ K)ˣ} :
     exact ⟨⟨(x : K), by rw [coe_toPrincipalIdeal, coeToSubmodule_spanSingleton]⟩⟩
 
 @[simp]
-lemma _root_.ClassGroup.mk_toPrincipalIdeal (x : Kˣ) :
+lemma ClassGroup.mk_toPrincipalIdeal (x : Kˣ) :
     ClassGroup.mk K (toPrincipalIdeal R K x) = 1 :=
   ClassGroup.mk_eq_one_iff_exists.mpr ⟨x, rfl⟩
 
 end PrincipalIdeal
+
+namespace FractionalIdeal
 
 variable [IsDedekindDomain R]
 
@@ -411,8 +413,8 @@ lemma nthRootClass_eq_one_iff {n : ℕ} (hn : n ≠ 0) {u : unitsNDivisible R K 
     nthRootClass R K n u = 1 ↔
       ∃ (a : Rˣ) (w : Kˣ), (u : Kˣ) = Units.map (algebraMap R K : R →* K) a * w ^ n := by
   simp_rw [nthRootClass_apply, ClassGroup.mk_eq_one_iff_exists, eq_comm (b := nthRootHom _ _ _ _),
-    nthRootHom_eq_iff hn, coe_unitsNDivisibleToNDivisible, ← map_pow,
-    toPrincipalIdeal_eq_toPrincipalIdeal_iff]
+    nthRootHom_eq_iff hn, coe_unitsNDivisibleToNDivisible, eq_comm (b := toPrincipalIdeal R K u),
+    ← map_pow, toPrincipalIdeal_eq_toPrincipalIdeal_iff]
   exact exists_comm
 
 /-- **Exactness of the fundamental sequence on the right**: the image of the `n`-th-root class
