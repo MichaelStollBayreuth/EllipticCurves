@@ -6,7 +6,6 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.WeierstrassFormalGroup.Foundations
-public import EllipticCurves.IntegralModel
 public import EllipticCurves.VariableChange
 import all EllipticCurves.WeierstrassFormalGroup.Foundations
 
@@ -786,11 +785,11 @@ This is the structure theorem coming from the formal group of the curve: pass to
 integral model and take a suitable step of the valuation filtration. -/
 theorem exists_finiteIndex_addSubgroup_equiv_adicCompletionIntegers :
     ∃ U : AddSubgroup W.Point, U.FiniteIndex ∧ Nonempty (U ≃+ (v.adicCompletionIntegers K)) := by
-  obtain ⟨C, W₀, hW⟩ := exists_variableChange_map_eq v W
-  obtain ⟨n, ⟨e⟩⟩ := exists_filtration_equiv hW
-  refine ⟨(filtration hW n).map (Point.equivVariableChange W C : _ →+ _), ⟨?_⟩, ?_⟩
+  obtain ⟨C, W₀, hW⟩ := exists_isIntegral (v.adicCompletionIntegers K) W
+  obtain ⟨n, ⟨e⟩⟩ := exists_filtration_equiv hW.symm
+  refine ⟨(filtration hW.symm n).map (Point.equivVariableChange W C : _ →+ _), ⟨?_⟩, ?_⟩
   · rw [AddSubgroup.index_map_equiv]
-    exact (filtration_finiteIndex hW n).index_ne_zero
+    exact (filtration_finiteIndex hW.symm n).index_ne_zero
   · exact ⟨((AddEquiv.addSubgroupMap (Point.equivVariableChange W C) _).symm.trans e)⟩
 
 end WeierstrassCurve.Affine

@@ -1,7 +1,6 @@
 import EllipticCurves.DescentMap
 import EllipticCurves.InfiniteOrder
 import EllipticCurves.InfiniteOrderExample
-import EllipticCurves.IntegralModel
 import EllipticCurves.Mathlib.AdicCompletionExtension
 import EllipticCurves.Mathlib.AdicFormalGroupLog
 import EllipticCurves.Mathlib.AdicValuation

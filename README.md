@@ -139,7 +139,8 @@ full (in the Heights project these statements were `sorry`ed).
   ([`Foundations.lean`](EllipticCurves/WeierstrassFormalGroup/Foundations.lean),
   [`Eval.lean`](EllipticCurves/WeierstrassFormalGroup/Eval.lean)), the formal point, the
   filtration `E_{n+1}(K_v)` and the structure theorem — `E(K_v)` has a finite-index subgroup
-  isomorphic to `(𝒪_v, +)`, and `E₁(K_v)` is torsion-free under the standard ramification condition
+  isomorphic to `(𝒪_v, +)`, on an integral model from Mathlib's `WeierstrassCurve.exists_isIntegral`,
+  and `E₁(K_v)` is torsion-free under the standard ramification condition
   ([`Filtration.lean`](EllipticCurves/WeierstrassFormalGroup/Filtration.lean)) — and the
   point-level reduction homomorphism `redHom : E(K_v) → Ẽ(k_v)`, injective on torsion and
   order-preserving there
@@ -151,9 +152,6 @@ full (in the Heights project these statements were `sorry`ed).
   kit (vendored from the author's Chabauty–Coleman formalization) — `ChabautyColeman.FormalGroupLaw`
   and its `𝔪`-points, the formal logarithm/exponential and their `p`-adic estimates, and the
   logarithm isomorphism, over the multivariate power-series evaluation layer of `MvPSeries.lean`.
-* [`IntegralModel.lean`](EllipticCurves/IntegralModel.lean): every Weierstrass curve over `K_v`
-  has an integral model — after an admissible change of variables its coefficients lie in `𝒪_v`
-  (`exists_variableChange_map_eq`) — the input to the finite-index structure theorem above.
 * [`Mathlib/FormalGroup.lean`](EllipticCurves/Mathlib/FormalGroup.lean): the multiplicative (`𝔾ₘ`)
   analogue of that structure theorem, `card_selmerGroup_integralClosure` — for odd residue
   characteristic, the group of everywhere-unramified square classes of a finite separable extension
