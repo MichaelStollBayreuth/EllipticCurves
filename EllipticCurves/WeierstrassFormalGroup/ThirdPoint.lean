@@ -413,22 +413,6 @@ private lemma pair_A_mul (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
       ((MvPowerSeries.C W.a₆ : MvPowerSeries (Unit ⊕ Unit) O)) = MvPowerSeries.C W.a₆
       from MvPowerSeries.subst_C _] at h
 
-/-- The defining relation of `WeierstrassCurve.thirdRootSeries` with the inverse
-`MvPowerSeries.invOfUnit` eliminated. -/
-lemma mul_thirdRootSeries_add_X_add_X :
-    (1 + MvPowerSeries.C W.a₂ * W.slopeSeries + MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
-        MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) *
-      (W.thirdRootSeries + MvPowerSeries.X (Sum.inl ()) + MvPowerSeries.X (Sum.inr ())) =
-      -(MvPowerSeries.C W.a₁ * W.slopeSeries + MvPowerSeries.C W.a₂ * W.interceptSeries +
-        MvPowerSeries.C W.a₃ * W.slopeSeries ^ 2 +
-        2 * MvPowerSeries.C W.a₄ * W.slopeSeries * W.interceptSeries +
-        3 * MvPowerSeries.C W.a₆ * W.slopeSeries ^ 2 * W.interceptSeries) := by
-  have h := MvPowerSeries.mul_invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
-    MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 + MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1
-    (by simp)
-  rw [thirdRootSeries]
-  grind
-
 /-- The defining relation of the third root at a pair, with the inverse eliminated. -/
 private lemma pair_T₃_relation (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :

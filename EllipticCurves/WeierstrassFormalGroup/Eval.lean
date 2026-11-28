@@ -382,22 +382,6 @@ theorem thirdRootEval_mem : W.thirdRootEval t₁ t₂ ∈ maximalIdeal O :=
     (by rintro (j | j) <;> assumption) W.thirdRootSeries
     (by rw [W.constantCoeff_thirdRootSeries]; exact zero_mem _)
 
--- lint: allow omit: helper inside a section that includes h₁ h₂
-omit h₁ h₂ in
-/-- The third-root series `t₃` satisfies `D * (t₃ + X₁ + X₂) = -N`, where `D` is the cubic's
-leading coefficient and `N` the numerator in `WeierstrassCurve.thirdRootSeries`: the defining
-formula with the inverse of `D` eliminated. -/
-theorem thirdRootSeries_relation {R : Type*} [CommRing R] (W : WeierstrassCurve R) :
-    (1 + C W.a₂ * W.slopeSeries + C W.a₄ * W.slopeSeries ^ 2 + C W.a₆ * W.slopeSeries ^ 3) *
-        (W.thirdRootSeries + X (Sum.inl ()) + X (Sum.inr ())) =
-      -(C W.a₁ * W.slopeSeries + C W.a₂ * W.interceptSeries + C W.a₃ * W.slopeSeries ^ 2 +
-        2 * C W.a₄ * W.slopeSeries * W.interceptSeries +
-        3 * C W.a₆ * W.slopeSeries ^ 2 * W.interceptSeries) := by
-  have hD := mul_invOfUnit (1 + C W.a₂ * W.slopeSeries + C W.a₄ * W.slopeSeries ^ 2 +
-    C W.a₆ * W.slopeSeries ^ 3) 1 (by simp)
-  rw [thirdRootSeries]
-  grind
-
 /-- The evaluated third-root relation, with the inverse of the cubic's leading
 coefficient eliminated. -/
 theorem thirdRootEval_relation :

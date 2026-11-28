@@ -307,6 +307,23 @@ noncomputable def thirdRootSeries : MvPowerSeries (Unit ⊕ Unit) O :=
 lemma constantCoeff_thirdRootSeries : constantCoeff W.thirdRootSeries = 0 := by
   simp [thirdRootSeries]
 
+/-- The third-root series `t₃` satisfies `D * (t₃ + X₁ + X₂) = -N`, where `D` is the cubic's
+leading coefficient and `N` the numerator in `WeierstrassCurve.thirdRootSeries`: the defining
+formula with the inverse of `D` eliminated. -/
+lemma mul_thirdRootSeries_add_X_add_X :
+    (1 + MvPowerSeries.C W.a₂ * W.slopeSeries + MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
+        MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) *
+      (W.thirdRootSeries + MvPowerSeries.X (Sum.inl ()) + MvPowerSeries.X (Sum.inr ())) =
+      -(MvPowerSeries.C W.a₁ * W.slopeSeries + MvPowerSeries.C W.a₂ * W.interceptSeries +
+        MvPowerSeries.C W.a₃ * W.slopeSeries ^ 2 +
+        2 * MvPowerSeries.C W.a₄ * W.slopeSeries * W.interceptSeries +
+        3 * MvPowerSeries.C W.a₆ * W.slopeSeries ^ 2 * W.interceptSeries) := by
+  have h := MvPowerSeries.mul_invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
+    MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 + MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1
+    (by simp)
+  rw [thirdRootSeries]
+  grind
+
 /-- The series `u(t) = 1 - a₁t - a₃w(t)`: minus the denominator `y` of the coordinates
 `x = t/w`, `y = -1/w` of the negative of the point with parameter `t`, rescaled by `w`. -/
 noncomputable def uSeries : PowerSeries O :=
