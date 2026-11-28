@@ -80,7 +80,7 @@ extensions of `K` indexed by the monic irreducible factors `p` of `f`, and corre
 `AdjoinRoot.modPowEquivPiFactors` gives
 `W.M = Units.ModPow A 2 ≃* ((p : W.f.Factors) → Units.ModPow (AdjoinRoot p) 2)`.
 Each factor carries `Field`, `Algebra K` and `FiniteDimensional K` instances, and
-`Polynomial.Factors.separable` supplies separability.
+`Polynomial.Separable.of_dvd` supplies the separability of each `p`.
 
 With that in hand:
 
@@ -424,7 +424,7 @@ noncomputable abbrev ringOfIntegersFactor (p : W.f.Factors) : Type _ :=
 of `R` in a finite separable extension of the fraction field `K`. -/
 instance isDedekindDomain_ringOfIntegersFactor [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors) :
     IsDedekindDomain (W.ringOfIntegersFactor R p) :=
-  have := AdjoinRoot.isSeparable_of_separable (separable_f W) p
+  have := AdjoinRoot.isSeparable_of_separable ((separable_f W).of_dvd p.dvd)
   IsIntegralClosure.isDedekindDomain R K (𝕃 p) _
 
 /-- A field factor is the fraction field of its ring of integers. -/

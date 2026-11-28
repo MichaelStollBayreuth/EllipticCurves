@@ -534,9 +534,6 @@ lemma ne_zero (p : f.Factors) : (p : K[X]) ≠ 0 := p.irreducible.ne_zero
 
 lemma prime (p : f.Factors) : Prime (p : K[X]) := p.irreducible.prime
 
-lemma separable (hf : f.Separable) (p : f.Factors) : (p : K[X]).Separable :=
-  hf.of_dvd p.dvd
-
 lemma finite (hf : f ≠ 0) : Finite f.Factors := by
   classical
   have h : Finite {p : K[X] // p ∈ normalizedFactors f} :=
@@ -657,9 +654,6 @@ instance instNumberField [NumberField K] (p : f.Factors) :
 theorem finrank_eq_natDegree (hf : f ≠ 0) : Module.finrank K (AdjoinRoot f) = f.natDegree := by
   rw [(powerBasis hf).finrank, powerBasis_dim]
 
-lemma minpoly_root_factor (p : f.Factors) : minpoly K (root (p : K[X])) = (p : K[X]) := by
-  rw [minpoly_root p.irreducible.ne_zero, p.monic.leadingCoeff, inv_one, map_one, mul_one]
-
 /-- The discriminant of the power basis of `K[X]/(f)`, for `f` monic irreducible with
 derivative of the generic degree, is the discriminant of the polynomial `f`. -/
 theorem discr_powerBasis_eq_discr [Fact (Irreducible f)] [Algebra.IsSeparable K (AdjoinRoot f)]
@@ -672,18 +666,15 @@ theorem discr_powerBasis_eq_discr [Fact (Irreducible f)] [Algebra.IsSeparable K 
     hf.leadingCoeff, mul_one, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul]
 
 open IntermediateField in
-/-- If `f` is separable, then each field factor of `K[X]/(f)` is a separable extension of `K`.
-This is what `IsIntegralClosure.isDedekindDomain` needs. -/
-lemma isSeparable_of_separable (hf : f.Separable) (p : f.Factors) :
-    Algebra.IsSeparable K (AdjoinRoot (p : K[X])) := by
-  have hsep : IsSeparable K (root (p : K[X])) := by
-    rw [IsSeparable, minpoly_root_factor p]
-    exact p.separable hf
-  have htop : K⟮root (p : K[X])⟯ = ⊤ :=
-    adjoin_eq_top_of_algebra (F := K) (S := {root (p : K[X])}) adjoinRoot_eq_top
-  have h := (isSeparable_adjoin_simple_iff_isSeparable K (AdjoinRoot (p : K[X]))).2 hsep
+/-- If `f` is irreducible and separable, then the field `K[X]/(f)` is a separable extension of
+`K`. This is what `IsIntegralClosure.isDedekindDomain` needs. -/
+lemma isSeparable_of_separable [Fact (Irreducible f)] (hf : f.Separable) :
+    Algebra.IsSeparable K (AdjoinRoot f) := by
+  have hsep : IsSeparable K (root f) := hf.of_dvd (minpoly.dvd K _ (by rw [aeval_eq, mk_self]))
+  have htop : K⟮root f⟯ = ⊤ := adjoin_eq_top_of_algebra (F := K) (S := {root f}) adjoinRoot_eq_top
+  have h := (isSeparable_adjoin_simple_iff_isSeparable K (AdjoinRoot f)).2 hsep
   rw [htop] at h
-  exact (isSeparable_top (F := K) (E := AdjoinRoot (p : K[X]))).mp h
+  exact (isSeparable_top (F := K) (E := AdjoinRoot f)).mp h
 
 /-- **Chinese Remainder Theorem** for `AdjoinRoot`: for `f` squarefree, `K[X]/(f)` is the product
 of the fields `K[X]/(p)` over the monic irreducible factors `p` of `f`. -/
