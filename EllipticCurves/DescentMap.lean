@@ -431,13 +431,6 @@ section μ₀_helper_lemmas
 
 open Point
 
--- The class of a product of three units is trivial exactly when the product is an `n`-th power.
-private lemma unit_mul_unit_mul_unit_eq_one_iff {α : Type*} [CommMonoid α] {a b c : α} {n : ℕ}
-    (ha : IsUnit a) (hb : IsUnit b) (hc : IsUnit c) :
-    (ha.unit : Units.ModPow α n) * hb.unit * hc.unit = 1 ↔ ∃ z, a * b * c = z ^ n := by
-  simp only [← QuotientGroup.mk_mul, ← IsUnit.unit_mul,
-    Units.ModPow.mk_eq_one_iff_exists_val_eq_pow, IsUnit.unit_spec]
-
 lemma μ₀_mul_eq_one (P : W.Point) : W.μ₀ P * W.μ₀ (-P) = 1 := by
   match P with
   | 0 => simp
@@ -453,8 +446,9 @@ private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_eval_f_eq_zero (h₁ : W.f
     W.μX xP * W.μX xQ * W.μX xR = 1 := by
   have hf := f_eq_prod_of_eval_f_eq_zero hP hQ hR hPQR h₁ h₂
   have h₃ : W.f.eval xR = 0 := by rw [hf]; simp
-  rw [μX_of_eval_f_eq_zero h₁, μX_of_eval_f_eq_zero h₂, μX_of_eval_f_eq_zero h₃,
-    unit_mul_unit_mul_unit_eq_one_iff]
+  rw [μX_of_eval_f_eq_zero h₁, μX_of_eval_f_eq_zero h₂, μX_of_eval_f_eq_zero h₃]
+  simp only [← QuotientGroup.mk_mul, ← IsUnit.unit_mul,
+    Units.ModPow.mk_eq_one_iff_exists_val_eq_pow, IsUnit.unit_spec]
   simp only [W.fCofactor_eq_of_f_eq_mul (hf.trans (mul_assoc ..)),
     W.fCofactor_eq_of_f_eq_mul (x := xQ) (q := (X - C xP) * (X - C xR)) (by rw [hf]; ring),
     W.fCofactor_eq_of_f_eq_mul (x := xR) (q := (X - C xP) * (X - C xQ)) (by rw [hf]; ring),
@@ -469,8 +463,9 @@ private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_eval_f_eq_zero (h₁ : W.f
 private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_ne_of_ne (h : W.f.eval xP = 0)
     (hQ₀ : W.f.eval xQ ≠ 0) (hR₀ : W.f.eval xR ≠ 0) :
     W.μX xP * W.μX xQ * W.μX xR = 1 := by
-  rw [μX_of_eval_f_eq_zero h, μX_of_eval_f_ne_zero hQ₀, μX_of_eval_f_ne_zero hR₀,
-    unit_mul_unit_mul_unit_eq_one_iff]
+  rw [μX_of_eval_f_eq_zero h, μX_of_eval_f_ne_zero hQ₀, μX_of_eval_f_ne_zero hR₀]
+  simp only [← QuotientGroup.mk_mul, ← IsUnit.unit_mul,
+    Units.ModPow.mk_eq_one_iff_exists_val_eq_pow, IsUnit.unit_spec]
   obtain ⟨pol, hpol, hpol₁⟩ := Point.exists_eq_f_sub_sq_of_add_add_eq_zero hPQR
   obtain ⟨γ, rfl⟩ : ∃ γ, pol = C γ * (X - C xP) := by
     apply_fun (·.eval xP) at hpol
@@ -510,8 +505,9 @@ lemma μX_mul_mul_eq_one : W.μX xP * W.μX xQ * W.μX xR = 1 := by
   · rw [mul_comm, ← mul_assoc]
     rw [add_comm, ← add_assoc] at hPQR
     exact μX_mul_mul_eq_one_of_eval_f_eq_zero hR hP hQ hPQR HR
-  rw [μX_of_eval_f_ne_zero HP, μX_of_eval_f_ne_zero HQ, μX_of_eval_f_ne_zero HR,
-    unit_mul_unit_mul_unit_eq_one_iff]
+  rw [μX_of_eval_f_ne_zero HP, μX_of_eval_f_ne_zero HQ, μX_of_eval_f_ne_zero HR]
+  simp only [← QuotientGroup.mk_mul, ← IsUnit.unit_mul,
+    Units.ModPow.mk_eq_one_iff_exists_val_eq_pow, IsUnit.unit_spec]
   obtain ⟨pol, hpol, hpol₁⟩ := Point.exists_eq_f_sub_sq_of_add_add_eq_zero hPQR
   simp only [← map_mul, hpol, neg_sub,
     show (C xP - X) * (C xQ - X) * (C xR - X) = -((X - C xP) * (X - C xQ) * (X - C xR))
