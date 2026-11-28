@@ -165,8 +165,8 @@ theorem span_singleton_eq_maximalIdeal_pow {x : v.adicCompletionIntegers K} {e :
   rw [Ideal.span_singleton_eq_span_singleton.mpr (associated_unit_mul_left _ _ u.isUnit),
     ← Ideal.span_singleton_pow, hπ.maximalIdeal_eq]
 
-/-- Conversely, a generator of the `e`-th power of the maximal ideal of the ring of integers
-of a completion has valuation `exp (-e)`. -/
+/-- A generator of the `e`-th power of the maximal ideal of the ring of integers of a completion
+has valuation `exp (-e)`. -/
 theorem valued_of_span_singleton_eq_maximalIdeal_pow {x : v.adicCompletionIntegers K} {e : ℕ}
     (hx : Ideal.span {x} = IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ e) :
     Valued.v (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) x) =
