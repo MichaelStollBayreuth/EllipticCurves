@@ -546,7 +546,7 @@ private noncomputable def scalarClass (v : HeightOneSpectrum (𝓞 F)) (c : 𝒪
 
 -- The norm of a scalar class is the class of the scalar: the norm of a scalar is its cube.
 private lemma normM_scalarClass (v : HeightOneSpectrum (𝓞 F)) (c : 𝒪_[v]ˣ) :
-    normM (W := 𝕎[v]) (W.scalarClass v c) =
+    𝕎[v].normM (W.scalarClass v c) =
       QuotientGroup.mk (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c) := by
   rw [scalarClass, normM, Units.ModPow.map_mk]
   have ha : Units.map (Algebra.norm F_[v])
@@ -564,7 +564,7 @@ private lemma normM_scalarClass (v : HeightOneSpectrum (𝓞 F)) (c : 𝒪_[v]ˣ
 -- For a non-square scalar, the norm of its class is nontrivial.
 private lemma normM_scalarClass_ne_one (v : HeightOneSpectrum (𝓞 F)) {c : 𝒪_[v]ˣ}
     (hc : ¬ IsSquare (algebraMap 𝒪_[v] F_[v] (c : 𝒪_[v]))) :
-    normM (W := 𝕎[v]) (W.scalarClass v c) ≠ 1 := by
+    𝕎[v].normM (W.scalarClass v c) ≠ 1 := by
   rw [W.normM_scalarClass v c, Ne, Units.ModPow.mk_eq_one_iff_isSquare]
   simpa using hc
 
@@ -578,7 +578,7 @@ squarefree; such places can therefore be dropped from the exceptional set `S` of
 upper bound `A(S, 2)`. -/
 theorem range_μ_le_selmerGroupA_empty {v : HeightOneSpectrum (𝓞 F)} [DecidableEq F_[v]]
     (hW : W.IsIntegralAt (v.valuation F)) (hd : v.valuation F W.f.discr = 1) :
-    (μ (W := 𝕎[v])).range ≤ 𝕎[v].selmerGroupA 𝒪_[v] ∅ := by
+    𝕎[v].μ.range ≤ 𝕎[v].selmerGroupA 𝒪_[v] ∅ := by
   refine 𝕎[v].range_μ_le_selmerGroupA 𝒪_[v] ∅ (fun P _ ↦ W.isIntegralAt_adicCompletion v hW P)
     fun P _ ↦ ?_
   rw [W.baseChange_discr_f F_[v], v.valuation_adicCompletion_algebraMap P]; exact hd
@@ -819,7 +819,7 @@ the completed étale algebra is uniform in the residue characteristic. -/
 theorem range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr {v : HeightOneSpectrum (𝓞 F)}
     [DecidableEq F_[v]]
     (hW : W.IsIntegralAt (v.valuation F)) (hd : exp (-1 : ℤ) ≤ v.valuation F W.f.discr) :
-    (μ (W := 𝕎[v])).range ≤ 𝕎[v].selmerGroupA 𝒪_[v] ∅ := by
+    𝕎[v].μ.range ≤ 𝕎[v].selmerGroupA 𝒪_[v] ∅ := by
   rcases eq_exp_neg_one_or_eq_one hd (W.valuation_discr_le_one hW)
     with hd1 | hd1
   · rintro _ ⟨P, rfl⟩
@@ -918,14 +918,14 @@ that a finite-index subgroup of `E(F_v)` is isomorphic to `(𝒪_v, +)`; the qua
 (`AddSubgroup.index_range_nsmul_mul_card_ker`), and for `(𝒪_v, +)` it is
 `#(𝒪_v/2𝒪_v) = (#𝔽_v)^(v(2))`. -/
 theorem card_range_μ_adicCompletion (v : HeightOneSpectrum (𝓞 F)) [DecidableEq F_[v]] :
-    Nat.card (μ (W := 𝕎[v])).range =
+    Nat.card 𝕎[v].μ.range =
       Nat.card (nsmulAddMonoidHom (α := 𝕎[v].Point) 2).ker *
         Nat.card (𝓞 F ⧸ v.asIdeal) ^
           (Associates.mk v.asIdeal).count (Associates.mk (Ideal.span {(2 : 𝓞 F)})).factors := by
   obtain ⟨U, hUfin, ⟨e⟩⟩ :=
     exists_finiteIndex_addSubgroup_equiv_adicCompletionIntegers v 𝕎[v]
   -- `#(im μ) = [E(F_v) : 2·E(F_v)]`
-  rw [← Nat.card_congr (QuotientGroup.quotientKerEquivRange (μ (W := 𝕎[v]))).toEquiv,
+  rw [← Nat.card_congr (QuotientGroup.quotientKerEquivRange 𝕎[v].μ).toEquiv,
     ker_μ_eq, ← Subgroup.index_eq_card, AddSubgroup.index_toSubgroup]
   -- the multiplication-by-2 kernel of `U ≃+ 𝒪_v` is trivial, as `𝒪_v` is torsion-free
   have hker : Nat.card ((nsmulAddMonoidHom (α := U) 2)).ker = 1 := by
@@ -944,7 +944,7 @@ theorem card_range_μ_adicCompletion (v : HeightOneSpectrum (𝓞 F)) [Decidable
 `#(im μ_v) = #E(F_v)[2]`. -/
 theorem card_range_μ_adicCompletion_of_two_notMem {v : HeightOneSpectrum (𝓞 F)}
     [DecidableEq F_[v]] (hv : (2 : 𝓞 F) ∉ v.asIdeal) :
-    Nat.card (μ (W := 𝕎[v])).range =
+    Nat.card 𝕎[v].μ.range =
       Nat.card (nsmulAddMonoidHom (α := 𝕎[v].Point) 2).ker := by
   have h0 : (Associates.mk v.asIdeal).count
       (Associates.mk (Ideal.span {(2 : 𝓞 F)})).factors = 0 := by
@@ -1047,8 +1047,7 @@ private lemma finite_selmerGroupA_adicCompletionIntegers (h2 : (2 : 𝓞 F) ∉ 
 -- The norm condition cuts `A(∅, 2)` at least in half: the class of a non-square scalar
 -- unit (which exists, `exists_unit_not_isSquare`) is unramified with nontrivial norm.
 private lemma two_mul_card_inf_ker_le (h2 : (2 : 𝓞 F) ∉ v.asIdeal) :
-    2 * Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
-        Subgroup (Units.ModPow 𝕎[v].A 2)) ≤
+    2 * Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ 𝕎[v].normM.ker : Subgroup (Units.ModPow 𝕎[v].A 2)) ≤
       Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅) := by
   have := W.finite_selmerGroupA_adicCompletionIntegers h2
   obtain ⟨c, hc⟩ := v.exists_unit_not_isSquare (K := F) h2
@@ -1064,8 +1063,8 @@ open WithZero
 -- Counting at odd residue characteristic: `#(A(∅,2) ⊓ ker N) ≤ 2^(g-1) ≤ #E(F_v)[2] = #(im μ)`.
 private lemma card_inf_ker_le_card_range_μ {v : HeightOneSpectrum (𝓞 F)}
     [DecidableEq F_[v]] (h2 : (2 : 𝓞 F) ∉ v.asIdeal) :
-    Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
-      Subgroup (Units.ModPow 𝕎[v].A 2)) ≤ Nat.card (μ (W := 𝕎[v])).range := by
+    Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ 𝕎[v].normM.ker :
+      Subgroup (Units.ModPow 𝕎[v].A 2)) ≤ Nat.card 𝕎[v].μ.range := by
   -- there is at least one factor
   have : Nonempty 𝕎[v].f.Factors := Polynomial.Factors.nonempty <|
     Polynomial.not_isUnit_of_natDegree_pos _ (by rw [natDegree_f]; lia)
@@ -1078,7 +1077,7 @@ private lemma card_inf_ker_le_card_range_μ {v : HeightOneSpectrum (𝓞 F)}
         rw [Nat.card_congr Polynomial.Factors.linearFactorsEquivRoots]
     _ = Nat.card (nsmulAddMonoidHom (α := 𝕎[v].Point) 2).ker :=
         𝕎[v].card_ker_nsmul_two.symm
-    _ = Nat.card (μ (W := 𝕎[v])).range :=
+    _ = Nat.card 𝕎[v].μ.range :=
         (W.card_range_μ_adicCompletion_of_two_notMem h2).symm
 
 /-- **The image of the local descent map at an effectively good finite place** — odd residue
@@ -1095,12 +1094,12 @@ factors of `f`. -/
 theorem selmerGroupA_inf_ker_normM_eq_range_μ {v : HeightOneSpectrum (𝓞 F)} [DecidableEq F_[v]]
     (h2 : (2 : 𝓞 F) ∉ v.asIdeal) (hW : W.IsIntegralAt (v.valuation F))
     (hd : exp (-1 : ℤ) ≤ v.valuation F W.f.discr) :
-    𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker = (μ (W := 𝕎[v])).range := by
-  have hle : (μ (W := 𝕎[v])).range ≤ 𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :=
+    𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ 𝕎[v].normM.ker = 𝕎[v].μ.range := by
+  have hle : 𝕎[v].μ.range ≤ 𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ 𝕎[v].normM.ker :=
     le_inf (W.range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr hW hd)
       range_μ_le_ker_normM
   have hfinA := W.finite_selmerGroupA_adicCompletionIntegers h2
-  have hfinT : Finite (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ (normM (W := 𝕎[v])).ker :
+  have hfinT : Finite (𝕎[v].selmerGroupA 𝒪_[v] ∅ ⊓ 𝕎[v].normM.ker :
       Subgroup (Units.ModPow 𝕎[v].A 2)) :=
     Finite.of_injective _ (Subgroup.inclusion_injective inf_le_left)
   exact (Subgroup.eq_of_le_of_card_ge hle (W.card_inf_ker_le_card_range_μ h2)).symm
@@ -1112,7 +1111,7 @@ the local descent map is the group of unramified square classes with trivial nor
 theorem inf_le_localCondition_adicCompletion {v : HeightOneSpectrum (𝓞 F)} [DecidableEq F_[v]]
     {S : Set (HeightOneSpectrum (𝓞 F))} (hv : v ∉ S) (h2 : (2 : 𝓞 F) ∉ v.asIdeal)
     (hW : W.IsIntegralAt (v.valuation F)) (hd : exp (-1 : ℤ) ≤ v.valuation F W.f.discr) :
-    W.selmerGroupA (𝓞 F) S ⊓ (normM (W := W)).ker ≤ W.localCondition F_[v] := by
+    W.selmerGroupA (𝓞 F) S ⊓ W.normM.ker ≤ W.localCondition F_[v] := by
   intro m hm
   rw [Subgroup.mem_inf] at hm
   rw [mem_localCondition_iff]
@@ -1128,7 +1127,7 @@ finite place — in any residue characteristic — the local descent image consi
 unramified classes. -/
 theorem selmerGroup₂_le_selmerGroupA_inf_ker :
     W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion) ≤
-      W.selmerGroupA (𝓞 F) (W.discBadPrimes (𝓞 F)) ⊓ (normM (W := W)).ker := by
+      W.selmerGroupA (𝓞 F) (W.discBadPrimes (𝓞 F)) ⊓ W.normM.ker := by
   classical
   intro m hm
   obtain ⟨h1, h2, -⟩ := (W.mem_selmerGroup₂_iff (𝓞 F) _).mp hm
@@ -1151,7 +1150,7 @@ classes with trivial norm, by the factor `(#𝔽_v)^(v(2))` of the counting form
 (`WeierstrassCurve.Affine.card_range_μ_adicCompletion`). -/
 theorem selmerGroup₂_eq_badPrimes₂ :
     W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion) =
-      W.selmerGroupA (𝓞 F) (W.discBadPrimes (𝓞 F)) ⊓ (normM (W := W)).ker ⊓
+      W.selmerGroupA (𝓞 F) (W.discBadPrimes (𝓞 F)) ⊓ W.normM.ker ⊓
         (⨅ v : W.badPrimes₂ (𝓞 F), W.localCondition F_[(v : HeightOneSpectrum (𝓞 F))]) ⊓
         ⨅ v : InfinitePlace F, W.localCondition v.Completion := by
   refine le_antisymm (le_inf (le_inf W.selmerGroup₂_le_selmerGroupA_inf_ker
@@ -1201,10 +1200,10 @@ theorem two_mul_card_selmerGroup₂_le [Fintype W.f.Factors]
         2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor (𝓞 F) p)ˣ) + 1) :=
   have : Finite (W.selmerGroupA (𝓞 F) ∅) :=
     W.finite_selmerGroupA (𝓞 F) ∅ Set.finite_empty
-  have : Finite (W.selmerGroupA (𝓞 F) ∅ ⊓ (normM (W := W)).ker : Subgroup W.M) :=
+  have : Finite (W.selmerGroupA (𝓞 F) ∅ ⊓ W.normM.ker : Subgroup W.M) :=
     Finite.of_injective _ (Subgroup.inclusion_injective inf_le_left)
   calc 2 * Nat.card (W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion))
-      ≤ 2 * Nat.card (W.selmerGroupA (𝓞 F) ∅ ⊓ (normM (W := W)).ker : Subgroup W.M) :=
+      ≤ 2 * Nat.card (W.selmerGroupA (𝓞 F) ∅ ⊓ W.normM.ker : Subgroup W.M) :=
         Nat.mul_le_mul_left 2 <|
           Subgroup.card_le_of_le (hd ▸ W.selmerGroup₂_le_selmerGroupA_inf_ker)
     _ ≤ Nat.card (W.selmerGroupA (𝓞 F) ∅) :=

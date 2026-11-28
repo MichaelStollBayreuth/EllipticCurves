@@ -782,7 +782,7 @@ lemma μX_component_mem_selmerGroupFactor {x y : K} (h : W.Equation x y) (p : W.
 include hS hSd in
 /-- **Step 6**: the image of `μ` is contained in `A(S,2)`, whenever the coefficients of the
 cubic are integral and `disc f` is a unit away from `S`. -/
-theorem range_μ_le_selmerGroupA : (μ (W := W)).range ≤ W.selmerGroupA R S := by
+theorem range_μ_le_selmerGroupA : W.μ.range ≤ W.selmerGroupA R S := by
   rintro _ ⟨P, rfl⟩
   obtain ⟨P, rfl⟩ := Multiplicative.ofAdd.surjective P
   rw [μ_apply]
