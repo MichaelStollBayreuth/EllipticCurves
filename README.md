@@ -224,6 +224,8 @@ Beyond the formal-group files above, [`EllipticCurves/Mathlib/`](EllipticCurves/
   extension `K_v →+* L_w` of adic completions along an extension of Dedekind domains with `w ∣ v`,
   its compatibility with the valuations (up to ramification) and rings of integers (adapted from the
   FLT project), and the Henselianity of the complete DVR `𝒪_v`.
+* [`Finsupp.lean`](EllipticCurves/Mathlib/Finsupp.lean): small additions to the `Finsupp` API for
+  multi-indices and their degree.
 * [`RealEtale.lean`](EllipticCurves/Mathlib/RealEtale.lean): the sign decomposition of `ℝ[X]/f` and
   the square classes of its units as sign patterns at the real roots (used at the real places, and
   intended to generalize to hyperelliptic descent maps).

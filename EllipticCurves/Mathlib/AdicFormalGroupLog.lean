@@ -8,6 +8,8 @@ module
 public import EllipticCurves.Mathlib.AdicCompletionExtension
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw
 
+import EllipticCurves.Mathlib.Finsupp
+
 /-!
 # The scaled formal logarithm of a formal group law
 
@@ -54,9 +56,7 @@ theorem map_eq_rescale_of_forall_coeff {H : MvPowerSeries ι O} {L : MvPowerSeri
     (hH : ∀ d, f (coeff d H) = f c ^ d.degree * coeff d L) :
     MvPowerSeries.map f H = rescale (fun _ ↦ f c) L := by
   ext d
-  rw [coeff_map, hH d, coeff_rescale]
-  congr 1
-  rw [Finsupp.prod, Finset.prod_pow_eq_pow_sum, ← Finsupp.degree_apply]
+  rw [coeff_map, hH d, coeff_rescale, Finsupp.prod_pow_eq_pow_degree]
 
 end Helpers
 
@@ -135,7 +135,7 @@ theorem map_scaledFC_smul (j : ι) :
       = rescale (fun _ ↦ f c) ((Φ.map f).F j) := by
   ext d
   rw [MvPowerSeries.coeff_smul, coeff_map, coeff_scaledFC, coeff_rescale, map_mul, map_pow,
-    Finsupp.prod, Finset.prod_pow_eq_pow_sum, ← Finsupp.degree_apply]
+    Finsupp.prod_pow_eq_pow_degree]
   have hF : (Φ.map f).F j = MvPowerSeries.map f (Φ.F j) := rfl
   rcases Nat.eq_zero_or_pos d.degree with h0 | hpos
   · obtain rfl : d = 0 := (Finsupp.degree_eq_zero_iff d).mp h0
@@ -556,8 +556,8 @@ theorem FormalGroupLaw.smul_scaledFC {R ι : Type*} [CommRing R] (Φ : FormalGro
     (c : R) (j : ι) :
     c • Φ.scaledFC c j = rescale (fun _ ↦ c) (Φ.F j) := by
   ext d
-  rw [MvPowerSeries.coeff_smul, coeff_scaledFC, coeff_rescale, Finsupp.prod,
-    Finset.prod_pow_eq_pow_sum, ← Finsupp.degree_apply, ← mul_assoc]
+  rw [MvPowerSeries.coeff_smul, coeff_scaledFC, coeff_rescale, Finsupp.prod_pow_eq_pow_degree,
+    ← mul_assoc]
   rcases eq_or_ne d.degree 0 with h0 | h0
   · obtain rfl : d = 0 := (Finsupp.degree_eq_zero_iff d).mp h0
     simp [Φ.zero_constantCoeff]
