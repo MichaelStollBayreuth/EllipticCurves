@@ -501,7 +501,8 @@ theorem nsmul_apply_coe_eq_eval (z : W.formalGroupLaw.Points) (m : ℕ) :
 /-- The parameter of a multiple `m • z` lies in the same `𝔪`-power level as the parameter
 of `z`. -/
 theorem nsmul_apply_coe_mem {z : W.formalGroupLaw.Points} {k : ℕ} (hk : k ≠ 0)
-    (hz : (z () : O) ∈ maximalIdeal O ^ k) (m : ℕ) : ((m • z) () : O) ∈ maximalIdeal O ^ k := by
+    (hz : (z () : O) ∈ maximalIdeal O ^ k) (m : ℕ) :
+    ((m • z) () : O) ∈ maximalIdeal O ^ k := by
   induction m with
   | zero => simp
   | succ m ih =>
