@@ -261,19 +261,19 @@ theorem exp_bounded (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O) (Φ : Fo
   | _ N ih =>
     subst hN
     have ha := (Φ.map f).two_le_order_log_sub_X
-    have hsubst := hasSubst_invSubst ha
-    rw [exp, invSubst_eq_sub ha, map_sub, coeff_subst hsubst]
+    have hsubst := (Φ.map f).hasSubst_exp
+    rw [exp_eq_sub, map_sub, coeff_subst hsubst]
     refine (IntLevel.coeff_X ..).sub (.finsum (coeff_subst_finite hsubst _ d) fun m ↦ ?_)
     rcases lt_or_ge m.degree 2 with hm | hm2
     · rw [coeff_of_lt_order ((mod_cast hm : (m.degree : ℕ∞) < 2).trans_le (ha i)), zero_smul]
       exact .zero _
     rcases lt_or_ge d.degree m.degree with hmd | hmd
     · rw [coeff_of_lt_order <| (mod_cast hmd : (d.degree : ℕ∞) < m.degree).trans_le <|
-        le_order_finsuppProd_pow_of_constantCoeff_eq_zero (constantCoeff_invSubst ha) m, smul_zero]
+        le_order_finsuppProd_pow_of_constantCoeff_eq_zero (Φ.map f).constantCoeff_exp m, smul_zero]
       exact .zero _
     rw [smul_eq_mul, map_sub]
     refine (((log_coeff_level f hp hpmem Φ i m (by lia)).sub (.coeff_X ..)).mul
-      (prod_bound hp.two_le (constantCoeff_invSubst ha) (fun s e he ↦ ih _ he s e rfl) m hm2
+      (prod_bound hp.two_le (Φ.map f).constantCoeff_exp (fun s e he ↦ ih _ he s e rfl) m hm2
         rfl)).mono ?_
     lia [Dexp_mono (p := p) hmd]
 

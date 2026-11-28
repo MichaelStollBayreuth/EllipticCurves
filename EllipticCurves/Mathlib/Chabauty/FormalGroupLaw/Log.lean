@@ -109,6 +109,17 @@ theorem two_le_order_log_sub_X (i : ι) : 2 ≤ (Φ.log i - X i).order := by
 logarithm. -/
 noncomputable def exp (i : ι) : MvPowerSeries ι K := invSubst Φ.log i
 
+/-- The exponential satisfies the recursion `Exp = X - (Λ - X) ∘ Exp`. -/
+theorem exp_eq_sub (i : ι) : Φ.exp i = X i - subst Φ.exp (Φ.log i - X i) :=
+  invSubst_eq_sub Φ.two_le_order_log_sub_X i
+
+@[simp]
+theorem constantCoeff_exp (i : ι) : constantCoeff (Φ.exp i) = 0 :=
+  constantCoeff_invSubst Φ.two_le_order_log_sub_X i
+
+theorem hasSubst_exp : HasSubst Φ.exp :=
+  hasSubst_invSubst Φ.two_le_order_log_sub_X
+
 /-- `Λ ∘ Exp = X`: the logarithm composed with the exponential is the identity. -/
 theorem log_comp_exp (i : ι) : subst Φ.exp (Φ.log i) = X i :=
   subst_invSubst (two_le_order_log_sub_X Φ) i
