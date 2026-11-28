@@ -118,6 +118,19 @@ private lemma coe_addY {x₁ x₂ y₁ ℓ : v.adicCompletion K} (h₁ : Valued.
     ⟨x₁, h₁⟩ ⟨y₁, hy₁⟩ ⟨x₂, h₂⟩ ⟨ℓ, hℓ⟩
 
 include hW in
+/-- `W.addX` of integral coordinates is integral. -/
+private lemma valued_addX_le {x₁ x₂ ℓ : v.adicCompletion K} (h₁ : Valued.v x₁ ≤ 1)
+    (h₂ : Valued.v x₂ ≤ 1) (hℓ : Valued.v ℓ ≤ 1) : Valued.v (W.addX x₁ x₂ ℓ) ≤ 1 :=
+  coe_addX hW h₁ h₂ hℓ ▸ valued_coe_le_one _
+
+include hW in
+/-- `W.addY` of integral coordinates is integral. -/
+private lemma valued_addY_le {x₁ x₂ y₁ ℓ : v.adicCompletion K} (h₁ : Valued.v x₁ ≤ 1)
+    (h₂ : Valued.v x₂ ≤ 1) (hy₁ : Valued.v y₁ ≤ 1) (hℓ : Valued.v ℓ ≤ 1) :
+    Valued.v (W.addY x₁ x₂ y₁ ℓ) ≤ 1 :=
+  coe_addY hW h₁ h₂ hy₁ hℓ ▸ valued_coe_le_one _
+
+include hW in
 /-- Reduction commutes with `addX` on integral coordinates. -/
 private lemma redCoord_addX {x₁ x₂ ℓ : v.adicCompletion K} (h₁ : Valued.v x₁ ≤ 1)
     (h₂ : Valued.v x₂ ≤ 1) (hℓ : Valued.v ℓ ≤ 1) (hs : Valued.v (W.addX x₁ x₂ ℓ) ≤ 1) :
@@ -212,11 +225,6 @@ private lemma res_ficoNum {x₁ x₂ y₁ : v.adicCompletion K} (h₁ : Valued.v
 private lemma valued_sub_le {a b : v.adicCompletion K} (ha : Valued.v a ≤ 1)
     (hb : Valued.v b ≤ 1) : Valued.v (a - b) ≤ 1 :=
   (Valued.v.map_sub _ _).trans (max_le ha hb)
-
--- An integral element is not in the kernel-of-reduction range `exp 2 ≤ v x`.
-private lemma not_exp_two_le_of_le_one {a : v.adicCompletion K} (ha : Valued.v a ≤ 1) :
-    ¬ exp (2 : ℤ) ≤ Valued.v a := fun hc ↦
-  absurd (hc.trans ha) (by rw [not_le, ← exp_zero]; exact exp_lt_exp.mpr (by lia))
 
 include hW in
 /-- The finite-difference numerator of integral coordinates is integral. -/
@@ -629,15 +637,14 @@ private lemma adicRed_add_of_reduced_ne_neg {x₁ x₂ y₁ y₂ : v.adicComplet
   rw [adicRed_some_of_not_mem hW hP, adicRed_some_of_not_mem hW hQ, Point.neg_some, ne_eq,
     Point.some.injEq] at hne
   have hℓ := valued_slope_le hW hx₁ hx₂ hy₁ hy₂ h₁.left h₂.left hne
-  have haX : Valued.v (W.addX x₁ x₂ (W.slope x₁ x₂ y₁ y₂)) ≤ 1 :=
-    coe_addX hW hx₁ hx₂ hℓ ▸ valued_coe_le_one _
-  have haY : Valued.v (W.addY x₁ x₂ y₁ (W.slope x₁ x₂ y₁ y₂)) ≤ 1 :=
-    coe_addY hW hx₁ hx₂ hy₁ hℓ ▸ valued_coe_le_one _
+  have haX := valued_addX_le hW hx₁ hx₂ hℓ
+  have hX := (haX.trans_lt (one_lt_exp_iff.mpr two_pos)).not_ge
+  have haY := valued_addY_le hW hx₁ hx₂ hy₁ hℓ
   have hslope := red_slope hW hx₁ hx₂ hy₁ hy₂ h₁.left h₂.left hℓ hne
   rw [Point.add_some (not_eq_and_eq_negY hW hx₁ hx₂ hy₁ hy₂ hne), some_mem_filtration,
-    adicRed_some_of_not_mem hW (not_exp_two_le_of_le_one haX), adicRed_some_of_not_mem hW hP,
-    adicRed_some_of_not_mem hW hQ, Point.add_some hne, Point.some.injEq]
-  exact ⟨not_exp_two_le_of_le_one haX, (redCoord_addX hW hx₁ hx₂ hℓ haX).trans (by rw [hslope]),
+    adicRed_some_of_not_mem hW hX, adicRed_some_of_not_mem hW hP, adicRed_some_of_not_mem hW hQ,
+    Point.add_some hne, Point.some.injEq]
+  exact ⟨hX, (redCoord_addX hW hx₁ hx₂ hℓ haX).trans (by rw [hslope]),
     (redCoord_addY hW hx₁ hx₂ hy₁ hℓ haY).trans (by rw [hslope])⟩
 
 include hW in
