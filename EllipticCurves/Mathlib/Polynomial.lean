@@ -340,11 +340,11 @@ lemma exists_degree_lt_mk_eq [Nontrivial R] (hg : g.Monic) (a : AdjoinRoot g) :
   obtain ⟨q, rfl⟩ := mk_surjective a
   exact ⟨q %ₘ g, degree_modByMonic_lt q hg, (mk_modByMonic hg q).symm⟩
 
-lemma mk_eq_mk_iff_of_degree_lt [Nontrivial R] (hg : g.Monic) {p q : R[X]}
+lemma mk_eq_mk_iff_of_degree_lt (hg : g.Monic) {p q : R[X]}
     (hp : p.degree < g.degree) (hq : q.degree < g.degree) :
     mk g p = mk g q ↔ p = q :=
-  ⟨fun h ↦ sub_eq_zero.mp <| eq_zero_of_monic_dvd_of_degree_lt hg (mk_eq_mk.mp h) <|
-    (degree_sub_le p q).trans_lt (max_lt hp hq), fun h ↦ h ▸ rfl⟩
+  ⟨fun h ↦ sub_eq_zero.mp <| by_contra fun hne ↦ mk_ne_zero_of_degree_lt hg hne
+    ((degree_sub_le p q).trans_lt (max_lt hp hq)) (by rw [map_sub, h, sub_self]), fun h ↦ h ▸ rfl⟩
 
 /-- `mk g` is a linear equivalence from the polynomials of degree `< g.natDegree` onto
 `AdjoinRoot g`, for `g` monic. -/
