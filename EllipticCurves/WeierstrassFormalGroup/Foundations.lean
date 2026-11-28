@@ -24,6 +24,43 @@ the finite-index statements.
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
 
+namespace WithZero
+
+/-- A `k`-th power in `Mᵐ⁰` equal to `exp n` has `(k : M) ∣ n`: taking `WithZero.log` turns
+`b ^ k = exp n` into `k • log b = n`. -/
+lemma natCast_dvd_of_pow_eq_exp {M : Type*} [Semiring M] {b : Mᵐ⁰} {k : ℕ} {n : M}
+    (h : b ^ k = exp n) : (k : M) ∣ n :=
+  ⟨_, by simpa [nsmul_eq_mul] using congr(log $h).symm⟩
+
+end WithZero
+
+open scoped Topology in
+/-- A uniform group in which every neighbourhood of `1` contains a subgroup of finite index is
+totally bounded: finitely many cosets of that subgroup cover it. -/
+@[to_additive /-- A uniform additive group in which every neighbourhood of `0` contains a
+subgroup of finite index is totally bounded: finitely many cosets of that subgroup cover it. -/]
+theorem totallyBounded_univ_of_forall_mem_nhds_one {G : Type*} [Group G]
+    [UniformSpace G] [IsUniformGroup G]
+    (h : ∀ U ∈ 𝓝 (1 : G), ∃ H : Subgroup G, H.FiniteIndex ∧ (H : Set G) ⊆ U) :
+    TotallyBounded (Set.univ : Set G) := by
+  refine totallyBounded_iff_subset_finite_iUnion_nhds_one.mpr fun U hU ↦ ?_
+  obtain ⟨H, _, hHU⟩ := h U hU
+  refine ⟨Set.range fun q : G ⧸ H ↦ q.out, Set.finite_range _, fun x _ ↦ ?_⟩
+  obtain ⟨y, hy⟩ := QuotientGroup.mk_out_eq_mul H x
+  refine Set.mem_iUnion₂.mpr ⟨_, Set.mem_range_self (x : G ⧸ H), ?_⟩
+  exact hy ▸ Set.mem_smul_set.mpr ⟨y⁻¹, hHU (inv_mem y.prop), by simp⟩
+
+/-- A ring with the `I`-adic topology is totally bounded when all quotients `A ⧸ I ^ n` are
+finite: the ideals `I ^ n` are a basis of neighbourhoods of `0` consisting of subgroups of finite
+index. -/
+theorem IsAdic.totallyBounded_univ {A : Type*} [CommRing A] [UniformSpace A]
+    [IsUniformAddGroup A] {I : Ideal A} (hI : IsAdic I) (hfin : ∀ n, Finite (A ⧸ I ^ n)) :
+    TotallyBounded (Set.univ : Set A) := by
+  refine totallyBounded_univ_of_forall_mem_nhds_zero fun U hU ↦ ?_
+  obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.mp hU
+  have : Finite (A ⧸ (I ^ n).toAddSubgroup) := hfin n
+  exact ⟨(I ^ n).toAddSubgroup, AddSubgroup.finiteIndex_of_finite_quotient, hn⟩
+
 namespace WeierstrassCurve.Affine
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero
@@ -203,13 +240,6 @@ private lemma valued_lhs_le {x y : v.adicCompletion K} {C : ℤᵐ⁰} (hxC : Va
       _ = C := one_mul C
       _ ≤ C ^ 2 := le_self_pow h1C (by lia)
 
--- lint: allow omit: helper inside a section that includes hW
-omit hW in
-/-- Taking `WithZero.log` turns `b ^ k = exp n` into `k • log b = n`. -/
-lemma _root_.WithZero.pow_ne_exp_of_not_dvd {M : Type*} [Semiring M] {b : Mᵐ⁰} {k : ℕ} {n : M}
-    (h : ¬ (k : M) ∣ n) : b ^ k ≠ exp n :=
-  fun hb ↦ h ⟨_, by simpa [nsmul_eq_mul] using congr(log $hb).symm⟩
-
 /-- No point on the curve has `v(x) = exp 1`: an `x`-pole has even order. -/
 private lemma valued_ne_exp_one {x y : v.adicCompletion K} (hxy : W.Equation x y) :
     Valued.v x ≠ exp (1 : ℤ) := by
@@ -221,8 +251,9 @@ private lemma valued_ne_exp_one {x y : v.adicCompletion K} (hxy : W.Equation x y
     simpa [valued_lhs_eq_rhs hxy, hRHS] using
       valued_lhs_le hW hA1.le hB1 (one_le_exp_iff.mpr zero_le_one)
   · -- `v(y) > exp 1` gives `v(y)² = exp 3`, impossible by parity
-    exact pow_ne_exp_of_not_dvd (by decide) <| (valued_lhs_eq hW (hA1.trans_lt hB1)
-      ((one_lt_exp_iff.mpr one_pos).trans hB1)).symm.trans ((valued_lhs_eq_rhs hxy).trans hRHS)
+    exact absurd (natCast_dvd_of_pow_eq_exp <| (valued_lhs_eq hW (hA1.trans_lt hB1)
+      ((one_lt_exp_iff.mpr one_pos).trans hB1)).symm.trans ((valued_lhs_eq_rhs hxy).trans hRHS))
+      (by decide)
 
 /-- On an affine point with `v(x) > 1`, the valuations satisfy `v(y)² = v(x)³`: otherwise
 `v(y) ≤ v(x)` and the left-hand side of the equation would be bounded by `v(x)² < v(x)³`. -/
@@ -689,33 +720,6 @@ private lemma isOpen_le_ball (a : v.adicCompletion K) (m : ℤ) :
       Valuation.restrict_le_iff_le_embedding, Valuation.embedding_restrict, hz]
   rw [hset]
   exact (Valued.isOpen_closedBall _ hr0).preimage (continuous_id.sub continuous_const)
-
-open scoped Topology in
-/-- A uniform group in which every neighbourhood of `1` contains a subgroup of finite index is
-totally bounded: finitely many cosets of that subgroup cover it. -/
-@[to_additive /-- A uniform additive group in which every neighbourhood of `0` contains a
-subgroup of finite index is totally bounded: finitely many cosets of that subgroup cover it. -/]
-theorem _root_.totallyBounded_univ_of_forall_mem_nhds_one {G : Type*} [Group G]
-    [UniformSpace G] [IsUniformGroup G]
-    (h : ∀ U ∈ 𝓝 (1 : G), ∃ H : Subgroup G, H.FiniteIndex ∧ (H : Set G) ⊆ U) :
-    TotallyBounded (Set.univ : Set G) := by
-  refine totallyBounded_iff_subset_finite_iUnion_nhds_one.mpr fun U hU ↦ ?_
-  obtain ⟨H, _, hHU⟩ := h U hU
-  refine ⟨Set.range fun q : G ⧸ H ↦ q.out, Set.finite_range _, fun x _ ↦ ?_⟩
-  obtain ⟨y, hy⟩ := QuotientGroup.mk_out_eq_mul H x
-  refine Set.mem_iUnion₂.mpr ⟨_, Set.mem_range_self (x : G ⧸ H), ?_⟩
-  exact hy ▸ Set.mem_smul_set.mpr ⟨y⁻¹, hHU (inv_mem y.prop), by simp⟩
-
-/-- A ring with the `I`-adic topology is totally bounded when all quotients `A ⧸ I ^ n` are
-finite: the ideals `I ^ n` are a basis of neighbourhoods of `0` consisting of subgroups of finite
-index. -/
-theorem _root_.IsAdic.totallyBounded_univ {A : Type*} [CommRing A] [UniformSpace A]
-    [IsUniformAddGroup A] {I : Ideal A} (hI : IsAdic I) (hfin : ∀ n, Finite (A ⧸ I ^ n)) :
-    TotallyBounded (Set.univ : Set A) := by
-  refine totallyBounded_univ_of_forall_mem_nhds_zero fun U hU ↦ ?_
-  obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.mp hU
-  have : Finite (A ⧸ (I ^ n).toAddSubgroup) := hfin n
-  exact ⟨(I ^ n).toAddSubgroup, AddSubgroup.finiteIndex_of_finite_quotient, hn⟩
 
 /-- The valuation ring inside the completion is a compact subset: it is closed, and totally
 bounded because the quotients `𝒪_v/𝔪^n` are finite. -/
