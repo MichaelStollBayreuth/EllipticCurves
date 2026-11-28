@@ -555,7 +555,7 @@ lemma valuation_projFactor_torsion_eq_one {x : K} (hx : W.f.eval x = 0)
   rw [W.mk_fCofactor_eq p x]
   refine Valuation.map_sub_add_cofactor_eq_one _ (W.valuation_algebraMap_le_one R p w hW.a₂)
     (W.valuation_algebraMap_le_one R p w hW.a₄) (W.valuation_algebraMap_le_one R p w hW.a₆)
-    (by rw [← W.map_eval_f, hx, map_zero]) (W.root_cubic_eq_zero p) ?_
+    (by simpa using congr(ι p $hx)) (W.root_cubic_eq_zero p) ?_
   simpa only [map_add, map_mul, map_pow, map_ofNat] using
     W.valuation_algebraMap_eq_one R p (w := w) hdx
 
@@ -594,7 +594,7 @@ lemma even_valuationOfNeZero_sub_root_of_one_lt
   have hx0 : ι p x ≠ 0 := (w.valuation (𝕃 p)).ne_zero_iff.mp (zero_lt_one.trans hx').ne'
   have hy0 : ι p y ≠ 0 := (_root_.map_ne_zero _).mpr (W.ne_zero_of_eval_f_ne_zero h hx)
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
-    rw [← W.map_eval_f, (equation_iff_eval_f_eq_sq W x y).mp h, map_pow]
+    rw [← map_pow, ← (equation_iff_eval_f_eq_sq W x y).mp h]; simp
   have hkey : w.valuation (𝕃 p) u = w.valuation (𝕃 p) (Units.mk0 _ (div_ne_zero hy0 hx0)) ^ 2 := by
     rw [hu, Units.val_mk0]
     exact Valuation.map_sub_eq_map_div_sq _ (W.valuation_algebraMap_le_one R p w hW.a₂)
@@ -615,7 +615,7 @@ lemma even_valuationOfNeZero_sub_root_of_le_one
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
   have hy0 : ι p y ≠ 0 := (_root_.map_ne_zero _).mpr (W.ne_zero_of_eval_f_ne_zero h hx)
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
-    rw [← W.map_eval_f, (equation_iff_eval_f_eq_sq W x y).mp h, map_pow]
+    rw [← map_pow, ← (equation_iff_eval_f_eq_sq W x y).mp h]; simp
   have hfac : (ι p x - θ p) * (ι p x ^ 2 + θ p * ι p x + θ p ^ 2 + ι p W.a₂ * (ι p x + θ p) +
       ι p W.a₄) = ι p y ^ 2 := by
     linear_combination -W.root_cubic_eq_zero p - heq

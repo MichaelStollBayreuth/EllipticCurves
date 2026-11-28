@@ -160,12 +160,6 @@ lemma squarefree_f [W.IsElliptic] [W.IsCharNeTwoNF] : Squarefree W.f :=
 
 lemma eval_f (x : K) : W.f.eval x = x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆ := by simp [f]
 
-lemma map_eval_f {L : Type*} [CommRing L] [Algebra K L] (x : K) :
-    algebraMap K L (W.f.eval x) = algebraMap K L x ^ 3 +
-      algebraMap K L W.a₂ * algebraMap K L x ^ 2 +
-      algebraMap K L W.a₄ * algebraMap K L x + algebraMap K L W.a₆ := by
-  simp [f]
-
 lemma equation_iff_eval_f_eq_sq [W.IsCharNeTwoNF] (x y : K) :
     W.Equation x y ↔ W.f.eval x = y ^ 2 := by
   rw [equation_iff x y, eq_comm]
