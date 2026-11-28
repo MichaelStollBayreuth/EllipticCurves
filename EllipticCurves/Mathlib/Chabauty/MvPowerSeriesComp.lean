@@ -26,8 +26,10 @@ so these maps form a monoid (subject to the `HasSubst` side conditions). This fi
 resulting uniqueness of compositional inverses; the construction of the inverse for a map
 with identity linear part is developed separately.
 
-The last part records how `MvPowerSeries.rescale` and base change along a ring homomorphism
-interact with substitution (`MvPowerSeries.subst_rescale`, `MvPowerSeries.rescale_subst`).
+The last part records the injectivity of base change along an injective ring homomorphism
+(`MvPowerSeries.map_injective`) and how `MvPowerSeries.rescale` interacts with substitution
+(`MvPowerSeries.rescale_const_eq_subst`, `MvPowerSeries.subst_rescale`,
+`MvPowerSeries.rescale_subst`).
 -/
 
 @[expose] public section
@@ -36,6 +38,8 @@ interact with substitution (`MvPowerSeries.subst_rescale`, `MvPowerSeries.rescal
 namespace MvPowerSeries
 
 open Finset
+
+section Composition
 
 variable {σ R : Type*} [CommRing R] {k : ℕ} {a E F : σ → MvPowerSeries σ R}
 
@@ -298,6 +302,8 @@ theorem subst_a_invSubst (i : σ) : subst a (invSubst a i) = X i := by
 
 end CompositionalInverse
 
+end Composition
+
 /-! ### Base change and rescaling -/
 
 section Map
@@ -305,20 +311,20 @@ section Map
 variable {σ R S : Type*} [Semiring R] [Semiring S]
 
 theorem map_injective (f : R →+* S) (hf : Function.Injective f) :
-    Function.Injective (map (σ := σ) f) := fun φ ψ h ↦ by
-  ext d; exact hf (by rw [← coeff_map, ← coeff_map, h])
+    Function.Injective (map (σ := σ) f) :=
+  fun _ _ h ↦ ext fun d ↦ hf <| by rw [← coeff_map, ← coeff_map, h]
 
 end Map
 
 section Rescale
 
-variable {σ τ R S : Type*} [CommRing R] [CommRing S]
+variable {σ τ R S : Type*} [CommRing R]
 
-theorem rescale_const_eq_subst (c : S) (f : MvPowerSeries σ S) :
+theorem rescale_const_eq_subst (c : R) (f : MvPowerSeries σ R) :
     rescale (fun _ ↦ c) f = subst (fun s ↦ c • X s) f := by
   rw [rescale_eq_subst]; rfl
 
-variable [Algebra R S]
+variable [CommRing S] [Algebra R S]
 
 theorem subst_rescale {a : σ → MvPowerSeries τ S} (ha : HasSubst a) (c : σ → R)
     (f : MvPowerSeries σ R) :
