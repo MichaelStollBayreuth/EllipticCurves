@@ -428,9 +428,8 @@ instance isDedekindDomain_ringOfIntegersFactor [W.IsElliptic] [W.IsCharNeTwoNF] 
   IsIntegralClosure.isDedekindDomain R K (𝕃 p) _
 
 /-- A field factor is the fraction field of its ring of integers. -/
-instance isFractionRing_ringOfIntegersFactor [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors) :
+instance isFractionRing_ringOfIntegersFactor (p : W.f.Factors) :
     IsFractionRing (W.ringOfIntegersFactor R p) (𝕃 p) :=
-  have := AdjoinRoot.isSeparable_of_separable (separable_f W) p
   IsIntegralClosure.isFractionRing_of_finite_extension R K (𝕃 p) _
 
 /-- The ring of integers of a field factor is torsion-free over `R`, as `R` embeds into it. -/
