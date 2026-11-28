@@ -74,23 +74,6 @@ cardinality bound for `A(S,2)`. It feeds the Selmer-group computations of this f
 
 section Norm
 
-/-- For monic `q`, the class of `C a - X + q` modulo `q * (X - C a)` has norm `q.eval a ^ 2`:
-modulo `X - C a` it is `q.eval a`, and modulo `q` it is `C a - X`, whose norm is `q.eval a` too. -/
-lemma _root_.AdjoinRoot.norm_mk_C_sub_X_add {R : Type*} [CommRing R] {q : R[X]} (hq : q.Monic)
-    (a : R) :
-    Algebra.norm R (AdjoinRoot.mk (q * (X - C a)) (C a - X + q)) = q.eval a ^ 2 := by
-  nontriviality R
-  have hle : (C a - X).natDegree ≤ 1 := by compute_degree
-  have hp : (C a - X + q).natDegree ≤ q.natDegree + 1 :=
-    natDegree_add_le_of_degree_le (hle.trans le_add_self) (Nat.le_succ _)
-  have h := resultant_add_mul_right q (C a - X) 1 q.natDegree (q.natDegree + 1) (by simp) le_rfl
-  rw [mul_one, hq.resultant_congr_right hle le_add_self, resultant_C_sub_X _ _ _ le_rfl] at h
-  rw [AdjoinRoot.norm_mk_eq_resultant (hq.mul (monic_X_sub_C a)),
-    ← (hq.mul (monic_X_sub_C a)).resultant_congr_right le_rfl hp,
-    hq.natDegree_mul (monic_X_sub_C a), resultant_mul_left _ _ _ _ hp, natDegree_X_sub_C,
-    resultant_X_sub_C_left _ _ _ hp, h]
-  simp [sq]
-
 /-- If `x` is a root of `f`, then the norm of `x - θ + fCofactor x`, which is the element
 representing `f' θ` in this case, is the square `(f' x)²`. -/
 lemma norm_mk_C_sub_X_add_fCofactor {x : K} (hx : W.f.eval x = 0) :

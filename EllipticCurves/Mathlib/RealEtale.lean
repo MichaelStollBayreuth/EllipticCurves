@@ -108,6 +108,10 @@ lemma subsingleton_real_of_odd (ho : Odd n) : Subsingleton (Units.ModPow ℝ n) 
 
 end Units.ModPow
 
+lemma Irreducible.natDegree_eq_one_or_eq_two {p : ℝ[X]} (hp : Irreducible p) :
+    p.natDegree = 1 ∨ p.natDegree = 2 := by
+  lia [hp.natDegree_pos, hp.natDegree_le_two]
+
 namespace Polynomial
 
 variable {p : ℝ[X]} (hp : Irreducible p) (hd : p.natDegree = 2)
@@ -200,14 +204,6 @@ lemma etaleEvalHom_mk (q : ℝ[X]) : etaleEvalHom f (AdjoinRoot.mk f q) = aeval 
     (etaleEvalHom f (AdjoinRoot.mk f q)).2 p = aeval (upperRoot p.val.irreducible) q := by
   rw [etaleEvalHom_mk, aeval_etaleTuple_snd]
 
-lemma Factors.dvd_iff_forall_dvd {K : Type*} [Field K] {f q : K[X]} (hsq : Squarefree f) :
-    f ∣ q ↔ ∀ p : f.Factors, (p : K[X]) ∣ q := by
-  simp_rw [← Ideal.mem_span_singleton, span_eq_iInf_span hsq, Ideal.mem_iInf]
-
-lemma _root_.Irreducible.natDegree_eq_one_or_eq_two {p : ℝ[X]} (hp : Irreducible p) :
-    p.natDegree = 1 ∨ p.natDegree = 2 := by
-  lia [hp.natDegree_pos, hp.natDegree_le_two]
-
 -- Each irreducible factor of `f` divides any `q` that vanishes at all the evaluation points.
 lemma etaleEvalHom_injective (hsq : Squarefree f) : Function.Injective (etaleEvalHom f) := by
   refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ ?_
@@ -243,7 +239,6 @@ lemma card_realRoots_add_card_deg2 [Fintype {x : ℝ // f.eval x = 0}]
     Fintype.card_subtype, ← sum_natDegree_factors hsq, hsum, Finset.sum_ite, hfilter,
     Finset.sum_const, Finset.sum_const, smul_eq_mul, smul_eq_mul, mul_one]
 
-open Finset in
 lemma finrank_etaleTarget (hsq : Squarefree f) :
     Module.finrank ℝ (({x : ℝ // f.eval x = 0} → ℝ) ×
       ({p : f.Factors // (p : ℝ[X]).natDegree = 2} → ℂ)) = f.natDegree := by

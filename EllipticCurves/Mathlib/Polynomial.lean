@@ -410,6 +410,22 @@ lemma norm_mk_C_sub_X (hg : g.Monic) (x : R) : Algebra.norm R (mk g (C x - X)) =
   have hd : (C x - X).natDegree = 1 := by compute_degree!
   rw [norm_mk_eq_resultant hg, hd, resultant_C_sub_X _ _ _ le_rfl]
 
+/-- For monic `g`, the class of `C a - X + g` modulo `g * (X - C a)` has norm `g.eval a ^ 2`:
+modulo `X - C a` it is `g.eval a`, and modulo `g` it is `C a - X`, whose norm is `g.eval a` too. -/
+lemma norm_mk_C_sub_X_add (hg : g.Monic) (a : R) :
+    Algebra.norm R (mk (g * (X - C a)) (C a - X + g)) = g.eval a ^ 2 := by
+  nontriviality R
+  have hle : (C a - X).natDegree ≤ 1 := by compute_degree
+  have hp : (C a - X + g).natDegree ≤ g.natDegree + 1 :=
+    natDegree_add_le_of_degree_le (hle.trans le_add_self) (Nat.le_succ _)
+  have h := resultant_add_mul_right g (C a - X) 1 g.natDegree (g.natDegree + 1) (by simp) le_rfl
+  rw [mul_one, hg.resultant_congr_right hle le_add_self, resultant_C_sub_X _ _ _ le_rfl] at h
+  rw [norm_mk_eq_resultant (hg.mul (monic_X_sub_C a)),
+    ← (hg.mul (monic_X_sub_C a)).resultant_congr_right le_rfl hp,
+    hg.natDegree_mul (monic_X_sub_C a), resultant_mul_left _ _ _ _ hp, natDegree_X_sub_C,
+    resultant_X_sub_C_left _ _ _ hp, h]
+  simp [sq]
+
 /-- The root of `h = g.map φ` in `S[X]/(h)`, for `g` monic over `R`, is integral over `R`
 (along the composite of `φ` with the canonical map). -/
 theorem isIntegralElem_root_of_map {S : Type*} [CommRing S] (φ : R →+* S) {h : S[X]}
@@ -618,6 +634,11 @@ lemma span_eq_iInf_span (hsq : Squarefree f) :
   have : Fintype f.Factors := @Fintype.ofFinite _ (finite hsq.ne_zero)
   rw [Ideal.iInf_span_singleton fun _ _ hpq ↦ isCoprime hpq]
   exact (Ideal.span_singleton_eq_span_singleton.mpr (associated_prod hsq)).symm
+
+/-- The divisibility form of `Polynomial.Factors.span_eq_iInf_span`. -/
+lemma dvd_iff_forall_dvd {q : K[X]} (hsq : Squarefree f) :
+    f ∣ q ↔ ∀ p : f.Factors, (p : K[X]) ∣ q := by
+  simp_rw [← Ideal.mem_span_singleton, span_eq_iInf_span hsq, Ideal.mem_iInf]
 
 /-- An irreducible factor of the image of `f` under a field embedding divides the image of
 one of the irreducible factors of `f`. -/
