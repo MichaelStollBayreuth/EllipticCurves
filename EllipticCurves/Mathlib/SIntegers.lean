@@ -123,17 +123,14 @@ example : IsFractionRing (S.integer K) K := inferInstance
 /-- The ring of `S`-integers is integrally closed: it is an intersection of valuation subrings
 of `K`, each of which is integrally closed in `K`. -/
 instance isIntegrallyClosed : IsIntegrallyClosed (S.integer K) := by
-  rw [isIntegrallyClosed_iff K]
-  intro x hx
-  refine ⟨⟨x, fun v hv ↦ ?_⟩, rfl⟩
-  -- work inside the valuation subring `V` of `v`, which contains `𝒪_S`
-  set V := (v.valuation K).valuationSubring with hV
-  let _ : Algebra (S.integer K) V :=
-    (Subring.inclusion (toSubring_le_valuationSubring K S hv)).toAlgebra
-  have _ : IsScalarTower (S.integer K) V K := .of_algebraMap_eq fun _ ↦ rfl
-  obtain ⟨y, hy⟩ := (isIntegrallyClosed_iff K).mp inferInstance (hx.tower_top (A := V))
-  rw [← hy]
-  exact y.property
+  have h : S.integer K = ⨅ v : {v : HeightOneSpectrum R // v ∉ S},
+      { (v.val.valuation K).valuationSubring.toSubring with
+        algebraMap_mem' := v.val.valuation_le_one } := by
+    ext x
+    simp only [Algebra.mem_iInf, Subtype.forall]
+    exact Iff.rfl
+  exact h ▸ IsIntegrallyClosed.iInf _ fun v ↦
+    inferInstanceAs (IsIntegrallyClosed (v.val.valuation K).valuationSubring)
 
 /-!
 ### Primes in `S` become the unit ideal
