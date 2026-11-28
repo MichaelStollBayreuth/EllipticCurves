@@ -632,8 +632,8 @@ theorem localRes_comp_μ :
   | some x y hP =>
       rw [μ₀_some, W.pointMap_some L hP, μ₀_some (W := (W⁄L).toAffine), W.localRes_μX L x]
 
-/-- The image of the global descent map `μ` satisfies the local condition at every extension
-field: this is formal from the naturality `localRes_comp_μ`. -/
+/-- The image of the global descent map `μ` satisfies the local condition at every extension field:
+this is formal from the naturality `WeierstrassCurve.Affine.localRes_comp_μ`. -/
 theorem range_μ_le_localCondition : (μ (W := W)).range ≤ W.localCondition L := by
   rw [localCondition, ← Subgroup.map_le_iff_le_comap, MonoidHom.map_range, localRes_comp_μ]
   rintro _ ⟨P, rfl⟩
@@ -933,9 +933,9 @@ lemma mem_selmerGroup₂_iff {m : W.M} :
 
 variable [DecidableEq K]
 
-/-- The image of the descent map `μ` is contained in the 2-Selmer group. Since
-`ker μ = 2 • E(K)` (`ker_μ_eq`), this identifies `E(K)/2E(K)` with a subgroup of the
-2-Selmer group. -/
+/-- The image of the descent map `μ` is contained in the 2-Selmer group. Since `ker μ = 2 • E(K)`
+(`WeierstrassCurve.Affine.ker_μ_eq`), this identifies `E(K)/2E(K)` with a subgroup of the 2-Selmer
+group. -/
 theorem range_μ_le_selmerGroup₂ : (μ (W := W)).range ≤ W.selmerGroup₂ R Loc := by
   classical
   exact le_inf (le_inf range_μ_le_ker_normM <| le_iInf fun _ ↦ W.range_μ_le_localCondition _) <|
@@ -951,10 +951,10 @@ theorem card_range_μ [IsAddFG W.Point] :
     ← Subgroup.index_eq_card, AddSubgroup.index_toSubgroup,
     AddSubgroup.index_range_nsmul_of_fg _ two_ne_zero]
 
-/-- **The rank bound from a 2-Selmer group**: any subgroup of `Units.ModPow W.A 2` that is
-finite and contains the image of `μ` bounds the rank of `E(K)` from above, via
+/-- **The rank bound from a 2-Selmer group**: any subgroup of `Units.ModPow W.A 2` that is finite
+and contains the image of `μ` bounds the rank of `E(K)` from above, via
 `2 ^ rank E(K) * #E(K)[2] ≤ #S`. Applies in particular to `S = W.selmerGroup₂ R Loc`
-(`range_μ_le_selmerGroup₂`) once the latter is known to be finite. -/
+(`WeierstrassCurve.Affine.range_μ_le_selmerGroup₂`) once the latter is known to be finite. -/
 theorem pow_rank_le_card_of_range_μ_le [IsAddFG W.Point] {S : Subgroup W.M} [Finite S]
     (h : (μ (W := W)).range ≤ S) :
     2 ^ Module.finrank ℤ W.Point * Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker ≤

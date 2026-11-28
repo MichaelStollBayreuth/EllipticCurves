@@ -213,12 +213,12 @@ to the `w`-adic valuation. This uses the extension `F_v →+* (F[X]/(p))_w` of a
 decomposition `A ⊗ F_v ≅ ∏ (L_p)_w` of the completed étale algebra: for parity of valuations,
 ramification is harmless in both directions.
 
-The remaining local statement — at an effectively good place (odd residue characteristic,
-integral coefficients, `v(disc f) ≥ exp (-1)`, so in particular at every good place), the
-image of `μ_v` is exactly the group of unramified square classes with trivial norm
-(`selmerGroupA_inf_ker_normM_eq_range_μ`) — is proved by counting both sides against
-`#E(F_v)[2]`. All in all, the reduction of the 2-Selmer group to the bad places is fully
-proved.
+The remaining local statement — at an effectively good place (odd residue characteristic, integral
+coefficients, `v(disc f) ≥ exp (-1)`, so in particular at every good place), the image of `μ_v` is
+exactly the group of unramified square classes with trivial norm
+(`WeierstrassCurve.Affine.selmerGroupA_inf_ker_normM_eq_range_μ`) — is proved by counting both
+sides against `#E(F_v)[2]`. All in all, the reduction of the 2-Selmer group to the bad places is
+fully proved.
 -/
 
 section Semilocal
@@ -1140,15 +1140,15 @@ theorem selmerGroup₂_le_selmerGroupA_inf_ker :
     ((W.mem_localCondition_iff F_[v]).mp (h2 v))
 
 open scoped Classical in
-/-- **Reduction of the 2-Selmer group to the bad places**: over a number field, the 2-Selmer
-group consists of the classes in `A(S,2) ∩ ker N` for `S = W.discBadPrimes (𝓞 F)` (a finite
-group computable from the class groups and unit groups of the field factors, via
+/-- **Reduction of the 2-Selmer group to the bad places**: over a number field, the 2-Selmer group
+consists of the classes in `A(S,2) ∩ ker N` for `S = W.discBadPrimes (𝓞 F)` (a finite group
+computable from the class groups and unit groups of the field factors, via
 `EllipticCurves.Mathlib.SelmerGroup`) that satisfy the local conditions at the places in
-`W.badPrimes₂ (𝓞 F)` — the places of `S` together with all even places — and at
-the infinite places. An even place with `exp (-1) ≤ v(disc f)` contributes nothing to the
-unramifiedness bound, but its local condition cannot be dropped: the local image there is
-larger than the unramified classes with trivial norm, by the factor `(#𝔽_v)^(v(2))` of the
-counting formula (`card_range_μ_adicCompletion`). -/
+`W.badPrimes₂ (𝓞 F)` — the places of `S` together with all even places — and at the infinite
+places. An even place with `exp (-1) ≤ v(disc f)` contributes nothing to the unramifiedness bound,
+but its local condition cannot be dropped: the local image there is larger than the unramified
+classes with trivial norm, by the factor `(#𝔽_v)^(v(2))` of the counting formula
+(`WeierstrassCurve.Affine.card_range_μ_adicCompletion`). -/
 theorem selmerGroup₂_eq_badPrimes₂ :
     W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion) =
       W.selmerGroupA (𝓞 F) (W.discBadPrimes (𝓞 F)) ⊓ (normM (W := W)).ker ⊓
