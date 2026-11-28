@@ -283,6 +283,16 @@ theorem toAdd_valuationOfNeZero (v : HeightOneSpectrum R) (x : Kˣ) :
   rw [WithZero.exp_eq_coe_ofAdd, WithZero.coe_inj] at h
   rw [h, toAdd_ofAdd]
 
+variable (K) in
+/-- The valuation vector of a generator `π` of a principal power `v ^ n` of a prime, as provided
+by `IsDedekindDomain.HeightOneSpectrum.exists_pow_eq_span`; the analogue of
+`FractionalIdeal.count_maximal`. -/
+lemma count_spanSingleton_algebraMap_of_pow_eq_span {v : HeightOneSpectrum R} {n : ℕ} {π : R}
+    (h : v.asIdeal ^ n = Ideal.span {π}) (w : HeightOneSpectrum R) [Decidable (v = w)] :
+    count K w (spanSingleton R⁰ (algebraMap R K π)) = if v = w then (n : ℤ) else 0 := by
+  rw [← coeIdeal_span_singleton, ← h, coeIdeal_pow, count_pow, count_maximal]
+  simp
+
 /-!
 ### The `n`-th root as a homomorphism
 

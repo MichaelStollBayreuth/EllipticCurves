@@ -477,18 +477,6 @@ noncomputable def sUnitLogKerEquiv : ↥(LinearMap.ker (sUnitLog K S)) ≃ₗ[�
 
 variable [Finite (ClassGroup R)]
 
--- lint: allow omit: helper inside a section with variable [Finite (ClassGroup R)]
-omit [Finite (ClassGroup R)] in
-/-- The valuation vector of a generator `π` of a principal power `v ^ n` of a prime, as provided
-by `IsDedekindDomain.HeightOneSpectrum.exists_pow_eq_span`; the analogue of
-`FractionalIdeal.count_maximal`. -/
-lemma _root_.FractionalIdeal.count_spanSingleton_algebraMap_of_pow_eq_span
-    {v : HeightOneSpectrum R} {n : ℕ} {π : R} (h : v.asIdeal ^ n = Ideal.span {π})
-    (w : HeightOneSpectrum R) [Decidable (v = w)] :
-    count K w (spanSingleton R⁰ (algebraMap R K π)) = if v = w then (n : ℤ) else 0 := by
-  rw [← coeIdeal_span_singleton, ← h, coeIdeal_pow, count_pow, count_maximal]
-  simp
-
 /-- Each prime `v ∈ S` supports an `S`-unit whose valuation vector is a nonzero multiple of the
 standard basis vector at `v` (a generator of a principal power of `v`). -/
 lemma exists_sUnit_valuation_single (v : S) :
@@ -505,18 +493,6 @@ lemma exists_sUnit_valuation_single (v : S) :
   · simp [sUnitValuation_apply, toAdd_valuationOfNeZero,
       count_spanSingleton_algebraMap_of_pow_eq_span K hπ, Subtype.val_injective.ne hne.symm]
 
-/-- `finrank R p` is squeezed: it is at least `Fintype.card ι` by
-`LinearIndependent.fintype_card_le_finrank` (for the family viewed in `p`), and at most
-`finrank R M`, hence at most `Fintype.card ι`, by `Submodule.finrank_le`. -/
-theorem _root_.Submodule.finrank_eq_card_of_linearIndependent {R M ι : Type*} [Ring R]
-    [StrongRankCondition R] [AddCommGroup M] [Module R M] [Module.Finite R M] [Fintype ι]
-    {p : Submodule R M} [Module.Finite R p] {v : ι → M} (hv : LinearIndependent R v)
-    (hvp : ∀ i, v i ∈ p) (hM : Module.finrank R M ≤ Fintype.card ι) :
-    Module.finrank R p = Fintype.card ι :=
-  (p.finrank_le.trans hM).antisymm
-    (hv.of_comp p.subtype (v := fun i ↦ (⟨v i, hvp i⟩ : p))).fintype_card_le_finrank
-
-open Module in
 /-- The range of `IsDedekindDomain.sUnitLog` has full rank `|S|`: it contains the diagonal family of
 `S`-units provided by `IsDedekindDomain.exists_sUnit_valuation_single`. -/
 lemma finrank_range_sUnitLog (hS : S.Finite) :
@@ -533,7 +509,6 @@ lemma finrank_range_sUnitLog (hS : S.Finite) :
   exact Submodule.finrank_eq_card_of_linearIndependent (Pi.linearIndependent_single_of_ne_zero hn)
     (fun v ↦ hx v ▸ LinearMap.mem_range_self _ _) (finrank_fintype_fun_eq_card ℤ).le
 
-open Module in
 /-- **Dirichlet's `S`-unit theorem**, rank version: if the class group of `R` is finite, `Rˣ` is
 finitely generated and `S` is finite, then the `S`-unit group has rank `rank Rˣ + |S|`. -/
 theorem finrank_sUnit [IsMulFG Rˣ] (hS : S.Finite) :
