@@ -31,8 +31,7 @@ Blueprint node: `lem:fgl-invariance`.
 
 @[expose] public section
 
-open MvPowerSeries IsLocalRing Filter Topology
-open scoped MvPowerSeries.WithPiTopology
+open MvPowerSeries
 
 namespace ChabautyColeman
 
@@ -41,8 +40,6 @@ namespace FormalGroupLaw
 variable {O : Type*} [CommRing O] {ι : Type*} (Φ : FormalGroupLaw O ι)
 
 section invariance
-
-open MvPowerSeries
 
 private lemma subst_zero' {τ : Type*} {a : τ → MvPowerSeries (ι ⊕ ι) O}
     (ha : MvPowerSeries.HasSubst a) :
@@ -62,24 +59,18 @@ private lemma rename_sumComm_F (j : ι) :
   rw [rename_eq_subst]
   exact Φ.comm' j
 
+section Finite
+
 variable [Finite ι]
 
--- the substitution family `F` itself, the `Y`-block embedding, `F` in the first slot
--- with `0` in the second, and the three-block specialization `(X, Y, 0) ← (A, B, C)`
+-- the substitution family `F` itself, the `Y`-block embedding and the three-block
+-- specialization `(X, Y, 0) ← (A, B, C)`
 lemma hasSubst_F : MvPowerSeries.HasSubst fun j : ι ↦ Φ.F j :=
   hasSubst_of_constantCoeff_zero fun j ↦ Φ.zero_constantCoeff j
 
 lemma hasSubst_Yemb :
     MvPowerSeries.HasSubst fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O) :=
   hasSubst_of_constantCoeff_zero fun s ↦ by simp
-
-private lemma hasSubst_F0 :
-    MvPowerSeries.HasSubst
-      (Sum.elim (fun j : ι ↦ Φ.F j) fun _ ↦ 0 : ι ⊕ ι → MvPowerSeries (ι ⊕ ι) O) := by
-  refine hasSubst_of_constantCoeff_zero ?_
-  rintro (j | j)
-  · exact Φ.zero_constantCoeff j
-  · simp
 
 private lemma hasSubst_C0 :
     MvPowerSeries.HasSubst
@@ -368,6 +359,8 @@ lemma pderiv_Xemb (l : ι) (h : MvPowerSeries ι O) :
     fun t ↦ MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O))
       (pderiv t h),
     ite_eq_left (Finset.mem_univ l)]
+
+end Finite
 
 variable [Fintype ι]
 
