@@ -713,8 +713,9 @@ include hS hSd in
 `p`-component of `μX x` is the class of `x - θ`. -/
 lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
     (hx : W.f.eval x ≠ 0) (p : W.f.Factors) :
-    (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (AdjoinRoot.projFactor W.squarefree_f p)).unit :
-        Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
+    (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom
+        (isUnit_mk_sub_X_of_eval_f_ne_zero hx).unit : Units.ModPow (𝕃 p) 2) ∈
+      W.selmerGroupFactor R S p := by
   rw [mem_selmerGroupFactor_unit_iff]
   intro w hv
   refine W.even_valuationOfNeZero_sub_root R p h hx _ ?_ w (hS _ hv)
@@ -729,20 +730,21 @@ By `WeierstrassCurve.Affine.projFactor_mk_C_sub_X_add_fCofactor` the `p`-compone
 unit at every prime `w` not lying above `S`. Its valuation is therefore `0`, in particular even. -/
 lemma mem_selmerGroupFactor_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0)
     (p : W.f.Factors) :
-    (((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-      (AdjoinRoot.projFactor W.squarefree_f p)).unit :
-        Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
+    (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom
+        (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit : Units.ModPow (𝕃 p) 2) ∈
+      W.selmerGroupFactor R S p := by
   rw [mem_selmerGroupFactor_unit_iff]
   intro w hv
-  set u := ((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-    (AdjoinRoot.projFactor W.squarefree_f p)).unit with hudef
+  set u := Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom
+    (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit with hudef
   have hd1 : WithZero.exp (-1 : ℤ) ≤ (w.under R).valuation K W.f.discr := by
     rw [hSd _ hv]
     exact (WithZero.exp_le_exp.mpr (by lia)).trans_eq WithZero.exp_zero
   have hval : w.valuation (𝕃 p) (u : 𝕃 p) = 1 := by
-    rw [hudef, IsUnit.unit_spec, W.projFactor_mk_C_sub_X_add_fCofactor x p]
-    exact W.valuation_projFactor_torsion_eq_one R p (hS _ hv) hx
-      (W.valuation_deriv_eval_eq_one hx (hS _ hv) hd1)
+    rw [hudef, Units.coe_map, IsUnit.unit_spec]
+    exact W.projFactor_mk_C_sub_X_add_fCofactor x p ▸
+      W.valuation_projFactor_torsion_eq_one R p (hS _ hv) hx
+        (W.valuation_deriv_eval_eq_one hx (hS _ hv) hd1)
   simp [HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, hval]
 
 section
@@ -755,9 +757,9 @@ the square class of the image of the `x - T` map lies in the `2`-Selmer group of
 lemma μX_component_mem_selmerGroupFactor {x y : K} (h : W.Equation x y) (p : W.f.Factors) :
     AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 (W.μX x) p ∈ W.selmerGroupFactor R S p := by
   rcases eq_or_ne (W.f.eval x) 0 with hx | hx
-  · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
+  · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
     exact W.mem_selmerGroupFactor_of_eval_f_eq_zero R S hS hSd hx p
-  · rw [μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
+  · rw [μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
     exact W.mem_selmerGroupFactor_of_eval_f_ne_zero R S hS hSd h hx p
 
 include hS hSd in

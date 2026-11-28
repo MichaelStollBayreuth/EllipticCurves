@@ -713,13 +713,6 @@ lemma modPowEquivPiFactors_mk (hsq : Squarefree f) (n : ℕ) (u : (AdjoinRoot f)
       QuotientGroup.mk (Units.map (projFactor hsq p).toMonoidHom u) :=
   rfl
 
-/-- `AdjoinRoot.modPowEquivPiFactors_mk` for the class of `ha.unit`, where `ha : IsUnit a`. -/
-lemma modPowEquivPiFactors_unit (hsq : Squarefree f) (n : ℕ) {a : AdjoinRoot f} (ha : IsUnit a)
-    (p : f.Factors) :
-    modPowEquivPiFactors hsq n (ha.unit : Units.ModPow (AdjoinRoot f) n) p =
-      ((ha.map (projFactor hsq p)).unit : Units.ModPow (AdjoinRoot (p : K[X])) n) :=
-  (modPowEquivPiFactors_mk ..).trans (congrArg _ (Units.ext rfl))
-
 /-- The norm of an element of `K[X]/(f)` is the product of the norms of its components in the
 field factors. -/
 theorem norm_eq_prod_norm_projFactor [Fintype f.Factors] (hsq : Squarefree f) (a : AdjoinRoot f) :

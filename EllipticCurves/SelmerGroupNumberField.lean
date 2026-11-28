@@ -771,22 +771,21 @@ every factor. -/
 private lemma mem_selmerGroupFactor_empty_of_eval_f_eq_zero (hW : W.IsIntegralAt (v.valuation F))
     (hd : exp (-1 : ℤ) ≤ v.valuation F W.f.discr) {x : F_[v]} (hx : 𝕎[v].f.eval x = 0)
     (q : 𝕎[v].f.Factors) :
-    (((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-      (projFactor 𝕎[v].squarefree_f q)).unit :
+    (Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
+        (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit :
         Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
   rw [mem_selmerGroupFactor_unit_iff]
   intro w _
-  set u := ((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-    (projFactor 𝕎[v].squarefree_f q)).unit with hudef
+  set u := Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
+    (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit with hudef
   have hdisc : exp (-1 : ℤ) ≤ (w.under 𝒪_[v]).valuation F_[v] 𝕎[v].f.discr := by
     rw [W.baseChange_discr_f F_[v], v.valuation_adicCompletion_algebraMap]
     exact hd
   have hval : w.valuation (AdjoinRoot (q : F_[v][X])) (u : AdjoinRoot (q : F_[v][X])) = 1 := by
-    rw [hudef, IsUnit.unit_spec, 𝕎[v].projFactor_mk_C_sub_X_add_fCofactor x q]
-    exact 𝕎[v].valuation_projFactor_torsion_eq_one 𝒪_[v] q
-      (W.isIntegralAt_adicCompletion v hW _) hx
-      (𝕎[v].valuation_deriv_eval_eq_one hx
-        (W.isIntegralAt_adicCompletion v hW _) hdisc)
+    rw [hudef, Units.coe_map, IsUnit.unit_spec]
+    exact 𝕎[v].projFactor_mk_C_sub_X_add_fCofactor x q ▸
+      𝕎[v].valuation_projFactor_torsion_eq_one 𝒪_[v] q (W.isIntegralAt_adicCompletion v hW _) hx
+        (𝕎[v].valuation_deriv_eval_eq_one hx (W.isIntegralAt_adicCompletion v hW _) hdisc)
   simp [toAdd_valuationOfNeZero_eq_log, hval]
 
 -- The generic case at `v(disc f) = exp (-1)`: split into the critical factor (norm parity)
@@ -794,18 +793,18 @@ private lemma mem_selmerGroupFactor_empty_of_eval_f_eq_zero (hW : W.IsIntegralAt
 private lemma mem_selmerGroupFactor_empty_of_eval_f_ne_zero (hW : W.IsIntegralAt (v.valuation F))
     (hd : v.valuation F W.f.discr = exp (-1)) {x y : F_[v]}
     (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0) (q : 𝕎[v].f.Factors) :
-    (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (projFactor 𝕎[v].squarefree_f q)).unit :
+    (Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
+        (isUnit_mk_sub_X_of_eval_f_ne_zero hx).unit :
         Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
   rw [mem_selmerGroupFactor_unit_iff]
   intro w _
   obtain ⟨q₀, he, hother⟩ := W.exists_critical_factor v hW hd
   rcases eq_or_ne q q₀ with rfl | hq
-  · exact W.even_valuationOfNeZero_critical v hW h hx he hother _
-      (IsUnit.unit_spec _) w
+  · exact W.even_valuationOfNeZero_critical v hW h hx he hother _ rfl w
   · refine 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h hx _ ?_ w
       (W.isIntegralAt_adicCompletion v hW _)
       (𝕎[v].mk_derivative_f (q : F_[v][X]) ▸ hother q hq w)
-    exact (IsUnit.unit_spec _).trans (𝕎[v].projFactor_mk_C_sub_X x q)
+    exact 𝕎[v].projFactor_mk_C_sub_X x q
 
 /-- **Local image at a place with `v(disc f) ≥ exp (-1)`**: if the coefficients of `W` are
 `v`-integral and the valuation of `disc f` is `1` or `exp (-1)`, the local descent image at
@@ -830,9 +829,9 @@ theorem range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr {v : HeightOneSpe
       rw [μ₀_some, mem_selmerGroupA_iff]
       intro q
       rcases eq_or_ne (𝕎[v].f.eval x) 0 with hx | hx
-      · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
+      · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
         exact W.mem_selmerGroupFactor_empty_of_eval_f_eq_zero v hW hd hx q
-      · rw [μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
+      · rw [μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
         exact W.mem_selmerGroupFactor_empty_of_eval_f_ne_zero v hW hd1 h.1 hx q
   · exact W.range_μ_le_selmerGroupA_empty hW hd1
 
