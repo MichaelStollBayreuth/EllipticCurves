@@ -80,7 +80,7 @@ extensions of `K` indexed by the monic irreducible factors `p` of `f`, and corre
 `AdjoinRoot.modPowEquivPiFactors` gives
 `W.M = Units.ModPow A 2 ≃* ((p : W.f.Factors) → Units.ModPow (AdjoinRoot p) 2)`.
 Each factor carries `Field`, `Algebra K` and `FiniteDimensional K` instances, and
-`Polynomial.Factors.separable` supplies separability.
+`Polynomial.Separable.of_dvd` supplies the separability of each `p`.
 
 With that in hand:
 
@@ -109,7 +109,7 @@ Note that the valuation computation stays inside the single field factor `K[X]/(
 field is needed. That `f' θ` is a unit at every good prime
 (`WeierstrassCurve.Affine.valuation_deriv_root_eq_one`) needs exactly that the coefficients of the
 cubic are integral and `disc f` is a unit there — which is what `Δ ∈ badPrimes` buys, via the Bézout
-identity behind `WeierstrassCurve.Affine.separable_f`.
+identity `WeierstrassCurve.Affine.aeval_f_mul_add_aeval_derivative_f_mul_eq_discr`.
 
 In this file: `WeierstrassCurve.Affine.badPrimes` (`S`) and its finiteness,
 `WeierstrassCurve.Affine.ringOfIntegersFactor`, `WeierstrassCurve.Affine.selmerGroupA` (`A(S,2)`,
@@ -424,13 +424,12 @@ noncomputable abbrev ringOfIntegersFactor (p : W.f.Factors) : Type _ :=
 of `R` in a finite separable extension of the fraction field `K`. -/
 instance isDedekindDomain_ringOfIntegersFactor [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors) :
     IsDedekindDomain (W.ringOfIntegersFactor R p) :=
-  have := AdjoinRoot.isSeparable_of_separable (separable_f W) p
+  have := AdjoinRoot.isSeparable_of_separable ((separable_f W).of_dvd p.dvd)
   IsIntegralClosure.isDedekindDomain R K (𝕃 p) _
 
 /-- A field factor is the fraction field of its ring of integers. -/
-instance isFractionRing_ringOfIntegersFactor [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors) :
+instance isFractionRing_ringOfIntegersFactor (p : W.f.Factors) :
     IsFractionRing (W.ringOfIntegersFactor R p) (𝕃 p) :=
-  have := AdjoinRoot.isSeparable_of_separable (separable_f W) p
   IsIntegralClosure.isFractionRing_of_finite_extension R K (𝕃 p) _
 
 /-- The ring of integers of a field factor is torsion-free over `R`, as `R` embeds into it. -/
@@ -527,7 +526,7 @@ include hW hd in
 /-- If the coefficients of the cubic are integral and `disc f` is a unit at the prime below
 `w`, then `f' θ = 3 θ ^ 2 + 2 a₂ θ + a₄` is a `w`-unit.
 
-Evaluating the Bézout identity behind `WeierstrassCurve.Affine.separable_f` at `θ` gives
+Evaluating the Bézout identity between `f` and `f'` at `θ` gives
 `f'(θ) * c(θ) = disc f` (`WeierstrassCurve.Affine.deriv_root_mul_eq_discr_f`) for an explicit
 quadratic `c` with `w`-integral coefficients. Both factors are integral at `w` and the product is a
 unit, so both are units. -/
@@ -556,7 +555,7 @@ lemma valuation_projFactor_torsion_eq_one {x : K} (hx : W.f.eval x = 0)
   rw [W.mk_fCofactor_eq p x]
   refine Valuation.map_sub_add_cofactor_eq_one _ (W.valuation_algebraMap_le_one R p w hW.a₂)
     (W.valuation_algebraMap_le_one R p w hW.a₄) (W.valuation_algebraMap_le_one R p w hW.a₆)
-    (by rw [← W.map_eval_f, hx, map_zero]) (W.root_cubic_eq_zero p) ?_
+    (by simpa using congr(ι p $hx)) (W.root_cubic_eq_zero p) ?_
   simpa only [map_add, map_mul, map_pow, map_ofNat] using
     W.valuation_algebraMap_eq_one R p (w := w) hdx
 
@@ -593,9 +592,9 @@ lemma even_valuationOfNeZero_sub_root_of_one_lt
     (hx' : 1 < w.valuation (𝕃 p) (ι p x)) :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
   have hx0 : ι p x ≠ 0 := (w.valuation (𝕃 p)).ne_zero_iff.mp (zero_lt_one.trans hx').ne'
-  have hy0 : ι p y ≠ 0 := (_root_.map_ne_zero _).mpr (W.ne_zero_of_eval_f_ne_zero h hx)
+  have hy0 : ι p y ≠ 0 := (_root_.map_ne_zero _).mpr ((eval_f_eq_zero_iff h).not.mp hx)
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
-    rw [← W.map_eval_f, (equation_iff_eval_f_eq_sq W x y).mp h, map_pow]
+    rw [← map_pow, ← (equation_iff_eval_f_eq_sq W x y).mp h]; simp
   have hkey : w.valuation (𝕃 p) u = w.valuation (𝕃 p) (Units.mk0 _ (div_ne_zero hy0 hx0)) ^ 2 := by
     rw [hu, Units.val_mk0]
     exact Valuation.map_sub_eq_map_div_sq _ (W.valuation_algebraMap_le_one R p w hW.a₂)
@@ -614,9 +613,9 @@ Otherwise `w (x - θ) < 1`, and since `c = (x - θ) * (x + 2 θ + a₂) + f' θ`
 lemma even_valuationOfNeZero_sub_root_of_le_one
     (hx' : w.valuation (𝕃 p) (ι p x) ≤ 1) :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
-  have hy0 : ι p y ≠ 0 := (_root_.map_ne_zero _).mpr (W.ne_zero_of_eval_f_ne_zero h hx)
+  have hy0 : ι p y ≠ 0 := (_root_.map_ne_zero _).mpr ((eval_f_eq_zero_iff h).not.mp hx)
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
-    rw [← W.map_eval_f, (equation_iff_eval_f_eq_sq W x y).mp h, map_pow]
+    rw [← map_pow, ← (equation_iff_eval_f_eq_sq W x y).mp h]; simp
   have hfac : (ι p x - θ p) * (ι p x ^ 2 + θ p * ι p x + θ p ^ 2 + ι p W.a₂ * (ι p x + θ p) +
       ι p W.a₄) = ι p y ^ 2 := by
     linear_combination -W.root_cubic_eq_zero p - heq
@@ -783,7 +782,7 @@ lemma μX_component_mem_selmerGroupFactor {x y : K} (h : W.Equation x y) (p : W.
 include hS hSd in
 /-- **Step 6**: the image of `μ` is contained in `A(S,2)`, whenever the coefficients of the
 cubic are integral and `disc f` is a unit away from `S`. -/
-theorem range_μ_le_selmerGroupA : (μ (W := W)).range ≤ W.selmerGroupA R S := by
+theorem range_μ_le_selmerGroupA : W.μ.range ≤ W.selmerGroupA R S := by
   rintro _ ⟨P, rfl⟩
   obtain ⟨P, rfl⟩ := Multiplicative.ofAdd.surjective P
   rw [μ_apply]

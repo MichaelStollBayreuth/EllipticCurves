@@ -131,7 +131,7 @@ private lemma finrank_adjoinRoot (p : E.f.Factors) :
 the discriminant *is* `-23`, but divisibility and sign are all that is needed). -/
 lemma exists_eq_discr_mul_sq (p : E.f.Factors) :
     ∃ q : ℤ, -23 = NumberField.discr (AdjoinRoot (p : ℚ[X])) * q ^ 2 := by
-  have := AdjoinRoot.isSeparable_of_separable E.separable_f p
+  have := AdjoinRoot.isSeparable_of_separable (E.separable_f.of_dvd p.dvd)
   have hder : (derivative (p : ℚ[X])).natDegree = (p : ℚ[X]).natDegree - 1 := by
     rw [coe_factors_eq p, natDegree_f]
     exact E.natDegree_derivative_f (by norm_num)

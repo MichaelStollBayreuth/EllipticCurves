@@ -20,9 +20,10 @@ descent maps of elliptic curves, that look like candidates for Mathlib.
   `Polynomial.divByMonic_mem_degreeLT`.
 * `AdjoinRoot.norm_mk_eq_resultant`: for monic `g`, the norm of `AdjoinRoot.mk g p` is the
   resultant of `g` and `p`. This links `Polynomial.resultant` to `Algebra.norm`.
-* `Polynomial.Monic.resultant_deriv`, the monic case of `Polynomial.resultant_deriv`, and
-  `Polynomial.discr_X_sub_C_mul`: splitting off a linear factor multiplies the discriminant by
-  the square of the evaluation, `((X - C x) * g).discr = g.discr * g.eval x ^ 2`.
+* `Polynomial.Monic.isUnit_discr_iff_isCoprime_derivative`: a monic polynomial is separable
+  exactly when its discriminant is a unit.
+* `Polynomial.discr_X_sub_C_mul`: splitting off a linear factor multiplies the discriminant by the
+  square of the evaluation, `((X - C r) * g).discr = g.discr * g.eval r ^ 2`.
 * `AdjoinRoot.discr_powerBasis_eq_discr`: the discriminant of the power basis of `K[X]/(f)` is
   `f.discr`.
 * `AdjoinRoot.equivPiFactors`: for squarefree `f`, `K[X]/(f)` is the product of the fields
@@ -51,6 +52,13 @@ lemma Monic.mul_add_eq_mul_add_iff {R : Type*} [Ring R] {g u u' v v' : R[X]} (hg
   have h₂ := div_modByMonic_unique v' u' hg ⟨add_comm _ _, hu'⟩
   exact ⟨h₁.1.symm.trans h₂.1, h₁.2.symm.trans h₂.2⟩
 
+lemma eq_C_mul_X_sub_C_of_natDegree_le_one {R : Type*} [Ring R] {p : R[X]}
+    (hdeg : p.natDegree ≤ 1) {x : R} (hx : p.IsRoot x) :
+    p = C (p.coeff 1) * (X - C x) := by
+  have hp := eq_X_add_C_of_natDegree_le_one hdeg
+  rw [hp, IsRoot.def, eval_add, eval_mul_X, eval_C, eval_C, add_eq_zero_iff_eq_neg'] at hx
+  rwa [mul_sub, ← C_mul, sub_eq_add_neg, ← C_neg, ← hx]
+
 variable {R : Type*} [CommRing R] {g : R[X]}
 
 /-- The resultant of `f` with the linear polynomial `C x - X` is `f.eval x`.
@@ -71,12 +79,17 @@ lemma Monic.resultant_congr_right (hg : g.Monic) {p : R[X]} {n₁ n₂ : ℕ}
   rw [← Nat.add_sub_cancel' h₂, resultant_add_right_deg _ _ _ _ _ h₁, hg.coeff_natDegree,
     one_pow, one_mul]
 
-/-- The monic case of `Polynomial.resultant_deriv`: the resultant of a monic polynomial of
-positive degree with its derivative is its discriminant up to sign. -/
-lemma Monic.resultant_deriv {f : R[X]} (hf : f.Monic) (hdeg : 0 < f.natDegree) :
-    f.resultant (derivative f) f.natDegree (f.natDegree - 1) =
-      (-1) ^ (f.natDegree * (f.natDegree - 1) / 2) * f.discr := by
-  rw [Polynomial.resultant_deriv (natDegree_pos_iff_degree_pos.mp hdeg), hf.leadingCoeff, mul_one]
+/-- A monic polynomial is separable (`Polynomial.Separable` is defined as the right-hand side)
+exactly when its discriminant is a unit. -/
+theorem Monic.isUnit_discr_iff_isCoprime_derivative (hg : g.Monic) :
+    IsUnit g.discr ↔ IsCoprime g (derivative g) := by
+  obtain h0 | hpos := g.natDegree.eq_zero_or_pos
+  · rw [eq_one_of_monic_natDegree_zero hg h0]
+    simp [by simpa using discr_C (1 : R), isCoprime_one_left]
+  rw [← isUnit_resultant_iff_isCoprime hg,
+    ← hg.resultant_congr_right le_rfl (natDegree_derivative_le g),
+    resultant_deriv (natDegree_pos_iff_degree_pos.mp hpos), hg.leadingCoeff, mul_one,
+    IsUnit.mul_iff, and_iff_right (isUnit_neg_one.pow _)]
 
 private lemma resultant_X_sub_C_add_mul_derivative (hdeg : 0 < g.natDegree) (x : R) :
     (X - C x).resultant (g + (X - C x) * derivative g) 1 g.natDegree = g.eval x := by
@@ -116,16 +129,18 @@ private lemma resultant_derivative_X_sub_C_mul [Nontrivial R] (hg : g.Monic)
     resultant_add_mul_derivative hg hdeg x] at h
   rw [hder, h]; ring
 
-/-- The discriminant of `(X - C x) * g` for monic `g` of positive degree is
-`g.discr * g.eval x ^ 2`. -/
-theorem discr_X_sub_C_mul (hg : g.Monic) (hdeg : 0 < g.natDegree) (x : R) :
-    ((X - C x) * g).discr = g.discr * g.eval x ^ 2 := by
+theorem discr_X_sub_C_mul (hg : g.Monic) (r : R) :
+    ((X - C r) * g).discr = g.discr * g.eval r ^ 2 := by
   nontriviality R
-  have hN : ((X - C x) * g).natDegree = g.natDegree + 1 := by
-    rw [(monic_X_sub_C x).natDegree_mul hg, natDegree_X_sub_C, add_comm]
-  have h := ((monic_X_sub_C x).mul hg).resultant_deriv (by rw [hN]; lia)
-  rw [hN, Nat.triangle_succ, pow_add, Nat.add_sub_cancel,
-    resultant_derivative_X_sub_C_mul hg hdeg x, hg.resultant_deriv hdeg] at h
+  obtain h0 | hdeg := g.natDegree.eq_zero_or_pos
+  · simp [hg.natDegree_eq_zero.mp h0, discr_of_degree_eq_one (degree_X_sub_C r),
+      by simpa using discr_C (1 : R)]
+  have hN : ((X - C r) * g).natDegree = g.natDegree + 1 := by
+    rw [(monic_X_sub_C r).natDegree_mul hg, natDegree_X_sub_C, add_comm]
+  have h := resultant_deriv (f := (X - C r) * g) (natDegree_pos_iff_degree_pos.mp (by rw [hN]; lia))
+  rw [((monic_X_sub_C r).mul hg).leadingCoeff, mul_one, hN, Nat.triangle_succ, pow_add,
+    Nat.add_sub_cancel, resultant_derivative_X_sub_C_mul hg hdeg r,
+    resultant_deriv (natDegree_pos_iff_degree_pos.mp hdeg), hg.leadingCoeff, mul_one] at h
   refine (isUnit_neg_one.pow (g.natDegree * (g.natDegree - 1) / 2 + g.natDegree)).mul_left_cancel ?_
   linear_combination -h
 
@@ -136,18 +151,6 @@ lemma mem_degreeLT_natDegree_iff {q : R[X]} (hg : g ≠ 0) :
 section
 
 variable [Nontrivial R] {q : R[X]} {n : ℕ}
-
-lemma exists_eq_C_mul_X_sub_C_of_natDegree_le_one {p : R[X]} (hdeg : p.natDegree ≤ 1)
-    {x : R} (hx : p.IsRoot x) :
-    ∃ γ, p = C γ * (X - C x) := by
-  obtain ⟨q, rfl⟩ := dvd_iff_isRoot.mpr hx
-  rcases eq_or_ne q 0 with rfl | hq
-  · exact ⟨0, by simp⟩
-  have h1 : (X - C x).leadingCoeff * q.leadingCoeff ≠ 0 := by
-    rwa [(monic_X_sub_C x).leadingCoeff, one_mul, leadingCoeff_ne_zero]
-  rw [natDegree_mul' h1, natDegree_X_sub_C] at hdeg
-  refine ⟨q.coeff 0, ?_⟩
-  nth_rw 1 [eq_C_of_natDegree_eq_zero (by lia : q.natDegree = 0), mul_comm]
 
 lemma modByMonic_mem_degreeLT (hg : g.Monic) (q : R[X]) :
     q %ₘ g ∈ degreeLT R g.natDegree :=
@@ -163,10 +166,6 @@ lemma divByMonic_mem_degreeLT (hg : g.Monic)
   refine Nat.sub_lt_left_of_lt_add ?_ <| (natDegree_lt_iff_degree_lt hq0).mpr hq
   by_contra! hcon
   exact h <| (divByMonic_eq_zero_iff hg).mpr <| degree_lt_degree hcon
-
-lemma eq_zero_of_monic_dvd_of_degree_lt (hg : g.Monic) (hdvd : g ∣ q)
-    (hq : q.degree < g.degree) : q = 0 :=
-  ((modByMonic_eq_self_iff hg).mpr hq).symm.trans <| (modByMonic_eq_zero_iff_dvd hg).mpr hdvd
 
 private lemma Monic.divMod_mul_add (hg : g.Monic) (v u : R[X]) :
     (g * v + u) /ₘ g = v + u /ₘ g ∧ (g * v + u) %ₘ g = u %ₘ g := by
@@ -329,19 +328,19 @@ namespace AdjoinRoot
 variable {R : Type*} [CommRing R] {g : R[X]} {n : ℕ}
 
 @[simp]
-lemma mk_modByMonic (hg : g.Monic) (q : R[X]) : mk g (q %ₘ g) = mk g q := by
-  simpa using mk_leftInverse hg (mk g q)
+lemma mk_modByMonic (q : R[X]) : mk g (q %ₘ g) = mk g q :=
+  mk_eq_mk.mpr (dvd_modByMonic_sub q g)
 
 lemma exists_degree_lt_mk_eq [Nontrivial R] (hg : g.Monic) (a : AdjoinRoot g) :
-    ∃ p, p.degree < g.degree ∧ a = mk g p := by
+    ∃ p, p.degree < g.degree ∧ mk g p = a := by
   obtain ⟨q, rfl⟩ := mk_surjective a
-  exact ⟨q %ₘ g, degree_modByMonic_lt q hg, (mk_modByMonic hg q).symm⟩
+  exact ⟨q %ₘ g, degree_modByMonic_lt q hg, mk_leftInverse hg (mk g q)⟩
 
-lemma mk_eq_mk_iff_of_degree_lt [Nontrivial R] (hg : g.Monic) {p q : R[X]}
+lemma mk_eq_mk_iff_of_degree_lt (hg : g.Monic) {p q : R[X]}
     (hp : p.degree < g.degree) (hq : q.degree < g.degree) :
     mk g p = mk g q ↔ p = q :=
-  ⟨fun h ↦ sub_eq_zero.mp <| eq_zero_of_monic_dvd_of_degree_lt hg (mk_eq_mk.mp h) <|
-    (degree_sub_le p q).trans_lt (max_lt hp hq), fun h ↦ h ▸ rfl⟩
+  ⟨fun h ↦ sub_eq_zero.mp <| by_contra fun hne ↦ mk_ne_zero_of_degree_lt hg hne
+    ((degree_sub_le p q).trans_lt (max_lt hp hq)) (by rw [map_sub, h, sub_self]), fun h ↦ h ▸ rfl⟩
 
 /-- `mk g` is a linear equivalence from the polynomials of degree `< g.natDegree` onto
 `AdjoinRoot g`, for `g` monic. -/
@@ -350,14 +349,11 @@ noncomputable def degreeLTEquiv [Nontrivial R] (hg : g.Monic) :
   ofBijective ((mkₐ g).toLinearMap ∘ₗ (degreeLT R g.natDegree).subtype) <| by
     constructor
     · intro ⟨q, hq⟩ ⟨q', hq'⟩ h
-      replace h : mk g q = mk g q' := h
-      rw [mk_eq_mk] at h
       rw [mem_degreeLT_natDegree_iff hg.ne_zero] at hq hq'
-      refine Subtype.ext (sub_eq_zero.mp <| eq_zero_of_monic_dvd_of_degree_lt hg h ?_)
-      exact (degree_sub_le q q').trans_lt (max_lt hq hq')
+      exact Subtype.ext ((mk_eq_mk_iff_of_degree_lt hg hq hq').mp h)
     · intro a
       obtain ⟨q, rfl⟩ := mk_surjective a
-      exact ⟨⟨q %ₘ g, modByMonic_mem_degreeLT hg q⟩, mk_modByMonic hg q⟩
+      exact ⟨⟨q %ₘ g, modByMonic_mem_degreeLT hg q⟩, mk_modByMonic q⟩
 
 @[simp]
 lemma degreeLTEquiv_apply [Nontrivial R] (hg : g.Monic)
@@ -376,7 +372,7 @@ lemma norm_mk_eq_det_mulModByMonic [Nontrivial R] (hg : g.Monic) (p : R[X]) :
   simp only [comp_apply, LinearEquiv.coe_toLinearMap, symm_apply_apply]
   simp only [degreeLTEquiv_apply, mulModByMonic_apply_coe, Algebra.coe_lmul_eq_mul,
     mul_apply']
-  rw [mk_modByMonic hg, map_mul]
+  rw [mk_modByMonic, map_mul]
 
 /-- The norm of `AdjoinRoot.mk g p` over the base ring, for `g` monic, is the resultant of `g`
 and `p`. Equivalently, it is the product of the values of `p` at the roots of `g`. -/
@@ -509,8 +505,7 @@ variable {K : Type*} [Field K] {f : K[X]}
 /-- The distinct monic irreducible factors of `f`, as an index type.
 
 Note that this is *not* defined via `normalizedFactors` (which would require `DecidableEq K`);
-membership in `normalizedFactors f` is characterized by
-`Polynomial.Factors.mem_normalizedFactors_iff`. -/
+membership in `normalizedFactors f` is characterized by `Polynomial.mem_normalizedFactors_iff`. -/
 abbrev Factors (f : K[X]) : Type _ := {p : K[X] // p.Monic ∧ Irreducible p ∧ p ∣ f}
 
 namespace Factors
@@ -535,24 +530,13 @@ lemma ne_zero (p : f.Factors) : (p : K[X]) ≠ 0 := p.irreducible.ne_zero
 
 lemma prime (p : f.Factors) : Prime (p : K[X]) := p.irreducible.prime
 
-lemma separable (hf : f.Separable) (p : f.Factors) : (p : K[X]).Separable :=
-  hf.of_dvd p.dvd
-
-/-- Membership in `normalizedFactors` (with its normalization from `DecidableEq K`) is
-equivalent to being a monic irreducible factor. -/
-lemma mem_normalizedFactors_iff [DecidableEq K] (hf : f ≠ 0) {p : K[X]} :
-    p ∈ normalizedFactors f ↔ p.Monic ∧ Irreducible p ∧ p ∣ f := by
-  rw [UniqueFactorizationMonoid.mem_normalizedFactors_iff' hf]
-  exact ⟨fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₂ ▸ monic_normalize h₁.ne_zero, h₁, h₃⟩,
-    fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₂, h₁.normalize_eq_self, h₃⟩⟩
-
 lemma finite (hf : f ≠ 0) : Finite f.Factors := by
   classical
   have h : Finite {p : K[X] // p ∈ normalizedFactors f} :=
     (normalizedFactors f).finite_toSet.to_subtype
   exact .of_injective _
     (Subtype.impEmbedding _ (· ∈ normalizedFactors f)
-      fun p hp ↦ (mem_normalizedFactors_iff hf).mpr hp).injective
+      fun _ ↦ ((Polynomial.mem_normalizedFactors_iff hf).trans and_left_comm).mpr).injective
 
 lemma nonempty (hu : ¬ IsUnit f) : Nonempty f.Factors :=
   let ⟨p, hp⟩ := f.exists_monic_irreducible_factor hu
@@ -595,10 +579,6 @@ lemma isCoprime {p q : f.Factors} (hne : p ≠ q) : IsCoprime (p : K[X]) (q : K[
       fun h ↦ hne <| Subtype.ext <| eq_of_monic_of_associated p.monic q.monic <|
         Ideal.span_singleton_eq_span_singleton.mp h
 
-lemma isCoprime_span {p q : f.Factors} (hne : p ≠ q) :
-    IsCoprime (Ideal.span {(p : K[X])}) (Ideal.span {(q : K[X])}) :=
-  (Ideal.isCoprime_span_singleton_iff _ _).mpr (isCoprime hne)
-
 lemma associated_prod [Fintype f.Factors] (hsq : Squarefree f) :
     Associated (∏ p : f.Factors, (p : K[X])) f := by
   classical
@@ -607,7 +587,7 @@ lemma associated_prod [Fintype f.Factors] (hsq : Squarefree f) :
   have hprod : ∏ p : f.Factors, (p : K[X]) =
       ∏ p : {p : K[X] // p ∈ (normalizedFactors f).toFinset}, (p : K[X]) :=
     Fintype.prod_equiv (Equiv.subtypeEquivRight fun p ↦ by
-        rw [Multiset.mem_toFinset, mem_normalizedFactors_iff hf]) _ _
+        rw [Multiset.mem_toFinset, Polynomial.mem_normalizedFactors_iff hf, and_left_comm]) _ _
       fun x ↦ by rw [Equiv.subtypeEquivRight_apply]
   have hcoe : ∏ p : {p : K[X] // p ∈ (normalizedFactors f).toFinset}, (p : K[X]) =
       ∏ p ∈ (normalizedFactors f).toFinset, p :=
@@ -647,7 +627,7 @@ lemma exists_dvd_map {L : Type*} [Field L] (σ : K →+* L) (hf : f ≠ 0)
     rwa [map_multiset_prod, coe_mapRingHom] at h2
   obtain ⟨g, hgmem, hgdvd⟩ := hq.exists_mem_multiset_dvd (hdvd.trans h1.symm.dvd)
   obtain ⟨p₀, hp₀, rfl⟩ := Multiset.mem_map.mp hgmem
-  exact ⟨⟨p₀, (mem_normalizedFactors_iff hf).mp hp₀⟩, hgdvd⟩
+  exact ⟨⟨p₀, ((Polynomial.mem_normalizedFactors_iff hf).trans and_left_comm).mp hp₀⟩, hgdvd⟩
 
 end Factors
 
@@ -659,19 +639,15 @@ variable {K : Type*} [Field K] {f : K[X]}
 
 instance instFactIrreducible (p : f.Factors) : Fact (Irreducible (p : K[X])) := ⟨p.irreducible⟩
 
-instance instFiniteDimensional (p : f.Factors) : FiniteDimensional K (AdjoinRoot (p : K[X])) :=
-  (powerBasis p.irreducible.ne_zero).finite
+instance instFiniteDimensional [Fact (Irreducible f)] : FiniteDimensional K (AdjoinRoot f) :=
+  (powerBasis (Fact.out : Irreducible f).ne_zero).finite
 
-instance instNumberField [NumberField K] (p : f.Factors) :
-    NumberField (AdjoinRoot (p : K[X])) :=
+instance instNumberField [NumberField K] [Fact (Irreducible f)] : NumberField (AdjoinRoot f) :=
   .of_module_finite K _
 
 /-- The dimension of `K[X]/(f)` over `K` is the degree of `f`. -/
 theorem finrank_eq_natDegree (hf : f ≠ 0) : Module.finrank K (AdjoinRoot f) = f.natDegree := by
   rw [(powerBasis hf).finrank, powerBasis_dim]
-
-lemma minpoly_root_factor (p : f.Factors) : minpoly K (root (p : K[X])) = (p : K[X]) := by
-  rw [minpoly_root p.irreducible.ne_zero, p.monic.leadingCoeff, inv_one, map_one, mul_one]
 
 /-- The discriminant of the power basis of `K[X]/(f)`, for `f` monic irreducible with
 derivative of the generic degree, is the discriminant of the polynomial `f`. -/
@@ -685,18 +661,15 @@ theorem discr_powerBasis_eq_discr [Fact (Irreducible f)] [Algebra.IsSeparable K 
     hf.leadingCoeff, mul_one, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul]
 
 open IntermediateField in
-/-- If `f` is separable, then each field factor of `K[X]/(f)` is a separable extension of `K`.
-This is what `IsIntegralClosure.isDedekindDomain` needs. -/
-lemma isSeparable_of_separable (hf : f.Separable) (p : f.Factors) :
-    Algebra.IsSeparable K (AdjoinRoot (p : K[X])) := by
-  have hsep : IsSeparable K (root (p : K[X])) := by
-    rw [IsSeparable, minpoly_root_factor p]
-    exact p.separable hf
-  have htop : K⟮root (p : K[X])⟯ = ⊤ :=
-    adjoin_eq_top_of_algebra (F := K) (S := {root (p : K[X])}) adjoinRoot_eq_top
-  have h := (isSeparable_adjoin_simple_iff_isSeparable K (AdjoinRoot (p : K[X]))).2 hsep
+/-- If `f` is irreducible and separable, then the field `K[X]/(f)` is a separable extension of
+`K`. This is what `IsIntegralClosure.isDedekindDomain` needs. -/
+lemma isSeparable_of_separable [Fact (Irreducible f)] (hf : f.Separable) :
+    Algebra.IsSeparable K (AdjoinRoot f) := by
+  have hsep : IsSeparable K (root f) := hf.of_dvd (minpoly.dvd K _ (by rw [aeval_eq, mk_self]))
+  have htop : K⟮root f⟯ = ⊤ := adjoin_eq_top_of_algebra (F := K) (S := {root f}) adjoinRoot_eq_top
+  have h := (isSeparable_adjoin_simple_iff_isSeparable K (AdjoinRoot f)).2 hsep
   rw [htop] at h
-  exact (isSeparable_top (F := K) (E := AdjoinRoot (p : K[X]))).mp h
+  exact (isSeparable_top (F := K) (E := AdjoinRoot f)).mp h
 
 /-- **Chinese Remainder Theorem** for `AdjoinRoot`: for `f` squarefree, `K[X]/(f)` is the product
 of the fields `K[X]/(p)` over the monic irreducible factors `p` of `f`. -/
@@ -705,7 +678,8 @@ noncomputable def equivPiFactors (hsq : Squarefree f) :
   have : Finite f.Factors := Factors.finite hsq.ne_zero
   AlgEquiv.ofCommutes
     ((Ideal.quotEquivOfEq (Factors.span_eq_iInf_span hsq)).trans <|
-      Ideal.quotientInfRingEquivPiQuotient _ fun _ _ hpq ↦ Factors.isCoprime_span hpq)
+      Ideal.quotientInfRingEquivPiQuotient _ fun _ _ hpq ↦
+        (Ideal.isCoprime_span_singleton_iff _ _).mpr (Factors.isCoprime hpq))
     fun _ ↦ rfl
 
 @[simp]
