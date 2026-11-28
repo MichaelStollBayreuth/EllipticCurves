@@ -317,6 +317,7 @@ end
 ### Step 2: define `M` and `μ` as a plain map `μ₀`
 -/
 
+variable (W) in
 /-- The group of square classes of units of `W.A`. -/
 abbrev M := Units.ModPow W.A 2
 
@@ -329,8 +330,11 @@ section μ₀
 
 variable [W.IsElliptic]
 
+variable (W) in
 /-- The descent or `x - T` map on `x`-coordinates: it sends `x` to the square class of
-`x - T` if `f x ≠ 0`, and to the square class of `f' T` otherwise. -/
+`x - T` if `f x ≠ 0`, and otherwise to the square class of `x - T + g(T)`, where
+`g = W.fCofactor x` (`WeierstrassCurve.Affine.fCofactor`) is the quotient of `f` by `X - x`; its
+components in `A ≅ K × K[X]/⟨g⟩` are `f'(x)` and `x - T`. -/
 noncomputable def μX (x : K) : W.M :=
   if hx : W.f.eval x = 0
     then (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit
@@ -344,6 +348,7 @@ lemma μX_of_eval_f_ne_zero {x : K} (hx : W.f.eval x ≠ 0) :
     W.μX x = (isUnit_mk_sub_X_of_eval_f_ne_zero hx).unit := by
   simp only [μX, dite_eq_right hx]
 
+variable (W) in
 /-- The descent or `x - T` map `μ₀` on the group of points of an affine Weierstrass curve.
 This is a plain map; `WeierstrassCurve.Affine.μ` is the same map as a group homomorphism. -/
 noncomputable def μ₀ : W.Point → W.M
@@ -519,7 +524,7 @@ lemma μX_mul_mul_eq_one : W.μX xP * W.μX xQ * W.μX xR = 1 := by
 end μ₀_helper_lemmas
 
 lemma μ₀_mul_mul_eq_one_of_add_add_eq_zero {P Q R : W.Point} (hPQR : P + Q + R = 0) :
-    μ₀ P * μ₀ Q * μ₀ R = 1 := by
+    W.μ₀ P * W.μ₀ Q * W.μ₀ R = 1 := by
   match P, Q, R with
   | 0, _, _ =>
     rw [zero_add, add_eq_zero_iff_eq_neg'] at hPQR
@@ -532,14 +537,15 @@ lemma μ₀_mul_mul_eq_one_of_add_add_eq_zero {P Q R : W.Point} (hPQR : P + Q + 
     simp only [μ₀_some]
     exact μX_mul_mul_eq_one hPQR
 
+variable (W) in
 /-- The descent map as a group homomorphism. -/
 noncomputable def μ : Multiplicative W.Point →* W.M :=
-  .ofMapMulMulEqOne (f := μ₀ ∘ Multiplicative.toAdd) (by simp) fun P' Q' R' ↦ by
+  .ofMapMulMulEqOne (f := W.μ₀ ∘ Multiplicative.toAdd) (by simp) fun P' Q' R' ↦ by
     simp_rw [← toAdd_eq_zero, toAdd_mul, Function.comp_apply]
     exact μ₀_mul_mul_eq_one_of_add_add_eq_zero
 
 @[simp]
-lemma μ_apply (P : W.Point) : μ (.ofAdd P) = μ₀ P := rfl
+lemma μ_apply (P : W.Point) : W.μ (.ofAdd P) = W.μ₀ P := rfl
 
 @[simp]
 lemma μ₀_two_nsmul (P : W.Point) : W.μ₀ (2 • P) = 1 := by
@@ -611,7 +617,7 @@ variable {x y : K} {h : W.Nonsingular x y}
 
 include h
 
-private lemma eq_two_smul_of_μ_eq_one_of_ne (hμ : (μ <| .ofAdd <| .some x y h) = 1)
+private lemma eq_two_smul_of_μ_eq_one_of_ne (hμ : (W.μ <| .ofAdd <| .some x y h) = 1)
     (hx : W.f.eval x ≠ 0) : ∃ P : W.Point, .some x y h = 2 • P := by
   rw [exists_eq_two_smul_iff']
   rw [μ_apply, μ₀_some, μX_of_eval_f_ne_zero hx, Units.ModPow.mk_eq_one_iff_exists_val_eq_pow,
@@ -632,7 +638,7 @@ private lemma eq_two_smul_of_μ_eq_one_of_ne (hμ : (μ <| .ofAdd <| .some x y h
   convert hz
   ring
 
-private lemma eq_two_smul_of_μ_eq_one_of_eq (hμ : (μ <| .ofAdd <| .some x y h) = 1)
+private lemma eq_two_smul_of_μ_eq_one_of_eq (hμ : (W.μ <| .ofAdd <| .some x y h) = 1)
     (hx : W.f.eval x = 0) : ∃ P : W.Point, .some x y h = 2 • P := by
   rw [exists_eq_two_smul_iff']
   rw [μ_apply, μ₀_some, μX_of_eval_f_eq_zero hx, Units.ModPow.mk_eq_one_iff_exists_val_eq_pow,
@@ -654,7 +660,7 @@ private lemma eq_two_smul_of_μ_eq_one_of_eq (hμ : (μ <| .ofAdd <| .some x y h
   rw [← map_pow, AdjoinRoot.mk_eq_mk] at hz'
   exact ⟨-s / r, 1 / r, -x / r, AdjoinRoot.mk_eq_mk.mpr (W.f_dvd_of_fCofactor_dvd hx hr₀ hz')⟩
 
-lemma eq_two_smul_of_μ_eq_one (hμ : (μ <| .ofAdd <| .some x y h) = 1) :
+lemma eq_two_smul_of_μ_eq_one (hμ : (W.μ <| .ofAdd <| .some x y h) = 1) :
     ∃ P : W.Point, .some x y h = 2 • P := by
   rcases eq_or_ne (W.f.eval x) 0 with hx | hx
   · exact eq_two_smul_of_μ_eq_one_of_eq hμ hx
@@ -663,7 +669,7 @@ lemma eq_two_smul_of_μ_eq_one (hμ : (μ <| .ofAdd <| .some x y h) = 1) :
 end kernel
 
 /-- The kernel of `μ` is exactly `2 • W(K)`. -/
-lemma ker_μ_eq : (μ (W := W)).ker = (nsmulAddMonoidHom 2).range.toSubgroup := by
+lemma ker_μ_eq : W.μ.ker = (nsmulAddMonoidHom 2).range.toSubgroup := by
   ext P'
   obtain ⟨P, rfl⟩ := Multiplicative.ofAdd.surjective P'
   rw [MonoidHom.mem_ker, μ_apply, Multiplicative.mem_toSubgroup, toAdd_ofAdd,
@@ -678,9 +684,9 @@ lemma ker_μ_eq : (μ (W := W)).ker = (nsmulAddMonoidHom 2).range.toSubgroup := 
 
 /-- A criterion for the validity of the weak Mordell-Weil Theorem. -/
 lemma finite_index_range_nsmulAddMonoidHom_two_iff :
-    (nsmulAddMonoidHom (α := W.Point) 2).range.FiniteIndex ↔ Finite (μ (W := W)).range := by
+    (nsmulAddMonoidHom (α := W.Point) 2).range.FiniteIndex ↔ Finite W.μ.range := by
   rw [← AddSubgroup.finiteIndex_toSubgroup_iff, ← ker_μ_eq,
-    Equiv.finite_iff (QuotientGroup.quotientKerEquivRange (μ (W := W))).symm.toEquiv]
+    Equiv.finite_iff (QuotientGroup.quotientKerEquivRange W.μ).symm.toEquiv]
   exact Subgroup.finiteIndex_iff_finite_quotient
 
 end WeierstrassCurve.Affine

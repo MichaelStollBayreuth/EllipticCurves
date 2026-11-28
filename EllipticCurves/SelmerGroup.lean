@@ -663,7 +663,7 @@ theorem card_range_μ_of_bijective_algebraMap (h : Function.Bijective (algebraMa
   have hM := Units.ModPow.bijective_map (φ := (W.mapA L).toMonoidHom)
     (W.bijective_mapA_of_bijective_algebraMap L h) 2
   rw [W.range_μ_of_bijective_algebraMap L h,
-    Nat.card_congr (Subgroup.equivMapOfInjective (μ.range) (W.localRes L) hM.1).symm.toEquiv]
+    Nat.card_congr (Subgroup.equivMapOfInjective W.μ.range (W.localRes L) hM.1).symm.toEquiv]
 
 /-- If the base change is along an isomorphism, then the `2`-torsion of the group of points
 has the same size over `L` as over `K` (the roots of `f` correspond). -/
