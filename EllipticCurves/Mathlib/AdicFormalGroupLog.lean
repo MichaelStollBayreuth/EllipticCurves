@@ -587,10 +587,8 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {v : HeightOneSpectrum R}
   (Φ : FormalGroupLaw (v.adicCompletionIntegers K) Unit)
 
-private lemma constantCoeff_diffInv :
-    constantCoeff (Φ.diffMatrix⁻¹ () ()) = 1 := by
-  have h := congrArg (fun A ↦ A () ()) Φ.diffMatrixInv_map_constantCoeff
-  simpa using h
+private lemma constantCoeff_diffInv : constantCoeff (Φ.diffMatrix⁻¹ () ()) = 1 := by
+  simpa using Φ.constantCoeff_diffMatrixInv_apply () ()
 
 variable [CharZero K]
 

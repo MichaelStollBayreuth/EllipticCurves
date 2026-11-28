@@ -91,8 +91,8 @@ theorem constantCoeff_log (i : ι) : constantCoeff (Φ.log i) = 0 :=
 /-- The linear term of the logarithm is `X i`. -/
 theorem coeff_single_log (i j : ι) :
     MvPowerSeries.coeff (Finsupp.single j 1) (Φ.log i) = if i = j then 1 else 0 := by
-  simpa [log, coeff_eulerAntideriv, coeff_single_mul_X, Finsupp.degree_single,
-    Matrix.one_apply] using congr($Φ.diffMatrixInv_map_constantCoeff i j)
+  simpa [log, coeff_eulerAntideriv, coeff_single_mul_X, Finsupp.degree_single] using
+    Φ.constantCoeff_diffMatrixInv_apply i j
 
 /-- The logarithm has zero constant term and identity linear part, so `Φ.log i - X i` has
 order at least `2`. -/

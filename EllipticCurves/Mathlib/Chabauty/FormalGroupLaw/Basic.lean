@@ -226,6 +226,14 @@ theorem diffMatrixInv_map_constantCoeff [Fintype ι] :
   rw [Φ.diffMatrix_map_constantCoeff, mul_one] at hmap
   exact hmap
 
+theorem constantCoeff_diffMatrix_apply [Finite ι] (i j : ι) :
+    constantCoeff (Φ.diffMatrix i j) = if i = j then 1 else 0 := by
+  simpa [Matrix.one_apply] using congr($Φ.diffMatrix_map_constantCoeff i j)
+
+theorem constantCoeff_diffMatrixInv_apply [Fintype ι] (i j : ι) :
+    constantCoeff (Φ.diffMatrix⁻¹ i j) = if i = j then 1 else 0 := by
+  simpa [Matrix.one_apply] using congr($Φ.diffMatrixInv_map_constantCoeff i j)
+
 end diffMatrix
 
 /-! ### Base change along a ring homomorphism -/

@@ -485,15 +485,10 @@ private lemma constantCoeff_pderiv_diffMatrixInv (i k l : ι) :
   have hik := congrFun (congrFun hNM i) k
   rw [Matrix.mul_apply, Matrix.one_apply] at hik
   have h := congrArg (fun g ↦ constantCoeff (pderiv l g)) hik
-  have hN (j : ι) : constantCoeff (Φ.diffMatrix⁻¹ i j) = if i = j then 1 else 0 := by
-    have hc := congrFun (congrFun (diffMatrixInv_map_constantCoeff Φ) i) j
-    rwa [Matrix.map_apply, Matrix.one_apply] at hc
-  have hM (j : ι) : constantCoeff (Φ.diffMatrix j k) = if j = k then 1 else 0 := by
-    have hc := congrFun (congrFun Φ.diffMatrix_map_constantCoeff j) k
-    rwa [Matrix.map_apply, Matrix.one_apply] at hc
   have hrhs : constantCoeff (pderiv l (if i = k then (1 : MvPowerSeries ι O) else 0)) = 0 := by
     split <;> simp
-  simp only [map_sum, Derivation.leibniz, smul_eq_mul, map_add, map_mul, hN, hM, hrhs, ite_mul,
+  simp only [map_sum, Derivation.leibniz, smul_eq_mul, map_add, map_mul,
+    constantCoeff_diffMatrixInv_apply, constantCoeff_diffMatrix_apply, hrhs, ite_mul,
     one_mul, zero_mul, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true] at h
   linear_combination h
