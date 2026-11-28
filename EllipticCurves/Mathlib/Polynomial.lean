@@ -63,10 +63,6 @@ lemma resultant_C_sub_X (f : R[X]) (x : R) (m : ℕ) (hm : f.natDegree ≤ m) :
   rw [show C x - X = C (-1 : R) * (X - C x) by simp, resultant_C_mul_right, h,
     ← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
 
-lemma Monic.resultant_one_right (hg : g.Monic) (n : ℕ) :
-    g.resultant 1 g.natDegree n = 1 := by
-  rw [Polynomial.resultant_one_right, hg.coeff_natDegree, one_pow]
-
 /-- For monic `g`, the resultant does not depend on the size parameter used for the second
 argument, as long as it is at least its degree. -/
 lemma Monic.resultant_congr_right (hg : g.Monic) {p : R[X]} {n₁ n₂ : ℕ}
@@ -401,7 +397,7 @@ lemma norm_mk_eq_resultant [Nontrivial R] (hg : g.Monic) (p : R[X]) :
   rw [norm_mk_eq_det_mulModByMonic hg, ← det_sylvesterBlock hg p le_rfl,
     ← det_toMatrix b₁, resultant, ← toMatrix_sylvesterMap' g p le_rfl le_rfl, key,
     Matrix.det_mul, toMatrix_sylvesterMap' g 1 le_rfl (by simp), ← resultant,
-    hg.resultant_one_right, one_mul]
+    resultant_one_right, hg.coeff_natDegree, one_pow, one_mul]
 
 /-- A special case of `AdjoinRoot.norm_mk_eq_resultant`, by `Polynomial.resultant_C_sub_X`; no
 `Nontrivial R` is needed. -/
