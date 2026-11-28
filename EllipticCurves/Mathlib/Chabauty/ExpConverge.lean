@@ -12,6 +12,8 @@ public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
+import EllipticCurves.Mathlib.Finsupp
+
 /-!
 # Convergence of the formal exponential
 
@@ -245,18 +247,6 @@ theorem log_coeff_level (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
     Φ.coeff_log_map_padic hp hpmem f hfp i m).mono (multiplicity_le_Dexp hp hm)
 
 end
-
-/-- A product `∏ a, g a ^ m a` is a product without exponents, over the pairs `⟨a, i⟩` with
-`i < m a`, i.e. over `m` read as a multiset. -/
-theorem _root_.Finsupp.prod_pow_eq_prod_sigma {α M : Type*} [CommMonoid M] (m : α →₀ ℕ)
-    (g : α → M) :
-    (m.prod fun a e ↦ g a ^ e) = ∏ x ∈ m.support.sigma fun a ↦ range (m a), g x.1 := by
-  simp [Finset.prod_sigma, Finsupp.prod]
-
-/-- The pairs `⟨a, i⟩` with `i < m a`, i.e. `m` read as a multiset, are `m.degree` many. -/
-theorem _root_.Finsupp.card_sigma_range_eq_degree {α : Type*} (m : α →₀ ℕ) :
-    #(m.support.sigma fun a ↦ range (m a)) = m.degree := by
-  simp [Finset.card_sigma, Finsupp.degree_apply]
 
 /-- The degree-`d` coefficient of a product `∏ᵢ (b i)^{mᵢ}` of `Dexp`-bounded series (below
 degree `N`, with zero constant term) is bounded at level `Dexp N - Dexp (deg m)`. The slack
