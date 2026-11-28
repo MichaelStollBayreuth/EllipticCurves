@@ -137,17 +137,12 @@ to `𝒪_S` is therefore the unit ideal. This is the one place where the Dedekin
 enters, and it is what makes `𝒪_S` bigger than `R`.
 -/
 
-/-- A height one prime is not contained in any other one. -/
-lemma exists_mem_notMem {v w : HeightOneSpectrum R} (h : w ≠ v) :
-    ∃ a ∈ v.asIdeal, a ∉ w.asIdeal := by
-  by_contra! hc
-  exact h (HeightOneSpectrum.ext (v.isMaximal.eq_of_le w.isPrime.ne_top hc).symm)
-
 /-- For `v ∈ S`, the fractional ideal `v⁻¹` consists of `S`-integers. -/
 lemma mem_integer_of_mem_inv {v : HeightOneSpectrum R} (hv : v ∈ S) {y : K}
     (hy : y ∈ (v.asIdeal : FractionalIdeal R⁰ K)⁻¹) : y ∈ S.integer K := by
   intro w hw
-  obtain ⟨a, ha, haw⟩ := exists_mem_notMem (show w ≠ v by rintro rfl; exact hw hv)
+  obtain ⟨a, ha, haw⟩ := not_le_iff_exists_mem_notMem.mp fun h ↦
+    hw (HeightOneSpectrum.ext (v.isMaximal.eq_of_le w.isPrime.ne_top h) ▸ hv)
   have h1 : y * algebraMap R K a ∈ (1 : FractionalIdeal R⁰ K) :=
     (FractionalIdeal.mem_inv_iff (FractionalIdeal.coeIdeal_ne_zero.mpr v.ne_bot)).mp hy _
       (FractionalIdeal.mem_coeIdeal_of_mem R⁰ ha)
