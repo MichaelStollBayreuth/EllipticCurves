@@ -1003,7 +1003,7 @@ private lemma card_selmerGroupA_eq_prod :
   calc Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅)
       = Nat.card ((q : 𝕎[v].f.Factors) → (𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q)) :=
         Nat.card_congr ((Equiv.subtypeEquiv (AdjoinRoot.modPowEquivPiFactors 𝕎[v].squarefree_f
-          2).toEquiv (mem_selmerGroupA_iff _ _ _)).trans Equiv.subtypePiEquivPi)
+          2).toEquiv fun _ ↦ mem_selmerGroupA_iff _ _ _).trans Equiv.subtypePiEquivPi)
     _ = ∏ q : 𝕎[v].f.Factors, Nat.card (𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q) := Nat.card_pi
 
 -- Each factor contributes exactly two square classes at odd residue characteristic.

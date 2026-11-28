@@ -206,8 +206,8 @@ Beyond the formal-group files above, [`EllipticCurves/Mathlib/`](EllipticCurves/
 * [`SelmerGroup.lean`](EllipticCurves/Mathlib/SelmerGroup.lean): the fundamental exact sequence
   `1 → 𝒪_S^× / (𝒪_S^×)ⁿ → K(S, n) → Cl_S(R)[n] → 1` for the Selmer group `K(S, n)`, whence `K(S, n)`
   is finite when `S` is finite, `Cl(R)` is finite and `R^×` is finitely generated
-  (`finite_selmerGroup`; a `TODO` in Mathlib), together with the version for étale algebras. On the
-  way, Dirichlet's `S`-unit theorem (`𝒪_S^×` finitely generated, of rank `rank R^× + #S`).
+  (`finite_selmerGroup`; a `TODO` in Mathlib). On the way, Dirichlet's `S`-unit theorem (`𝒪_S^×`
+  finitely generated, of rank `rank R^× + #S`).
 * [`Basic.lean`](EllipticCurves/Mathlib/Basic.lean): general-purpose ingredients on groups,
   valuations and Dedekind domains, e.g. the primes of an extension lying above a set of primes
   and the Selmer group above them (`IsDedekindDomain.selmerGroupAbove`).

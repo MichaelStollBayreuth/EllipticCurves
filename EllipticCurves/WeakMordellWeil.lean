@@ -101,7 +101,7 @@ With that in hand:
   `x - θ` is a `w`-unit, or the cofactor is, and then `w (x - θ) = w y ^ 2`.
 
 Step 7 (finiteness of `A(S,2)`) then reduces to finiteness of the `2`-Selmer group of each
-factor (`IsDedekindDomain.finite_selmerGroupOfEquiv`), which needs the primes above `S` to be
+factor (`WeierstrassCurve.Affine.finite_selmerGroupFactor`), which needs the primes above `S` to be
 finite in number, the class group of `ringOfIntegersFactor R p` to be finite, and its unit group
 to be finitely generated — i.e. number fields. Mathlib lists finiteness of `selmerGroup` as a TODO.
 
@@ -662,18 +662,17 @@ noncomputable def selmerGroupFactor (p : W.f.Factors) :
   IsDedekindDomain.selmerGroupAbove R (W.ringOfIntegersFactor R p) (𝕃 p) S 2
 
 /-- `A(S,2)`, as a subgroup of `W.M`: the classes whose image in each field factor lies in the
-`2`-Selmer group of that factor, i.e. the Selmer group `IsDedekindDomain.selmerGroupOfEquiv` of
-the étale algebra `W.A` for its decomposition `AdjoinRoot.modPowEquivPiFactors`. Step 6 asserts
-that `im μ ≤ A(S,2)` for `S` the bad primes. -/
+`2`-Selmer group of that factor, under the decomposition `AdjoinRoot.modPowEquivPiFactors` of the
+square classes of the étale algebra `W.A`. Step 6 asserts that `im μ ≤ A(S,2)` for `S` the bad
+primes. -/
 noncomputable def selmerGroupA : Subgroup W.M :=
-  selmerGroupOfEquiv (fun p : W.f.Factors ↦ 𝕃 p) (W.ringOfIntegersFactor R)
-    (fun p ↦ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S) 2
-    (AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2)
+  (Subgroup.pi Set.univ (W.selmerGroupFactor R S)).comap
+    (AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2).toMonoidHom
 
-lemma mem_selmerGroupA_iff (m : W.M) :
+lemma mem_selmerGroupA_iff {m : W.M} :
     m ∈ W.selmerGroupA R S ↔ ∀ p : W.f.Factors,
-      AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 m p ∈ W.selmerGroupFactor R S p :=
-  mem_selmerGroupOfEquiv_iff ..
+      AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 m p ∈ W.selmerGroupFactor R S p := by
+  simp [selmerGroupA, Subgroup.mem_pi]
 
 /-!
 #### The arithmetic input
@@ -813,8 +812,8 @@ theorem finite_selmerGroupFactor (hS : S.Finite) (p : W.f.Factors) :
 /-- **Step 7**: `A(S,2)` is finite, for a finite set `S`. -/
 theorem finite_selmerGroupA (hS : S.Finite) : Finite (W.selmerGroupA R S) :=
   have := Polynomial.Factors.finite W.f_ne_zero
-  finite_selmerGroupOfEquiv _ _ _ 2
-    (fun p ↦ HeightOneSpectrum.primesAbove_finite R (W.ringOfIntegersFactor R p) hS) _
+  have := W.finite_selmerGroupFactor R S hS
+  Subgroup.finite_comap_of_injective (AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2).injective _
 
 variable [DecidableEq K]
 

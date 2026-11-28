@@ -403,7 +403,7 @@ theorem card_selmerGroupA_le_prod [Fintype W.f.Factors] (hS : S.Finite) :
   rw [← Nat.card_pi]
   refine Nat.card_le_card_of_injective
     (fun m p ↦ ⟨AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 m.val p,
-      (W.mem_selmerGroupA_iff R S m.val).mp m.prop p⟩) fun m m' h ↦ ?_
+      (W.mem_selmerGroupA_iff R S).mp m.prop p⟩) fun m m' h ↦ ?_
   refine Subtype.ext
     ((AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2).injective (funext fun p ↦ ?_))
   exact congr(Subtype.val ($h p))
