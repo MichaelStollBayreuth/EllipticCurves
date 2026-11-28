@@ -57,8 +57,7 @@ instance : IsScalarTower R (v.valuation K).integer K :=
   IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
 
 @[simp] lemma coe_algebraMap_integer (r : R) :
-    ((algebraMap R (v.valuation K).integer r : (v.valuation K).integer) : K)
-      = algebraMap R K r := rfl
+    (algebraMap R (v.valuation K).integer r : K) = algebraMap R K r := rfl
 
 /-- The distinguished `R`-approximant of a `v`-integral element of `K` (an element of `R`
 congruent to it modulo valuation `< 1`).  Implementation detail of
