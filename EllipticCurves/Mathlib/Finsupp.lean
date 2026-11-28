@@ -33,6 +33,8 @@ theorem prod_single_add_pow {ι M : Type*} [CommMonoid M] (c : ι → M) (s : ι
 
 /-- A product `∏ a, g a ^ m a` is a product without exponents, over the pairs `⟨a, i⟩` with
 `i < m a`, i.e. over `m` read as a multiset. -/
+@[to_additive /-- A sum `∑ a, m a • g a` is a sum without multiplicities, over the pairs
+`⟨a, i⟩` with `i < m a`, i.e. over `m` read as a multiset. -/]
 theorem prod_pow_eq_prod_sigma {α M : Type*} [CommMonoid M] (m : α →₀ ℕ) (g : α → M) :
     (m.prod fun a e ↦ g a ^ e) = ∏ x ∈ m.support.sigma fun a ↦ range (m a), g x.1 := by
   simp [prod_sigma, Finsupp.prod]
