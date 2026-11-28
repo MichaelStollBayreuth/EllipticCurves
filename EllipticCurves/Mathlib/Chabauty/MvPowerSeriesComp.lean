@@ -40,8 +40,6 @@ The last part records the injectivity of base change along an injective ring hom
 
 namespace MvPowerSeries
 
-open Finset
-
 section Composition
 
 variable {σ R : Type*} [CommRing R] {a E F : σ → MvPowerSeries σ R}
@@ -74,10 +72,10 @@ theorem add_nsmul_le_order_finsuppProd_sub_finsuppProd {τ : Type*}
 gains one degree of agreement: if `b s - b' s` has order at least `k` for all `s`, then
 `subst b g - subst b' g` has order at least `k + 1`. This one-degree gain is what makes the
 fixed-point iteration for the compositional inverse converge. -/
-theorem add_one_le_order_subst_sub_subst {b b' : σ → MvPowerSeries σ R} (hb : HasSubst b)
-    (hb' : HasSubst b') (hb0 : ∀ s, constantCoeff (b s) = 0)
+theorem add_one_le_order_subst_sub_subst {τ : Type*} {b b' : τ → MvPowerSeries σ R}
+    (hb : HasSubst b) (hb' : HasSubst b') (hb0 : ∀ s, constantCoeff (b s) = 0)
     (hb'0 : ∀ s, constantCoeff (b' s) = 0) {k : ℕ∞} (hbb : ∀ s, k ≤ (b s - b' s).order)
-    {g : MvPowerSeries σ R} (hg : 2 ≤ g.order) :
+    {g : MvPowerSeries τ R} (hg : 2 ≤ g.order) :
     k + 1 ≤ (subst b g - subst b' g).order := by
   refine le_order fun d hd ↦ ?_
   rw [map_sub, sub_eq_zero, coeff_subst hb, coeff_subst hb']
@@ -213,8 +211,8 @@ theorem subst_invSubst (i : σ) : subst (invSubst a) (a i) = X i := by
     coeff_iterInv_eq_invSubst ha i d (by lia)]
   abel
 
-/-- Each iterate agrees with the identity `X` below degree `2`: the corrections have
-order `≥ 2`. So `invSubst a` again has zero constant term and identity linear part. -/
+/-- Each iterate `MvPowerSeries.iterInv a k i` differs from `X i` by a series of order at least
+`2`, since the corrections are substitutions into `a i - X i`. -/
 theorem two_le_order_iterInv_sub_X (k : ℕ) (i : σ) : 2 ≤ (iterInv a k i - X i).order := by
   cases k with
   | zero => simp
@@ -223,6 +221,8 @@ theorem two_le_order_iterInv_sub_X (k : ℕ) (i : σ) : 2 ≤ (iterInv a k i - X
     exact (ha i).trans <|
       le_order_subst_left (hasSubst_iterInv ha k) (constantCoeff_iterInv ha k) _
 
+/-- `MvPowerSeries.invSubst a` again has zero constant term and identity linear part, so it
+satisfies the hypothesis on `a` itself. -/
 theorem two_le_order_invSubst_sub_X (i : σ) : 2 ≤ (invSubst a i - X i).order := by
   rw [← sub_add_sub_cancel _ (iterInv a 2 i)]
   exact (le_min (le_order_invSubst_sub_iterInv ha 2 i)
