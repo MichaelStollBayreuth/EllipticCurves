@@ -230,6 +230,10 @@ lemma constantCoeff_vSeries : constantCoeff W.vSeries = 1 := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
   exact h.symm
 
+theorem coeff_three_wSeries_mul (f : PowerSeries O) :
+    coeff 3 (W.wSeries * f) = PowerSeries.constantCoeff f := by
+  simp [W.wSeries_eq_X_pow_three_mul, mul_assoc, coeff_X_pow_mul']
+
 /-!
 ### The chord construction
 
@@ -387,6 +391,13 @@ noncomputable def inverseSeries : PowerSeries O :=
 @[simp]
 lemma constantCoeff_inverseSeries : PowerSeries.constantCoeff W.inverseSeries = 0 := by
   simp [inverseSeries]
+
+/-- The formal inverse `WeierstrassCurve.inverseSeries` is `-t + O(t²)`. -/
+theorem X_sq_dvd_X_add_inverseSeries :
+    (PowerSeries.X : PowerSeries O) ^ 2 ∣ PowerSeries.X + W.inverseSeries := by
+  obtain ⟨c, hc⟩ := PowerSeries.X_dvd_iff.mpr
+    (show PowerSeries.constantCoeff (1 - PowerSeries.invOfUnit W.uSeries 1) = 0 by simp)
+  exact ⟨c, by rw [inverseSeries]; linear_combination PowerSeries.X * hc⟩
 
 lemma hasSubst_inverseSeries : PowerSeries.HasSubst (W.inverseSeries : PowerSeries O) :=
   PowerSeries.HasSubst.of_constantCoeff_zero' W.constantCoeff_inverseSeries

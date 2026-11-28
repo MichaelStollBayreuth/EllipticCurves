@@ -29,6 +29,35 @@ section wSeries
 
 variable {O : Type*} [CommRing O] (W : WeierstrassCurve O)
 
+-- the second factor of the cubic along the chord through `t` and `ι(t)` does not vanish:
+-- otherwise `w·(1 + 1/u) = A·T·(t + ι)·(ι - t)` would have order `≥ 4`, but its `t³`-coefficient
+-- is `2`
+private lemma pair_X_inverse_cubic_quotient_ne_zero {T Λ : MvPowerSeries Unit O} (h2 : (2 : O) ≠ 0)
+    (hT : MvPowerSeries.constantCoeff T = 0)
+    (hrel : (1 + MvPowerSeries.C W.a₂ * Λ + MvPowerSeries.C W.a₄ * Λ ^ 2 +
+      MvPowerSeries.C W.a₆ * Λ ^ 3) * (T + MvPowerSeries.X () + W.inverseSeries) =
+      -(MvPowerSeries.C W.a₁ * Λ + MvPowerSeries.C W.a₃ * Λ ^ 2))
+    (hslope : Λ * (W.inverseSeries - MvPowerSeries.X ()) =
+      -(W.wSeries * PowerSeries.invOfUnit W.uSeries 1) - W.wSeries) :
+    Λ - T ^ 2 - MvPowerSeries.C W.a₁ * Λ * T - MvPowerSeries.C W.a₂ * Λ * T ^ 2 -
+      MvPowerSeries.C W.a₃ * Λ ^ 2 * T - MvPowerSeries.C W.a₄ * Λ ^ 2 * T ^ 2 -
+      MvPowerSeries.C W.a₆ * Λ ^ 3 * T ^ 2 ≠ 0 := by
+  intro hb
+  have hcontr : W.wSeries * (PowerSeries.invOfUnit W.uSeries 1 + 1) =
+      (1 + MvPowerSeries.C W.a₂ * Λ + MvPowerSeries.C W.a₄ * Λ ^ 2 +
+        MvPowerSeries.C W.a₆ * Λ ^ 3) * (T * ((MvPowerSeries.X () + W.inverseSeries) *
+        (W.inverseSeries - MvPowerSeries.X ()))) := by
+    linear_combination hslope - (W.inverseSeries - MvPowerSeries.X ()) * hb -
+      (W.inverseSeries - MvPowerSeries.X ()) * T * hrel
+  have hdvd : (PowerSeries.X : PowerSeries O) ^ 4 ∣ T * ((MvPowerSeries.X () + W.inverseSeries) *
+      (W.inverseSeries - MvPowerSeries.X ())) := by
+    rw [pow_succ', pow_succ]
+    exact mul_dvd_mul (PowerSeries.X_dvd_iff.mpr hT) (mul_dvd_mul W.X_sq_dvd_X_add_inverseSeries
+      (dvd_sub (PowerSeries.X_dvd_iff.mpr W.constantCoeff_inverseSeries) dvd_rfl))
+  have h3 := congr(coeff 3 $hcontr)
+  rw [coeff_three_wSeries_mul, PowerSeries.X_pow_dvd_iff.mp (hdvd.mul_left _) 3 (by lia)] at h3
+  exact h2 (by simpa [one_add_one_eq_two] using h3)
+
 section Domain
 
 variable [IsDomain O]
@@ -111,52 +140,6 @@ private lemma pair_X_inverse_intercept_eq_zero
         (Sum.elim (fun _ ↦ (MvPowerSeries.X () : MvPowerSeries Unit O)) fun _ ↦ W.inverseSeries)
         W.interceptSeries = 0 :=
   (mul_eq_zero.mp W.pair_X_inverse_intercept_mul).resolve_right (sub_ne_zero.mpr hne)
-
--- lint: allow omit: helper inside a section that includes h
-omit [IsDomain O] in
-theorem coeff_three_wSeries_mul (f : PowerSeries O) :
-    coeff 3 (W.wSeries * f) = PowerSeries.constantCoeff f := by
-  simp [W.wSeries_eq_X_pow_three_mul, mul_assoc, coeff_X_pow_mul']
-
--- lint: allow omit: helper inside a section that includes h
-omit [IsDomain O] in
-/-- The formal inverse `WeierstrassCurve.inverseSeries` is `-t + O(t²)`. -/
-theorem X_sq_dvd_X_add_inverseSeries :
-    (PowerSeries.X : PowerSeries O) ^ 2 ∣ PowerSeries.X + W.inverseSeries := by
-  obtain ⟨c, hc⟩ := PowerSeries.X_dvd_iff.mpr
-    (show PowerSeries.constantCoeff (1 - PowerSeries.invOfUnit W.uSeries 1) = 0 by simp)
-  exact ⟨c, by rw [inverseSeries]; linear_combination PowerSeries.X * hc⟩
-
--- the second factor of the cubic along the chord through `t` and `ι(t)` does not vanish:
--- otherwise `w·(1 + 1/u) = A·T·(t + ι)·(ι - t)` would have order `≥ 4`, but its `t³`-coefficient
--- is `2`
--- lint: allow omit: helper inside a section that includes h
-omit [IsDomain O] in
-private lemma pair_X_inverse_cubic_quotient_ne_zero {T Λ : MvPowerSeries Unit O} (h2 : (2 : O) ≠ 0)
-    (hT : MvPowerSeries.constantCoeff T = 0)
-    (hrel : (1 + MvPowerSeries.C W.a₂ * Λ + MvPowerSeries.C W.a₄ * Λ ^ 2 +
-      MvPowerSeries.C W.a₆ * Λ ^ 3) * (T + MvPowerSeries.X () + W.inverseSeries) =
-      -(MvPowerSeries.C W.a₁ * Λ + MvPowerSeries.C W.a₃ * Λ ^ 2))
-    (hslope : Λ * (W.inverseSeries - MvPowerSeries.X ()) =
-      -(W.wSeries * PowerSeries.invOfUnit W.uSeries 1) - W.wSeries) :
-    Λ - T ^ 2 - MvPowerSeries.C W.a₁ * Λ * T - MvPowerSeries.C W.a₂ * Λ * T ^ 2 -
-      MvPowerSeries.C W.a₃ * Λ ^ 2 * T - MvPowerSeries.C W.a₄ * Λ ^ 2 * T ^ 2 -
-      MvPowerSeries.C W.a₆ * Λ ^ 3 * T ^ 2 ≠ 0 := by
-  intro hb
-  have hcontr : W.wSeries * (PowerSeries.invOfUnit W.uSeries 1 + 1) =
-      (1 + MvPowerSeries.C W.a₂ * Λ + MvPowerSeries.C W.a₄ * Λ ^ 2 +
-        MvPowerSeries.C W.a₆ * Λ ^ 3) * (T * ((MvPowerSeries.X () + W.inverseSeries) *
-        (W.inverseSeries - MvPowerSeries.X ()))) := by
-    linear_combination hslope - (W.inverseSeries - MvPowerSeries.X ()) * hb -
-      (W.inverseSeries - MvPowerSeries.X ()) * T * hrel
-  have hdvd : (PowerSeries.X : PowerSeries O) ^ 4 ∣ T * ((MvPowerSeries.X () + W.inverseSeries) *
-      (W.inverseSeries - MvPowerSeries.X ())) := by
-    rw [pow_succ', pow_succ]
-    exact mul_dvd_mul (PowerSeries.X_dvd_iff.mpr hT) (mul_dvd_mul W.X_sq_dvd_X_add_inverseSeries
-      (dvd_sub (PowerSeries.X_dvd_iff.mpr W.constantCoeff_inverseSeries) dvd_rfl))
-  have h3 := congr(coeff 3 $hcontr)
-  rw [coeff_three_wSeries_mul, PowerSeries.X_pow_dvd_iff.mp (hdvd.mul_left _) 3 (by lia)] at h3
-  exact h2 (by simpa [one_add_one_eq_two] using h3)
 
 /-- Over a domain with `2 ≠ 0` and `ι ≠ X`: the third root of the chord through a point
 and its formal inverse is `0` (the third intersection point is the point at infinity). -/
