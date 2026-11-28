@@ -343,14 +343,6 @@ private lemma unit_finsupp_of_degree_le_one {d : Unit →₀ ℕ} (h : d.degree 
   · exact .inl (by rw [hd, h0, Finsupp.single_zero])
   · exact .inr (by rw [hd, h1])
 
-/-- Cancellation of a nonzero scalar on multivariate power series over a domain. -/
-private lemma smul_left_cancel {O : Type*} [CommRing O] [NoZeroDivisors O] {σ : Type*}
-    {c : O} (hc : c ≠ 0) {A B : MvPowerSeries σ O} (h : c • A = c • B) : A = B := by
-  ext d
-  have h' := congrArg (coeff d) h
-  rw [MvPowerSeries.coeff_smul, MvPowerSeries.coeff_smul] at h'
-  exact mul_left_cancel₀ hc h'
-
 section ScaledPackage
 
 variable {e : ℕ} {π : v.adicCompletionIntegers K}
@@ -425,7 +417,7 @@ private lemma subst_scaledFC_of_isScaledLog [CharZero K] (hπ0 : π ≠ 0)
   rw [subst_smul (Φ.hasSubst_scaledFC _),
     subst_smul (hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_X _),
     subst_smul (hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_X _), ← smul_add] at h
-  exact smul_left_cancel (pow_ne_zero e hπ0) h
+  exact smul_right_injective _ (pow_ne_zero e hπ0) h
 
 open FormalGroupLaw in
 /-- The scaled-logarithm package over `𝒪_v`: a level `n ≥ 1`, a uniformizer `π`, and a

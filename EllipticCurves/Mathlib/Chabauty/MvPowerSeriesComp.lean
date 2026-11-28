@@ -29,10 +29,10 @@ constructs the two-sided inverse `MvPowerSeries.invSubst a` of a map with identi
 `2 ≤ (a i - X i).order`, as the limit of a fixed-point iteration whose consecutive terms agree
 in ever higher degree (`MvPowerSeries.add_one_le_order_subst_sub_subst`).
 
-The last part records the injectivity of base change along an injective ring homomorphism
-(`MvPowerSeries.map_injective`) and how `MvPowerSeries.rescale` interacts with substitution
-(`MvPowerSeries.rescale_const_eq_subst`, `MvPowerSeries.subst_rescale`,
-`MvPowerSeries.rescale_subst`).
+The last part records that `MvPowerSeries σ R` is a torsion-free `R`-module, the injectivity
+of base change along an injective ring homomorphism (`MvPowerSeries.map_injective`) and how
+`MvPowerSeries.rescale` interacts with substitution (`MvPowerSeries.rescale_const_eq_subst`,
+`MvPowerSeries.subst_rescale`, `MvPowerSeries.rescale_subst`).
 -/
 
 @[expose] public section
@@ -262,11 +262,15 @@ end CompositionalInverse
 
 end Composition
 
-/-! ### Base change and rescaling -/
+/-! ### Torsion-freeness, base change and rescaling -/
 
 section Map
 
 variable {σ R S : Type*} [Semiring R] [Semiring S]
+
+/-- Multivariate power series over `R` form a torsion-free `R`-module, coefficientwise. -/
+instance instIsTorsionFree : Module.IsTorsionFree R (MvPowerSeries σ R) where
+  isSMulRegular _ hr _ _ h := ext fun d ↦ hr.left (by simpa using congr(coeff d $h))
 
 theorem map_injective (f : R →+* S) (hf : Function.Injective f) :
     Function.Injective (map (σ := σ) f) :=
