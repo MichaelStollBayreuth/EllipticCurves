@@ -187,14 +187,6 @@ lemma X_sub_C_mul_fCofactor (x : K) : (X - C x) * W.fCofactor x = W.f - C (W.f.e
     add_sub_add_right_eq_sub]
   algebra
 
-/-- Dividing `W.fCofactor x` by `X - C x` once more leaves the remainder
-`3 * x ^ 2 + 2 * W.a₂ * x + W.a₄`, the derivative of `WeierstrassCurve.Affine.f` at `x`; so
-`C x - X` is invertible modulo `W.fCofactor x` as soon as that derivative is nonzero. -/
-lemma C_sub_X_mul_eq_C_sub_fCofactor (x : K) :
-    (C x - X) * (X + C (2 * x + W.a₂)) = C (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) - W.fCofactor x := by
-  simp only [fCofactor, C_eq_algebraMap]
-  algebra
-
 lemma f_eq_mul_of_eval_eq_zero {x : K} (hx : W.f.eval x = 0) :
     W.f = (X - C x) * W.fCofactor x := by
   simp [X_sub_C_mul_fCofactor, hx]
@@ -280,52 +272,12 @@ lemma exists_X_sub_C_mul_eq (r s t : K) (hr : r ≠ 0) :
   simp only [f, div_eq_mul_inv, map_sub, map_add, map_mul, map_pow, map_neg]
   grobner
 
-/-- The étale algebra associated to the cofactor of `f`. -/
-abbrev A' (x : K) := AdjoinRoot (W.fCofactor x)
-
-lemma exists_mk_eq' {x : K} (a : W.A' x) :
+lemma exists_mk_eq' {x : K} (a : AdjoinRoot (W.fCofactor x)) :
     ∃ r s, a = AdjoinRoot.mk (W.fCofactor x) (C r * X + C s) := by
   obtain ⟨p, hp, rfl⟩ := AdjoinRoot.exists_degree_lt_mk_eq (W.monic_fCofactor x) a
   rw [degree_eq_natDegree (W.monic_fCofactor x).ne_zero, natDegree_fCofactor] at hp
   exact ⟨_, _, congrArg (AdjoinRoot.mk (W.fCofactor x)) <|
     eq_X_add_C_of_natDegree_le_one <| natDegree_le_of_degree_le <| Order.lt_succ_iff.mp hp⟩
-
-/-- The Chinese Remainder Theorem isomorphism `K[X]⧸f ≃ K × K[X]/cf`, where `cf` is the cofactor
-`f / (X - x)`. -/
-noncomputable def equivProdA' [W.IsElliptic] [W.IsCharNeTwoNF] {x : K} (hx : W.f.eval x = 0) :
-    W.A ≃+* K × W.A' x :=
-  let eA : W.A ≃+* K[X] ⧸ (Ideal.span {X - C x} * Ideal.span {W.fCofactor x}) :=
-    Ideal.quotEquivOfEq <| by
-      rw [Ideal.span_singleton_mul_span_singleton, ← W.f_eq_mul_of_eval_eq_zero hx]
-  have H : IsCoprime (Ideal.span {X - C x}) (Ideal.span {W.fCofactor x}) :=
-    (Ideal.isCoprime_span_singleton_iff _ _).mpr <|
-      (W.f_eq_mul_of_eval_eq_zero hx ▸ separable_f W).isCoprime
-  eA.trans <|
-    (Ideal.quotientMulEquivQuotientProd (Ideal.span {X - C x}) (Ideal.span {W.fCofactor x})
-      H).trans <|
-    RingEquiv.prodCongr (Polynomial.quotientSpanXSubCAlgEquiv x |>.toRingEquiv) (RingEquiv.refl _)
-
-lemma equivProdA'_apply [W.IsElliptic] [W.IsCharNeTwoNF] {x : K} (hx : W.f.eval x = 0) (p : K[X]) :
-    W.equivProdA' hx (AdjoinRoot.mk W.f p) = (p.eval x, AdjoinRoot.mk (W.fCofactor x) p) :=
-  rfl
-
-lemma mk_eq_mk_iff [W.IsElliptic] [W.IsCharNeTwoNF] {x : K} (hx : W.f.eval x = 0) {p q : K[X]} :
-    AdjoinRoot.mk W.f p = AdjoinRoot.mk W.f q ↔
-      p.eval x = q.eval x ∧ AdjoinRoot.mk (W.fCofactor x) p = AdjoinRoot.mk (W.fCofactor x) q := by
-  rw [← EquivLike.apply_eq_iff_eq <| W.equivProdA' hx]
-  simpa only [equivProdA'_apply] using Prod.mk_inj
-
-lemma isUnit_mk_iff [W.IsElliptic] [W.IsCharNeTwoNF] {x : K} (hx : W.f.eval x = 0) {p : K[X]} :
-    IsUnit (AdjoinRoot.mk W.f p) ↔
-      IsUnit (p.eval x) ∧ IsUnit (AdjoinRoot.mk (W.fCofactor x) p) := by
-  let e := W.equivProdA' hx
-  refine ⟨fun H ↦ ?_, fun H ↦ ?_⟩
-  · have : IsUnit (e _) := e.toRingHom.isUnit_map H
-    rwa [W.equivProdA'_apply hx, Prod.isUnit_iff] at this
-  · have : IsUnit (eval x p, AdjoinRoot.mk (W.fCofactor x) p) := by rwa [Prod.isUnit_iff]
-    have : IsUnit (e.symm _) := e.symm.toRingHom.isUnit_map this
-    convert this
-    rw [RingEquiv.eq_symm_apply, W.equivProdA'_apply hx]
 
 variable {W}
 
@@ -352,13 +304,19 @@ variable [W.IsElliptic]
 
 lemma isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero {x : K} (h : W.f.eval x = 0) :
     IsUnit <| AdjoinRoot.mk W.f <| C x - X + W.fCofactor x := by
-  have H : 3 * x ^ 2 + 2 * W.a₂ * x + W.a₄ ≠ 0 := deriv_f_ne_zero W h
-  rw [isUnit_mk_iff W h, map_add, AdjoinRoot.mk_self, add_zero]
-  refine ⟨?_, .of_mul_eq_one (AdjoinRoot.mk _
-    (C (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄)⁻¹ * (X + C (2 * x + W.a₂)))) ?_⟩
-  · simpa [isUnit_iff_ne_zero, W.eval_fCofactor_self] using H
-  · rw [← map_mul, mul_left_comm, W.C_sub_X_mul_eq_C_sub_fCofactor, mul_sub, ← C_mul]
-    simp [inv_mul_cancel₀ H]
+  have H : IsCoprime (X - C x) (W.fCofactor x) :=
+    (W.f_eq_mul_of_eval_eq_zero h ▸ W.separable_f).isCoprime
+  have hc : IsCoprime (C x - X + W.fCofactor x) W.f := by
+    rw [W.f_eq_mul_of_eval_eq_zero h]
+    refine .mul_right ?_ ?_
+    · convert H.symm.add_mul_left_left (-1) using 1
+      ring
+    · convert H.neg_left.add_mul_left_left 1 using 1
+      ring
+  obtain ⟨a, b, hab⟩ := hc
+  refine .of_mul_eq_one (AdjoinRoot.mk W.f a) ?_
+  rw [← map_mul, mul_comm, ← map_one (AdjoinRoot.mk W.f), AdjoinRoot.mk_eq_mk]
+  exact ⟨-b, by linear_combination hab⟩
 
 /-- The point `(x, 0)` at a root of `f` lies on the curve. -/
 lemma nonsingular_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0) :
