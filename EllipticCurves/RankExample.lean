@@ -167,18 +167,14 @@ instance (p : E.f.Factors) : IsMulFG (E.ringOfIntegersFactor (𝓞 ℚ) p)ˣ :=
 
 /-! ### The Selmer group bound and the rank bound -/
 
-/-- `-1` is not a square in `ℚ`. -/
-lemma not_isSquare_neg_one : ¬ IsSquare (-1 : ℚ) := by
-  intro ⟨r, hr⟩
-  nlinarith [mul_self_nonneg r]
-
 /-- **The 2-Selmer group of `E : y² = x³ - x + 1` over `ℚ` has order at most `2`.** -/
 theorem card_selmerGroup₂_le_two :
     Nat.card (E.selmerGroup₂ (𝓞 ℚ) (fun v : InfinitePlace ℚ ↦ v.Completion)) ≤ 2 := by
   have : Unique E.f.Factors := Polynomial.Factors.unique irreducible_f E.monic_f
   have : ∀ p : E.f.Factors, Subsingleton (ClassGroup (E.ringOfIntegersFactor (𝓞 ℚ) p)) :=
     subsingleton_classGroup
-  have h := E.two_mul_card_selmerGroup₂_le discBadPrimes_empty not_isSquare_neg_one
+  have h := E.two_mul_card_selmerGroup₂_le discBadPrimes_empty
+    (not_isSquare_of_neg neg_one_lt_zero)
   rw [Fintype.prod_unique, finrank_additive_units] at h
   lia
 
