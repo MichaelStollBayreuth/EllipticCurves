@@ -46,6 +46,17 @@ torsion, and preservation of the order of torsion points are transported back al
 
 open Function IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero
 
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K] (v : HeightOneSpectrum R)
+
+lemma residueHom_comp_algebraMap :
+    (residueHom v).comp (algebraMap R (v.valuation K).integer) = algebraMap R (R ⧸ v.asIdeal) :=
+  RingHom.ext (residueHom_algebraMap v)
+
+end IsDedekindDomain.HeightOneSpectrum
+
 namespace WeierstrassCurve.Affine
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
@@ -112,10 +123,6 @@ lemma valuation_le_one_of_equation {x y : K} (hxy : E.Equation x y)
   rw [← valued_algebraMap v]
   exact (integral_of_not_mem (map_baseChange_adicCompletionIntegers v hE) (hxy.map _)
     (not_exp_two_le v hx)).2
-
-lemma _root_.IsDedekindDomain.HeightOneSpectrum.residueHom_comp_algebraMap :
-    (residueHom v).comp (algebraMap R (v.valuation K).integer) = algebraMap R (R ⧸ v.asIdeal) :=
-  RingHom.ext (residueHom_algebraMap v)
 
 include hE in
 /-- The residues of the coordinates of a `v`-integral point of `E(K)` satisfy the reduced

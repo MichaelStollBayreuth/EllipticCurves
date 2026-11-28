@@ -40,6 +40,24 @@ change `E(K) → E(K_v)`.
 
 open IsLocalRing
 
+namespace IsDedekindDomain.HeightOneSpectrum
+
+open WithZero
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K] {v : HeightOneSpectrum R}
+
+/-- Two integral elements of `K_v` have the same residue exactly when they are congruent
+modulo the maximal ideal, i.e. when their difference has valuation at most `exp (-1)`. -/
+theorem residue_eq_residue_iff_valued_sub_le {a b : v.adicCompletion K} (ha : Valued.v a ≤ 1)
+    (hb : Valued.v b ≤ 1) :
+    residue (v.adicCompletionIntegers K) ⟨a, ha⟩ = residue (v.adicCompletionIntegers K) ⟨b, hb⟩ ↔
+      Valued.v (a - b) ≤ exp (-1 : ℤ) := by
+  rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, WeierstrassCurve.Affine.mem_maximalIdeal_iff]
+  rfl
+
+end IsDedekindDomain.HeightOneSpectrum
+
 namespace WeierstrassCurve.Affine
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum WithZero
@@ -559,17 +577,6 @@ private lemma exists_level_one_sub_mem {x₀ y₀ : v.adicCompletion K} (h₀ : 
         exact neg_mem (add_self_mem_filtration_of_sub_negY_small hW h₀ hx₀ hy₀ hψsmall hψ0)
   · exact sub_mem_filtration_of_close_of_X_ne hW h₀ hx₀ hy₀ h hxx hx hy
 
--- lint: allow omit: helper belongs next to `valued_sub_le`, before these section variables
-omit [DecidableEq (v.adicCompletion K)] [CharZero K] in
-/-- Two integral elements of `K_v` have the same residue exactly when they are congruent
-modulo the maximal ideal, i.e. when their difference has valuation at most `exp (-1)`. -/
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.residue_eq_iff_valued_sub_le
-    {a b : v.adicCompletion K} (ha : Valued.v a ≤ 1) (hb : Valued.v b ≤ 1) :
-    res (⟨a, ha⟩ : v.adicCompletionIntegers K) = res ⟨b, hb⟩ ↔
-      Valued.v (a - b) ≤ exp (-1 : ℤ) := by
-  rw [← sub_eq_zero, ← res_sub ha hb (valued_sub_le ha hb), residue_eq_zero_iff,
-    mem_maximalIdeal_iff]
-
 include hW in
 /-- **Congruence criterion**: equal reductions of two points differ by a kernel-of-reduction
 element. -/
@@ -590,8 +597,8 @@ lemma sub_mem_filtration_of_red_eq {P Q : W.Point} (hPQ : adicRed hW P = adicRed
     obtain ⟨hxi₀, hyi₀⟩ := integral_of_not_mem hW h₀.left hQm
     rw [adicRed_some_of_not_mem hW hPm, adicRed_some_of_not_mem hW hQm, Point.some.injEq] at hPQ
     exact exists_level_one_sub_mem hW h₀ hxi₀ hyi₀ hxy
-      ((residue_eq_iff_valued_sub_le hxi hxi₀).mp hPQ.1)
-      ((residue_eq_iff_valued_sub_le hyi hyi₀).mp hPQ.2)
+      ((residue_eq_residue_iff_valued_sub_le hxi hxi₀).mp hPQ.1)
+      ((residue_eq_residue_iff_valued_sub_le hyi hyi₀).mp hPQ.2)
 
 include hW in
 /-- `adicRed` is injective on torsion: a torsion point in the kernel of reduction is zero. -/
