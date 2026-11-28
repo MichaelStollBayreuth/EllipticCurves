@@ -23,17 +23,19 @@ curve, together with the inverse property `subst_inverseSeries_addSeries`.
 
 namespace MvPowerSeries
 
-variable {σ R : Type*} [CommRing R]
+variable {σ R : Type*}
 
-theorem subst_subst_eq_zero {τ υ : Type*} {a : τ → MvPowerSeries υ R}
-    {b : υ → MvPowerSeries σ R} (ha : HasSubst a) (hb : HasSubst b)
-    (hab : ∀ s, subst b (a s) = 0) {f : MvPowerSeries τ R} (hf : constantCoeff f = 0) :
+theorem X_ne_zero [Semiring R] [Nontrivial R] (s : σ) : (X s : MvPowerSeries σ R) ≠ 0 :=
+  fun h ↦ by simpa using congr(coeff (Finsupp.single s 1) $h)
+
+variable [CommRing R]
+
+theorem subst_subst_eq_zero {τ υ : Type*} {a : σ → MvPowerSeries τ R}
+    {b : τ → MvPowerSeries υ R} (ha : HasSubst a) (hb : HasSubst b)
+    (hab : ∀ s, subst b (a s) = 0) {f : MvPowerSeries σ R} (hf : constantCoeff f = 0) :
     subst b (subst a f) = 0 := by
   rw [subst_comp_subst_apply ha hb, funext hab]
   exact subst_zero_of_constantCoeff_zero hf
-
-theorem X_ne_zero [Nontrivial R] (s : σ) : (X s : MvPowerSeries σ R) ≠ 0 :=
-  fun h ↦ by simpa using congr(coeff (Finsupp.single s 1) $h)
 
 end MvPowerSeries
 
@@ -433,11 +435,10 @@ private lemma pair_intercept_ne_zero_of_ne (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
 substitution `a` with `a(q₁) = X` and `a(q₂) = 0`: it shows `q₁ ≠ q₂` and `q₁ ≠ ι(q₂)`, hence
 that the intercept does not vanish. -/
 private lemma thetaPoint_add_of_subst_eq_X [DecidableEq KK] (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
-    {q₁ q₂ : MvPowerSeries σ' O}
-    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
-    (hq₁0 : q₁ ≠ 0) (hq₂0 : q₂ ≠ 0) {a : σ' → MvPowerSeries Unit O}
-    (ha : MvPowerSeries.HasSubst a) (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X)
-    (ha₂ : MvPowerSeries.subst a q₂ = 0) :
+    {q₁ q₂ : MvPowerSeries σ' O} (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
+    (h₂ : MvPowerSeries.constantCoeff q₂ = 0) (hq₁0 : q₁ ≠ 0) (hq₂0 : q₂ ≠ 0)
+    {a : σ' → MvPowerSeries Unit O} (ha : MvPowerSeries.HasSubst a)
+    (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X) (ha₂ : MvPowerSeries.subst a q₂ = 0) :
     W.thetaPoint hΔ h₁ hq₁0 + W.thetaPoint hΔ h₂ hq₂0 =
       W.thetaPoint hΔ (W.constantCoeff_subst_pair_addSeries h₁ h₂)
         (W.subst_addSeries_ne_zero_of_subst_eq_X ha h₁ h₂ ha₁ ha₂) := by
