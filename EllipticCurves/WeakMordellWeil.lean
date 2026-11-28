@@ -181,32 +181,27 @@ private lemma Valuation.map_sub_eq_one_or_eq_map_sq (ha : v a ≤ 1) (ht : v t �
   have hlt : v (x - t) < 1 := lt_of_le_of_ne ((v.map_sub x t).trans (max_le hx ht)) h1
   rw [← map_pow, ← hfac, map_mul, v.map_cofactor_eq_one ha ht hx hlt hderiv, mul_one]
 
-variable [Nontrivial L]
-
-private lemma cubic_coeff_le_one (ha : v a ≤ 1) (hb : v b ≤ 1) (hc : v c ≤ 1) :
-    ∀ i < (X ^ 3 + C a * X ^ 2 + C b * X + C c).natDegree,
-      v ((X ^ 3 + C a * X ^ 2 + C b * X + C c).coeff i) ≤ 1 := by
-  have hdeg : (X ^ 3 + C a * X ^ 2 + C b * X + C c).natDegree = 3 := by compute_degree!
-  intro i hi
-  rw [hdeg] at hi
-  interval_cases i <;> simp [ha, hb, hc]
-
 private lemma Valuation.map_cubic_of_one_lt (ha : v a ≤ 1) (hb : v b ≤ 1) (hc : v c ≤ 1)
     (ht : 1 < v t) :
     v (t ^ 3 + a * t ^ 2 + b * t + c) = v t ^ 3 := by
-  have hp : (X ^ 3 + C a * X ^ 2 + C b * X + C c).Monic := by monicity!
-  have hdeg : (X ^ 3 + C a * X ^ 2 + C b * X + C c).natDegree = 3 := by compute_degree!
-  have h := v.map_eval_eq_of_one_lt hp (cubic_coeff_le_one v ha hb hc) ht
-  rw [hdeg] at h
-  simpa using h
+  have h1 : v (a * t ^ 2) < v (t ^ 3) := by
+    rw [map_mul, map_pow, map_pow]
+    exact (mul_le_of_le_one_left' ha).trans_lt (pow_lt_pow_right₀ ht (by norm_num))
+  have h2 : v (b * t) < v (t ^ 3 + a * t ^ 2) := by
+    rw [v.map_add_eq_of_lt_left h1, map_mul, map_pow]
+    exact (mul_le_of_le_one_left' hb).trans_lt (lt_self_pow₀ ht (by norm_num))
+  have h3 : v c < v (t ^ 3 + a * t ^ 2 + b * t) := by
+    rw [v.map_add_eq_of_lt_left h2, v.map_add_eq_of_lt_left h1, map_pow]
+    exact hc.trans_lt (one_lt_pow₀ ht three_ne_zero)
+  rw [v.map_add_eq_of_lt_left h3, v.map_add_eq_of_lt_left h2, v.map_add_eq_of_lt_left h1, map_pow]
 
 private lemma Valuation.le_one_of_root_cubic (ha : v a ≤ 1) (hb : v b ≤ 1) (hc : v c ≤ 1)
     (heq : t ^ 3 + a * t ^ 2 + b * t + c = 0) :
     v t ≤ 1 := by
-  have hp : (X ^ 3 + C a * X ^ 2 + C b * X + C c).Monic := by monicity!
-  have hdeg : (X ^ 3 + C a * X ^ 2 + C b * X + C c).natDegree = 3 := by compute_degree!
-  refine v.le_one_of_root_monic hp (cubic_coeff_le_one v ha hb hc) (by rw [hdeg]; norm_num) ?_
-  simpa using heq
+  refine (Valuation.integer.integers v).isIntegral_iff_v_le_one.mp
+    ⟨X ^ 3 + C ⟨a, ha⟩ * X ^ 2 + C ⟨b, hb⟩ * X + C ⟨c, hc⟩, by monicity!, ?_⟩
+  simp only [eval₂_add, eval₂_mul, eval₂_X_pow, eval₂_C, eval₂_X]
+  exact heq
 
 private lemma Valuation.map_sub_add_cofactor_eq_one [NoZeroDivisors L] (ha : v a ≤ 1) (hb : v b ≤ 1)
     (hc : v c ≤ 1) (hs : s ^ 3 + a * s ^ 2 + b * s + c = 0) (ht : t ^ 3 + a * t ^ 2 + b * t + c = 0)
