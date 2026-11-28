@@ -394,6 +394,12 @@ lemma norm_mk_eq_resultant [Nontrivial R] (hg : g.Monic) (p : R[X]) :
     Matrix.det_mul, toMatrix_sylvesterMap' g 1 le_rfl (by simp), ← resultant,
     hg.resultant_one_right, one_mul]
 
+/-- The norm of the class of `C x - X` modulo a monic polynomial `g` is `g.eval x`. -/
+lemma norm_mk_C_sub_X (hg : g.Monic) (x : R) : Algebra.norm R (mk g (C x - X)) = g.eval x := by
+  nontriviality R
+  have hd : (C x - X).natDegree = 1 := by compute_degree!
+  rw [norm_mk_eq_resultant hg, hd, resultant_C_sub_X _ _ _ le_rfl]
+
 /-- The root of `h = g.map φ` in `S[X]/(h)`, for `g` monic over `R`, is integral over `R`
 (along the composite of `φ` with the canonical map). -/
 theorem isIntegralElem_root_of_map {S : Type*} [CommRing S] (φ : R →+* S) {h : S[X]}
@@ -712,12 +718,6 @@ theorem norm_eq_prod_norm_projFactor [Fintype f.Factors] (hf : f ≠ 0) (hsq : S
     Algebra.norm K a = ∏ p : f.Factors, Algebra.norm K (projFactor hf hsq p a) := by
   rw [← Algebra.norm_eq_of_algEquiv (equivPiFactors hf hsq) a, Algebra.norm_pi]
   rfl
-
-/-- The norm of the component at the factor `p` of the class of `C x - X` is `p.eval x`. -/
-lemma norm_projFactor_mk_C_sub_X (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors) (x : K) :
-    Algebra.norm K (projFactor hf hsq p (mk f (C x - X))) = (p : K[X]).eval x := by
-  have hd : (C x - X).natDegree = 1 := by compute_degree!
-  rw [projFactor_mk, norm_mk_eq_resultant p.monic, hd, resultant_C_sub_X _ _ _ le_rfl]
 
 end AdjoinRoot
 

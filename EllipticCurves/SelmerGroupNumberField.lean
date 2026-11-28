@@ -732,8 +732,8 @@ private lemma prod_valuation_sub_root {x y : F_[v]} (h : 𝕎[v].toAffine.Equati
     _ = Valued.v (Algebra.norm F_[v] (AdjoinRoot.mk 𝕎[v].f (C x - X))) := by
         rw [norm_eq_prod_norm_projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f, map_prod]
     _ = Valued.v y ^ 2 := by
-        rw [𝕎[v].norm_mk_C_sub_X x, (equation_iff_eval_f_eq_sq 𝕎[v].toAffine x y).mp h,
-          map_pow]
+        rw [AdjoinRoot.norm_mk_C_sub_X 𝕎[v].monic_f,
+          (equation_iff_eval_f_eq_sq 𝕎[v].toAffine x y).mp h, map_pow]
 
 -- At a factor where `f' θ` is a unit, the valuation of `x - θ` is even: this is
 -- `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`, in the `log ∘ valuation` form that

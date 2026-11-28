@@ -142,22 +142,26 @@ theorem NumberField.exists_eq_discr_mul_sq (pb : PowerBasis ℚ K)
     ring
   exact_mod_cast h
 
+/-- By Dirichlet's unit theorem, the unit rank of a cubic number field is `2` minus its number of
+complex places. -/
+theorem NumberField.RingOfIntegers.finrank_additive_units_add_nrComplexPlaces
+    (h3 : finrank ℚ K = 3) :
+    finrank ℤ (Additive (𝓞 K)ˣ) + InfinitePlace.nrComplexPlaces K = 2 := by
+  rw [Units.finrank_eq]
+  simp only [Units.rank, InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces]
+  lia [InfinitePlace.card_add_two_mul_card_eq_rank K]
+
 /-- A cubic number field with negative discriminant has unit rank `1`: its signature is
 `(1, 1)`, so Dirichlet's unit theorem gives rank `1 + 1 - 1 = 1`. -/
 theorem NumberField.RingOfIntegers.finrank_additive_units_of_discr_neg (h3 : finrank ℚ K = 3)
     (hd : discr K < 0) : finrank ℤ (Additive (𝓞 K)ˣ) = 1 := by
   have hsign := sign_discr K
   rw [Int.sign_eq_neg_one_of_neg hd] at hsign
-  have hodd : Odd (InfinitePlace.nrComplexPlaces K) := by
+  obtain ⟨k, hk⟩ : Odd (InfinitePlace.nrComplexPlaces K) := by
     by_contra hc
     rw [(Nat.not_odd_iff_even.mp hc).neg_one_pow] at hsign
     norm_num at hsign
-  have h2 := InfinitePlace.card_add_two_mul_card_eq_rank K
-  rw [h3] at h2
-  rw [Units.finrank_eq]
-  simp only [Units.rank, InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces]
-  obtain ⟨k, hk⟩ := hodd
-  lia
+  lia [finrank_additive_units_add_nrComplexPlaces h3]
 
 /-- A cubic number field with positive discriminant has unit rank `2`: it is totally real,
 so Dirichlet's unit theorem gives rank `3 - 1 = 2`. -/
@@ -165,16 +169,11 @@ theorem NumberField.RingOfIntegers.finrank_additive_units_of_discr_pos (h3 : fin
     (hd : 0 < discr K) : finrank ℤ (Additive (𝓞 K)ˣ) = 2 := by
   have hsign := sign_discr K
   rw [Int.sign_eq_one_of_pos hd] at hsign
-  have heven : Even (InfinitePlace.nrComplexPlaces K) := by
+  obtain ⟨k, hk⟩ : Even (InfinitePlace.nrComplexPlaces K) := by
     by_contra hc
     rw [(Nat.not_even_iff_odd.mp hc).neg_one_pow] at hsign
     norm_num at hsign
-  have h2 := InfinitePlace.card_add_two_mul_card_eq_rank K
-  rw [h3] at h2
-  rw [Units.finrank_eq]
-  simp only [Units.rank, InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces]
-  obtain ⟨k, hk⟩ := heven
-  lia
+  lia [finrank_additive_units_add_nrComplexPlaces h3, InfinitePlace.card_add_two_mul_card_eq_rank K]
 
 /-- A cubic number field with `|discr K| ≤ 49` has a principal ring of integers: its Minkowski
 bound is less than `2` for either signature. -/

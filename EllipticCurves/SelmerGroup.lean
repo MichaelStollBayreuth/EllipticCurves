@@ -74,11 +74,6 @@ cardinality bound for `A(S,2)`. It feeds the Selmer-group computations of this f
 
 section Norm
 
-/-- The norm of `x - θ` is `f x`. -/
-lemma norm_mk_C_sub_X (x : K) : Algebra.norm K (AdjoinRoot.mk W.f (C x - X)) = W.f.eval x := by
-  have hd : (C x - X).natDegree = 1 := by compute_degree!
-  rw [AdjoinRoot.norm_mk_eq_resultant W.monic_f, hd, resultant_C_sub_X _ _ _ le_rfl]
-
 /-- For monic `q`, the class of `C a - X + q` modulo `q * (X - C a)` has norm `q.eval a ^ 2`:
 modulo `X - C a` it is `q.eval a`, and modulo `q` it is `C a - X`, whose norm is `q.eval a` too. -/
 lemma _root_.AdjoinRoot.norm_mk_C_sub_X_add {R : Type*} [CommRing R] {q : R[X]} (hq : q.Monic)
@@ -188,7 +183,7 @@ Writing `f = (X - θ₁) * (X - θ₂) * (X - θ₃)` over a splitting field, th
 * if `f x = 0`, then `N (f' θ) = (f' x)²`, again a square.
 
 Both are instances of `AdjoinRoot.norm_mk_eq_resultant`: the norm of `AdjoinRoot.mk g p` for monic
-`g` is the resultant of `g` and `p`. `WeierstrassCurve.Affine.norm_mk_C_sub_X` and
+`g` is the resultant of `g` and `p`. `AdjoinRoot.norm_mk_C_sub_X` and
 `WeierstrassCurve.Affine.norm_mk_C_sub_X_add_fCofactor` deduce them from it by resultant algebra;
 in the second case the factorization `f = fCofactor x * (X - C x)` splits the resultant into two
 factors, each equal to `(W.fCofactor x).eval x = f' x` (`AdjoinRoot.norm_mk_C_sub_X_add`).
@@ -211,7 +206,7 @@ lemma normM_μX_eq_one {x y : K} (h : W.Equation x y) : W.normM (W.μX x) = 1 :=
     exact ⟨3 * x ^ 2 + 2 * W.a₂ * x + W.a₄, W.norm_mk_C_sub_X_add_fCofactor hx⟩
   · rw [μX_of_eval_f_ne_zero hx, normM, Units.ModPow.map_unit,
       Units.ModPow.mk_eq_one_iff_exists_val_eq_pow, IsUnit.unit_spec]
-    exact ⟨y, by rw [W.norm_mk_C_sub_X, (equation_iff_eval_f_eq_sq W x y).mp h]⟩
+    exact ⟨y, by rw [AdjoinRoot.norm_mk_C_sub_X W.monic_f, (equation_iff_eval_f_eq_sq W x y).mp h]⟩
 
 @[simp]
 lemma normM_μ₀_eq_one (P : W.Point) : W.normM (W.μ₀ P) = 1 := by

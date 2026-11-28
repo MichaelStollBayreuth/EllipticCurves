@@ -146,10 +146,6 @@ lemma upperRoot_im_pos : 0 < (upperRoot hp).im := by
   · rw [Complex.conj_im]
     exact neg_pos.mpr ((not_lt.mp h).lt_of_ne hne)
 
-lemma finrank_adjoinRoot (hp0 : p ≠ 0) : Module.finrank ℝ (AdjoinRoot p) = p.natDegree := by
-  have h := (AdjoinRoot.powerBasis hp0).finrank
-  rwa [AdjoinRoot.powerBasis_dim hp0] at h
-
 /-- Evaluation at the upper-half-plane root: an `ℝ`-algebra hom `ℝ[X]/p → ℂ`. -/
 def evalUpperHom : AdjoinRoot p →ₐ[ℝ] ℂ :=
   AdjoinRoot.liftAlgHom p (Algebra.ofId ℝ ℂ) (upperRoot hp)
@@ -168,8 +164,8 @@ def evalUpperEquiv : AdjoinRoot p ≃ₐ[ℝ] ℂ :=
     have hsurj : Function.Surjective ⇑(evalUpperHom hp).toLinearMap := by
       rw [← LinearMap.range_eq_top]
       apply Submodule.eq_top_of_finrank_eq
-      rw [LinearMap.finrank_range_of_inj (evalUpperHom_injective hp), finrank_adjoinRoot hp.ne_zero,
-        hd, Complex.finrank_real_complex]
+      rw [LinearMap.finrank_range_of_inj (evalUpperHom_injective hp),
+        AdjoinRoot.finrank_eq_natDegree hp.ne_zero, hd, Complex.finrank_real_complex]
     exact hsurj⟩
 
 /-! ### The evaluation isomorphism `ℝ[X]/f ≃ ∏ℝ × ∏ℂ` -/
@@ -298,8 +294,8 @@ def etaleEquiv (hf : f ≠ 0) (hsq : Squarefree f) :
     have hsurj : Function.Surjective ⇑(etaleEvalHom f).toLinearMap := by
       rw [← LinearMap.range_eq_top]
       apply Submodule.eq_top_of_finrank_eq
-      rw [LinearMap.finrank_range_of_inj (etaleEvalHom_injective hf hsq), finrank_adjoinRoot hf,
-        finrank_etaleTarget hf hsq]
+      rw [LinearMap.finrank_range_of_inj (etaleEvalHom_injective hf hsq),
+        AdjoinRoot.finrank_eq_natDegree hf, finrank_etaleTarget hf hsq]
     exact hsurj⟩
 
 end Polynomial
