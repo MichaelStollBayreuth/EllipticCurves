@@ -583,13 +583,6 @@ noncomputable def sUnitModPowToSelmer :
     refine Subtype.ext ?_
     exact (QuotientGroup.eq_one_iff _).mpr ⟨(x : Kˣ), rfl⟩
 
-@[simp]
-lemma range_sUnitModPowToSelmer :
-    (sUnitModPowToSelmer K S n).range = (sUnitToSelmer K S n).range := by
-  ext
-  exact ⟨by rintro ⟨y, rfl⟩; induction y using QuotientGroup.induction_on with
-    | H y => exact ⟨y, rfl⟩, fun ⟨y, hy⟩ ↦ ⟨QuotientGroup.mk y, hy⟩⟩
-
 /-- The class of `u` lies in the Selmer group `K(S,n)` exactly when
 the principal fractional ideal `(u)` of the `S`-integers is `n`-divisible. -/
 lemma mem_selmerGroup_iff_unitsNDivisible {u : Kˣ} :
@@ -682,7 +675,7 @@ theorem finite_selmerGroup [Finite (ClassGroup R)] [IsMulFG Rˣ] (hS : S.Finite)
     Finite (selmerGroup (K := K) (S := S) (n := n)) := by
   have := fg_sUnit K S hS
   have hker : Finite (toSClassGroup K S n).ker := by
-    rw [ker_toSClassGroup, ← range_sUnitModPowToSelmer]
+    rw [ker_toSClassGroup, ← (QuotientGroup.range_lift _ : (sUnitModPowToSelmer K S n).range = _)]
     have := Subgroup.finiteIndex_range_powMonoidHom_of_fg (S.unit K) (NeZero.ne n)
     exact Finite.Set.finite_range _
   have hquot : Finite (selmerGroup (K := K) (S := S) (n := n) ⧸ (toSClassGroup K S n).ker) :=

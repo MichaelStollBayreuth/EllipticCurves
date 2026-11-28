@@ -115,6 +115,11 @@ instance Units.instHasUniqueRoots {M : Type*} [Monoid M] [HasUniqueRoots M] :
     HasUniqueRoots Mˣ :=
   Units.val_injective.hasUniqueRoots (Units.coeHom M)
 
+@[to_additive (attr := simp)]
+theorem QuotientGroup.range_lift {N : Subgroup G} [N.Normal] {φ : G →* H} (HN : N ≤ φ.ker) :
+    (lift N φ HN).range = φ.range :=
+  SetLike.coe_injective <| Set.range_quot_lift _
+
 end Group
 
 /-- An element of finite order is trivial if the monoid has no element of prime order. -/
