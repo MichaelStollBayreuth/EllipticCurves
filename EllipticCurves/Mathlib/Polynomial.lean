@@ -403,7 +403,8 @@ lemma norm_mk_eq_resultant [Nontrivial R] (hg : g.Monic) (p : R[X]) :
     Matrix.det_mul, toMatrix_sylvesterMap' g 1 le_rfl (by simp), ← resultant,
     hg.resultant_one_right, one_mul]
 
-/-- The norm of the class of `C x - X` modulo a monic polynomial `g` is `g.eval x`. -/
+/-- A special case of `AdjoinRoot.norm_mk_eq_resultant`, by `Polynomial.resultant_C_sub_X`; no
+`Nontrivial R` is needed. -/
 lemma norm_mk_C_sub_X (hg : g.Monic) (x : R) : Algebra.norm R (mk g (C x - X)) = g.eval x := by
   nontriviality R
   have hd : (C x - X).natDegree = 1 := by compute_degree!
