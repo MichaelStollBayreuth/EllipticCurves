@@ -135,8 +135,8 @@ noncomputable instance : AddCommMonoid Φ.Points where
     have hp : MvPowerSeries.HasEval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) :=
       MvPSeries.hasEval_of_mem (Sum.forall.2 ⟨fun j ↦ (z j).prop, pairFam_mem Φ w u⟩)
     have h := congr(MvPSeries.eval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) $(Φ.assoc' i))
-    rw [MvPSeries.eval_subst hp (hasSubst_assocLeft Φ),
-      MvPSeries.eval_subst hp (hasSubst_assocRight Φ), eval_assocLeftFam,
+    rw [MvPSeries.eval_subst hp (hasSubst_assocLeftFam Φ.zero_constantCoeff),
+      MvPSeries.eval_subst hp (hasSubst_assocRightFam Φ.zero_constantCoeff), eval_assocLeftFam,
       eval_assocRightFam] at h
     rwa [add_apply_coe, add_apply_coe]
 

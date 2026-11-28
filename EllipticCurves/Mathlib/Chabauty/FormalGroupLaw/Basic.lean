@@ -102,6 +102,20 @@ lemma hasSubst_emb23 :
   (HasSubst.X.comp_injective (Sum.inr_injective.comp Sum.inl_injective)).sumElim
     (HasSubst.X.comp_injective (Sum.inr_injective.comp Sum.inr_injective))
 
+lemma hasSubst_assocLeftFam [Finite ι] {F : ι → MvPowerSeries (ι ⊕ ι) O}
+    (hF : ∀ i, constantCoeff (F i) = 0) : MvPowerSeries.HasSubst (assocLeftFam F) := by
+  refine hasSubst_of_constantCoeff_zero ?_
+  rintro (j | j)
+  · exact constantCoeff_subst_eq_zero hasSubst_emb12 (by rintro (a | b) <;> simp) (hF j)
+  · simp
+
+lemma hasSubst_assocRightFam [Finite ι] {F : ι → MvPowerSeries (ι ⊕ ι) O}
+    (hF : ∀ i, constantCoeff (F i) = 0) : MvPowerSeries.HasSubst (assocRightFam F) := by
+  refine hasSubst_of_constantCoeff_zero ?_
+  rintro (j | j)
+  · simp
+  · exact constantCoeff_subst_eq_zero hasSubst_emb23 (by rintro (a | b) <;> simp) (hF j)
+
 variable {O' : Type*} [CommRing O']
 
 theorem map_assocLeftFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) (s : ι ⊕ ι) :
@@ -168,22 +182,6 @@ lemma hasSubst_swap :
     MvPowerSeries.HasSubst
       (fun s : ι ⊕ ι ↦ (MvPowerSeries.X s.swap : MvPowerSeries (ι ⊕ ι) O)) :=
   hasSubst_of_constantCoeff_zero fun s ↦ by simp
-
-lemma hasSubst_assocLeft :
-    MvPowerSeries.HasSubst (assocLeftFam Φ.F) := by
-  refine hasSubst_of_constantCoeff_zero ?_
-  rintro (j | j)
-  · exact constantCoeff_subst_eq_zero hasSubst_emb12
-      (by rintro (a | b) <;> simp) (Φ.zero_constantCoeff j)
-  · simp
-
-lemma hasSubst_assocRight :
-    MvPowerSeries.HasSubst (assocRightFam Φ.F) := by
-  refine hasSubst_of_constantCoeff_zero ?_
-  rintro (j | j)
-  · simp
-  · exact constantCoeff_subst_eq_zero hasSubst_emb23
-      (by rintro (a | b) <;> simp) (Φ.zero_constantCoeff j)
 
 end hasSubst
 
@@ -255,8 +253,9 @@ noncomputable def map (f : O →+* O') (Φ : FormalGroupLaw O ι) : FormalGroupL
   comm' i := by
     simpa [map_subst hasSubst_swap] using congr(MvPowerSeries.map f $(Φ.comm' i))
   assoc' i := by
-    simpa [map_subst (hasSubst_assocLeft Φ), map_subst (hasSubst_assocRight Φ),
-      map_assocLeftFam, map_assocRightFam] using congr(MvPowerSeries.map f $(Φ.assoc' i))
+    simpa [map_subst (hasSubst_assocLeftFam Φ.zero_constantCoeff),
+      map_subst (hasSubst_assocRightFam Φ.zero_constantCoeff), map_assocLeftFam,
+      map_assocRightFam] using congr(MvPowerSeries.map f $(Φ.assoc' i))
 
 @[simp]
 theorem F_map (f : O →+* O') (i : ι) :

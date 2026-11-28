@@ -106,7 +106,7 @@ private lemma subst_C0_assocLeft (h : MvPowerSeries (ι ⊕ ι) O) :
           (Sum.elim (fun b : ι ↦ X (Sum.inr b)) fun _ ↦ 0))
         (MvPowerSeries.subst (assocLeftFam Φ.F) h)
       = MvPowerSeries.subst (Sum.elim (fun j : ι ↦ Φ.F j) fun _ ↦ 0) h := by
-  rw [subst_comp_subst_apply (hasSubst_assocLeft Φ) hasSubst_C0]
+  rw [subst_comp_subst_apply (hasSubst_assocLeftFam Φ.zero_constantCoeff) hasSubst_C0]
   congr 1
   ext (j | j) : 1
   · rw [assocLeftFam_inl, Sum.elim_inl, subst_comp_subst_apply hasSubst_emb12 hasSubst_C0]
@@ -155,7 +155,7 @@ private lemma subst_C0_assocRight (h : MvPowerSeries (ι ⊕ ι) O) :
           (Sum.elim (fun b : ι ↦ X (Sum.inr b)) fun _ ↦ 0))
         (MvPowerSeries.subst (assocRightFam Φ.F) h)
       = h := by
-  rw [subst_comp_subst_apply (hasSubst_assocRight Φ) hasSubst_C0]
+  rw [subst_comp_subst_apply (hasSubst_assocRightFam Φ.zero_constantCoeff) hasSubst_C0]
   convert (congr($subst_self h) : _ = h) using 2
   ext (j | j) : 1
   · simp [MvPowerSeries.subst_X hasSubst_C0]
@@ -240,7 +240,7 @@ private lemma pderiv_substLeft (i : ι) (k : ι) :
       = MvPowerSeries.subst (assocLeftFam Φ.F) (pderiv (Sum.inr k) (Φ.F i)) := by
   classical
   cases nonempty_fintype ι
-  rw [pderiv_subst (hasSubst_assocLeft Φ)]
+  rw [pderiv_subst (hasSubst_assocLeftFam Φ.zero_constantCoeff)]
   rw [Fintype.sum_sum_type]
   have hinl (j : ι) : pderiv (Sum.inr (Sum.inr k)) (assocLeftFam Φ.F (Sum.inl j)) = 0 := by
     refine pderiv_subst_eq_zero hasSubst_emb12 _ ?_ _
@@ -391,7 +391,7 @@ private lemma pderiv_substRight (i k : ι) :
                 : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O)
               (pderiv (Sum.inr k) (Φ.F j)) := by
   classical
-  rw [pderiv_subst (hasSubst_assocRight Φ), Fintype.sum_sum_type]
+  rw [pderiv_subst (hasSubst_assocRightFam Φ.zero_constantCoeff), Fintype.sum_sum_type]
   have hinl (j : ι) : pderiv (Sum.inr (Sum.inr k)) (assocRightFam Φ.F (Sum.inl j)) = 0 := by
     simp
   simp only [hinl, mul_zero, Finset.sum_const_zero, zero_add]
