@@ -8,6 +8,7 @@ module
 public import EllipticCurves.Mathlib.AdicCompletionExtension
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw
 
+import EllipticCurves.Mathlib.Chabauty.LocalRing
 import EllipticCurves.Mathlib.Finsupp
 
 /-!

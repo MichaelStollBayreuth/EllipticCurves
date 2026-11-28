@@ -7,6 +7,8 @@ module
 
 public import EllipticCurves.WeierstrassFormalGroup.GroupLaw
 
+import EllipticCurves.Mathlib.Chabauty.LocalRing
+
 /-!
 # Evaluation of the formal group series of a Weierstrass curve
 

@@ -7,6 +7,7 @@ module
 
 public import EllipticCurves.WeierstrassFormalGroup.Eval
 import all EllipticCurves.WeierstrassFormalGroup.Eval
+import EllipticCurves.Mathlib.Chabauty.LocalRing
 
 /-!
 # Valuation estimates for the integral model of a Weierstrass curve

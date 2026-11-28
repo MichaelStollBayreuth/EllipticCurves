@@ -9,10 +9,10 @@ module
 
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
 public import Mathlib.NumberTheory.Padics.PadicVal.Defs
-
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import EllipticCurves.Mathlib.Chabauty.PadicValNat
-public import EllipticCurves.Mathlib.Chabauty.LocalRing
+
+import EllipticCurves.Mathlib.Chabauty.LocalRing
 
 /-!
 # The formal logarithm of a formal group law
