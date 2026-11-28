@@ -586,15 +586,14 @@ private lemma exists_mulSeries_split [CharZero K] {p : ℕ} (hp : p.Prime)
   · exact coeff_mulSeries_mem_span W₀.formalGroupLaw hp hpmem h.1
   · exact zero_mem _
 
-/-- The absolute ramification index of the residue characteristic: `v(p) = exp(-e)` with
-`1 ≤ e`, and `e ≤ p - 2` under the ramification condition `p ∉ 𝔪^(p-1)`. -/
+/-- The absolute ramification index of the residue characteristic: `v(p) = exp(-e)`, and
+`e ≤ p - 2` under the ramification condition `p ∉ 𝔪^(p-1)`. -/
 private lemma exists_ramificationBound [CharZero K] {p : ℕ} (hp : p.Prime)
     (hpmem : (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K))
     (hpram : (p : v.adicCompletionIntegers K) ∉
       maximalIdeal (v.adicCompletionIntegers K) ^ (p - 1)) :
-    ∃ e : ℕ, 1 ≤ e ∧ e ≤ p - 2 ∧
-      Valued.v (((p : v.adicCompletionIntegers K) : v.adicCompletionIntegers K) :
-        v.adicCompletion K) = exp (-(e : ℤ)) ∧
+    ∃ e : ℕ, e ≤ p - 2 ∧
+      Valued.v ((p : v.adicCompletionIntegers K) : v.adicCompletion K) = exp (-(e : ℤ)) ∧
       (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K) ^ e := by
   have hp0 : (p : v.adicCompletionIntegers K) ≠ 0 := fun h ↦ hp.ne_zero (by
     have : CharZero (v.adicCompletion K) :=
@@ -602,8 +601,8 @@ private lemma exists_ramificationBound [CharZero K] {p : ℕ} (hp : p.Prime)
     have h' := congrArg (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) h
     rw [map_natCast, map_zero] at h'
     exact_mod_cast h')
-  obtain ⟨e, he1, hev⟩ := exists_valued_eq_exp_neg hpmem hp0
-  refine ⟨e, he1, ?_, hev, (v.mem_maximalIdeal_pow_iff (K := K)).mpr hev.le⟩
+  obtain ⟨e, -, hev⟩ := exists_valued_eq_exp_neg hpmem hp0
+  refine ⟨e, ?_, hev, (v.mem_maximalIdeal_pow_iff (K := K)).mpr hev.le⟩
   by_contra hlt
   exact hpram ((v.mem_maximalIdeal_pow_iff (K := K)).mpr (by
     rw [hev, exp_le_exp]
@@ -643,7 +642,7 @@ private lemma points_eq_zero_of_nsmul_residueChar [CharZero K] {p : ℕ} (hp : p
     {z : W₀.formalGroupLaw.Points} (hz : p • z = 0) : z = 0 := by
   by_contra hz0
   obtain ⟨k, hk, hkv⟩ := exists_valued_eq_exp_neg (z ()).prop (points_ne_zero_param hz0)
-  obtain ⟨e, -, hep, hev, hpe⟩ := exists_ramificationBound hp hpmem hpram
+  obtain ⟨e, hep, hev, hpe⟩ := exists_ramificationBound hp hpmem hpram
   have hle := (v.mem_maximalIdeal_pow_iff (K := K)).mp
     (natCast_mul_mem_maximalIdeal_pow_of_nsmul_eq_zero hp hpmem hpe hep hk
       ((v.mem_maximalIdeal_pow_iff (K := K)).mpr hkv.le) hz)
