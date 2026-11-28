@@ -70,7 +70,7 @@ namespace InfiniteOrderExample
 
 open WeierstrassCurve.Affine IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
 
-instance : Fact (Nat.Prime 5) := ⟨by norm_num⟩
+instance fact_prime_five : Fact (Nat.Prime 5) := ⟨by norm_num⟩
 
 /-! ### Reduction modulo `3`: `7 • (1, 1) = 0` -/
 

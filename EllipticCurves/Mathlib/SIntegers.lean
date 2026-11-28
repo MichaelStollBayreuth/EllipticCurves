@@ -418,7 +418,7 @@ lemma valuation_heightOneSpectrumEquiv (v : {v : HeightOneSpectrum R // v ∉ S}
 -/
 
 /-- `𝒪_S` is torsion-free over `R`, as `R` embeds into it. -/
-instance : Module.IsTorsionFree R (S.integer K) := by
+instance isTorsionFree : Module.IsTorsionFree R (S.integer K) := by
   rw [Module.isTorsionFree_iff_algebraMap_injective]
   exact FaithfulSMul.algebraMap_injective R (S.integer K)
 

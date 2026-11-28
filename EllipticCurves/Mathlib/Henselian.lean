@@ -53,8 +53,8 @@ instance IsIdempotentElem.Corner.algebra
   smul_def' r x := Subtype.ext (show r • x.val = (r • e) * x.val by
     simp [(Subsemigroup.mem_corner_iff he).mp x.prop])
 
-instance {R R' S : Type*} [CommSemiring R] [CommSemiring R'] [Semiring S] [Algebra R S]
-    [Algebra R R'] [Algebra R' S] [IsScalarTower R R' S]
+instance IsIdempotentElem.Corner.isScalarTower {R R' S : Type*} [CommSemiring R] [CommSemiring R']
+    [Semiring S] [Algebra R S] [Algebra R R'] [Algebra R' S] [IsScalarTower R R' S]
     {e : S} (he : IsIdempotentElem e) : IsScalarTower R R' he.Corner :=
   .of_algebraMap_eq fun _ ↦ Subtype.ext (IsScalarTower.algebraMap_smul _ _ _).symm
 
@@ -204,8 +204,12 @@ theorem IsLocalRing.exists_isRoot_sub_mem_maximalIdeal_of_surjective {A S : Type
     apply (algebraMap 𝓀[A] (𝓀[A] ⊗[A] S)).injective
     simpa [ha, ← ResidueField.algebraMap_eq, Algebra.TensorProduct.tmul_one_eq_one_tmul] using h
 
-instance {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [IsLocalRing R]
-    [Algebra.IsIntegral R S] [Nontrivial S] : IsLocalHom (algebraMap R S) := by
+/-- A variant of `Algebra.IsIntegral.isLocalHom` with `Nontrivial S` instead of
+`FaithfulSMul R S`: `algebraMap R S` factors through the local ring `R ⧸ ker (algebraMap R S)`,
+over which `S` is integral and faithful. -/
+instance Algebra.IsIntegral.isLocalHom_of_nontrivial {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [IsLocalRing R] [Algebra.IsIntegral R S] [Nontrivial S] :
+    IsLocalHom (algebraMap R S) := by
   have : (algebraMap R S).kerLift.IsIntegral :=
     .tower_top (Ideal.Quotient.mk _) _
       (by have := algebraMap_isIntegral_iff.mpr ‹Algebra.IsIntegral R S›; exact this)

@@ -54,7 +54,7 @@ noncomputable instance instFieldQuotientAsIdeal : Field (R ⧸ v.asIdeal) := Ide
 noncomputable instance instAlgebraValuationInteger : Algebra R (v.valuation K).integer :=
   ((algebraMap R K).codRestrict (v.valuation K).integer fun r ↦ v.valuation_le_one r).toAlgebra
 
-instance : IsScalarTower R (v.valuation K).integer K :=
+instance instIsScalarTowerValuationInteger : IsScalarTower R (v.valuation K).integer K :=
   IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
 
 @[simp] lemma coe_algebraMap_integer (r : R) :

@@ -48,7 +48,7 @@ instance instDecidableEquation [DecidableEq R] (x y : R) : Decidable (W'.Equatio
 instance instDecidableNonsingular [DecidableEq R] (x y : R) : Decidable (W'.Nonsingular x y) :=
   decidable_of_iff _ (W'.nonsingular_iff x y).symm
 
-instance [Finite R] : Finite W'.Point :=
+instance instFinitePoint [Finite R] : Finite W'.Point :=
   .of_equiv (Option {xy : R × R // W'.Nonsingular xy.1 xy.2}) (nonsingularPointEquiv W').symm
 
 instance instFintypePoint [Fintype R] [DecidableEq R] : Fintype W'.Point :=

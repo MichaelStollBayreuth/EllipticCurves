@@ -426,7 +426,7 @@ lemma map_f : (W.map σ).toAffine.f = W.f.map σ := by
   simp only [f, Polynomial.map_add, Polynomial.map_pow, Polynomial.map_mul, Polynomial.map_X,
     Polynomial.map_C, map_a₂, map_a₄, map_a₆]
 
-instance [W.IsCharNeTwoNF] : (W.map σ).IsCharNeTwoNF where
+instance isCharNeTwoNF_map [W.IsCharNeTwoNF] : (W.map σ).IsCharNeTwoNF where
   a₁ := by simp [map_a₁]
   a₃ := by simp [map_a₃]
 
@@ -440,7 +440,7 @@ lemma map_fCofactor (x : K) :
 
 variable (L : Type*) [Field L] [Algebra K L]
 
-instance [W.IsCharNeTwoNF] : (W⁄L).IsCharNeTwoNF :=
+instance isCharNeTwoNF_baseChange [W.IsCharNeTwoNF] : (W⁄L).IsCharNeTwoNF :=
   inferInstanceAs (W.map (algebraMap K L)).IsCharNeTwoNF
 
 lemma eval_baseChange_f (x : K) :
@@ -564,7 +564,8 @@ end PointMap
 
 variable [W.IsElliptic] [W.IsCharNeTwoNF]
 
-instance : (W⁄L).IsElliptic := inferInstanceAs (W.map (algebraMap K L)).IsElliptic
+instance isElliptic_baseChange : (W⁄L).IsElliptic :=
+  inferInstanceAs (W.map (algebraMap K L)).IsElliptic
 
 variable [DecidableEq L]
 
