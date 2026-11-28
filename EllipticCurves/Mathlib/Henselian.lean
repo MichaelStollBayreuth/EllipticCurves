@@ -36,10 +36,6 @@ open TensorProduct
 
 attribute [local instance] RingHom.ker_isPrime
 
-open scoped nonZeroDivisors
-
-attribute [ext high] Ideal.Quotient.algHom_ext
-
 instance IsIdempotentElem.Corner.algebra
     {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
     {e : S} (he : IsIdempotentElem e) : Algebra R he.Corner where
@@ -86,18 +82,10 @@ open Polynomial TensorProduct
 
 open IsLocalRing
 
-universe u
-
 variable {R : Type*} [CommRing R] [HenselianLocalRing R]
 
 local notation "𝓀[" R "]" => ResidueField R
 local notation "𝓂[" R "]" => maximalIdeal R
-
-open Polynomial TensorProduct KaehlerDifferential
-
-open nonZeroDivisors
-
-attribute [ext high] Ideal.Quotient.algHom_ext
 
 /-- **Hensel's lemma** for a standard étale pair `P` over a Henselian local ring `R`: a point of
 `P` over the residue field lifts to a point of `P` over `R` (by the residue-field form of
@@ -118,7 +106,6 @@ lemma HenselianLocalRing.exists_lift_of_isStandardEtale {S : Type*} [CommRing S]
   obtain ⟨y, hy, hyx⟩ := P.exists_hasMap_residue_eq (P.hasMap.map f)
   exact ⟨(P.lift y hy).comp P.equivRing.toAlgHom, P.hom_ext (by simpa using hyx.symm)⟩
 
-attribute [local instance] Localization.AtPrime.algebraOfLiesOver in
 lemma HenselianLocalRing.exists_lift_of_to_ResidueField
     {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Algebra.Etale R A]
     [HenselianLocalRing R] (f : A →ₐ[R] ResidueField R) :
@@ -200,8 +187,6 @@ theorem HenselianLocalRing.exists_algHom_comap_maximalIdeal_eq {R' : Type*} [Com
     ← IsLocalRing.ker_residue, ← Ideal.comap_coe, RingHom.comap_ker]
   exact congr(RingHom.ker ($hψ.symm : R' →+* 𝓀[R]))
 
-attribute [local instance] Localization.AtPrime.algebraOfLiesOver in
-set_option backward.isDefEq.respectTransparency false in
 /-- A finite algebra `A` over a Henselian local ring is a finite product of local rings: the
 corners of `A` at some complete family of orthogonal idempotents are local, and `A` is their
 product by `CompleteOrthogonalIdempotents.ringEquivOfComm` (Stacks project, tag 04GH). -/
@@ -259,7 +244,6 @@ lemma Polynomial.eq_algebraMap_of_aeval_eq_zero_of_isUnit {k T : Type*} [CommRin
     (hg : IsUnit (aeval r g)) : r = algebraMap k T a := by
   simpa [hfg, sub_eq_zero, hg.mul_left_eq_zero] using hf
 
-attribute [local instance] RingHom.ker_isPrime in
 theorem HenselianLocalRing.of_finite_aux
     {A : Type*} [CommRing A] [IsLocalRing A]
     (f : A[X]) (a₀ : A) (ha₀ : eval a₀ f ∈ 𝓂[A])
