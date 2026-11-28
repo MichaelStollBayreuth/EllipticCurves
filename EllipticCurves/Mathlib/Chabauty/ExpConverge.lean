@@ -260,7 +260,7 @@ theorem exp_bounded (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O) (Φ : Fo
   induction hN : d.degree using Nat.strong_induction_on generalizing i d with
   | _ N ih =>
     subst hN
-    have ha := (Φ.map f).log_sub_X_order
+    have ha := (Φ.map f).two_le_order_log_sub_X
     have hsubst := hasSubst_invSubst ha
     rw [exp, invSubst_eq_sub ha, map_sub, coeff_subst hsubst]
     refine (IntLevel.coeff_X ..).sub (.finsum (coeff_subst_finite hsubst _ d) fun m ↦ ?_)

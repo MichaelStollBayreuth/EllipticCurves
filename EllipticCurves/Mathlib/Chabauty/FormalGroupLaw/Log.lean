@@ -96,7 +96,7 @@ theorem coeff_single_log (i j : ι) :
 
 /-- The logarithm has zero constant term and identity linear part, so `Φ.log i - X i` has
 order at least `2`. -/
-theorem log_sub_X_order (i : ι) : 2 ≤ (Φ.log i - X i).order := by
+theorem two_le_order_log_sub_X (i : ι) : 2 ≤ (Φ.log i - X i).order := by
   refine nat_le_order fun e he ↦ ?_
   rw [map_sub]
   obtain h | h := Nat.le_one_iff_eq_zero_or_eq_one.mp (Nat.le_of_lt_succ he)
@@ -111,11 +111,11 @@ noncomputable def exp (i : ι) : MvPowerSeries ι K := invSubst Φ.log i
 
 /-- `Λ ∘ Exp = X`: the logarithm composed with the exponential is the identity. -/
 theorem log_comp_exp (i : ι) : subst Φ.exp (Φ.log i) = X i :=
-  subst_invSubst (log_sub_X_order Φ) i
+  subst_invSubst (two_le_order_log_sub_X Φ) i
 
 /-- `Exp ∘ Λ = X`: the exponential composed with the logarithm is the identity. -/
 theorem exp_comp_log (i : ι) : subst Φ.log (Φ.exp i) = X i :=
-  subst_a_invSubst (log_sub_X_order Φ) i
+  subst_a_invSubst (two_le_order_log_sub_X Φ) i
 
 -- `∂_k` of the invariant differential row, rewritten with closedness
 private lemma pderiv_log_row (i k : ι) :
