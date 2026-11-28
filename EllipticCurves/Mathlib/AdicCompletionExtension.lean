@@ -99,8 +99,7 @@ theorem IsLocalRing.exists_unit_not_isSquare_residue {A : Type*} [CommRing A] [I
     [Finite (ResidueField A)] (h2 : IsUnit (2 : A)) :
     ∃ u : Aˣ, ¬ IsSquare (residue A u) := by
   have h2' : (2 : ResidueField A) ≠ 0 := map_ofNat (residue A) 2 ▸ (h2.map (residue A)).ne_zero
-  obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare fun h ↦
-    h2' (by rw [← Nat.cast_ofNat, ← h, ringChar.Nat.cast_ringChar])
+  obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare (ringChar_ne_two_of_two_ne_zero h2')
   obtain ⟨x, rfl⟩ := residue_surjective a
   have hx : IsUnit x := (residue_ne_zero_iff_isUnit x).mp fun h ↦ ha (h ▸ .zero)
   exact ⟨hx.unit, ha⟩

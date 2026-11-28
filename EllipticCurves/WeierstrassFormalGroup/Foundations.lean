@@ -24,17 +24,6 @@ the finite-index statements.
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
 
-namespace WithZero
-
-/-- A `k`-th power in `Mᵐ⁰` equal to `exp n` has `(k : M) ∣ n`: taking `WithZero.log` turns
-`b ^ k = exp n` into `k • log b = n`. -/
-lemma natCast_dvd_of_pow_eq_exp {M : Type*} [Semiring M] {b : Mᵐ⁰} {k : ℕ} {n : M}
-    (h : b ^ k = exp n) :
-    (k : M) ∣ n :=
-  ⟨_, by simpa [nsmul_eq_mul] using congr(log $h).symm⟩
-
-end WithZero
-
 namespace WeierstrassCurve.Affine
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero

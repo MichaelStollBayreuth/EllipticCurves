@@ -7,6 +7,8 @@ module
 
 public import Mathlib
 
+import EllipticCurves.Mathlib.Basic
+
 /-!
 # Points of Weierstrass curves over finite fields: decidability and finiteness
 
@@ -31,23 +33,10 @@ Finally, facts of the affine Weierstrass formulae over any commutative ring, for
 formal-group files: `WeierstrassCurve.Affine.evalEval_polynomialY_eq_sub_negY` and
 `WeierstrassCurve.Affine.nonsingular_iff_of_Y_eq_negY` (nonsingularity at a `2`-torsion point),
 the finite-difference identity `WeierstrassCurve.Affine.Y_sub_negY_mul_Y_sub`, and the valuation
-of `addX` at a non-integral slope, `WeierstrassCurve.Affine.valuation_addX_of_one_lt`, which
-rests on `Valuation.map_sq_add_mul_add_of_one_lt`.
+of `addX` at a non-integral slope, `WeierstrassCurve.Affine.valuation_addX_of_one_lt`.
 -/
 
 @[expose] public section
-
-/-- At an argument `t` with `v t > 1`, the leading term dominates the value of a monic quadratic
-with integral coefficients. -/
-theorem Valuation.map_sq_add_mul_add_of_one_lt {R Γ₀ : Type*} [Ring R]
-    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {t a b : R} (ha : v a ≤ 1)
-    (hb : v b ≤ 1) (ht : 1 < v t) :
-    v (t ^ 2 + a * t + b) = v t ^ 2 := by
-  have hat : v (a * t) < v (t ^ 2) := by
-    rw [map_mul, map_pow]
-    exact (mul_le_of_le_one_left' ha).trans_lt (lt_self_pow₀ ht one_lt_two)
-  have h2 : v (t ^ 2 + a * t) = v t ^ 2 := by rw [v.map_add_eq_of_lt_left hat, map_pow]
-  rw [v.map_add_eq_of_lt_left (h2 ▸ hb.trans_lt (one_lt_pow₀ ht two_ne_zero)), h2]
 
 namespace WeierstrassCurve.Affine
 

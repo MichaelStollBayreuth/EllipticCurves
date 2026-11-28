@@ -20,19 +20,6 @@ formal group law, assembled in `EllipticCurves.WeierstrassFormalGroup.GroupLaw`.
 
 @[expose] public section
 
-/-- Vieta's formulas for a cubic: if `x ≠ y` are roots of `a X ^ 3 + b X ^ 2 + c X + d` and `z`
-is the third root as determined by `b = a * -(x + y + z)`, then the other two coefficients are
-`a` times the elementary symmetric functions of `x, y, z`, as in `Cubic.c_eq_three_roots` and
-`Cubic.d_eq_three_roots`. -/
-theorem vieta_formula_cubic {R : Type*} [CommRing R] [NoZeroDivisors R] {a b c d x y z : R}
-    (hx : a * x ^ 3 + b * x ^ 2 + c * x + d = 0) (hy : a * y ^ 3 + b * y ^ 2 + c * y + d = 0)
-    (hxy : x ≠ y) (hz : b = a * -(x + y + z)) :
-    c = a * (x * y + x * z + y * z) ∧ d = a * -(x * y * z) := by
-  have hc : c = a * (x * y + x * z + y * z) := by
-    refine eq_of_sub_eq_zero ((mul_eq_zero.mp ?_).resolve_left (sub_ne_zero.mpr hxy))
-    linear_combination hx - hy - (x ^ 2 - y ^ 2) * hz
-  exact ⟨hc, by linear_combination hx - x * hc - x ^ 2 * hz⟩
-
 open ChabautyColeman PowerSeries IsDedekindDomain
 
 namespace WeierstrassCurve

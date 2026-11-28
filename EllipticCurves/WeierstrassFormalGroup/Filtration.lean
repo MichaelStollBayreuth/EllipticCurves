@@ -27,19 +27,6 @@ structure theorem: `E(K_v)` has a finite-index subgroup isomorphic to `(𝒪_v, 
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
 
-/-- An element of finite order is trivial if the monoid has no element of prime order. -/
-@[to_additive
-/-- An element of finite order is zero if the monoid has no element of prime order. -/]
-theorem IsOfFinOrder.eq_one_of_forall_prime_pow_eq_one {G : Type*} [Monoid G] {x : G}
-    (hx : IsOfFinOrder x) (h : ∀ p : ℕ, p.Prime → ∀ y : G, y ^ p = 1 → y = 1) : x = 1 := by
-  by_contra hx1
-  obtain ⟨q, hq, hqx⟩ := (orderOf x).exists_prime_and_dvd (mt orderOf_eq_one_iff.mp hx1)
-  have hord := orderOf_pow_orderOf_div hx.orderOf_pos.ne' hqx
-  have hpow := pow_orderOf_eq_one (x ^ (orderOf x / q))
-  rw [hord] at hpow
-  rw [h q hq _ hpow, orderOf_one] at hord
-  exact hq.one_lt.ne hord
-
 namespace WeierstrassCurve.Affine
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero
