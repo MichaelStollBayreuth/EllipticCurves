@@ -98,11 +98,17 @@ theorem IsIdempotentElem.isLocalRing_corner {R : Type*} [CommRing R] {e : R}
   simpa [h1] using Q'.one_notMem
 
 /-- The corner `he.Corner` is a direct summand of `S`, so it is projective when `S` is. -/
-theorem IsIdempotentElem.projective_corner {A S : Type*} [CommSemiring A] [CommSemiring S]
+instance IsIdempotentElem.Corner.projective {A S : Type*} [CommSemiring A] [CommSemiring S]
     [Algebra A S] [Module.Projective A S] {e : S} (he : IsIdempotentElem e) :
     Module.Projective A he.Corner :=
   .of_split ⟨⟨Subtype.val, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩ (IsScalarTower.toAlgHom A S _).toLinearMap
     (LinearMap.ext fun a ↦ Subtype.ext ((Subsemigroup.mem_corner_iff he).mp a.prop).2)
+
+/-- The corner `he.Corner` is a quotient of `S`, so it is finite when `S` is. -/
+instance IsIdempotentElem.Corner.finite {A S : Type*} [CommSemiring A] [CommSemiring S]
+    [Algebra A S] [Module.Finite A S] {e : S} (he : IsIdempotentElem e) :
+    Module.Finite A he.Corner :=
+  .of_surjective (IsScalarTower.toAlgHom A S _).toLinearMap he.toCorner_surjective
 
 /-! ### Auxiliary lemmas -/
 
@@ -141,20 +147,15 @@ theorem Algebra.TensorProduct.under_comap_lift {R A B C : Type*} [CommSemiring R
   ext
   simp [Ideal.under]
 
-lemma Module.finrank_pos_of_free {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    [Module.Free R M] [Module.Finite R M] [Nontrivial M] : 0 < Module.finrank R M := by
-  nontriviality R
-  simpa [Module.finrank_eq_card_chooseBasisIndex] using Fintype.card_pos
-
-lemma IsLocalRing.isUnit_of_surjective_of_ker_le {S T : Type*} [CommRing S] [CommRing T]
+lemma IsLocalRing.isUnit_map_iff_notMem {S T : Type*} [CommRing S] [CommRing T]
     [IsLocalRing T] {f : S →+* T} (hf : Function.Surjective f) {P : Ideal S} [P.IsMaximal]
-    (hP : RingHom.ker f ≤ P) {s : S} (hs : s ∉ P) : IsUnit (f s) := by
+    (hP : RingHom.ker f ≤ P) {s : S} : IsUnit (f s) ↔ s ∉ P := by
   have := Ideal.IsMaximal.map_of_surjective_of_ker_le hf hP
-  rwa [← notMem_maximalIdeal, ← eq_maximalIdeal this, ← Ideal.mem_comap,
+  rw [← notMem_maximalIdeal, ← eq_maximalIdeal this, ← Ideal.mem_comap,
     Ideal.comap_map_of_surjective' _ hf, sup_eq_left.mpr hP]
 
 lemma Polynomial.aeval_one_tmul {R K B : Type*} [CommSemiring R]
-    [CommSemiring K] [Algebra R K] [Semiring B] [Algebra R B] (x : B) (p : R[X]) :
+    [Semiring K] [Algebra R K] [Semiring B] [Algebra R B] (x : B) (p : R[X]) :
     aeval (1 ⊗ₜ[R] x : K ⊗[R] B) p = 1 ⊗ₜ aeval x p :=
   aeval_algHom_apply Algebra.TensorProduct.includeRight x p
 
@@ -177,7 +178,8 @@ theorem Algebra.bijective_algebraMap_of_surjective_tensorProduct {A K S : Type*}
     [Module.Free A S] [Module.Finite A S] (h : Function.Surjective (algebraMap K (K ⊗[A] S))) :
     Function.Bijective (algebraMap A S) := by
   have := (algebraMap A K).domain_nontrivial
-  refine finrank_eq_one_iff_bijective_algebraMap.mp (le_antisymm ?_ Module.finrank_pos_of_free)
+  refine finrank_eq_one_iff_bijective_algebraMap.mp
+    (le_antisymm ?_ ((Module.finrank_pos_iff_of_free ..).mpr ‹_›))
   rw [← Module.finrank_baseChange (R := K), finrank_le_one_iff]
   exact ⟨1, h.forall.mpr fun x ↦ ⟨x, by simp [Algebra.smul_def]⟩⟩
 
@@ -291,10 +293,10 @@ lemma HenselianLocalRing.exists_completeOrthogonalIdempotents_forall_isLocalRing
   rw [← (H _ inferInstance (hψ' M)).2 i hM, Ideal.comap_comapₐ,
     Algebra.TensorProduct.lift_comp_includeRight', Ideal.comap_idₐ]
 
-theorem HenselianLocalRing.of_finite_aux
+private theorem IsIdempotentElem.one_tmul_algebraMap_root_eq
     {A : Type*} [CommRing A] [IsLocalRing A]
     (f : A[X]) (a₀ : A) (ha₀ : eval a₀ f ∈ 𝓂[A])
-    (ha₀' : IsUnit (eval a₀ (derivative f))) (e : AdjoinRoot f)
+    (ha₀' : IsUnit (eval a₀ (derivative f))) {e : AdjoinRoot f}
     (he : IsIdempotentElem e) [IsLocalRing he.Corner]
     (ha₀'' : AdjoinRoot.liftAlgHom _ (Algebra.ofId _ 𝓀[A]) (algebraMap _ _ a₀)
       (by simpa using ha₀) e ≠ 0) :
@@ -314,8 +316,8 @@ theorem HenselianLocalRing.of_finite_aux
   all_goals rw [aeval_map_algebraMap, Polynomial.aeval_one_tmul, aeval_algebraMap_apply,
     AdjoinRoot.aeval_eq]
   · simp
-  · exact (IsLocalRing.isUnit_of_surjective_of_ker_le he.toCorner_surjective
-      (he.ker_toCorner_le_of_notMem (P := RingHom.ker φ) ha₀'')
+  · exact ((IsLocalRing.isUnit_map_iff_notMem he.toCorner_surjective
+      (he.ker_toCorner_le_of_notMem (P := RingHom.ker φ) ha₀'')).mpr
       (by simpa [φ] using hga₀)).map Algebra.TensorProduct.includeRight
 
 /-- A finite local algebra over a Henselian local ring is Henselian (Stacks project, tag 04GH). -/
@@ -331,11 +333,8 @@ lemma HenselianLocalRing.of_finite {A : Type*} [CommRing A] [Algebra R A] [Modul
     (algebraMap _ _ a₀) (by simpa using ha₀)
   obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := .univ)
     (f := fun i ↦ φ (e i)) (by simp [← map_sum, he.complete])
-  have : Module.Finite A (he.idem i).Corner := .of_surjective
-    (IsScalarTower.toAlgHom _ (AdjoinRoot f) _).toLinearMap (he.idem i).toCorner_surjective
-  have := (he.idem i).projective_corner (A := A)
   exact IsLocalRing.exists_isRoot_sub_mem_maximalIdeal_of_surjective
     (φ := IsScalarTower.toAlgHom _ _ _) (he.idem i).toCorner_surjective
-    (of_finite_aux f a₀ ha₀ ha₀' _ (he.idem i) hi)
+    ((he.idem i).one_tmul_algebraMap_root_eq f a₀ ha₀ ha₀' hi)
 
 end
