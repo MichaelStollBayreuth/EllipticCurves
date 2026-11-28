@@ -8,6 +8,7 @@ module
 public import EllipticCurves.WeierstrassFormalGroup.Foundations
 public import EllipticCurves.VariableChange
 import all EllipticCurves.WeierstrassFormalGroup.Foundations
+import EllipticCurves.Mathlib.EllipticCurvePoint
 
 /-!
 # The formal point, the filtration, and the structure of `E(K_v)`
@@ -408,24 +409,6 @@ private lemma sub_mem_filtration_of_slope {x₀ y₀ x y : v.adicCompletion K}
       (valued_a₁ hW) hb]
   simpa [← exp_nsmul] using pow_le_pow_left' hs 2
 
-/-- At a nonsingular point with `y = negY x y` (a `2`-torsion point), the partial derivative of
-the Weierstrass polynomial in `X` does not vanish. -/
-lemma Nonsingular.evalEval_polynomialX_ne_zero_of_eq_negY {A : Type*} [CommRing A]
-    {W' : Affine A} {x y : A} (h : W'.Nonsingular x y) (hy : y = W'.negY x y) :
-    W'.polynomialX.evalEval x y ≠ 0 :=
-  h.2.resolve_right fun hc ↦ hc <| by
-    rw [evalEval_polynomialY]
-    linear_combination (norm := (rw [negY]; ring1)) hy
-
-/-- The finite-difference identity for the Weierstrass equation: for two points on `W'`, the
-product `(y₁ - negY x₂ y₂) * (y₁ - y₂)` is divisible by `x₁ - x₂`, with an explicit cofactor. -/
-lemma sub_negY_mul_sub {A : Type*} [CommRing A] {W' : Affine A} {x₁ y₁ x₂ y₂ : A}
-    (h₁ : W'.Equation x₁ y₁) (h₂ : W'.Equation x₂ y₂) :
-    (y₁ - W'.negY x₂ y₂) * (y₁ - y₂) =
-      (x₁ - x₂) * (x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W'.a₂ * (x₁ + x₂) + W'.a₄ - W'.a₁ * y₁) := by
-  rw [negY]
-  linear_combination (W'.equation_iff x₁ y₁).mp h₁ - (W'.equation_iff x₂ y₂).mp h₂
-
 /-- The congruence level around a `2`-torsion base point: the chord slope is estimated
 through the finite-difference identity, whose second factor is congruent to the partial
 derivative in `x` (nonvanishing by nonsingularity). -/
@@ -437,14 +420,14 @@ private lemma exists_level_sub_mem_of_two_torsion {x₀ y₀ : v.adicCompletion 
   obtain ⟨c, hc⟩ : ∃ c : ℤ,
       Valued.v (W.a₁ * y₀ - (3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄)) = exp c := by
     refine ⟨_, (exp_log ?_).symm⟩
-    simpa [evalEval_polynomialX] using h₀.evalEval_polynomialX_ne_zero_of_eq_negY hψ
+    simpa [evalEval_polynomialX] using ((nonsingular_iff_of_Y_eq_negY hψ).mp h₀).2
   set s : ℕ := (1 - c).toNat
   refine ⟨s, fun {x y} h hx hy ↦ ?_⟩
   have hsc : 1 - c ≤ (s : ℤ) := Int.self_le_toNat _
   rcases eq_or_ne x x₀ with rfl | hxx
   · obtain rfl : y = y₀ := (W.Y_eq_of_X_eq h.left h₀.left rfl).elim id (·.trans hψ.symm)
     simp
-  · have hval := congr(Valued.v $(sub_negY_mul_sub h.left h₀.left))
+  · have hval := congr(Valued.v $(Y_sub_negY_mul_Y_sub h.left h₀.left))
     rw [map_mul, map_mul, valued_num_of_two_torsion hW hx₀ hc hsc hx hy] at hval
     exact sub_mem_filtration_of_slope h₀ h hxx hx₀ (valued_le_one_of_sub hx hx₀)
       (exp_one_le_valued_slope hxx hsc hy hval)

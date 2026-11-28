@@ -8,6 +8,7 @@ module
 public import EllipticCurves.WeierstrassFormalGroup.Filtration
 import all EllipticCurves.WeierstrassFormalGroup.Filtration
 import all EllipticCurves.WeierstrassFormalGroup.Foundations
+import EllipticCurves.Mathlib.EllipticCurvePoint
 
 /-!
 # The point-level reduction map over the completion
@@ -540,7 +541,7 @@ private lemma sub_mem_filtration_of_close_of_X_ne {x₀ y₀ : v.adicCompletion 
     calc exp 1 * Valued.v (x - x₀) ≤ exp 1 * exp (-1) := by gcongr
       _ = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
   · -- `φ` a unit: use the finite-difference identity for the numerator
-    have hval := congr(Valued.v $(sub_negY_mul_sub h.left h₀.left))
+    have hval := congr(Valued.v $(Y_sub_negY_mul_Y_sub h.left h₀.left))
     rw [map_mul, map_mul, valued_num_of_two_torsion hW hx₀ (hφ1.trans exp_zero.symm)
       (by norm_num) hx hy] at hval
     exact exp_one_le_valued_slope hxx (by norm_num) hy hval

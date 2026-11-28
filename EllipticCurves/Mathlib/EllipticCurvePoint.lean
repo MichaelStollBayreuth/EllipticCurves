@@ -26,6 +26,11 @@ We also provide `WeierstrassCurve.Affine.Point.mapEquiv`, the group *isomorphism
 induced by an isomorphism of base fields (the equiv version of
 `WeierstrassCurve.Affine.Point.map`); it transports point counts along residue-field
 identifications such as `ℤ ⧸ (p) ≃+* ZMod p`.
+
+Finally, two facts of the affine Weierstrass formulae over any commutative ring, for the
+formal-group files: `WeierstrassCurve.Affine.nonsingular_iff_of_Y_eq_negY` (nonsingularity at a
+`2`-torsion point) and the finite-difference identity
+`WeierstrassCurve.Affine.Y_sub_negY_mul_Y_sub`.
 -/
 
 @[expose] public section
@@ -45,6 +50,24 @@ instance [Finite R] : Finite W'.Point :=
 
 instance instFintypePoint [Fintype R] [DecidableEq R] : Fintype W'.Point :=
   .ofEquiv (Option {xy : R × R // W'.Nonsingular xy.1 xy.2}) (nonsingularPointEquiv W').symm
+
+/-- At a point with `y = negY x y` (a `2`-torsion point), nonsingularity is the nonvanishing of
+the partial derivative in `X`; the affine counterpart of
+`WeierstrassCurve.Jacobian.nonsingular_iff_of_Y_eq_negY`. -/
+lemma nonsingular_iff_of_Y_eq_negY {x y : R} (hy : y = W'.negY x y) :
+    W'.Nonsingular x y ↔ W'.Equation x y ∧ W'.polynomialX.evalEval x y ≠ 0 := by
+  have hy' : W'.polynomialY.evalEval x y = y - W'.negY x y := by
+    rw [evalEval_polynomialY, negY]
+    ring1
+  rw [Nonsingular, hy', ← hy, sub_self, ne_self_iff_false, or_false]
+
+/-- The finite-difference identity for the Weierstrass equation: for two points on `W'`, the
+product `(y₁ - negY x₂ y₂) * (y₁ - y₂)` is divisible by `x₁ - x₂`, with an explicit cofactor. -/
+lemma Y_sub_negY_mul_Y_sub {x₁ y₁ x₂ y₂ : R} (h₁ : W'.Equation x₁ y₁) (h₂ : W'.Equation x₂ y₂) :
+    (y₁ - W'.negY x₂ y₂) * (y₁ - y₂) =
+      (x₁ - x₂) * (x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W'.a₂ * (x₁ + x₂) + W'.a₄ - W'.a₁ * y₁) := by
+  rw [negY]
+  linear_combination (W'.equation_iff x₁ y₁).mp h₁ - (W'.equation_iff x₂ y₂).mp h₂
 
 namespace Point
 
