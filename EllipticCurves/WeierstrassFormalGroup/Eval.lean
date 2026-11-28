@@ -417,8 +417,7 @@ theorem addEval_eq : W.addEval t₁ t₂ = W.iotaEval (W.thirdRootEval t₁ t₂
   have h := congrArg (MvPSeries.evalRingHom (hasEval_pairElim h₁ h₂))
     (show W.addSeries = PowerSeries.subst W.thirdRootSeries W.inverseSeries from rfl)
   simp only [MvPSeries.evalRingHom_apply] at h
-  rw [eval_pair_subst_single h₁ h₂ W.constantCoeff_thirdRootSeries] at h
-  exact h
+  rwa [eval_pair_subst_single h₁ h₂ W.constantCoeff_thirdRootSeries] at h
 
 /-- The symmetric evaluated intercept identity: `ν̂ = w(t₂) - λ̂·t₂`. -/
 theorem interceptEval_eq' :
@@ -472,13 +471,12 @@ theorem addEval_iotaEval : W.addEval t₁ (W.iotaEval t₁) = 0 := by
     rintro (j | j)
     · exact PowerSeries.constantCoeff_X
     · exact W.constantCoeff_inverseSeries))] at h
-  rw [show (fun s ↦ MvPSeries.eval (fun _ : Unit ↦ t₁)
+  rwa [show (fun s ↦ MvPSeries.eval (fun _ : Unit ↦ t₁)
       ((Sum.elim (fun _ ↦ PowerSeries.X) fun _ ↦ W.inverseSeries) s)) =
       (Sum.elim (fun _ ↦ t₁) fun _ ↦ W.iotaEval t₁) from funext fun s ↦ by
     rcases s with u | u
     · exact MvPSeries.eval_X _ _
     · rfl] at h
-  exact h
 
 /-- The formal inverse on the `𝔪`-points of the formal group of a Weierstrass curve. -/
 noncomputable def negPoint (z : W.formalGroupLaw.Points) : W.formalGroupLaw.Points :=

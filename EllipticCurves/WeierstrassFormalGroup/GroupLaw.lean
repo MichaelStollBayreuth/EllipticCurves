@@ -536,14 +536,13 @@ theorem subst_inverseSeries_addSeries (W : WeierstrassCurve O) :
     universal_inverseSeries_ne_X (by norm_num))
   rw [map_zero, MvPowerSeries.map_subst (hasSubst_pair PowerSeries.constantCoeff_X
     universal.constantCoeff_inverseSeries), universal.map_addSeries φ] at h
-  rw [show (fun s ↦ MvPowerSeries.map φ ((Sum.elim (fun _ ↦ PowerSeries.X)
+  rwa [show (fun s ↦ MvPowerSeries.map φ ((Sum.elim (fun _ ↦ PowerSeries.X)
       fun _ ↦ universal.inverseSeries) s)) =
       Sum.elim (fun _ ↦ PowerSeries.X) fun _ ↦ (universal.map φ).inverseSeries from
       funext fun s ↦ by
         rcases s with u | u
         · exact PowerSeries.map_X φ
         · exact universal.map_inverseSeries φ] at h
-  exact h
 
 end Universal
 
