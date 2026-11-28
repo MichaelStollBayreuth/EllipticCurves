@@ -100,7 +100,7 @@ theorem exists_formalPoint_eq_some {x y : v.adicCompletion K} (h : W.Nonsingular
   have hw : W₀.wEval t = r := by
     refine W₀.wEval_eq_of_wPoly_eq htm (mem_maximalIdeal_iff.mpr hr) (Subtype.ext ?_)
     rw [← algebraMap_eq_coe, ← map_wPoly, hW]
-    exact wPoly_neg_div_of_equation h.left hy0
+    exact wPoly_neg_div_of_equation h.left
   refine ⟨fun _ ↦ ⟨t, htm⟩, (formalPoint_of_param_ne_zero hW ht0).trans ?_⟩
   simp only [Point.some.injEq, hw, t, r]
   constructor <;> field
@@ -139,16 +139,15 @@ private lemma paramPoint_add {t₁ t₂ : v.adicCompletionIntegers K}
     (hm : t₁ ∈ maximalIdeal (v.adicCompletionIntegers K))
     (hm' : t₂ ∈ maximalIdeal (v.adicCompletionIntegers K))
     (h0 : t₁ ≠ 0) (h0' : t₂ ≠ 0)
-    (hx : ((t₁ : v.adicCompletion K)) *
+    (hx : (t₁ : v.adicCompletion K) *
         ((W₀.wEval t₂ : v.adicCompletionIntegers K) : v.adicCompletion K) ≠
-      ((t₂ : v.adicCompletion K)) *
+      (t₂ : v.adicCompletion K) *
         ((W₀.wEval t₁ : v.adicCompletionIntegers K) : v.adicCompletion K))
-    (hT0 : W₀.thirdRootEval t₁ t₂ ≠ 0)
-    (hιm : W₀.iotaEval (W₀.thirdRootEval t₁ t₂) ∈ maximalIdeal (v.adicCompletionIntegers K))
-    (hι0 : W₀.iotaEval (W₀.thirdRootEval t₁ t₂) ≠ 0) :
+    (hT0 : W₀.thirdRootEval t₁ t₂ ≠ 0) :
     (.some _ _ (formalPoint_nonsingular hW hm h0) : W.Point) +
         .some _ _ (formalPoint_nonsingular hW hm' h0') =
-      .some _ _ (formalPoint_nonsingular hW hιm hι0) := by
+      .some _ _ (formalPoint_nonsingular hW (W₀.iotaEval_mem (W₀.thirdRootEval_mem hm hm'))
+        (W₀.iotaEval_ne_zero (W₀.thirdRootEval_mem hm hm') hT0)) := by
   have hTm := W₀.thirdRootEval_mem hm hm'
   have hslope := congr(($(W₀.slopeEval_mul_sub hm hm') : v.adicCompletion K))
   have hNc := congr(($(W₀.interceptEval_eq hm hm') : v.adicCompletion K))
@@ -183,7 +182,7 @@ private lemma formalPoint_add_of_x_ne {z z' : W₀.formalGroupLaw.Points}
   have hp := (W₀.add_apply_coe_eq_addEval z z').trans (W₀.addEval_eq hm hm')
   rw [formalPoint_of_param_ne_zero hW h0, formalPoint_of_param_ne_zero hW h0',
     formalPoint_of_param_ne_zero hW (hp ▸ hι0),
-    paramPoint_add hW hm hm' h0 h0' hx hT0 (W₀.iotaEval_mem hTm) hι0]
+    paramPoint_add hW hm hm' h0 h0' hx hT0]
   simp only [hp]
 
 end
@@ -431,11 +430,10 @@ lemma sub_negY_mul_sub {A : Type*} [CommRing A] {W' : Affine A} {x₁ y₁ x₂ 
 through the finite-difference identity, whose second factor is congruent to the partial
 derivative in `x` (nonvanishing by nonsingularity). -/
 private lemma exists_level_sub_mem_of_two_torsion {x₀ y₀ : v.adicCompletion K}
-    (h₀ : W.Nonsingular x₀ y₀) (hx₀ : Valued.v x₀ ≤ 1) (hψ0 : y₀ - W.negY x₀ y₀ = 0) :
+    (h₀ : W.Nonsingular x₀ y₀) (hx₀ : Valued.v x₀ ≤ 1) (hψ : y₀ = W.negY x₀ y₀) :
     ∃ s : ℕ, ∀ {x y : v.adicCompletion K} (h : W.Nonsingular x y),
       Valued.v (x - x₀) ≤ exp (-(s : ℤ)) → Valued.v (y - y₀) ≤ exp (-(s : ℤ)) →
       (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  have hψ : y₀ = W.negY x₀ y₀ := sub_eq_zero.mp hψ0
   obtain ⟨c, hc⟩ : ∃ c : ℤ,
       Valued.v (W.a₁ * y₀ - (3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄)) = exp c := by
     refine ⟨_, (exp_log ?_).symm⟩
@@ -454,12 +452,12 @@ private lemma exists_level_sub_mem_of_two_torsion {x₀ y₀ : v.adicCompletion 
 /-- The congruence level around a non-`2`-torsion base point: the slope numerator is
 dominated by `ψ = y₀ - negY x₀ y₀`. -/
 private lemma exists_level_sub_mem_of_ne_negY {x₀ y₀ : v.adicCompletion K}
-    (h₀ : W.Nonsingular x₀ y₀) (hx₀ : Valued.v x₀ ≤ 1) (hψ0 : y₀ - W.negY x₀ y₀ ≠ 0) :
+    (h₀ : W.Nonsingular x₀ y₀) (hx₀ : Valued.v x₀ ≤ 1) (hψ : y₀ ≠ W.negY x₀ y₀) :
     ∃ s : ℕ, ∀ {x y : v.adicCompletion K} (h : W.Nonsingular x y),
       Valued.v (x - x₀) ≤ exp (-(s : ℤ)) → Valued.v (y - y₀) ≤ exp (-(s : ℤ)) →
       (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
   obtain ⟨c, hc⟩ : ∃ c : ℤ, Valued.v (y₀ - W.negY x₀ y₀) = exp c :=
-    ⟨_, (exp_log (by simpa using hψ0)).symm⟩
+    ⟨_, (exp_log (by simpa [sub_eq_zero] using hψ)).symm⟩
   refine ⟨(1 - c).toNat, fun {x y} h hx hy ↦ ?_⟩
   have hlt : Valued.v (y - y₀) < Valued.v (y₀ - W.negY x₀ y₀) := by
     grw [hy, hc, exp_lt_exp]
@@ -483,9 +481,9 @@ private lemma exists_level_sub_mem {x₀ y₀ : v.adicCompletion K} (h₀ : W.No
     ∃ s : ℕ, ∀ {x y : v.adicCompletion K} (h : W.Nonsingular x y),
       Valued.v (x - x₀) ≤ exp (-(s : ℤ)) → Valued.v (y - y₀) ≤ exp (-(s : ℤ)) →
       (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  rcases eq_or_ne (y₀ - W.negY x₀ y₀) 0 with hψ0 | hψ0
-  · exact exists_level_sub_mem_of_two_torsion h₀ hx₀ hψ0
-  · exact exists_level_sub_mem_of_ne_negY h₀ hx₀ hψ0
+  rcases eq_or_ne y₀ (W.negY x₀ y₀) with hψ | hψ
+  · exact exists_level_sub_mem_of_two_torsion h₀ hx₀ hψ
+  · exact exists_level_sub_mem_of_ne_negY h₀ hx₀ hψ
 
 private lemma sfun_add {n : ℕ} {π : v.adicCompletionIntegers K} (hπ0 : π ≠ 0)
     (θ : W₀.formalGroupLaw.Points ≃+ filtration hW 0) {sfun : filtration hW n →
@@ -528,7 +526,7 @@ private lemma sfun_eval_injective {n : ℕ} {π : v.adicCompletionIntegers K}
   exact AddSubgroup.inclusion_injective _ (θ.symm.injective h2)
 
 private lemma exists_sfun_eval_eq {n : ℕ} {π : v.adicCompletionIntegers K} (hπ0 : π ≠ 0)
-    (hmax : maximalIdeal (v.adicCompletionIntegers K) = Ideal.span {π})
+    (hπ : π ∈ maximalIdeal (v.adicCompletionIntegers K))
     (θ : W₀.formalGroupLaw.Points ≃+ filtration hW 0)
     (hθ : ∀ (z : W₀.formalGroupLaw.Points) (m : ℕ),
       ((z () : v.adicCompletionIntegers K) ∈
@@ -549,7 +547,7 @@ private lemma exists_sfun_eval_eq {n : ℕ} {π : v.adicCompletionIntegers K} (h
   have hz : (z () : v.adicCompletionIntegers K) ∈
       maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) :=
     pow_succ (maximalIdeal (v.adicCompletionIntegers K)) n ▸
-      Ideal.mul_mem_mul (Ideal.pow_mem_pow (hmax ▸ Ideal.mem_span_singleton_self π) n) hsw
+      Ideal.mul_mem_mul (Ideal.pow_mem_pow hπ n) hsw
   have hsfun : sfun ⟨θ z, (hθ z n).mp hz⟩ = MvPSeries.eval (fun _ : Unit ↦ w) ehat :=
     mul_left_cancel₀ (pow_ne_zero n hπ0) <|
       (hseq _).symm.trans congr(↑($(θ.symm_apply_apply z) ()))
@@ -702,7 +700,8 @@ theorem exists_filtration_equiv (hW : W₀.map (algebraMap (v.adicCompletionInte
   · exact congr(MvPSeries.eval (fun _ : Unit ↦ $(sfun_add hπ0 θ hsmem hseq P Q)) lhat).trans
       (eval_scaledFC_add W₀.formalGroupLaw hadd (hsmem P) (hsmem Q))
   · exact sfun_eval_injective θ hl0 hel hsmem hseq (Subtype.ext_iff.mp h)
-  · exact (exists_sfun_eval_eq hπ0 hmax θ hθ he0 hle hseq hw).imp fun P ↦ Subtype.ext
+  · exact (exists_sfun_eval_eq hπ0 (hmax ▸ Ideal.mem_span_singleton_self π) θ hθ he0 hle hseq
+      hw).imp fun P ↦ Subtype.ext
 
 end WeierstrassCurve.Affine
 

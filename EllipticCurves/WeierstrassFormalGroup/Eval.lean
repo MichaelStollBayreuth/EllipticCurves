@@ -552,10 +552,12 @@ namespace WeierstrassCurve.Affine
 
 variable {F : Type*} [Field F] {W : Affine F}
 
-/-- An affine point `(x, y)` with `y ≠ 0` gives the solution `(-x/y, -1/y)` of the Weierstrass
-fixed-point equation in the `(t, w)`-chart. -/
-theorem wPoly_neg_div_of_equation {x y : F} (h : W.Equation x y) (hy : y ≠ 0) :
+/-- An affine point `(x, y)` gives the solution `(-x/y, -1/y)` of the Weierstrass fixed-point
+equation in the `(t, w)`-chart (for `y = 0` both sides are `0`). -/
+theorem wPoly_neg_div_of_equation {x y : F} (h : W.Equation x y) :
     W.wPoly (-x / y) (-1 / y) = -1 / y := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp [WeierstrassCurve.wPoly]
   rw [WeierstrassCurve.wPoly]
   linear_combination (norm := field) (W.equation_iff x y).mp h / y ^ 3
 
