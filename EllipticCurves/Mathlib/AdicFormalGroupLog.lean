@@ -295,7 +295,7 @@ private lemma coe_injective :
 private lemma exists_prime_mem_maximalIdeal [Finite (R ⧸ v.asIdeal)] :
     ∃ p : ℕ, p.Prime ∧
       (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K) := by
-  have hfin : Finite (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K)) :=
+  have : Finite (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K)) :=
     inferInstanceAs (Finite (ResidueField _))
   have := Fintype.ofFinite (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K))
   set p := ringChar (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K))

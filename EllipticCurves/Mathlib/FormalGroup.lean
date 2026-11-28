@@ -49,7 +49,7 @@ open IsDedekindDomain Polynomial WithZero
 ### General lemmas: characteristic `2`, units modulo `n`-th powers
 -/
 
-theorem ringChar_ne_two_of_two_ne_zero {R : Type*} [NonAssocRing R] (h : (2 : R) ≠ 0) :
+theorem ringChar_ne_two_of_two_ne_zero {R : Type*} [NonAssocSemiring R] (h : (2 : R) ≠ 0) :
     ringChar R ≠ 2 :=
   fun h' ↦ h <| by simpa [h'] using ringChar.Nat.cast_ringChar (R := R)
 
@@ -64,7 +64,7 @@ theorem surjective_map {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α 
 theorem injective_map_iff {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α →* β} {n : ℕ} :
     Function.Injective (map φ n) ↔
       ∀ u : αˣ, (∃ w : βˣ, Units.map φ u = w ^ n) → ∃ v : αˣ, u = v ^ n := by
-  simp [map, QuotientGroup.map_injective_iff, IsMemLE.le_iff_mem_imp_mem, eq_comm]
+  simp [map, QuotientGroup.map_injective_iff, IsMemLE.le_iff_mem_imp_mem, eq_comm (b := _ ^ n)]
 
 /-- The map on units modulo `n`-th powers induced by a homomorphism that is surjective on units
 is injective when every unit in the kernel is an `n`-th power. -/
