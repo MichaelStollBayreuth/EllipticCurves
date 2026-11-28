@@ -509,8 +509,7 @@ variable {K : Type*} [Field K] {f : K[X]}
 /-- The distinct monic irreducible factors of `f`, as an index type.
 
 Note that this is *not* defined via `normalizedFactors` (which would require `DecidableEq K`);
-membership in `normalizedFactors f` is characterized by
-`Polynomial.Factors.mem_normalizedFactors_iff`. -/
+membership in `normalizedFactors f` is characterized by `Polynomial.mem_normalizedFactors_iff`. -/
 abbrev Factors (f : K[X]) : Type _ := {p : K[X] // p.Monic ∧ Irreducible p ∧ p ∣ f}
 
 namespace Factors
@@ -538,21 +537,13 @@ lemma prime (p : f.Factors) : Prime (p : K[X]) := p.irreducible.prime
 lemma separable (hf : f.Separable) (p : f.Factors) : (p : K[X]).Separable :=
   hf.of_dvd p.dvd
 
-/-- Membership in `normalizedFactors` (with its normalization from `DecidableEq K`) is
-equivalent to being a monic irreducible factor. -/
-lemma mem_normalizedFactors_iff [DecidableEq K] (hf : f ≠ 0) {p : K[X]} :
-    p ∈ normalizedFactors f ↔ p.Monic ∧ Irreducible p ∧ p ∣ f := by
-  rw [UniqueFactorizationMonoid.mem_normalizedFactors_iff' hf]
-  exact ⟨fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₂ ▸ monic_normalize h₁.ne_zero, h₁, h₃⟩,
-    fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₂, h₁.normalize_eq_self, h₃⟩⟩
-
 lemma finite (hf : f ≠ 0) : Finite f.Factors := by
   classical
   have h : Finite {p : K[X] // p ∈ normalizedFactors f} :=
     (normalizedFactors f).finite_toSet.to_subtype
   exact .of_injective _
     (Subtype.impEmbedding _ (· ∈ normalizedFactors f)
-      fun p hp ↦ (mem_normalizedFactors_iff hf).mpr hp).injective
+      fun _ ↦ ((Polynomial.mem_normalizedFactors_iff hf).trans and_left_comm).mpr).injective
 
 lemma nonempty (hu : ¬ IsUnit f) : Nonempty f.Factors :=
   let ⟨p, hp⟩ := f.exists_monic_irreducible_factor hu
@@ -607,7 +598,7 @@ lemma associated_prod [Fintype f.Factors] (hsq : Squarefree f) :
   have hprod : ∏ p : f.Factors, (p : K[X]) =
       ∏ p : {p : K[X] // p ∈ (normalizedFactors f).toFinset}, (p : K[X]) :=
     Fintype.prod_equiv (Equiv.subtypeEquivRight fun p ↦ by
-        rw [Multiset.mem_toFinset, mem_normalizedFactors_iff hf]) _ _
+        rw [Multiset.mem_toFinset, Polynomial.mem_normalizedFactors_iff hf, and_left_comm]) _ _
       fun x ↦ by rw [Equiv.subtypeEquivRight_apply]
   have hcoe : ∏ p : {p : K[X] // p ∈ (normalizedFactors f).toFinset}, (p : K[X]) =
       ∏ p ∈ (normalizedFactors f).toFinset, p :=
@@ -647,7 +638,7 @@ lemma exists_dvd_map {L : Type*} [Field L] (σ : K →+* L) (hf : f ≠ 0)
     rwa [map_multiset_prod, coe_mapRingHom] at h2
   obtain ⟨g, hgmem, hgdvd⟩ := hq.exists_mem_multiset_dvd (hdvd.trans h1.symm.dvd)
   obtain ⟨p₀, hp₀, rfl⟩ := Multiset.mem_map.mp hgmem
-  exact ⟨⟨p₀, (mem_normalizedFactors_iff hf).mp hp₀⟩, hgdvd⟩
+  exact ⟨⟨p₀, ((Polynomial.mem_normalizedFactors_iff hf).trans and_left_comm).mp hp₀⟩, hgdvd⟩
 
 end Factors
 
