@@ -280,6 +280,10 @@ namespace QuotientGroup
 /-- The isomorphism between the quotient of a product by the image of the `n`-th power map and
 the product of the quotients by the images of the `n`-th power maps on the factors; the binary
 analogue of `QuotientGroup.mulEquivPiModRangePowMonoidHom`. -/
+@[to_additive addEquivProdModRangeNSMulAddMonoidHom
+  /-- The isomorphism between the quotient of a product by the image of the multiplication-by-`n`
+  map and the product of the quotients by the images of the multiplication-by-`n` maps on the
+  factors; the binary analogue of `QuotientAddGroup.addEquivPiModRangeNSMulAddMonoidHom`. -/]
 def mulEquivProdModRangePowMonoidHom (G H : Type*) [CommGroup G] [CommGroup H] (n : ℕ) :
     (G × H) ⧸ (powMonoidHom n).range ≃*
       (G ⧸ (powMonoidHom n).range) × (H ⧸ (powMonoidHom n).range) :=
@@ -295,15 +299,28 @@ def mulEquivProdModRangePowMonoidHom (G H : Type*) [CommGroup G] [CommGroup H] (
     exact ⟨fun ⟨w, hw⟩ ↦ ⟨⟨w.1, congrArg Prod.fst hw⟩, ⟨w.2, congrArg Prod.snd hw⟩⟩,
       fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ ⟨(a, b), Prod.ext ha hb⟩⟩
 
+@[to_additive (attr := simp) addEquivProdModRangeNSMulAddMonoidHom_apply]
+lemma mulEquivProdModRangePowMonoidHom_apply {G H : Type*} [CommGroup G] [CommGroup H] (n : ℕ)
+    (x : G × H) :
+    mulEquivProdModRangePowMonoidHom G H n ↑x = (↑x.1, ↑x.2) :=
+  rfl
+
 end QuotientGroup
 
 namespace Units.ModPow
 
 /-- Taking `n`-th power classes of units commutes with binary products. -/
+@[to_additive prodEquiv
+  /-- Taking additive units modulo `n`-th multiples commutes with binary products. -/]
 def prodEquiv (A B : Type*) [CommMonoid A] [CommMonoid B] (n : ℕ) :
     Units.ModPow (A × B) n ≃* Units.ModPow A n × Units.ModPow B n :=
   (QuotientGroup.congr _ _ _ (MulEquiv.prodUnits.map_range_powMonoidHom n)).trans
     (QuotientGroup.mulEquivProdModRangePowMonoidHom Aˣ Bˣ n)
+
+@[to_additive (attr := simp) prodEquiv_mk]
+lemma prodEquiv_mk {A B : Type*} [CommMonoid A] [CommMonoid B] (n : ℕ) (u : (A × B)ˣ) :
+    prodEquiv A B n ↑u = (↑(MulEquiv.prodUnits u).1, ↑(MulEquiv.prodUnits u).2) :=
+  rfl
 
 end Units.ModPow
 
