@@ -10,10 +10,12 @@ public import Mathlib
 /-!
 # Finite algebras over Henselian local rings (vendored from FLT)
 
-This file is vendored (with light adaptation: single file, no module system) from the FLT
-project, https://github.com/ImperialCollegeLondon/FLT, files
-`FLT/HenselianLocalRing/{Stuff, Finite}.lean`, by Andrew Yang. The third file of that
-development, `EtaleDecomposition.lean`, is in Mathlib (`Mathlib.RingTheory.Etale.QuasiFinite`).
+This file is vendored, with light adaptation, from the FLT project,
+https://github.com/ImperialCollegeLondon/FLT, files `FLT/HenselianLocalRing/{Stuff, Finite}.lean`,
+by Andrew Yang. It keeps the part of that development which this project uses; the results of
+`Finite.lean` on étale algebras over a Henselian local ring (lifting and uniqueness of maps with
+given residue-field map) are left out. The third file, `EtaleDecomposition.lean`, is in Mathlib
+(`Mathlib.RingTheory.Etale.QuasiFinite`).
 
 Main results (Stacks project, tag 04GH):
 
@@ -75,24 +77,6 @@ lemma IsIdempotentElem.ker_toCorner
   · simpa [Ideal.span_le, sub_eq_zero, -FaithfulSMul.ker_algebraMap_eq_bot] using!
       Subtype.ext he.eq.symm
 
-lemma Ideal.isRadical_ker {R S : Type*} [CommRing R] [CommRing S] [IsReduced S] (f : R →+* S) :
-    (RingHom.ker f).IsRadical := by
-  simpa [IsRadical, le_iff_mem_imp_mem, Ideal.mem_radical_iff] using
-    fun _ _ ↦ eq_zero_of_pow_eq_zero
-
-lemma Ideal.IsRadical.pow_mem_iff {R : Type*} [CommRing R] {I : Ideal R} (hI : I.IsRadical)
-    {x : R} {n : ℕ} (hn : n ≠ 0) :
-    x ^ n ∈ I ↔ x ∈ I :=
-  ⟨fun h ↦ hI ⟨_, h⟩, (Ideal.pow_mem_of_mem _ · _ hn.bot_lt)⟩
-
-lemma Algebra.FormallyUnramified.isField_of_isLocalRing
-    (R S : Type*) [Field R] [CommRing S] [Algebra R S]
-    [Algebra.EssFiniteType R S] [Algebra.FormallyUnramified R S] [IsLocalRing S] : IsField S :=
-  have := finite_of_free R S
-  have := IsArtinianRing.of_finite R S
-  have := isReduced_of_field R S
-  IsArtinianRing.isField_of_isReduced_of_isLocalRing _
-
 /-! ### From `FLT/HenselianLocalRing/Finite.lean` -/
 
 /-! # Finite extensions of henselian local rings are products of henselian local rings -/
@@ -114,26 +98,6 @@ open Polynomial TensorProduct KaehlerDifferential
 open nonZeroDivisors
 
 attribute [ext high] Ideal.Quotient.algHom_ext
-
-lemma Ideal.isMaximal_of_isMaximal_under_of_formallyUnramified
-    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [Algebra.EssFiniteType R S] [Algebra.FormallyUnramified R S]
-    (I : Ideal S) [I.IsPrime] (hI : (I.under R).IsMaximal) : I.IsMaximal := by
-  let Q := I.under R
-  obtain ⟨J, hJ, hIJ⟩ := Ideal.exists_le_maximal I (Ideal.IsPrime.ne_top inferInstance)
-  have : J.LiesOver Q := ⟨Ideal.IsMaximal.eq_of_le hI (Ideal.IsPrime.ne_top inferInstance)
-    (Ideal.comap_mono hIJ)⟩
-  suffices J ≤ I from this.antisymm hIJ ▸ hJ
-  refine ((PrimeSpectrum.primesOverOrderIsoFiber R S Q).le_iff_le
-    (x := ⟨J, inferInstance, inferInstance⟩)
-    (y := ⟨I, inferInstance, inferInstance⟩)).mp ?_
-  let : Module.Free Q.ResidueField (Q.ResidueField ⊗[R] S) := .of_divisionRing ..
-  have := Algebra.FormallyUnramified.finite_of_free Q.ResidueField (Q.ResidueField ⊗[R] S)
-  have : IsArtinianRing (Q.ResidueField ⊗[R] S) := .of_finite Q.ResidueField _
-  rw [← PrimeSpectrum.asIdeal_le_asIdeal]
-  refine (Ideal.IsMaximal.eq_of_le (Ideal.IsPrime.isMaximal' (R := Q.ResidueField ⊗[R] S)
-    inferInstance) (Ideal.IsPrime.ne_top inferInstance) ?_).ge
-  rwa [PrimeSpectrum.asIdeal_le_asIdeal, OrderIso.le_iff_le]
 
 /-- **Hensel's lemma** for a standard étale pair `P` over a Henselian local ring `R`: a point of
 `P` over the residue field lifts to a point of `P` over `R` (by the residue-field form of
@@ -401,127 +365,5 @@ instance {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [IsLocalRing R]
   have : IsLocalHom (Ideal.Quotient.mk (RingHom.ker (algebraMap R S))) :=
     .of_surjective _ Ideal.Quotient.mk_surjective
   exact RingHom.isLocalHom_comp (algebraMap R S).kerLift (Ideal.Quotient.mk _)
-
-lemma HenselianLocalRing.exist_residueFieldMap_eq_of_etale {A B : Type*}
-    [CommRing A] [IsLocalRing A] [Algebra R A]
-      [IsLocalHom (algebraMap R A)] [Algebra.Etale R A]
-    [CommRing B] [IsLocalRing B] [Algebra R B] [Module.Finite R B]
-    (f : 𝓀[A] →ₐ[𝓀[R]] 𝓀[B]) :
-    ∃ (g : A →ₐ[R] B) (_ : IsLocalHom g.toRingHom), ResidueField.map g.toRingHom = f.toRingHom := by
-  have : HenselianLocalRing B := .of_finite (R := R)
-  let f' : B ⊗[R] A →ₐ[B] 𝓀[B] :=
-    Algebra.TensorProduct.lift (Algebra.ofId _ _)
-      ((f.restrictScalars R).comp <| IsScalarTower.toAlgHom _ _ _) fun _ _ ↦ .all _ _
-  obtain ⟨g, hg⟩ := exists_lift_of_to_ResidueField f'
-  let g' := (g.restrictScalars R).comp Algebra.TensorProduct.includeRight
-  have H (x : _) : residue B (g' x) = f (residue _ x) := by
-    trans f' (1 ⊗ₜ x)
-    · exact congr($hg (1 ⊗ₜ x)).symm
-    · simp [f']
-  have : IsLocalHom g'.toRingHom := by
-    refine ⟨fun x hx ↦ ?_⟩
-    rw [← residue_ne_zero_iff_isUnit] at hx
-    simpa [H, f'] using hx
-  refine ⟨g', this, ?_⟩
-  ext x
-  obtain ⟨x, rfl⟩ := residue_surjective x
-  simp [ResidueField.map_residue, H]
-
-lemma IsLocalRing.eq_of_eval_derivative_notMem
-    (p : R[X]) (a b : R) (ha : p.eval a = 0) (hb : p.eval b = 0) (hab : a - b ∈ 𝓂[R])
-    (ha' : p.derivative.eval a ∉ 𝓂[R]) : a = b := by
-  obtain ⟨c, hc⟩ : ∃ c, c * (b - a) * (b - a) + eval a (derivative p) * (b - a) = 0 := by
-    have : (taylor a p).eval (b - a) = 0 := by
-      rw [taylor_eval]; simp [hb]
-    rw [eval_eq_sum_range' (n := (taylor (b - a) p).natDegree + 2),
-      Finset.sum_range_succ',  Finset.sum_range_succ'] at this
-    · simp only [natDegree_taylor, pow_add, pow_one, ← mul_assoc, ← Finset.sum_mul, zero_add,
-        taylor_coeff_one, taylor_coeff_zero, ha, pow_zero, mul_one, add_zero] at this
-      exact ⟨_, this⟩
-    · simp
-  have hc' : IsUnit (c * (b - a) + eval a (derivative p)) := by
-    rwa [← @not_not (IsUnit _), ← mem_nonunits_iff, ← mem_maximalIdeal,
-      Ideal.add_mem_iff_right]
-    exact Ideal.mul_mem_left _ _ (sub_mem_comm_iff.mpr hab)
-  rwa [← add_mul, hc'.mul_right_eq_zero, sub_eq_zero, eq_comm] at hc
-
-lemma HenselianLocalRing.eq_of_toAlgHom_residueField_comp_eq_of_isStandardEtale
-    {A : Type*} [CommRing A] [Algebra R A] [Algebra.IsStandardEtale R A] (f₁ f₂ : A →ₐ[R] R)
-    (H : (IsScalarTower.toAlgHom _ _ (ResidueField R)).comp f₁ =
-      (IsScalarTower.toAlgHom _ _ _).comp f₂) : f₁ = f₂ := by
-  obtain ⟨𝓟⟩ := Algebra.IsStandardEtale.nonempty_standardEtalePresentation (R := R) (S := A)
-  apply 𝓟.hom_ext
-  apply IsLocalRing.eq_of_eval_derivative_notMem 𝓟.f
-  · rw [← coe_aeval_eq_eval, aeval_algHom_apply, 𝓟.hasMap.1, map_zero]
-  · rw [← coe_aeval_eq_eval, aeval_algHom_apply, 𝓟.hasMap.1, map_zero]
-  · rw [← residue_eq_zero_iff, map_sub, sub_eq_zero]
-    exact congr($H _)
-  · rw [← coe_aeval_eq_eval, aeval_algHom_apply]
-    simpa using 𝓟.hasMap.isUnit_derivative_f.map f₁
-
-lemma HenselianLocalRing.eq_of_toAlgHom_residueField_comp_eq
-    {A : Type*} [CommRing A] [Algebra R A] [Algebra.Etale R A] (f₁ f₂ : A →ₐ[R] R)
-    (H : (IsScalarTower.toAlgHom _ _ (ResidueField R)).comp f₁ =
-      (IsScalarTower.toAlgHom _ _ _).comp f₂) : f₁ = f₂ := by
-  let P := RingHom.ker ((IsScalarTower.toAlgHom R R 𝓀[R]).comp f₁).toRingHom
-  have : P.IsPrime := RingHom.ker_isPrime _
-  obtain ⟨r, hrP, _⟩ := Algebra.IsEtaleAt.exists_isStandardEtale (R := R) P
-  have hf₁ : IsUnit (f₁ r) := by
-    rw [← residue_ne_zero_iff_isUnit]
-    exact hrP
-  have hf₂ : IsUnit (f₂ r) := by
-    rw [← residue_ne_zero_iff_isUnit]
-    refine congr($H r).symm.trans_ne hrP
-  have : IsLocalization.liftAlgHom (S := Localization.Away r) (f := f₁) (M := .powers r)
-        (by simp [Submonoid.mem_powers_iff, hf₁.pow _]) =
-      IsLocalization.liftAlgHom (f := f₂) (M := .powers r)
-        (by simp [Submonoid.mem_powers_iff, hf₂.pow _]) := by
-    apply eq_of_toAlgHom_residueField_comp_eq_of_isStandardEtale
-    apply IsLocalization.algHom_ext (.powers r)
-    ext x
-    simpa [Algebra.algHom] using congr($H x)
-  ext x
-  simpa using congr($this (algebraMap _ _ x))
-
-lemma HenselianLocalRing.eq_of_residueFieldMap_eq {A B : Type*}
-    [CommRing A] [IsLocalRing A] [Algebra R A]
-    [Algebra.Etale R A]
-    [CommRing B] [IsLocalRing B] [Algebra R B] [Module.Finite R B]
-    (f₁ f₂ : A →ₐ[R] B) [IsLocalHom f₁.toRingHom] [IsLocalHom f₂.toRingHom]
-    (H : ResidueField.map f₁.toRingHom = ResidueField.map f₂.toRingHom) : f₁ = f₂ := by
-  have : HenselianLocalRing B := .of_finite (R := R)
-  have := eq_of_toAlgHom_residueField_comp_eq (R := B) (A := B ⊗[R] A)
-    (Algebra.TensorProduct.lift (Algebra.ofId _ _) f₁ fun _ _ ↦ .all _ _)
-    (Algebra.TensorProduct.lift (Algebra.ofId _ _) f₂ fun _ _ ↦ .all _ _)
-    (by ext a; simpa using congr($H (algebraMap _ _ a)))
-  ext x
-  simpa using congr($this (1 ⊗ₜ x))
-
-lemma HenselianLocalRing.exist_algEquiv_residueFieldMap_eq_of_etale
-    {R A B : Type*} [CommRing R] [HenselianLocalRing R]
-    [CommRing A] [IsLocalRing A] [Algebra R A]
-    [Module.Finite R A] [Algebra.Etale R A]
-    [CommRing B] [IsLocalRing B] [Algebra R B] [Module.Finite R B] [Algebra.Etale R B]
-    (f : 𝓀[A] ≃ₐ[𝓀[R]] 𝓀[B]) :
-    ∃ (g : A ≃ₐ[R] B) (_ : IsLocalHom g.toRingHom), ResidueField.map g.toRingHom = f.toRingHom := by
-  obtain ⟨φ, hφ, hφ'⟩ := exist_residueFieldMap_eq_of_etale f.toAlgHom
-  obtain ⟨ψ, hψ, hψ'⟩ := exist_residueFieldMap_eq_of_etale f.symm.toAlgHom
-  have : φ.comp ψ = .id _ _ := by
-    have : IsLocalHom (AlgHom.id R B).toRingHom := by dsimp; infer_instance
-    have : IsLocalHom (φ.comp ψ).toRingHom := by
-      dsimp [AlgHom.comp_toRingHom] at hφ hψ ⊢; exact RingHom.isLocalHom_comp _ _
-    apply eq_of_residueFieldMap_eq
-    dsimp [AlgHom.comp_toRingHom] at hφ hψ ⊢ hφ' hψ'
-    simp only [ResidueField.map_comp, ResidueField.map_id, *]
-    ext; simp
-  have : ψ.comp φ = .id _ _ := by
-    have : IsLocalHom (AlgHom.id R A).toRingHom := by dsimp; infer_instance
-    have : IsLocalHom (ψ.comp φ).toRingHom := by
-      dsimp [AlgHom.comp_toRingHom] at hφ hψ ⊢; exact RingHom.isLocalHom_comp _ _
-    apply eq_of_residueFieldMap_eq
-    dsimp [AlgHom.comp_toRingHom] at hφ hψ ⊢ hφ' hψ'
-    simp only [ResidueField.map_comp, ResidueField.map_id, *]
-    ext; simp
-  exact ⟨.ofAlgHom φ ψ ‹_› ‹_›, _, hφ'⟩
 
 end
