@@ -377,24 +377,13 @@ lemma mem_unitsNDivisible {n : ℕ} {u : Kˣ} :
   rw [unitsNDivisible, Subgroup.mem_comap, mem_nDivisible]
   simp only [coe_toPrincipalIdeal]
 
-/-- The restriction of `toPrincipalIdeal` to `FractionalIdeal.unitsNDivisible`, into the
-`n`-divisible subgroup. -/
-def unitsNDivisibleToNDivisible (n : ℕ) :
-    unitsNDivisible R K n →* nDivisible R K n :=
-  (toPrincipalIdeal R K).restrict fun _ hx ↦ hx
-
-@[simp] lemma coe_unitsNDivisibleToNDivisible (n : ℕ) (u : unitsNDivisible R K n) :
-    (unitsNDivisibleToNDivisible R K n u : (FractionalIdeal R⁰ K)ˣ) =
-      toPrincipalIdeal R K (u : Kˣ) := rfl
-
 /-- The `n`-th-root class map: the class of the `n`-th root of the principal ideal `(u)`. -/
 noncomputable def nthRootClass (n : ℕ) : unitsNDivisible R K n →* ClassGroup R :=
-  (ClassGroup.mk K).comp ((nthRootHom R K n).comp (unitsNDivisibleToNDivisible R K n))
+  (ClassGroup.mk K).comp ((nthRootHom R K n).comp ((toPrincipalIdeal R K).subgroupComap _))
 
 @[simp]
 lemma nthRootClass_apply (n : ℕ) (u : unitsNDivisible R K n) :
-    nthRootClass R K n u =
-      ClassGroup.mk K (nthRootHom R K n (unitsNDivisibleToNDivisible R K n u)) :=
+    nthRootClass R K n u = ClassGroup.mk K (nthRootHom R K n ⟨toPrincipalIdeal R K u, u.prop⟩) :=
   rfl
 
 variable {R K} in
@@ -404,8 +393,8 @@ lemma nthRootClass_eq_one_iff {n : ℕ} (hn : n ≠ 0) {u : unitsNDivisible R K 
     nthRootClass R K n u = 1 ↔
       ∃ (a : Rˣ) (w : Kˣ), (u : Kˣ) = Units.map (algebraMap R K : R →* K) a * w ^ n := by
   simp_rw [nthRootClass_apply, ClassGroup.mk_eq_one_iff_exists, eq_comm (b := nthRootHom _ _ _ _),
-    nthRootHom_eq_iff hn, coe_unitsNDivisibleToNDivisible, eq_comm (b := toPrincipalIdeal R K u),
-    ← map_pow, toPrincipalIdeal_eq_toPrincipalIdeal_iff]
+    nthRootHom_eq_iff hn, eq_comm (b := toPrincipalIdeal R K u), ← map_pow,
+    toPrincipalIdeal_eq_toPrincipalIdeal_iff]
   exact exists_comm
 
 /-- **Exactness of the fundamental sequence on the right**: the image of the `n`-th-root class
