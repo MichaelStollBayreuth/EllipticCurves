@@ -132,24 +132,19 @@ theorem Group.fg_of_fg_ker_of_fg_range {G H : Type*} [Group G] [Group H] (φ : G
   rw [← MonoidHom.range_eq_map, ← hT, MonoidHom.map_closure, Set.image_union]
   exact Subgroup.closure_mono (hTV.trans Set.subset_union_left)
 
+/-- If `K` is a finite subgroup not contained in `H`, then `H ⊓ K` is at most half of `K`. -/
+theorem Subgroup.two_mul_card_inf_le_card_of_not_le {G : Type*} [Group G] {H K : Subgroup G}
+    [Finite K] (h : ¬ K ≤ H) : 2 * Nat.card (H ⊓ K : Subgroup G) ≤ Nat.card K := by
+  rw [← H.relIndex_mul_card K]
+  gcongr
+  exact (H.subgroupOf K).one_lt_index_of_ne_top (mt Subgroup.subgroupOf_eq_top.mp h)
+
 /-- If a finite subgroup `X` contains an element on which `φ` does not vanish, then
 `X ∩ ker φ` is at most half of `X`. -/
 theorem Subgroup.two_mul_card_inf_ker_le {G H : Type*} [Group G] [Group H] {X : Subgroup G}
     [Finite X] (φ : G →* H) {x : G} (hx : x ∈ X) (hφx : φ x ≠ 1) :
-    2 * Nat.card (X ⊓ φ.ker : Subgroup G) ≤ Nat.card X := by
-  set ψ := φ.comp X.subtype
-  have : Finite ψ.range := Finite.of_surjective _ ψ.rangeRestrict_surjective
-  have hker : Nat.card ψ.ker = Nat.card (X ⊓ φ.ker : Subgroup G) :=
-    Nat.card_congr ⟨fun a ↦ ⟨a.val, a.val.prop, a.prop⟩, fun a ↦ ⟨⟨a.val, a.prop.1⟩, a.prop.2⟩,
-      fun a ↦ rfl, fun a ↦ rfl⟩
-  have hrange : 2 ≤ Nat.card ψ.range := by
-    have : Nontrivial ψ.range :=
-      ⟨1, ⟨ψ ⟨x, hx⟩, MonoidHom.mem_range.mpr ⟨⟨x, hx⟩, rfl⟩⟩,
-        fun hc ↦ hφx (Subtype.ext_iff.mp hc).symm⟩
-    exact Finite.one_lt_card
-  calc 2 * Nat.card (X ⊓ φ.ker : Subgroup G) = 2 * Nat.card ψ.ker := by rw [hker]
-    _ ≤ Nat.card ψ.range * Nat.card ψ.ker := Nat.mul_le_mul_right _ hrange
-    _ = Nat.card X := by rw [mul_comm]; exact Subgroup.card_ker_mul_card_range ψ
+    2 * Nat.card (X ⊓ φ.ker : Subgroup G) ≤ Nat.card X :=
+  inf_comm X φ.ker ▸ Subgroup.two_mul_card_inf_le_card_of_not_le fun hle ↦ hφx (hle hx)
 
 lemma AddMonoidHom.ker_nsmulAddMonoidHom {G : Type*} [AddCommGroup G] [HasUniqueDiv G] {n : ℕ}
     (hn : n ≠ 0) : (nsmulAddMonoidHom (α := G) n).ker = ⊥ :=
