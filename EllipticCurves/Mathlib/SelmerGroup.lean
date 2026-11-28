@@ -88,6 +88,8 @@ is the `n`-torsion subgroup (`IsDedekindDomain.range_toSClassGroup`), as the seq
 * `IsDedekindDomain.finite_selmerGroup`: **the main result**, `K(S,n)` is finite.
 * `IsDedekindDomain.finite_selmerGroupOfEquiv`: the Selmer group of a finite étale algebra is
   finite.
+* `IsDedekindDomain.selmerGroup.fromUnitLift_surjective`: over a discrete valuation ring `B`
+  with fraction field `L`, every class in the Selmer group `L(∅,n)` comes from a unit of `B`.
 -/
 
 @[expose] public section
@@ -387,6 +389,34 @@ lemma coe_unitsEquivEmptyUnit (a : Rˣ) :
     ((unitsEquivEmptyUnit R K a : ↥((∅ : Set (HeightOneSpectrum R)).unit K)) : Kˣ) =
       Units.map (algebraMap R K : R →* K) a :=
   Units.ext rfl
+
+variable {K} in
+@[simp] lemma selmerGroup.coe_fromUnitLift_mk {n : ℕ} [Fact (0 < n)] (u : Rˣ) :
+    (fromUnitLift (K := K) (u : Units.ModPow R n) : Units.ModPow K n) =
+      Units.map (algebraMap R K : R →* K) u :=
+  rfl
+
+/-- Over a discrete valuation ring, every class in `L(∅, n)` comes from a unit: a representative
+of valuation `n * k`, divided by the `n`-th power of an element of valuation `k`, is a unit.
+Together with Mathlib's `IsDedekindDomain.selmerGroup.fromUnitLift_injective`, this makes
+`IsDedekindDomain.selmerGroup.fromUnitLift` bijective. -/
+theorem selmerGroup.fromUnitLift_surjective {B : Type*} [CommRing B]
+    [IsDomain B] [IsDiscreteValuationRing B] {L : Type*} [Field L] [Algebra B L]
+    [IsFractionRing B L] {n : ℕ} [Fact (0 < n)] :
+    Function.Surjective (@fromUnitLift B _ _ L _ _ _ n _) := by
+  intro x
+  obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective x.val
+  obtain ⟨k, hk⟩ : (n : ℤ) ∣
+      Multiplicative.toAdd ((IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero u) := by
+    rw [← HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, hu]
+    exact x.prop (IsDiscreteValuationRing.maximalIdeal B) (Set.notMem_empty _)
+  obtain ⟨w, hw⟩ :=
+    (IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero_surjective L (.ofAdd k)
+  obtain ⟨b, hb⟩ := IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one (A := B)
+    (x := u * (w ^ n)⁻¹) (Multiplicative.toAdd.injective (by simp [hk, hw]))
+  refine ⟨QuotientGroup.mk b, Subtype.ext ?_⟩
+  rw [coe_fromUnitLift_mk, hb, ← hu, Units.ModPow.mk_eq_mk_iff]
+  exact ⟨w⁻¹, by rw [inv_pow]⟩
 
 /-- **Dirichlet's `S`-unit theorem**, weak form: if `Rˣ` is finitely generated and `S` is finite,
 then the group of `S`-units is finitely generated.

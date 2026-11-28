@@ -101,39 +101,6 @@ theorem HenselianLocalRing.card_modPow_two {A : Type*} [CommRing A] [HenselianLo
 end Henselian
 
 /-!
-### Units of a discrete valuation ring and the Selmer group `L(∅, n)`
--/
-
-@[simp] lemma IsDedekindDomain.selmerGroup.coe_fromUnitLift_mk {R : Type*} [CommRing R]
-    [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {n : ℕ}
-    [Fact (0 < n)] (u : Rˣ) :
-    (fromUnitLift (K := K) (u : Units.ModPow R n) : Units.ModPow K n) =
-      Units.map (algebraMap R K : R →* K) u :=
-  rfl
-
-/-- Over a discrete valuation ring, every class in `L(∅, n)` comes from a unit: a representative
-of valuation `n * k`, divided by the `n`-th power of an element of valuation `k`, is a unit.
-Together with Mathlib's `IsDedekindDomain.selmerGroup.fromUnitLift_injective`, this makes
-`IsDedekindDomain.selmerGroup.fromUnitLift` bijective. -/
-theorem IsDedekindDomain.selmerGroup.fromUnitLift_surjective {B : Type*} [CommRing B]
-    [IsDomain B] [IsDiscreteValuationRing B] {L : Type*} [Field L] [Algebra B L]
-    [IsFractionRing B L] {n : ℕ} [Fact (0 < n)] :
-    Function.Surjective (@fromUnitLift B _ _ L _ _ _ n _) := by
-  intro x
-  obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective x.val
-  obtain ⟨k, hk⟩ : (n : ℤ) ∣
-      Multiplicative.toAdd ((IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero u) := by
-    rw [← HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, hu]
-    exact x.prop (IsDiscreteValuationRing.maximalIdeal B) (Set.notMem_empty _)
-  obtain ⟨w, hw⟩ :=
-    (IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero_surjective L (.ofAdd k)
-  obtain ⟨b, hb⟩ := IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one (A := B)
-    (x := u * (w ^ n)⁻¹) (Multiplicative.toAdd.injective (by simp [hk, hw]))
-  refine ⟨QuotientGroup.mk b, Subtype.ext ?_⟩
-  rw [coe_fromUnitLift_mk, hb, ← hu, Units.ModPow.mk_eq_mk_iff]
-  exact ⟨w⁻¹, by rw [inv_pow]⟩
-
-/-!
 ### The integral closure of `𝒪_v` in a finite separable extension of `K_v`
 
 Since `𝒪_v` is Henselian, its integral closure `B` in a finite separable extension `L` of
