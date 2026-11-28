@@ -376,6 +376,20 @@ lemma neg_one_mem_selmerGroupA : (QuotientGroup.mk (-1 : W.Aˣ) : W.M) ∈ W.sel
   rw [h1]
   simp
 
+open Module in
+/-- The everywhere-unramified `2`-Selmer group of a field factor of `W.A` has at most
+`#(𝒪ˣ/(𝒪ˣ)²) = 2 ^ (rank + 1)` elements when the factor's ring of integers `𝒪` has trivial
+class group, where `rank` is the unit rank of `𝒪`. -/
+theorem card_selmerGroupFactor_empty_le [CharZero K] (p : W.f.Factors)
+    [Subsingleton (ClassGroup (W.ringOfIntegersFactor R p))]
+    [IsMulFG (W.ringOfIntegersFactor R p)ˣ] :
+    Nat.card (W.selmerGroupFactor R ∅ p) ≤
+      2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor R p)ˣ) + 1) := by
+  have : CharZero (AdjoinRoot (p : K[X])) :=
+    charZero_of_injective_algebraMap (algebraMap K (AdjoinRoot (p : K[X]))).injective
+  rw [selmerGroupFactor, selmerGroupAbove_empty, ← Units.card_modPow_two _ (by simp)]
+  exact card_selmerGroup_empty_le (AdjoinRoot (p : K[X])) 2
+
 variable [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor R p))]
   [(p : W.f.Factors) → IsMulFG (W.ringOfIntegersFactor R p)ˣ]
 

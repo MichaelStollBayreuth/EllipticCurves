@@ -1222,20 +1222,6 @@ theorem finite_selmerGroup₂
   exact Finite.of_injective _ (Subgroup.inclusion_injective hle)
 
 open Module in
-/-- The everywhere-unramified `2`-Selmer group of a field factor of `W.A` has at most
-`#(𝒪ˣ/(𝒪ˣ)²) = 2 ^ (rank + 1)` elements when the factor's ring of integers `𝒪` has trivial
-class group, where `rank` is the unit rank of `𝒪`. -/
-theorem card_selmerGroupFactor_empty_le (R : Type*) [CommRing R] [IsDedekindDomain R]
-    [Algebra R F] [IsFractionRing R F] (p : W.f.Factors)
-    [Subsingleton (ClassGroup (W.ringOfIntegersFactor R p))]
-    [IsMulFG (W.ringOfIntegersFactor R p)ˣ] :
-    Nat.card (W.selmerGroupFactor R ∅ p) ≤
-      2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor R p)ˣ) + 1) := by
-  have : CharZero (𝕃 p) := charZero_of_injective_algebraMap (algebraMap F (𝕃 p)).injective
-  rw [selmerGroupFactor, selmerGroupAbove_empty, ← Units.card_modPow_two _ (by simp)]
-  exact card_selmerGroup_empty_le (𝕃 p) 2
-
-open Module in
 open scoped Classical in
 /-- **The Selmer group bound from trivial class groups**: if
 `WeierstrassCurve.Affine.discBadPrimes` is empty (e.g. an integral model with squarefree
