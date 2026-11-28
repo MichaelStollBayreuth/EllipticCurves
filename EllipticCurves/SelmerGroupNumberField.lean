@@ -469,8 +469,7 @@ private lemma units_map_localFactorEmb_projFactor (p : W.f.Factors)
 private lemma localRes_mem_selmerGroupA_iff (S : Set (HeightOneSpectrum 𝒪_[v])) (a : W.Aˣ) :
     W.localRes F_[v] (QuotientGroup.mk a) ∈ 𝕎[v].selmerGroupA 𝒪_[v] S ↔
     ∀ (q : 𝕎[v].f.Factors)
-      (w' : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)),
-      w' ∉ HeightOneSpectrum.primesAbove 𝒪_[v] (𝕎[v].ringOfIntegersFactor 𝒪_[v] q) S →
+      (w' : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)), w'.under 𝒪_[v] ∉ S →
       (2 : ℤ) ∣ Multiplicative.toAdd (w'.valuationOfNeZero
         (Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
           (Units.map (W.mapA F_[v]).toMonoidHom a))) := by
@@ -864,8 +863,7 @@ theorem localRes_mem_selmerGroupA {v : HeightOneSpectrum (𝓞 F)}
     (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq) (W.integerMapOfDvd v hq)
     (W.algebraMap_comp_integerMapOfDvd v hq) w (W.comap_integerMapOfDvd_ne_bot v hq w) _
     (hm p _ fun hmem ↦ hv ?_)
-  rw [← W.under_comapOfNeBot_integerMapOfDvd v hq w]
-  exact (HeightOneSpectrum.mem_primesAbove_iff (𝓞 F) _ _ _).mp hmem
+  rwa [← W.under_comapOfNeBot_integerMapOfDvd v hq w]
 
 /-- Semilocal comparison, local to global: a square class that localizes to an unramified
 class at every finite place is `S`-unramified.
@@ -880,11 +878,10 @@ theorem mem_selmerGroupA_of_forall_localRes {S : Set (HeightOneSpectrum (𝓞 F)
   obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective _ m
   simp only [QuotientGroup.mk'_apply]
   rw [mem_selmerGroupA_unit_iff]
-  intro p w hw
-  have hv : w.under (𝓞 F) ∉ S := W.under_notMem_of_notMem_primesAbove (𝓞 F) p hw
+  intro p w hv
   refine W.dvd_toAdd_valuationOfNeZero_of_localFactor (w.under (𝓞 F)) p w a ?_
-  refine (W.localRes_mem_selmerGroupA_iff (w.under (𝓞 F)) _ a).mp (hm _ hv) _ _ fun hc ↦ ?_
-  exact Set.notMem_empty _ ((HeightOneSpectrum.mem_primesAbove_iff _ _ _ _).mp hc)
+  exact (W.localRes_mem_selmerGroupA_iff (w.under (𝓞 F)) _ a).mp (hm _ hv) _ _
+    (Set.notMem_empty _)
 
 /-!
 ### The size of the local images
@@ -1020,7 +1017,7 @@ private lemma card_selmerGroupFactor (h2 : (2 : 𝓞 F) ∉ v.asIdeal) (q : 𝕎
       (AdjoinRoot (q : F_[v][X])) :=
     isFractionRing_ringOfIntegersFactor (W := 𝕎[v]) 𝒪_[v] q
   -- identify the factor Selmer group with `L(∅, 2)` and count via the interface statement
-  rw [selmerGroupFactor, HeightOneSpectrum.primesAbove_empty]
+  rw [selmerGroupFactor, Set.preimage_empty]
   exact HeightOneSpectrum.card_selmerGroup_integralClosure (K := F) v
     (AdjoinRoot (q : F_[v][X])) h2
 

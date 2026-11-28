@@ -30,8 +30,8 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   `Valuation.map_sq_add_mul_add_of_one_lt` is the quadratic case, for any ring and a valuation
   with values in a monoid.
 * `IsDedekindDomain.HeightOneSpectrum.finite_setOf_valuation_ne_one`,
-  `IsDedekindDomain.HeightOneSpectrum.primesAbove` and its finiteness
-  `IsDedekindDomain.HeightOneSpectrum.primesAbove_finite`,
+  `IsDedekindDomain.HeightOneSpectrum.finite_preimage_under` (finitely many primes lie above a
+  finite set of primes),
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_iff`,
   `IsDedekindDomain.HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log`,
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective`,
@@ -589,50 +589,22 @@ open IsDedekindDomain
 
 variable (R : Type*) [CommRing R] (B : Type*) [CommRing B] [Algebra R B]
 
-/-- The primes of `B` lying above a set `S` of primes of `R`. -/
-def IsDedekindDomain.HeightOneSpectrum.primesAbove (S : Set (HeightOneSpectrum R)) :
-    Set (HeightOneSpectrum B) :=
-  {w | ∃ v ∈ S, v.asIdeal = w.asIdeal.under R}
-
-lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_mono {S T : Set (HeightOneSpectrum R)}
-    (hST : S ⊆ T) : primesAbove R B S ⊆ primesAbove R B T :=
-  fun _ ⟨v, hv, hva⟩ ↦ ⟨v, hST hv, hva⟩
-
-@[simp]
-lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_empty :
-    primesAbove R B (∅ : Set (HeightOneSpectrum R)) = ∅ := by
-  ext w
-  simp [primesAbove]
-
 instance IsDedekindDomain.HeightOneSpectrum.instLiesOverUnder [IsDomain R] [IsDomain B]
     [Algebra.IsIntegral R B] (w : HeightOneSpectrum B) :
     w.asIdeal.LiesOver (w.under R).asIdeal :=
   Ideal.over_under ..
 
-section
-
-variable [IsDedekindDomain R] [IsDedekindDomain B] [Algebra.IsIntegral R B]
-
-lemma IsDedekindDomain.HeightOneSpectrum.mem_primesAbove_iff (S : Set (HeightOneSpectrum R))
-    (w : HeightOneSpectrum B) :
-    w ∈ primesAbove R B S ↔ w.under R ∈ S := by
-  refine ⟨fun ⟨v, hv, hva⟩ ↦ ?_, fun hw ↦ ⟨w.under R, hw, rfl⟩⟩
-  rwa [show w.under R = v from HeightOneSpectrum.ext hva.symm]
-
+variable {R} in
 /-- Only finitely many primes of `B` lie above a finite set of primes of `R`: each fiber
 injects into `Ideal.primesOver`, which is finite for a Dedekind extension. -/
-lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_finite [Module.IsTorsionFree R B]
+lemma IsDedekindDomain.HeightOneSpectrum.finite_preimage_under [IsDedekindDomain R]
+    [IsDedekindDomain B] [Algebra.IsIntegral R B] [Module.IsTorsionFree R B]
     {S : Set (HeightOneSpectrum R)} (hS : S.Finite) :
-    (primesAbove R B S).Finite := by
-  have hsub : primesAbove R B S ⊆
-      ⋃ v ∈ S, {w : HeightOneSpectrum B | w.asIdeal ∈ v.asIdeal.primesOver B} :=
-    fun w ⟨v, hv, hva⟩ ↦ Set.mem_biUnion hv ⟨w.isPrime, ⟨hva⟩⟩
-  refine (hS.biUnion fun v _ ↦ ?_).subset hsub
-  have := v.isMaximal
-  exact (IsDedekindDomain.primesOver_finite v.asIdeal B).preimage
-    (fun a _ b _ hab ↦ HeightOneSpectrum.ext hab)
-
-end
+    (HeightOneSpectrum.under (B := B) R ⁻¹' S).Finite := by
+  refine hS.preimage' fun v _ ↦ ?_
+  refine (IsDedekindDomain.primesOver_finite v.asIdeal B).preimage
+    (fun a _ b _ hab ↦ HeightOneSpectrum.ext hab) |>.subset fun w hw ↦ ?_
+  exact ⟨w.isPrime, ⟨congr(HeightOneSpectrum.asIdeal $hw).symm⟩⟩
 
 end PrimesAbove
 

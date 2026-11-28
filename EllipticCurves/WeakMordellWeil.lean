@@ -116,8 +116,8 @@ In this file: `WeierstrassCurve.Affine.badPrimes` (`S`) and its finiteness,
 as a subgroup of `W.M`), and finally `WeierstrassCurve.Affine.range_μ_le_selmerGroupA`. The
 general ingredient `AdjoinRoot.isSeparable_of_separable` (so that
 `IsIntegralClosure.isDedekindDomain` applies to each factor) is in
-`EllipticCurves.Mathlib.Polynomial`, and `IsDedekindDomain.HeightOneSpectrum.primesAbove` (the
-primes of a factor above `S`) in `EllipticCurves.Mathlib.Basic`.
+`EllipticCurves.Mathlib.Polynomial`. The primes of a factor above `S` are the preimage of `S`
+under `IsDedekindDomain.HeightOneSpectrum.under`.
 -/
 
 section Cubic
@@ -448,13 +448,6 @@ lemma valuation_algebraMap_le_one [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Fact
   rw [← (w.under R).valuation_liesOver _ w z]
   simpa using pow_le_pow_left' hz _
 
-/-- A prime `w` of the ring of integers of a field factor that does not lie above `S` lies
-over a prime of `R` outside `S`. -/
-lemma under_notMem_of_notMem_primesAbove [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors)
-    {S : Set (HeightOneSpectrum R)} {w : HeightOneSpectrum (W.ringOfIntegersFactor R p)}
-    (hw : w ∉ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S) : w.under R ∉ S :=
-  fun hv ↦ hw ((HeightOneSpectrum.mem_primesAbove_iff R _ _ w).mpr hv)
-
 /-- `θ` satisfies the Weierstrass cubic in the field factor `K[X]/(p)`. -/
 lemma root_cubic_eq_zero (p : W.f.Factors) :
     θ p ^ 3 + ι p W.a₂ * θ p ^ 2 + ι p W.a₄ * θ p + ι p W.a₆ = 0 := by
@@ -658,8 +651,8 @@ variable (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFraction
 its ring of integers lying above the primes in `S`. -/
 noncomputable def selmerGroupFactor (p : W.f.Factors) :
     Subgroup (Units.ModPow (𝕃 p) 2) :=
-  selmerGroup (R := W.ringOfIntegersFactor R p) (K := 𝕃 p)
-    (S := HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S) (n := 2)
+  selmerGroup (R := W.ringOfIntegersFactor R p) (K := 𝕃 p) (S := HeightOneSpectrum.under R ⁻¹' S)
+    (n := 2)
 
 /-- `A(S,2)`, as a subgroup of `W.M`: the classes whose image in each field factor lies in the
 `2`-Selmer group of that factor, under the decomposition `AdjoinRoot.modPowEquivPiFactors` of the
@@ -697,9 +690,8 @@ The two cases are split off as `WeierstrassCurve.Affine.mem_selmerGroupFactor_of
 is even at every prime of the ring of integers not lying above `S`. -/
 lemma mem_selmerGroupFactor_unit_iff (p : W.f.Factors) (u : (𝕃 p)ˣ) :
     (QuotientGroup.mk u : Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p ↔
-      ∀ w : HeightOneSpectrum (W.ringOfIntegersFactor R p),
-        w ∉ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S →
-          (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) :=
+      ∀ w : HeightOneSpectrum (W.ringOfIntegersFactor R p), w.under R ∉ S →
+        (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) :=
   forall₂_congr fun w _ ↦ w.valuationOfNeZeroMod_mk_eq_one_iff
 
 /-- Membership of the class of a unit of the étale algebra in `A(S,2)`, componentwise: the
@@ -707,10 +699,9 @@ valuation of each `AdjoinRoot.projFactor`-component is even at every prime of th
 ring of integers that does not lie above `S`. -/
 lemma mem_selmerGroupA_unit_iff (a : W.Aˣ) :
     (QuotientGroup.mk a : W.M) ∈ W.selmerGroupA R S ↔
-      ∀ (p : W.f.Factors) (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)),
-        w ∉ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S →
-          (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero
-            (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom a)) := by
+      ∀ (p : W.f.Factors) (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)), w.under R ∉ S →
+        (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero
+          (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom a)) := by
   rw [mem_selmerGroupA_iff]
   refine forall_congr' fun p ↦ ?_
   rw [AdjoinRoot.modPowEquivPiFactors_mk, mem_selmerGroupFactor_unit_iff]
@@ -725,8 +716,7 @@ lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
     (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (AdjoinRoot.projFactor W.squarefree_f p)).unit :
         Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
   rw [W.mem_selmerGroupFactor_unit_iff R S p]
-  intro w hw
-  have hv := W.under_notMem_of_notMem_primesAbove R p hw
+  intro w hv
   refine W.even_valuationOfNeZero_sub_root R p h hx _ ?_ w (hS _ hv)
     (W.valuation_deriv_root_eq_one R p (hS _ hv) (hSd _ hv))
   exact W.projFactor_mk_C_sub_X x p
@@ -743,8 +733,7 @@ lemma mem_selmerGroupFactor_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0)
       (AdjoinRoot.projFactor W.squarefree_f p)).unit :
         Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
   rw [W.mem_selmerGroupFactor_unit_iff R S p]
-  intro w hw
-  have hv := W.under_notMem_of_notMem_primesAbove R p hw
+  intro w hv
   set u := ((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
     (AdjoinRoot.projFactor W.squarefree_f p)).unit with hudef
   have hd1 : WithZero.exp (-1 : ℤ) ≤ (w.under R).valuation K W.f.discr := by
@@ -795,7 +784,7 @@ class group
 of the factor's ring of integers to be finite and its unit group to be finitely generated;
 these are taken as hypotheses here (for `K` a number field they are the class number theorem
 and Dirichlet's unit theorem). The relevant set of primes, those above `S`, is finite by
-`IsDedekindDomain.HeightOneSpectrum.primesAbove_finite` whenever `S` is. -/
+`IsDedekindDomain.HeightOneSpectrum.finite_preimage_under` whenever `S` is. -/
 
 section Step7
 
@@ -805,9 +794,7 @@ variable [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor R p))
 /-- The `2`-Selmer group of each field factor of `W.A` is finite, for a finite set `S`. -/
 theorem finite_selmerGroupFactor (hS : S.Finite) (p : W.f.Factors) :
     Finite (W.selmerGroupFactor R S p) :=
-  finite_selmerGroup (𝕃 p)
-    (HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S) 2
-    (HeightOneSpectrum.primesAbove_finite R (W.ringOfIntegersFactor R p) hS)
+  finite_selmerGroup (𝕃 p) _ 2 (HeightOneSpectrum.finite_preimage_under _ hS)
 
 /-- **Step 7**: `A(S,2)` is finite, for a finite set `S`. -/
 theorem finite_selmerGroupA (hS : S.Finite) : Finite (W.selmerGroupA R S) :=

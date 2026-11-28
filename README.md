@@ -209,8 +209,8 @@ Beyond the formal-group files above, [`EllipticCurves/Mathlib/`](EllipticCurves/
   (`finite_selmerGroup`; a `TODO` in Mathlib). On the way, Dirichlet's `S`-unit theorem (`𝒪_S^×`
   finitely generated, of rank `rank R^× + #S`).
 * [`Basic.lean`](EllipticCurves/Mathlib/Basic.lean): general-purpose ingredients on groups,
-  valuations and Dedekind domains, e.g. the primes of an extension lying above a set of primes
-  (`IsDedekindDomain.HeightOneSpectrum.primesAbove`).
+  valuations and Dedekind domains, e.g. the finiteness of the primes of an extension lying above
+  a finite set of primes (`IsDedekindDomain.HeightOneSpectrum.finite_preimage_under`).
 * [`Polynomial.lean`](EllipticCurves/Mathlib/Polynomial.lean): the decomposition of an étale
   algebra `K[X]/(f)` (for `f` squarefree) into a product of field factors, norms on `AdjoinRoot`
   via resultants (`AdjoinRoot.norm_mk_eq_resultant`) and as products over the field factors
