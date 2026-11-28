@@ -696,39 +696,6 @@ theorem ker_toSClassGroup [NeZero n] :
   refine (S.unitEquivUnitsInteger K).symm.toEquiv.exists_congr fun a ↦ exists_congr fun w ↦ ?_
   simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, coe_unitEquivUnitsInteger_symm]
 
-variable {K} in
-theorem _root_.FractionalIdeal.pow_mem_nDivisible (I : (FractionalIdeal R⁰ K)ˣ) :
-    I ^ n ∈ nDivisible R K n := fun v ↦ by
-  rw [Units.val_pow_eq_pow_val, count_pow]
-  exact dvd_mul_right _ _
-
-variable {K n} in
-theorem _root_.FractionalIdeal.nthRootHom_eq_of_pow_eq (hn : n ≠ 0)
-    {I : nDivisible R K n} {J : (FractionalIdeal R⁰ K)ˣ} (h : J ^ n = I) :
-    nthRootHom R K n I = J :=
-  count_injective fun v ↦ by
-    rw [nthRootHom_apply, count_nthRootFun, ← h, Units.val_pow_eq_pow_val, count_pow,
-      Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr hn)]
-
-variable {n} in
-/-- **Exactness of the fundamental sequence on the right**: the image of the `n`-th-root class
-map `FractionalIdeal.nthRootClass` is the `n`-torsion of the class group. -/
-theorem _root_.FractionalIdeal.range_nthRootClass (hn : n ≠ 0) :
-    (nthRootClass R K n).range = (powMonoidHom n : ClassGroup R →* ClassGroup R).ker := by
-  ext c
-  rw [MonoidHom.mem_ker, powMonoidHom_apply]
-  constructor
-  · rintro ⟨u, rfl⟩
-    rw [nthRootClass_apply, ← map_pow, nthRootHom_pow]
-    exact ClassGroup.mk_eq_one_iff_exists.mpr ⟨u, rfl⟩
-  · intro hc
-    obtain ⟨I, rfl⟩ : ∃ I, ClassGroup.mk K I = c :=
-      ClassGroup.induction (K := K) (fun I ↦ ⟨I, rfl⟩) c
-    rw [← map_pow, ClassGroup.mk_eq_one_iff_exists] at hc
-    obtain ⟨x, hx⟩ := hc
-    have hmem : x ∈ unitsNDivisible R K n := Subgroup.mem_comap.mpr (hx ▸ pow_mem_nDivisible n I)
-    exact ⟨⟨x, hmem⟩, congr(ClassGroup.mk K $(nthRootHom_eq_of_pow_eq hn hx.symm))⟩
-
 /-- Exactness of the fundamental exact sequence on the right: the image of
 `IsDedekindDomain.toSClassGroup` is the `n`-torsion of the class group of the `S`-integers.
 (Surjectivity onto the full class group fails in general.) -/
@@ -738,7 +705,7 @@ theorem range_toSClassGroup [NeZero n] :
   have h : (toSClassGroup K S n).comp (selmerGroupFromUnits K S n) =
       nthRootClass (S.integer K) K n :=
     MonoidHom.ext (toSClassGroup_selmerGroupFromUnits K S n)
-  rw [← range_nthRootClass K (NeZero.ne n), ← h, MonoidHom.range_comp,
+  rw [← range_nthRootClass (S.integer K) K (NeZero.ne n), ← h, MonoidHom.range_comp,
     MonoidHom.range_eq_top_of_surjective _ (selmerGroupFromUnits_surjective K S n),
     ← MonoidHom.range_eq_map]
 
