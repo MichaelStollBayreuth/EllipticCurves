@@ -17,9 +17,10 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 
 Additions to Mathlib's `MvPowerSeries.pderiv`, the formal partial derivative with respect to
 a variable. The chain rule for substitution (`MvPowerSeries.pderiv_subst`) is proved by
-continuity and density from the polynomial case: both sides are continuous for the product
-topologies with *any* ring topology, so the proof instals the discrete topology and the
-statement remains topology-free.
+continuity and density from the polynomial case, which is the chain rule
+`Derivation.map_mvPolynomial_aeval` for an arbitrary derivation: both sides are continuous for
+the product topologies with *any* ring topology, so the proof instals the discrete topology and
+the statement remains topology-free.
 
 Also provides `MvPowerSeries.continuous_subst'`: substitution is continuous for the
 product topologies, for any topologies on the coefficient rings for which `R` acts continuously
@@ -32,6 +33,25 @@ assumes discrete uniformities.)
 
 open Filter Topology
 open scoped MvPowerSeries.WithPiTopology
+
+namespace Derivation
+
+/-- The **chain rule** for a derivation applied to the evaluation of a multivariate polynomial;
+`Derivation.map_aeval` is the case of one variable. -/
+theorem map_mvPolynomial_aeval {R τ A M : Type*} [CommSemiring R] [Fintype τ] [CommSemiring A]
+    [Algebra R A] [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+    (D : Derivation R A M) (f : τ → A) (p : MvPolynomial τ R) :
+    D (MvPolynomial.aeval f p) =
+      ∑ t, MvPolynomial.aeval f (MvPolynomial.pderiv t p) • D (f t) := by
+  classical
+  induction p using MvPolynomial.induction_on with
+  | C c => simp
+  | add p q hp hq => simp [hp, hq, add_smul, Finset.sum_add_distrib]
+  | mul_X p i ih =>
+    simp [leibniz, ih, MvPolynomial.pderiv_X, Pi.single_apply, add_smul,
+      apply_ite (MvPolynomial.aeval f), Finset.sum_add_distrib, Finset.smul_sum, mul_smul, ite_smul]
+
+end Derivation
 
 namespace MvPowerSeries
 
@@ -87,26 +107,6 @@ theorem continuous_pderiv [TopologicalSpace R] [IsTopologicalSemiring R] (s : σ
   simp only [coeff_pderiv]
   exact (WithPiTopology.continuous_coeff R _).mul continuous_const
 
-/-- The chain rule for an `R`-algebra map out of a power series ring, at a polynomial. -/
-theorem pderiv_algHom_coe {τ : Type*} [Fintype τ]
-    (φ : MvPowerSeries τ R →ₐ[R] MvPowerSeries σ R) (s : σ) (p : MvPolynomial τ R) :
-    pderiv s (φ p) = ∑ t : τ, φ (pderiv t (p : MvPowerSeries τ R)) * pderiv s (φ (X t)) := by
-  classical
-  induction p using MvPolynomial.induction_on with
-  | C c => simp [c_eq_algebraMap]
-  | add p q hp hq => simp [hp, hq, add_mul, Finset.sum_add_distrib]
-  | mul_X p i ih =>
-    simp [Derivation.leibniz, ih, pderiv_X, Pi.single_apply, apply_ite φ, add_mul, ite_mul,
-      Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
-
--- The chain rule at a polynomial: the case `φ := substAlgHom ha` of `pderiv_algHom_coe`.
--- The general case `pderiv_subst` follows by density.
-private theorem pderiv_subst_coe {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}
-    (ha : HasSubst a) (s : σ) (p : MvPolynomial τ R) :
-    pderiv s (subst a (p : MvPowerSeries τ R))
-      = ∑ t : τ, subst a (pderiv t (p : MvPowerSeries τ R)) * pderiv s (a t) := by
-  simpa [ha] using pderiv_algHom_coe (substAlgHom ha) s p
-
 /-- The chain rule for formal partial derivatives of a substitution. -/
 theorem pderiv_subst {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}
     (ha : HasSubst a) (s : σ) (f : MvPowerSeries τ R) :
@@ -120,7 +120,8 @@ theorem pderiv_subst {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}
       ∑ t : τ, subst a (pderiv t f) * pderiv s (a t) :=
     continuous_finsetSum _ fun t _ ↦
       ((continuous_subst' ha).comp (continuous_pderiv t)).mul_const _
-  exact congrFun (key.equalizer h1 h2 (funext (pderiv_subst_coe ha s))) f
+  exact congr($(key.equalizer h1 h2 <| funext fun p ↦ by
+    simp [subst_coe, pderiv_coe, Derivation.map_mvPolynomial_aeval]) f)
 
 /-- Formal partial derivatives commute. -/
 theorem pderiv_comm (s t : σ) (h : MvPowerSeries σ R) :
