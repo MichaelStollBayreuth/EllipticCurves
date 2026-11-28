@@ -41,8 +41,9 @@ Weierstrass equation in the coordinates `(t, w)`. -/
 noncomputable def wStep (w : PowerSeries O) : PowerSeries O :=
   W.wStepAt X w
 
-private lemma wStepAt_contract {q u v : PowerSeries O} (hq : X ∣ q) (hu : X ∣ u) (hv : X ∣ v)
-    {k : ℕ} (h : X ^ k ∣ u - v) : X ^ (k + 1) ∣ W.wStepAt q u - W.wStepAt q v := by
+private lemma X_pow_succ_dvd_wStepAt_sub_wStepAt {q u v : PowerSeries O} (hq : X ∣ q)
+    (hu : X ∣ u) (hv : X ∣ v) {k : ℕ} (h : X ^ k ∣ u - v) :
+    X ^ (k + 1) ∣ W.wStepAt q u - W.wStepAt q v := by
   have : W.wStepAt q u - W.wStepAt q v = (u - v) * (C W.a₁ * q + C W.a₂ * q ^ 2 +
       C W.a₃ * (u + v) + C W.a₄ * q * (u + v) + C W.a₆ * (u ^ 2 + u * v + v ^ 2)) := by
     simp only [wStepAt]
@@ -59,7 +60,7 @@ private lemma eq_of_wStepAt_fixed {q v v' : PowerSeries O} (hq : X ∣ q) (hv : 
     induction k with
     | zero => simp
     | succ k ih =>
-      have := W.wStepAt_contract hq hv hv' ih
+      have := W.X_pow_succ_dvd_wStepAt_sub_wStepAt hq hv hv' ih
       rwa [← h, ← h'] at this
   ext n
   have h0 := X_pow_dvd_iff.mp (key (n + 1)) n (by lia)
@@ -71,10 +72,6 @@ private lemma X_dvd_wStep {w : PowerSeries O} (hw : X ∣ w) : X ∣ W.wStep w :
     C W.a₄ * X * (X * u ^ 2) + C W.a₆ * (X ^ 2 * u ^ 3), ?_⟩
   simp only [wStep, wStepAt]
   ring
-
-private lemma wStep_contract {u v : PowerSeries O} (hu : X ∣ u) (hv : X ∣ v) {k : ℕ}
-    (h : X ^ k ∣ u - v) : X ^ (k + 1) ∣ W.wStep u - W.wStep v :=
-  W.wStepAt_contract dvd_rfl hu hv h
 
 private lemma X_dvd_iterate (m : ℕ) : X ∣ (W.wStep)^[m] (0 : PowerSeries O) := by
   induction m with
@@ -88,7 +85,7 @@ private lemma iterate_congr (m d : ℕ) :
   | succ m ih =>
     rw [show m + 1 + d = (m + d) + 1 by ring, Function.iterate_succ_apply',
       Function.iterate_succ_apply']
-    exact W.wStep_contract (W.X_dvd_iterate _) (W.X_dvd_iterate _) ih
+    exact W.X_pow_succ_dvd_wStepAt_sub_wStepAt dvd_rfl (W.X_dvd_iterate _) (W.X_dvd_iterate _) ih
 
 /-- The power series `w(t) ∈ O⟦t⟧` describing a Weierstrass curve near the origin in the
 coordinates `t = -x/y`, `w = -1/y`: the unique solution with `w ≡ t³ mod t⁴` of the
@@ -124,7 +121,7 @@ private theorem wSeries_eq_wStep : W.wSeries = W.wStep W.wSeries := by
     have h1 := W.X_pow_dvd_wSeries_sub_iterate (m + 1)
     have h2 : X ^ (m + 1) ∣ (W.wStep)^[m + 1] (0 : PowerSeries O) - W.wStep W.wSeries := by
       rw [Function.iterate_succ_apply']
-      exact W.wStep_contract (W.X_dvd_iterate m) hX
+      exact W.X_pow_succ_dvd_wStepAt_sub_wStepAt dvd_rfl (W.X_dvd_iterate m) hX
         (dvd_sub_comm.mp (W.X_pow_dvd_wSeries_sub_iterate m))
     have := dvd_add h1 h2
     rwa [sub_add_sub_cancel] at this
@@ -174,6 +171,14 @@ theorem wSeries_eq :
       PowerSeries.C W.a₂ * X ^ 2 * W.wSeries + PowerSeries.C W.a₃ * W.wSeries ^ 2 +
       PowerSeries.C W.a₄ * X * W.wSeries ^ 2 + PowerSeries.C W.a₆ * W.wSeries ^ 3 :=
   W.wSeries_eq_wStep
+
+-- a power series `L` with `t·L = w(t)` satisfies the Weierstrass equation divided by `t`
+private lemma eq_of_X_mul_eq_wSeries {L : PowerSeries O} (h : X * L = W.wSeries) :
+    L = X ^ 2 + C W.a₁ * X * L + C W.a₂ * X ^ 2 * L + C W.a₃ * X * L ^ 2 +
+      C W.a₄ * X ^ 2 * L ^ 2 + C W.a₆ * X ^ 2 * L ^ 3 := by
+  have hw := W.wSeries_eq
+  rw [← h] at hw
+  exact X_mul_cancel (by linear_combination hw)
 
 /-- The unit part of `wSeries`: `w = t³·v` with `v(0) = 1`. -/
 noncomputable def vSeries : PowerSeries O :=
@@ -571,16 +576,6 @@ private lemma ringHom_invOfUnit {O' : Type*} [CommRing O'] {σ' τ' : Type*} {F 
         rw [h2, mul_one]
     _ = (φ D * φ (MvPowerSeries.invOfUnit D 1)) * MvPowerSeries.invOfUnit (φ D) 1 := by ring
     _ = MvPowerSeries.invOfUnit (φ D) 1 := by rw [h1, one_mul]
-
-/-- A power series `L` with `t·L = w(t)` satisfies the Weierstrass equation divided by `t`. -/
-theorem eq_of_X_mul_eq_wSeries {L : PowerSeries O} (h : PowerSeries.X * L = W.wSeries) :
-    L = PowerSeries.X ^ 2 + PowerSeries.C W.a₁ * PowerSeries.X * L +
-      PowerSeries.C W.a₂ * PowerSeries.X ^ 2 * L + PowerSeries.C W.a₃ * PowerSeries.X * L ^ 2 +
-      PowerSeries.C W.a₄ * PowerSeries.X ^ 2 * L ^ 2 +
-      PowerSeries.C W.a₆ * PowerSeries.X ^ 2 * L ^ 3 := by
-  have hw := W.wSeries_eq
-  rw [← h] at hw
-  exact PowerSeries.X_mul_cancel (by linear_combination hw)
 
 /-- Specializing the third-root series at `t₂ = 0` gives the formal inverse. -/
 theorem subst_unitR_thirdRootSeries :
