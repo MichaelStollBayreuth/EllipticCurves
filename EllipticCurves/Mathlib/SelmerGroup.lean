@@ -659,13 +659,6 @@ lemma toSClassGroup_selmerGroupFromUnits [NeZero n] (u : unitsNDivisible (S.inte
     rfl
   rw [toSClassGroup, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, h, QuotientGroup.lift_mk']
 
-lemma coe_unitEquivUnitsInteger_symm (a : (S.integer K)ˣ) :
-    ((S.unitEquivUnitsInteger K).symm a : Kˣ) =
-      Units.map (algebraMap (S.integer K) K : S.integer K →* K) a := by
-  apply Units.ext
-  rw [Set.unitEquivUnitsInteger_symm_apply_coe]
-  rfl
-
 /-- Exactness of the fundamental exact sequence in the middle: a Selmer class has trivial
 `n`-th-root ideal class exactly when it is represented by an `S`-unit. -/
 theorem ker_toSClassGroup [NeZero n] :
@@ -676,7 +669,7 @@ theorem ker_toSClassGroup [NeZero n] :
   simp only [MonoidHom.mem_range, Subtype.ext_iff, coe_sUnitToSelmer, coe_selmerGroupFromUnits,
     eq_comm (b := (QuotientGroup.mk (u : Kˣ) : Units.ModPow K n)), Units.ModPow.mk_eq_mk_iff]
   refine (S.unitEquivUnitsInteger K).symm.toEquiv.exists_congr fun a ↦ exists_congr fun w ↦ ?_
-  simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, coe_unitEquivUnitsInteger_symm]
+  simp [Units.ext_iff]
 
 /-- Exactness of the fundamental exact sequence on the right: the image of
 `IsDedekindDomain.toSClassGroup` is the `n`-torsion of the class group of the `S`-integers.
