@@ -177,6 +177,7 @@ fact about `AdjoinRoot g` for monic `g` and looks worth upstreaming.
 
 section Step5
 
+variable (W) in
 /-- The norm map on square classes, induced by `Algebra.norm K : W.A →* K`. -/
 noncomputable def normM : W.M →* Units.ModPow K 2 :=
   Units.ModPow.map (Algebra.norm K) 2
@@ -198,7 +199,7 @@ lemma normM_μ₀_eq_one (P : W.Point) : W.normM (W.μ₀ P) = 1 := by
   | .some x y h => exact normM_μX_eq_one h.1
 
 /-- The image of `μ` is contained in the kernel of the norm map on square classes. -/
-lemma range_μ_le_ker_normM : (μ (W := W)).range ≤ (normM (W := W)).ker := by
+lemma range_μ_le_ker_normM : W.μ.range ≤ W.normM.ker := by
   rintro _ ⟨P, rfl⟩
   obtain ⟨P, rfl⟩ := Multiplicative.ofAdd.surjective P
   rw [MonoidHom.mem_ker, μ_apply]
@@ -504,7 +505,7 @@ lemma norm_mapA (a : W.A) :
 
 /-- The norm map on square classes is compatible with base change. -/
 lemma normM_localRes (m : W.M) :
-    normM (W := (W⁄L).toAffine) (W.localRes L m) =
+    (W⁄L).toAffine.normM (W.localRes L m) =
       Units.ModPow.map (algebraMap K L).toMonoidHom 2 (W.normM m) := by
   obtain ⟨u, rfl⟩ := QuotientGroup.mk'_surjective _ m
   simp only [QuotientGroup.mk'_apply, localRes_mk, normM, Units.ModPow.map_mk]
@@ -572,17 +573,15 @@ variable [DecidableEq L]
 /-- The local `2`-descent condition at the extension field `L` of `K` (in the applications,
 `L` is a completion of `K`): the subgroup of square classes in the étale algebra of `W`
 whose image over `L` comes from an `L`-point of the curve. -/
-noncomputable def localCondition : Subgroup W.M :=
-  ((μ (W := (W⁄L).toAffine)).range).comap (W.localRes L)
+noncomputable def localCondition : Subgroup W.M := (W⁄L).toAffine.μ.range.comap (W.localRes L)
 
 lemma mem_localCondition_iff {m : W.M} :
-    m ∈ W.localCondition L ↔ W.localRes L m ∈ (μ (W := (W⁄L).toAffine)).range :=
+    m ∈ W.localCondition L ↔ W.localRes L m ∈ (W⁄L).toAffine.μ.range :=
   Subgroup.mem_comap
 
 /-- Over an algebraically closed field extension, the image of the local descent map is
 trivial: every unit of the étale algebra is a square. -/
-theorem card_range_μ_of_isAlgClosed [IsAlgClosed L] :
-    Nat.card (μ (W := (W⁄L).toAffine)).range = 1 := by
+theorem card_range_μ_of_isAlgClosed [IsAlgClosed L] : Nat.card (W⁄L).toAffine.μ.range = 1 := by
   -- every unit of a field factor of the étale algebra is a square
   have hfac (p : (W⁄L).toAffine.f.Factors) :
       Subsingleton (Units.ModPow (AdjoinRoot (p : L[X])) 2) :=
@@ -597,8 +596,7 @@ variable [DecidableEq K]
 /-- The local restriction map is compatible with the `x - T` maps: the square class of
 `x - T` restricts to that of `σ(x) - T`, and likewise for the modified class at a
 `2`-torsion `x`-coordinate. -/
-theorem localRes_μX (x : K) :
-    W.localRes L (W.μX x) = μX (W := (W⁄L).toAffine) (algebraMap K L x) := by
+theorem localRes_μX (x : K) : W.localRes L (W.μX x) = (W⁄L).toAffine.μX (algebraMap K L x) := by
   rcases eq_or_ne (W.f.eval x) 0 with hx | hx
   · have hxL : (W⁄L).toAffine.f.eval (algebraMap K L x) = 0 := by
       rw [W.eval_baseChange_f, hx, map_zero]
@@ -619,8 +617,8 @@ theorem localRes_μX (x : K) :
 /-- Naturality of the descent map under base change: restricting square classes after the
 global `μ` is applying the local `μ` after the base change of points. -/
 theorem localRes_comp_μ :
-    (W.localRes L).comp (μ (W := W)) =
-      (μ (W := (W⁄L).toAffine)).comp (AddMonoidHom.toMultiplicative (W.pointMap L)) := by
+    (W.localRes L).comp W.μ =
+      (W⁄L).toAffine.μ.comp (AddMonoidHom.toMultiplicative (W.pointMap L)) := by
   refine MonoidHom.ext fun P' ↦ ?_
   obtain ⟨P, rfl⟩ := Multiplicative.ofAdd.surjective P'
   simp only [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
@@ -634,7 +632,7 @@ theorem localRes_comp_μ :
 
 /-- The image of the global descent map `μ` satisfies the local condition at every extension field:
 this is formal from the naturality `WeierstrassCurve.Affine.localRes_comp_μ`. -/
-theorem range_μ_le_localCondition : (μ (W := W)).range ≤ W.localCondition L := by
+theorem range_μ_le_localCondition : W.μ.range ≤ W.localCondition L := by
   rw [localCondition, ← Subgroup.map_le_iff_le_comap, MonoidHom.map_range, localRes_comp_μ]
   rintro _ ⟨P, rfl⟩
   exact ⟨_, rfl⟩
@@ -642,7 +640,7 @@ theorem range_μ_le_localCondition : (μ (W := W)).range ≤ W.localCondition L 
 -- Under base change along an isomorphism, the descent image over `L` is the image of the
 -- descent image over `K` under the local restriction of square classes.
 private lemma range_μ_of_bijective_algebraMap (h : Function.Bijective (algebraMap K L)) :
-    (μ (W := (W⁄L).toAffine)).range = Subgroup.map (W.localRes L) (μ (W := W)).range := by
+    (W⁄L).toAffine.μ.range = Subgroup.map (W.localRes L) W.μ.range := by
   -- along an isomorphism, base change of points is surjective; the rest is formal from
   -- the naturality `localRes_comp_μ`
   have hpm : Function.Surjective (W.pointMap L) := by
@@ -659,7 +657,7 @@ private lemma range_μ_of_bijective_algebraMap (h : Function.Bijective (algebraM
 /-- If the base change is along an isomorphism, then the local descent map has the same
 image size as the global one (via the induced isomorphism of the étale algebras). -/
 theorem card_range_μ_of_bijective_algebraMap (h : Function.Bijective (algebraMap K L)) :
-    Nat.card (μ (W := (W⁄L).toAffine)).range = Nat.card (μ (W := W)).range := by
+    Nat.card (W⁄L).toAffine.μ.range = Nat.card W.μ.range := by
   have hM := Units.ModPow.bijective_map (φ := (W.mapA L).toMonoidHom)
     (W.bijective_mapA_of_bijective_algebraMap L h) 2
   rw [W.range_μ_of_bijective_algebraMap L h,
@@ -757,7 +755,7 @@ private lemma unit_class_ne_one_of_evalRoot_neg {a : W'.A} (ha : IsUnit a) {e : 
   absurd ((mk_eq_one_iff_forall_eval_nonneg W'.squarefree_f ha).mp hone ⟨e, he⟩) (not_le.mpr hlt)
 
 -- Norm kernel: the product of the sign entries of any element of the descent image is trivial.
-private lemma prod_modPowEtaleEquiv_μ_eq_one {t : W'.M} (ht : t ∈ (μ (W := W')).range) :
+private lemma prod_modPowEtaleEquiv_μ_eq_one {t : W'.M} (ht : t ∈ W'.μ.range) :
     (∏ e, modPowEtaleEquiv W'.squarefree_f t e) = 1 := by
   rw [Polynomial.prod_modPowEtaleEquiv]
   exact (congrArg (Units.ModPow.realEquivOfEven two_ne_zero even_two)
@@ -793,7 +791,7 @@ private lemma modPowEtaleEquiv_μ₀_smallest_eq_one {e₀ : 𝓡} (hmin : ∀ e
 -- Upper bound: every element of the descent image is, under the sign iso, both norm-trivial and
 -- trivial at the smallest root — the intersection of the two kernels.
 private lemma mem_kernels_of_mem_range {e₀ : 𝓡} (hmin : ∀ e : 𝓡, (e₀ : ℝ) ≤ e)
-    (hodd : Odd (Nat.card 𝓡)) {t : W'.M} (ht : t ∈ (μ (W := W')).range) :
+    (hodd : Odd (Nat.card 𝓡)) {t : W'.M} (ht : t ∈ W'.μ.range) :
     (∏ e, modPowEtaleEquiv W'.squarefree_f t e) = 1 ∧
       modPowEtaleEquiv W'.squarefree_f t e₀ = 1 := by
   refine ⟨W'.prod_modPowEtaleEquiv_μ_eq_one ht, ?_⟩
@@ -803,15 +801,15 @@ private lemma mem_kernels_of_mem_range {e₀ : 𝓡} (hmin : ∀ e : 𝓡, (e₀
 -- Transport the image by the sign iso and bound its size by the number of admissible patterns.
 private lemma card_range_μ_le_card_patterns {e₀ : 𝓡} (hmin : ∀ e : 𝓡, (e₀ : ℝ) ≤ e)
     (hodd : Odd (Nat.card 𝓡)) :
-    Nat.card (μ (W := W')).range ≤
+    Nat.card W'.μ.range ≤
       Nat.card {s : 𝓡 → Multiplicative (ZMod 2) // (∏ e, s e) = 1 ∧ s e₀ = 1} := by
   set Φ := modPowEtaleEquiv W'.squarefree_f
   set S : Subgroup (𝓡 → Multiplicative (ZMod 2)) :=
-    (μ (W := W')).range.map (Φ : W'.M →* _) with hS
+    W'.μ.range.map (Φ : W'.M →* _) with hS
   set T : Set (𝓡 → Multiplicative (ZMod 2)) :=
     {s | (∏ e, s e) = 1 ∧ s e₀ = 1}
-  have hcard : Nat.card (μ (W := W')).range = Nat.card S :=
-    Nat.card_congr ((μ (W := W')).range.equivMapOfInjective _ Φ.injective).toEquiv
+  have hcard : Nat.card W'.μ.range = Nat.card S :=
+    Nat.card_congr (W'.μ.range.equivMapOfInjective _ Φ.injective).toEquiv
   have hST : (S : Set _) ⊆ T := by
     intro s hs
     rw [SetLike.mem_coe, hS, Subgroup.mem_map] at hs
@@ -824,11 +822,11 @@ private lemma card_range_μ_le_card_patterns {e₀ : 𝓡} (hmin : ∀ e : 𝓡,
 -- `(e₀, 0)` (`e₀` the smallest root) is nontrivial, witnessed by its value `e₀ - e < 0` at any
 -- other root `e`.
 private lemma two_le_card_range_μ (hc : Nat.card 𝓡 = 3) :
-    2 ≤ Nat.card (μ (W := W')).range := by
+    2 ≤ Nat.card W'.μ.range := by
   obtain ⟨e₀, hmin⟩ := W'.exists_min_root (by rw [hc]; norm_num)
   obtain ⟨e, hne⟩ := Fintype.exists_ne_of_one_lt_card
     (by rw [← Nat.card_eq_fintype_card, hc]; norm_num) e₀
-  have hmem : W'.μX (e₀ : ℝ) ∈ (μ (W := W')).range :=
+  have hmem : W'.μX (e₀ : ℝ) ∈ W'.μ.range :=
     MonoidHom.mem_range.mpr ⟨.ofAdd (.some _ 0 (W'.nonsingular_of_eval_f_eq_zero e₀.prop)), rfl⟩
   have hne1 : W'.μX (e₀ : ℝ) ≠ 1 := by
     rw [μX_of_eval_f_eq_zero e₀.prop]
@@ -844,7 +842,7 @@ image is a subgroup of the sign patterns that are norm-even and trivial at the s
 `card_range_μ_le_card_patterns` that subgroup has size `≤ 1` resp. `≤ 2`, and `two_le_card_range_μ`
 gives `≥ 2` in the second case. -/
 theorem two_mul_card_range_μ_real :
-    2 * Nat.card (μ (W := W')).range =
+    2 * Nat.card W'.μ.range =
       Nat.card (nsmulAddMonoidHom (α := W'.Point) 2).ker := by
   rw [W'.card_ker_nsmul_two]
   have hdich := W'.card_roots_eq_one_or_three
@@ -853,11 +851,11 @@ theorem two_mul_card_range_μ_real :
     rcases hdich with h | h <;> rw [h] <;> norm_num
   have hup := W'.card_range_μ_le_card_patterns hmin hodd
   rcases hdich with h | h
-  · have him : Nat.card (μ (W := W')).range = 1 := le_antisymm
+  · have him : Nat.card W'.μ.range = 1 := le_antisymm
       (hup.trans_eq (card_prodEvalKer_one (by rw [← Nat.card_eq_fintype_card]; exact h) e₀))
       Nat.card_pos
     rw [h, him]
-  · have him : Nat.card (μ (W := W')).range = 2 := le_antisymm
+  · have him : Nat.card W'.μ.range = 2 := le_antisymm
       (hup.trans_eq (card_prodEvalKer_three (by rw [← Nat.card_eq_fintype_card]; exact h) e₀))
       (W'.two_le_card_range_μ h)
     rw [h, him]
@@ -880,7 +878,7 @@ Proof by transport of the sign analysis over `ℝ`
 group of points (`WeierstrassCurve.Affine.card_ker_nsmul_two_baseChange`) keep their size. -/
 theorem card_range_μ_completion_isReal {v : InfinitePlace K} [DecidableEq v.Completion]
     (hv : v.IsReal) :
-    2 * Nat.card (μ (W := (W⁄v.Completion).toAffine)).range =
+    2 * Nat.card (W⁄v.Completion).toAffine.μ.range =
       Nat.card (nsmulAddMonoidHom (α := (W⁄v.Completion).toAffine.Point) 2).ker := by
   set W' := (W⁄v.Completion).toAffine
   let e := InfinitePlace.Completion.ringEquivRealOfIsReal hv
@@ -894,7 +892,7 @@ theorem card_range_μ_completion_isReal {v : InfinitePlace K} [DecidableEq v.Com
 unit of the étale algebra is a square, so the whole group of square classes is trivial. -/
 theorem card_range_μ_completion_isComplex {v : InfinitePlace K} [DecidableEq v.Completion]
     (hv : v.IsComplex) :
-    Nat.card (μ (W := (W⁄v.Completion).toAffine)).range = 1 := by
+    Nat.card (W⁄v.Completion).toAffine.μ.range = 1 := by
   have : IsAlgClosed v.Completion :=
     .of_ringEquiv' (InfinitePlace.Completion.ringEquivComplexOfIsComplex hv).symm
   exact W.card_range_μ_of_isAlgClosed v.Completion
@@ -921,7 +919,7 @@ For a number field `F` (with `R = 𝓞 F` and `Loc` the family of completions at
 places), this is the classical 2-Selmer group of `W`, the group of everywhere locally solvable
 2-coverings of `W`. -/
 noncomputable def selmerGroup₂ : Subgroup W.M :=
-  (normM (W := W)).ker ⊓ (⨅ v : HeightOneSpectrum R, W.localCondition (v.adicCompletion K)) ⊓
+  W.normM.ker ⊓ (⨅ v : HeightOneSpectrum R, W.localCondition (v.adicCompletion K)) ⊓
     ⨅ i, W.localCondition (Loc i)
 
 open scoped Classical in
@@ -936,7 +934,7 @@ variable [DecidableEq K]
 /-- The image of the descent map `μ` is contained in the 2-Selmer group. Since `ker μ = 2 • E(K)`
 (`WeierstrassCurve.Affine.ker_μ_eq`), this identifies `E(K)/2E(K)` with a subgroup of the 2-Selmer
 group. -/
-theorem range_μ_le_selmerGroup₂ : (μ (W := W)).range ≤ W.selmerGroup₂ R Loc := by
+theorem range_μ_le_selmerGroup₂ : W.μ.range ≤ W.selmerGroup₂ R Loc := by
   classical
   exact le_inf (le_inf range_μ_le_ker_normM <| le_iInf fun _ ↦ W.range_μ_le_localCondition _) <|
     le_iInf fun _ ↦ W.range_μ_le_localCondition _
@@ -945,9 +943,9 @@ theorem range_μ_le_selmerGroup₂ : (μ (W := W)).range ≤ W.selmerGroup₂ R 
 `im μ ≅ E(K)/2E(K)`, which for a finitely generated `E(K)` has order
 `2 ^ rank E(K) * #E(K)[2]`. -/
 theorem card_range_μ [IsAddFG W.Point] :
-    Nat.card (μ (W := W)).range =
+    Nat.card W.μ.range =
       2 ^ Module.finrank ℤ W.Point * Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker := by
-  rw [← Nat.card_congr (QuotientGroup.quotientKerEquivRange (μ (W := W))).toEquiv, ker_μ_eq,
+  rw [← Nat.card_congr (QuotientGroup.quotientKerEquivRange W.μ).toEquiv, ker_μ_eq,
     ← Subgroup.index_eq_card, AddSubgroup.index_toSubgroup,
     AddSubgroup.index_range_nsmul_of_fg _ two_ne_zero]
 
@@ -956,7 +954,7 @@ and contains the image of `μ` bounds the rank of `E(K)` from above, via
 `2 ^ rank E(K) * #E(K)[2] ≤ #S`. Applies in particular to `S = W.selmerGroup₂ R Loc`
 (`WeierstrassCurve.Affine.range_μ_le_selmerGroup₂`) once the latter is known to be finite. -/
 theorem pow_rank_le_card_of_range_μ_le [IsAddFG W.Point] {S : Subgroup W.M} [Finite S]
-    (h : (μ (W := W)).range ≤ S) :
+    (h : W.μ.range ≤ S) :
     2 ^ Module.finrank ℤ W.Point * Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker ≤
       Nat.card S := by
   rw [← W.card_range_μ]
