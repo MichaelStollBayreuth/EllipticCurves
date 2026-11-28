@@ -234,7 +234,7 @@ lemma finite_discBadPrimes (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebr
   have h : {v : HeightOneSpectrum R | ¬ exp (-1 : ℤ) ≤ v.valuation K W.f.discr} ⊆
       {v | v.valuation K W.f.discr ≠ 1} := fun v hv he ↦
     hv ((le_of_le_of_eq (exp_le_exp.mpr (by lia)) exp_zero).trans he.ge)
-  ((((HeightOneSpectrum.finite_setOf_valuation_ne_one W.discr_f_ne_zero).subset h).union
+  ((((HeightOneSpectrum.hasFiniteMulSupport_valuation W.discr_f_ne_zero).subset h).union
     (HeightOneSpectrum.Support.finite R W.a₂)).union
       (HeightOneSpectrum.Support.finite R W.a₄)).union
         (HeightOneSpectrum.Support.finite R W.a₆)
@@ -243,7 +243,7 @@ lemma finite_discBadPrimes (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebr
 lemma finite_badPrimes₂ (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K]
     [IsFractionRing R K] [W.IsElliptic] [W.IsCharNeTwoNF] : (W.badPrimes₂ R).Finite :=
   (W.finite_discBadPrimes R).union <|
-    HeightOneSpectrum.finite_setOf_valuation_ne_one <| W.two_ne_zero
+    HeightOneSpectrum.hasFiniteMulSupport_valuation <| W.two_ne_zero
 
 /-- The norm of the class of `-1` in the étale algebra is the class of `-1`: the algebra has
 odd rank `3` over `K`. -/

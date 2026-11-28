@@ -29,7 +29,7 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   leading term of a monic polynomial with integral coefficients, and integrality of its roots;
   `Valuation.map_sq_add_mul_add_of_one_lt` is the quadratic case, for any ring and a valuation
   with values in a monoid.
-* `IsDedekindDomain.HeightOneSpectrum.finite_setOf_valuation_ne_one`,
+* `IsDedekindDomain.HeightOneSpectrum.hasFiniteMulSupport_valuation`,
   `IsDedekindDomain.HeightOneSpectrum.finite_preimage_under` (finitely many primes lie above a
   finite set of primes),
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_iff`,
@@ -374,8 +374,9 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 
 /-- A nonzero element of the fraction field of a Dedekind domain has trivial valuation at all
 but finitely many primes. -/
-lemma IsDedekindDomain.HeightOneSpectrum.finite_setOf_valuation_ne_one {x : K} (hx : x ≠ 0) :
-    {v : HeightOneSpectrum R | v.valuation K x ≠ 1}.Finite := by
+@[fun_prop]
+lemma IsDedekindDomain.HeightOneSpectrum.hasFiniteMulSupport_valuation {x : K} (hx : x ≠ 0) :
+    (fun v : HeightOneSpectrum R ↦ v.valuation K x).HasFiniteMulSupport := by
   refine ((Support.finite R x).union (Support.finite R x⁻¹)).subset fun v hv ↦ ?_
   rcases lt_or_gt_of_ne hv with h | h
   · refine .inr ?_

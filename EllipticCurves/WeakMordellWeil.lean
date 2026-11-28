@@ -307,8 +307,8 @@ def badPrimes (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFra
 element of `K` is finite. -/
 lemma finite_badPrimes (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K]
     [IsFractionRing R K] [W.IsElliptic] [W.IsCharNeTwoNF] : (W.badPrimes R).Finite :=
-  ((((HeightOneSpectrum.finite_setOf_valuation_ne_one W.two_ne_zero).union
-    (HeightOneSpectrum.finite_setOf_valuation_ne_one W.isUnit_Δ.ne_zero)).union
+  ((((HeightOneSpectrum.hasFiniteMulSupport_valuation W.two_ne_zero).union
+    (HeightOneSpectrum.hasFiniteMulSupport_valuation W.isUnit_Δ.ne_zero)).union
       (HeightOneSpectrum.Support.finite R W.a₂)).union
         (HeightOneSpectrum.Support.finite R W.a₄)).union
           (HeightOneSpectrum.Support.finite R W.a₆)
