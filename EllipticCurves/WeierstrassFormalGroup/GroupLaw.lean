@@ -489,12 +489,10 @@ theorem assoc_addSeries (W : WeierstrassCurve O) :
     MvPowerSeries.subst (assocLeftFam (fun _ : Unit ↦ W.addSeries)) W.addSeries =
       MvPowerSeries.subst (assocRightFam (fun _ : Unit ↦ W.addSeries)) W.addSeries := by
   obtain ⟨φ, rfl⟩ := exists_map_universal W
-  have h := congrArg (MvPowerSeries.map φ) assoc_addSeries_universal
-  rw [MvPowerSeries.map_subst universal.hasSubst_assocLeftFam_addSeries,
-    MvPowerSeries.map_subst universal.hasSubst_assocRightFam_addSeries,
-    universal.map_assocLeftFam_addSeries φ, universal.map_assocRightFam_addSeries φ,
-    universal.map_addSeries φ] at h
-  exact h
+  have hc (_ : Unit) := universal.constantCoeff_addSeries
+  simpa [MvPowerSeries.map_subst (hasSubst_assocLeftFam hc),
+    MvPowerSeries.map_subst (hasSubst_assocRightFam hc), map_assocLeftFam, map_assocRightFam,
+    universal.map_addSeries φ] using congr(MvPowerSeries.map φ $assoc_addSeries_universal)
 
 private lemma universal_inverseSeries_ne_X : universal.inverseSeries ≠ PowerSeries.X := by
   intro h

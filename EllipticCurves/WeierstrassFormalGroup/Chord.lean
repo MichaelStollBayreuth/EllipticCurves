@@ -756,54 +756,6 @@ theorem map_addSeries :
 
 end Naturality
 
-private lemma hasSubst_assocLeftFam_addSeries :
-    MvPowerSeries.HasSubst (assocLeftFam (fun _ : Unit ↦ W.addSeries)) := by
-  refine MvPowerSeries.hasSubst_of_constantCoeff_zero ?_
-  rintro (j | j)
-  · exact MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_emb12 (O := O))
-      (by rintro (j | j) <;> simp) W.constantCoeff_addSeries
-  · simp [assocLeftFam]
-
-private lemma hasSubst_assocRightFam_addSeries :
-    MvPowerSeries.HasSubst (assocRightFam (fun _ : Unit ↦ W.addSeries)) := by
-  refine MvPowerSeries.hasSubst_of_constantCoeff_zero ?_
-  rintro (j | j)
-  · simp [assocRightFam]
-  · exact MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_emb23 (O := O))
-      (by rintro (j | j) <;> simp) W.constantCoeff_addSeries
-
-section Naturality
-
-variable {O' : Type*} [CommRing O'] (φ : O →+* O')
-
-private lemma map_assocLeftFam_addSeries :
-    (fun s ↦ MvPowerSeries.map φ (assocLeftFam (fun _ : Unit ↦ W.addSeries) s)) =
-      assocLeftFam (fun _ : Unit ↦ (W.map φ).addSeries) := by
-  funext s
-  match s with
-  | .inl j =>
-    simp only [assocLeftFam, Sum.elim_inl,
-      MvPowerSeries.map_subst (hasSubst_emb12 (O := O)), W.map_addSeries φ]
-    congr 1
-    funext t
-    rcases t with t | t <;> simp [MvPowerSeries.map_X]
-  | .inr j => simp [assocLeftFam, MvPowerSeries.map_X]
-
-private lemma map_assocRightFam_addSeries :
-    (fun s ↦ MvPowerSeries.map φ (assocRightFam (fun _ : Unit ↦ W.addSeries) s)) =
-      assocRightFam (fun _ : Unit ↦ (W.map φ).addSeries) := by
-  funext s
-  match s with
-  | .inl j => simp [assocRightFam, MvPowerSeries.map_X]
-  | .inr j =>
-    simp only [assocRightFam, Sum.elim_inr,
-      MvPowerSeries.map_subst (hasSubst_emb23 (O := O)), W.map_addSeries φ]
-    congr 1
-    funext t
-    rcases t with t | t <;> simp [MvPowerSeries.map_X]
-
-end Naturality
-
 end Chord
 end wSeries
 end WeierstrassCurve
