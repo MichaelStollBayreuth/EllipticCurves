@@ -295,7 +295,7 @@ lemma HenselianLocalRing.exists_completeOrthogonalIdempotents_forall_isLocalRing
 
 private theorem IsIdempotentElem.one_tmul_algebraMap_root_eq
     {A : Type*} [CommRing A] [IsLocalRing A]
-    (f : A[X]) (a₀ : A) (ha₀ : eval a₀ f ∈ 𝓂[A])
+    {f : A[X]} {a₀ : A} (ha₀ : eval a₀ f ∈ 𝓂[A])
     (ha₀' : IsUnit (eval a₀ (derivative f))) {e : AdjoinRoot f}
     (he : IsIdempotentElem e) [IsLocalRing he.Corner]
     (ha₀'' : AdjoinRoot.liftAlgHom _ (Algebra.ofId _ 𝓀[A]) (algebraMap _ _ a₀)
@@ -335,6 +335,6 @@ lemma HenselianLocalRing.of_finite {A : Type*} [CommRing A] [Algebra R A] [Modul
     (f := fun i ↦ φ (e i)) (by simp [← map_sum, he.complete])
   exact IsLocalRing.exists_isRoot_sub_mem_maximalIdeal_of_surjective
     (φ := IsScalarTower.toAlgHom _ _ _) (he.idem i).algebraMap_corner_surjective
-    ((he.idem i).one_tmul_algebraMap_root_eq f a₀ ha₀ ha₀' hi)
+    ((he.idem i).one_tmul_algebraMap_root_eq ha₀ ha₀' hi)
 
 end
