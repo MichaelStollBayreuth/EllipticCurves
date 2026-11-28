@@ -233,6 +233,9 @@ Beyond the formal-group files above, [`EllipticCurves/Mathlib/`](EllipticCurves/
   FLT project), and the Henselianity of the complete DVR `𝒪_v`.
 * [`Finsupp.lean`](EllipticCurves/Mathlib/Finsupp.lean): small additions to the `Finsupp` API for
   multi-indices and their degree.
+* [`Topology.lean`](EllipticCurves/Mathlib/Topology.lean): a uniform group whose neighbourhoods of
+  `1` contain subgroups of finite index is totally bounded, and on a compact set locally working
+  witnesses can be chosen from a finite set.
 * [`RealEtale.lean`](EllipticCurves/Mathlib/RealEtale.lean): the sign decomposition of `ℝ[X]/f` and
   the square classes of its units as sign patterns at the real roots (used at the real places, and
   intended to generalize to hyperelliptic descent maps).

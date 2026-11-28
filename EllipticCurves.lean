@@ -27,6 +27,7 @@ import EllipticCurves.Mathlib.Polynomial
 import EllipticCurves.Mathlib.RealEtale
 import EllipticCurves.Mathlib.SIntegers
 import EllipticCurves.Mathlib.SelmerGroup
+import EllipticCurves.Mathlib.Topology
 import EllipticCurves.MordellWeil
 import EllipticCurves.RankExample
 import EllipticCurves.ReductionAtPrime

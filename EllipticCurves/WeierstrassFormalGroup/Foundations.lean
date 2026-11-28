@@ -35,33 +35,6 @@ lemma natCast_dvd_of_pow_eq_exp {M : Type*} [Semiring M] {b : Mᵐ⁰} {k : ℕ}
 
 end WithZero
 
-open scoped Topology in
-/-- A uniform group in which every neighbourhood of `1` contains a subgroup of finite index is
-totally bounded: finitely many cosets of that subgroup cover it. -/
-@[to_additive /-- A uniform additive group in which every neighbourhood of `0` contains a
-subgroup of finite index is totally bounded: finitely many cosets of that subgroup cover it. -/]
-theorem totallyBounded_univ_of_forall_mem_nhds_one {G : Type*} [Group G]
-    [UniformSpace G] [IsUniformGroup G]
-    (h : ∀ U ∈ 𝓝 (1 : G), ∃ H : Subgroup G, H.FiniteIndex ∧ (H : Set G) ⊆ U) :
-    TotallyBounded (Set.univ : Set G) := by
-  refine totallyBounded_iff_subset_finite_iUnion_nhds_one.mpr fun U hU ↦ ?_
-  obtain ⟨H, _, hHU⟩ := h U hU
-  refine ⟨Set.range fun q : G ⧸ H ↦ q.out, Set.finite_range _, fun x _ ↦ ?_⟩
-  obtain ⟨y, hy⟩ := QuotientGroup.mk_out_eq_mul H x
-  refine Set.mem_iUnion₂.mpr ⟨_, Set.mem_range_self (x : G ⧸ H), ?_⟩
-  exact hy ▸ Set.mem_smul_set.mpr ⟨y⁻¹, hHU (inv_mem y.prop), by simp⟩
-
-/-- A ring with the `I`-adic topology is totally bounded when all quotients `A ⧸ I ^ n` are
-finite: the ideals `I ^ n` are a basis of neighbourhoods of `0` consisting of subgroups of finite
-index. -/
-theorem IsAdic.totallyBounded_univ {A : Type*} [CommRing A] [UniformSpace A]
-    [IsUniformAddGroup A] {I : Ideal A} (hI : IsAdic I) (hfin : ∀ n, Finite (A ⧸ I ^ n)) :
-    TotallyBounded (Set.univ : Set A) := by
-  refine totallyBounded_univ_of_forall_mem_nhds_zero fun U hU ↦ ?_
-  obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.mp hU
-  have : Finite (A ⧸ (I ^ n).toAddSubgroup) := hfin n
-  exact ⟨(I ^ n).toAddSubgroup, AddSubgroup.finiteIndex_of_finite_quotient, hn⟩
-
 namespace WeierstrassCurve.Affine
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero

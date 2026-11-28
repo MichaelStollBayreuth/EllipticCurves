@@ -9,6 +9,7 @@ public import EllipticCurves.WeierstrassFormalGroup.Foundations
 public import EllipticCurves.VariableChange
 import all EllipticCurves.WeierstrassFormalGroup.Foundations
 import EllipticCurves.Mathlib.EllipticCurvePoint
+import EllipticCurves.Mathlib.Topology
 
 /-!
 # The formal point, the filtration, and the structure of `E(K_v)`
@@ -38,20 +39,6 @@ theorem IsOfFinOrder.eq_one_of_forall_prime_pow_eq_one {G : Type*} [Monoid G] {x
   rw [hord] at hpow
   rw [h q hq _ hpow, orderOf_one] at hord
   exact hq.one_lt.ne hord
-
-open Topology in
-/-- If every point `x` of a compact set `s` has a witness `a` for which `r y a` holds for all `y`
-of `s` near `x`, then finitely many witnesses serve all points of `s`. -/
-theorem IsCompact.exists_finite_forall_exists_of_eventually {X α : Type*}
-    [TopologicalSpace X] {s : Set X} (hs : IsCompact s) {r : X → α → Prop}
-    (h : ∀ x ∈ s, ∃ a, ∀ᶠ y in 𝓝[s] x, r y a) :
-    ∃ P : Set α, P.Finite ∧ ∀ x ∈ s, ∃ a ∈ P, r x a := by
-  refine hs.induction_on (p := fun t ↦ ∃ P : Set α, P.Finite ∧ ∀ x ∈ t, ∃ a ∈ P, r x a)
-    ⟨∅, by simp⟩ (fun _ _ hst ↦ .imp fun _ hP ↦ ⟨hP.1, fun x hx ↦ hP.2 x (hst hx)⟩)
-    (fun _ _ ⟨P, hP, hPs⟩ ⟨Q, hQ, hQt⟩ ↦ ⟨P ∪ Q, hP.union hQ, ?_⟩) fun x hx ↦ ?_
-  · grind
-  · obtain ⟨a, ha⟩ := h x hx
-    exact ⟨_, ha, {a}, Set.finite_singleton a, fun _ hy ↦ ⟨a, rfl, hy⟩⟩
 
 namespace WeierstrassCurve.Affine
 
