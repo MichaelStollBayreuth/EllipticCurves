@@ -92,8 +92,7 @@ lemma squarefree_neg23 : Squarefree (-23 : 𝓞 ℚ) := by
   have hZ : Squarefree (-23 : ℤ) := Int.squarefree_natAbs.mp <| by
     norm_num
     exact (by norm_num : Nat.Prime 23).squarefree
-  have h := hZ.map (Rat.ringOfIntegersEquiv.symm : ℤ ≃+* 𝓞 ℚ).toMulEquiv
-  simpa only [RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv, map_neg, map_ofNat] using h
+  simpa using hZ.map Rat.ringOfIntegersEquiv.symm
 
 /-- No finite place of `ℚ` imposes an unramifiedness restriction on the 2-Selmer group of `E`:
 the coefficients are integers and `disc f = -23` is squarefree. -/

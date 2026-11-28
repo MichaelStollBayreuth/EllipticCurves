@@ -38,7 +38,8 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   units is trivial over an algebraically closed field and over a domain integral over one.
 * `Matrix.det_blockDiagonal'` and `LinearMap.det_pi'`: determinants on (dependent) products
   decompose as products.
-* `Squarefree.map`: transport of squarefreeness along a `MulEquiv`.
+* `MulEquiv.squarefree_iff` and `Squarefree.map`: transport of squarefreeness along a
+  multiplicative equivalence.
 -/
 
 @[expose] public section
@@ -87,14 +88,18 @@ instance Subgroup.instFinitePi {ι : Type*} [Finite ι] {G : ι → Type*} [(i :
 
 end Group
 
-/-- A multiplicative equivalence preserves squarefreeness. -/
-theorem Squarefree.map {α β : Type*} [Monoid α] [Monoid β] (e : α ≃* β) {r : α}
-    (h : Squarefree r) :
-    Squarefree (e r) := by
-  intro x ⟨c, hc⟩
-  have hd : e.symm x * e.symm x ∣ r :=
-    ⟨e.symm c, by simpa [mul_assoc] using congrArg e.symm hc⟩
-  simpa using (h _ hd).map e
+section MulEquivClass
+
+variable {F M N : Type*} [Monoid M] [Monoid N] [EquivLike F M N] [MulEquivClass F M N] (f : F)
+  {x : M}
+
+lemma MulEquiv.squarefree_iff : Squarefree (f x) ↔ Squarefree x := by
+  simp [Squarefree, (EquivLike.surjective f).forall, ← map_mul, map_dvd_iff]
+
+/-- Squarefreeness is preserved by multiplicative equivalences. -/
+alias ⟨_, Squarefree.map⟩ := MulEquiv.squarefree_iff
+
+end MulEquivClass
 
 section ModPow
 
