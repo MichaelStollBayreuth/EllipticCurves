@@ -150,6 +150,13 @@ theorem IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one {
   obtain ⟨b, hb, hbx⟩ := hmem
   exact ⟨hb.unit, Units.ext hbx⟩
 
+@[simp] lemma IsDedekindDomain.selmerGroup.coe_fromUnitLift_mk {R : Type*} [CommRing R]
+    [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {n : ℕ}
+    [Fact (0 < n)] (u : Rˣ) :
+    (fromUnitLift (K := K) (u : Units.ModPow R n) : Units.ModPow K n) =
+      Units.map (algebraMap R K : R →* K) u :=
+  rfl
+
 /-- Over a discrete valuation ring, every class in `L(∅, n)` comes from a unit: a representative
 of valuation `n * k`, divided by the `n`-th power of an element of valuation `k`, is a unit.
 Together with Mathlib's `IsDedekindDomain.selmerGroup.fromUnitLift_injective`, this makes
@@ -169,8 +176,7 @@ theorem IsDedekindDomain.selmerGroup.fromUnitLift_surjective {B : Type*} [CommRi
   obtain ⟨b, hb⟩ := IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one (A := B)
     (x := u * (w ^ n)⁻¹) (Multiplicative.toAdd.injective (by simp [hk, hw]))
   refine ⟨QuotientGroup.mk b, Subtype.ext ?_⟩
-  change QuotientGroup.mk (Units.map (algebraMap B L : B →* L) b) = x.val
-  rw [hb, ← hu, Units.ModPow.mk_eq_mk_iff]
+  rw [coe_fromUnitLift_mk, hb, ← hu, Units.ModPow.mk_eq_mk_iff]
   exact ⟨w⁻¹, by rw [inv_pow]⟩
 
 /-!
