@@ -739,7 +739,7 @@ private lemma even_log_valuation_projFactor (hW : W.IsIntegralAt (v.valuation F)
       (projFactor 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))) := by
   have hu := (isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (projFactor 𝕎[v].squarefree_f q)
   rw [← hu.unit_spec, ← valuationOfNeZero_eq]
-  exact 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h hx hu.unit
+  exact 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h hu.unit
     (hu.unit_spec.trans (𝕎[v].projFactor_mk_C_sub_X x q)) _
     (W.isIntegralAt_adicCompletion v hW _) (by rwa [← 𝕎[v].mk_derivative_f (q : F_[v][X])])
 
@@ -801,7 +801,7 @@ private lemma mem_selmerGroupFactor_empty_of_eval_f_ne_zero (hW : W.IsIntegralAt
   obtain ⟨q₀, he, hother⟩ := W.exists_critical_factor v hW hd
   rcases eq_or_ne q q₀ with rfl | hq
   · exact W.even_valuationOfNeZero_critical v hW h hx he hother _ rfl w
-  · refine 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h hx _ ?_ w
+  · refine 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h _ ?_ w
       (W.isIntegralAt_adicCompletion v hW _)
       (𝕎[v].mk_derivative_f (q : F_[v][X]) ▸ hother q hq w)
     exact 𝕎[v].projFactor_mk_C_sub_X x q

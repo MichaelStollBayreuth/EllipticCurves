@@ -527,7 +527,7 @@ section Core
 variable [W.IsElliptic] [W.IsCharNeTwoNF]
   (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
   (p : W.f.Factors)
-  {x y : K} (h : W.Equation x y) (hx : W.f.eval x ≠ 0)
+  {x y : K} (h : W.Equation x y)
   (u : (AdjoinRoot (p : K[X]))ˣ)
   (hu : (u : AdjoinRoot (p : K[X])) =
     algebraMap K (AdjoinRoot (p : K[X])) x - AdjoinRoot.root (p : K[X]))
@@ -540,7 +540,7 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF]
       2 * algebraMap K (AdjoinRoot (p : K[X])) W.a₂ * AdjoinRoot.root (p : K[X]) +
       algebraMap K (AdjoinRoot (p : K[X])) W.a₄) = 1)
 
-include h hx hu hW
+include h hu hW
 
 /-- The non-integral case of `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: `x` has a
 pole at the prime of `R` below `w`.
@@ -552,16 +552,11 @@ gives `w (x - θ) = w x`. Therefore `w (x - θ) = w (y / x) ^ 2` is an even powe
 lemma even_valuationOfNeZero_sub_root_of_one_lt
     (hx' : 1 < w.valuation (𝕃 p) (ι p x)) :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
-  have hx0 : ι p x ≠ 0 := (w.valuation (𝕃 p)).ne_zero_iff.mp (zero_lt_one.trans hx').ne'
-  have hy0 : ι p y ≠ 0 := (_root_.map_ne_zero _).mpr ((eval_f_eq_zero_iff h).not.mp hx)
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
     rw [← map_pow, ← (equation_iff_eval_f_eq_sq W x y).mp h]; simp
-  have hkey : w.valuation (𝕃 p) u = w.valuation (𝕃 p) (Units.mk0 _ (div_ne_zero hy0 hx0)) ^ 2 := by
-    rw [hu, Units.val_mk0]
-    exact Valuation.map_sub_eq_map_div_sq _ (W.valuation_algebraMap_le_one R p w hW.a₂)
-      (W.valuation_algebraMap_le_one R p w hW.a₄) (W.valuation_algebraMap_le_one R p w hW.a₆)
-      (W.valuation_root_le_one R p hW) hx' heq
-  simpa using w.dvd_toAdd_valuationOfNeZero hkey
+  simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) <| hu ▸ Valuation.map_sub_eq_map_div_sq _
+    (W.valuation_algebraMap_le_one R p w hW.a₂) (W.valuation_algebraMap_le_one R p w hW.a₄)
+    (W.valuation_algebraMap_le_one R p w hW.a₆) (W.valuation_root_le_one R p hW) hx' heq
 
 include hderiv in
 /-- The integral case of `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: `x` is integral
@@ -574,7 +569,6 @@ Otherwise `w (x - θ) < 1`, and since `c = (x - θ) * (x + 2 θ + a₂) + f' θ`
 lemma even_valuationOfNeZero_sub_root_of_le_one
     (hx' : w.valuation (𝕃 p) (ι p x) ≤ 1) :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
-  have hy0 : ι p y ≠ 0 := (_root_.map_ne_zero _).mpr ((eval_f_eq_zero_iff h).not.mp hx)
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
     rw [← map_pow, ← (equation_iff_eval_f_eq_sq W x y).mp h]; simp
   have hfac : (ι p x - θ p) * (ι p x ^ 2 + θ p * ι p x + θ p ^ 2 + ι p W.a₂ * (ι p x + θ p) +
@@ -584,22 +578,20 @@ lemma even_valuationOfNeZero_sub_root_of_le_one
     (W.valuation_root_le_one R p hW) hx' hderiv hfac with h1 | h1
   · rw [HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, hu, h1]
     simp
-  · simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (z := (Units.mk0 _ hy0 : 𝕃 p))
-      (by simpa [hu] using h1)
+  · simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (hu ▸ h1)
 
 include hderiv in
 /-- The arithmetic core of Step 6, generic case, with all the group theory stripped away:
-for `(x, y)` on `W` with `f x ≠ 0`, and `w` a prime of the ring of integers of the field factor
-`K[X]/(p)` such that the coefficients of the cubic are integral at the prime of `R` below `w`
-and `f' θ` is a `w`-unit, the `w`-adic valuation of `x - θ` is even.
+for `(x, y)` on `W` such that `x - θ` is a unit `u` of the field factor `K[X]/(p)`, and `w` a
+prime of its ring of integers such that the coefficients of the cubic are integral at the prime of
+`R` below `w` and `f' θ` is a `w`-unit, the `w`-adic valuation of `x - θ` is even.
 
 The proof splits on whether `x` has a pole at the prime of `R` below `w`. -/
 lemma even_valuationOfNeZero_sub_root :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
   by_cases hx' : 1 < w.valuation (𝕃 p) (ι p x)
-  · exact W.even_valuationOfNeZero_sub_root_of_one_lt R p h hx u hu w hW hx'
-  · exact W.even_valuationOfNeZero_sub_root_of_le_one R p h hx u hu w hW hderiv
-      (not_lt.mp hx')
+  · exact W.even_valuationOfNeZero_sub_root_of_one_lt R p h u hu w hW hx'
+  · exact W.even_valuationOfNeZero_sub_root_of_le_one R p h u hu w hW hderiv (not_lt.mp hx')
 
 end Core
 
@@ -694,7 +686,7 @@ lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
       W.selmerGroupFactor R S p := by
   rw [mem_selmerGroupFactor_unit_iff]
   intro w hv
-  refine W.even_valuationOfNeZero_sub_root R p h hx _ ?_ w (hS _ hv)
+  refine W.even_valuationOfNeZero_sub_root R p h _ ?_ w (hS _ hv)
     (W.valuation_deriv_root_eq_one R p (hS _ hv) (hSd _ hv))
   exact W.projFactor_mk_C_sub_X x p
 
