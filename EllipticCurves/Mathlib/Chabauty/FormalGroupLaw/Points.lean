@@ -27,8 +27,7 @@ Blueprint node: `def:fgl`.
 @[expose] public section
 
 
-open MvPowerSeries IsLocalRing Filter Topology
-open scoped MvPowerSeries.WithPiTopology
+open MvPowerSeries IsLocalRing
 
 namespace ChabautyColeman
 

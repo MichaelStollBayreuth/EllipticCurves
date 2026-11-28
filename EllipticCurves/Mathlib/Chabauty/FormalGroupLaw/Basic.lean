@@ -38,8 +38,7 @@ Blueprint nodes: `def:fgl`, `def:fgl-diff`.
 @[expose] public section
 
 
-open MvPowerSeries IsLocalRing Filter Topology
-open scoped MvPowerSeries.WithPiTopology
+open MvPowerSeries
 
 namespace ChabautyColeman
 /-! ### The associativity substitution families -/
