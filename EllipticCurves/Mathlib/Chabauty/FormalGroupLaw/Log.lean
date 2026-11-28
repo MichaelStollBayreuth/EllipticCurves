@@ -237,12 +237,14 @@ over a local ring of residue characteristic `p`: multiplying the degree-`d` coef
 `f(p)^(v_p(deg d))` clears the denominator, landing in the image of `f`. So the only
 denominators are powers of `p`, with exponent `v_p(deg d)`. -/
 theorem coeff_log_map_padic (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
-    (f : O →+* K) (hfp : f (p : O) ≠ 0) (i : ι) (d : ι →₀ ℕ) :
+    (f : O →+* K) (i : ι) (d : ι →₀ ℕ) :
     ∃ c : O, f (p : O) ^ multiplicity p d.degree *
       MvPowerSeries.coeff d ((Φ.map f).log i) = f c := by
   rw [Φ.coeff_log_map f]
   rcases eq_or_ne d.degree 0 with h | h
   · exact ⟨0, by simp [h]⟩
+  rcases eq_or_ne (f (p : O) ^ multiplicity p d.degree) 0 with hfp | hfp
+  · exact ⟨0, by rw [hfp, zero_mul, map_zero]⟩
   obtain ⟨u, hu⟩ := exists_natCast_eq_pow_multiplicity_mul_unit hp hpmem h
   refine ⟨↑u⁻¹ * MvPowerSeries.coeff d (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j), ?_⟩
   rw [← map_natCast f, hu, map_mul, map_mul, map_pow, map_units_inv]
@@ -253,10 +255,10 @@ explicit: `p^(deg d) · coeff_d Λ = f(p^(deg d - v_p(deg d)) · c)`. Substituti
 `X_j ↦ p·U_j` therefore lands the logarithm in `O⟦U⟧`, and the exponent
 `deg d - v_p(deg d) → ∞` drives convergence on `(pO)^n`. -/
 theorem coeff_log_map_scale (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
-    (f : O →+* K) (hfp : f (p : O) ≠ 0) (i : ι) (d : ι →₀ ℕ) :
+    (f : O →+* K) (i : ι) (d : ι →₀ ℕ) :
     ∃ c : O, f (p : O) ^ d.degree * MvPowerSeries.coeff d ((Φ.map f).log i)
       = f ((p : O) ^ (d.degree - multiplicity p d.degree) * c) := by
-  obtain ⟨c, hc⟩ := Φ.coeff_log_map_padic hp hpmem f hfp i d
+  obtain ⟨c, hc⟩ := Φ.coeff_log_map_padic hp hpmem f i d
   refine ⟨c, ?_⟩
   have hvle : multiplicity p d.degree ≤ d.degree :=
     (multiplicity_le_nat_log d.degree).trans (Nat.log_le_self p d.degree)
@@ -278,14 +280,14 @@ logarithm of the base change `f_*Φ` descends to a power series `H` with coeffic
 the `p`-scaled logarithm (`f (coeff_d H) = f(p)^{deg d} · coeff_d Λ`) and its coefficients
 lie in growing powers of `𝔪`, so `H` — hence `Λ` on `(pO)^n` via `evalT` — converges. -/
 theorem exists_integral_scaled_log (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
-    (f : O →+* K) (hfp : f (p : O) ≠ 0) (i : ι) :
+    (f : O →+* K) (i : ι) :
     ∃ H : MvPowerSeries ι O,
       (∀ d, f (coeff d H) = f (p : O) ^ d.degree * coeff d ((Φ.map f).log i)) ∧
       Tendsto (fun d ↦ coeff d H) cofinite (𝓝 0) := by
   have hb (d : ι →₀ ℕ) : ∃ b : O,
       f b = f (p : O) ^ d.degree * coeff d ((Φ.map f).log i)
         ∧ b ∈ maximalIdeal O ^ (d.degree - multiplicity p d.degree) := by
-    obtain ⟨c, hc⟩ := Φ.coeff_log_map_scale hp hpmem f hfp i d
+    obtain ⟨c, hc⟩ := Φ.coeff_log_map_scale hp hpmem f i d
     exact ⟨(p : O) ^ (d.degree - multiplicity p d.degree) * c, hc.symm,
       Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hpmem _)⟩
   choose b hb1 hb2 using hb

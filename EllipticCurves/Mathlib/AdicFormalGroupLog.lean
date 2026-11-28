@@ -344,8 +344,7 @@ private lemma exists_integral_scaled_log {p e : ℕ} {π : v.adicCompletionInteg
           (v.adicCompletion K))).log ())) ≤ 1 := by
     rcases eq_or_ne d.degree 0 with h0 | hd
     · simp [(Finsupp.degree_eq_zero_iff d).mp h0, constantCoeff_log]
-    obtain ⟨b, hb⟩ := Φ.coeff_log_map_padic hp hpmem (algebraMap _ (v.adicCompletion K))
-      (by simpa using hp.ne_zero) () d
+    obtain ⟨b, hb⟩ := Φ.coeff_log_map_padic hp hpmem (algebraMap _ (v.adicCompletion K)) () d
     refine le_trans ?_ (congr(Valued.v $hb).trans_le b.prop)
     rw [map_mul, map_mul, map_pow, map_pow, ValuationSubring.algebraMap_apply, hπe, hpe]
     refine mul_le_mul_left ?_ _

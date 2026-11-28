@@ -239,23 +239,23 @@ open IsLocalRing
 namespace FormalGroupLaw
 
 variable {O K : Type*} [CommRing O] [IsLocalRing O] [Field K] {ι : Type*} [Fintype ι]
-  [DecidableEq ι] {f : O →+* K} {p : ℕ}
+  [DecidableEq ι] (f : O →+* K) {p : ℕ}
 
 /-- The coefficients of the logarithm are `Dexp`-bounded: `f(p)^{Dexp(deg m)} · coeff_m Λ`
 is integral. This relaxes `coeff_log_map_padic` (denominator `p^{v_p(deg m)}`) via
 `v_p(deg m) ≤ Dexp(deg m)`. -/
 theorem log_coeff_level (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
-    (hfp : f (p : O) ≠ 0) (Φ : FormalGroupLaw O ι) (i : ι) (m : ι →₀ ℕ) (hm : 1 ≤ m.degree) :
+    (Φ : FormalGroupLaw O ι) (i : ι) (m : ι →₀ ℕ) (hm : 1 ≤ m.degree) :
     IntLevel f p (coeff m ((Φ.map f).log i)) (Dexp p m.degree) :=
   (show IntLevel f p (coeff m ((Φ.map f).log i)) (multiplicity p m.degree) from
-    Φ.coeff_log_map_padic hp hpmem f hfp i m).mono (multiplicity_le_Dexp hp hm)
+    Φ.coeff_log_map_padic hp hpmem f i m).mono (multiplicity_le_Dexp hp hm)
 
 /-- **The exponential coefficient bound**: `f(p)^{Dexp(deg d)} · coeff_d Exp` is integral,
 i.e. `v_p(coeff_d Exp) ≥ -(deg d - 1)/(p-1)`. Proved by strong induction on `deg d` through
 the recursion `Exp = X - (Λ - X) ∘ Exp`; the product slack `Dexp(deg m)` cancels the
 logarithm's `1/deg m`, and `(p-1)·v_p(m) ≤ m - 1` closes the step. -/
-theorem exp_bounded (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O) (hfp : f (p : O) ≠ 0)
-    (Φ : FormalGroupLaw O ι) (i : ι) (d : ι →₀ ℕ) :
+theorem exp_bounded (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O) (Φ : FormalGroupLaw O ι)
+    (i : ι) (d : ι →₀ ℕ) :
     IntLevel f p (coeff d ((Φ.map f).exp i)) (Dexp p d.degree) := by
   induction hN : d.degree using Nat.strong_induction_on generalizing i d with
   | _ N ih =>
@@ -272,7 +272,7 @@ theorem exp_bounded (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O) (hfp : f
         le_order_finsuppProd_pow_of_constantCoeff_eq_zero (constantCoeff_invSubst ha) m, smul_zero]
       exact .zero _
     rw [smul_eq_mul, map_sub]
-    refine (((log_coeff_level hp hpmem hfp Φ i m (by lia)).sub (.coeff_X ..)).mul
+    refine (((log_coeff_level f hp hpmem Φ i m (by lia)).sub (.coeff_X ..)).mul
       (prod_bound hp.two_le (constantCoeff_invSubst ha) (fun s e he ↦ ih _ he s e rfl) m hm2
         rfl)).mono ?_
     lia [Dexp_mono (p := p) hmd]
@@ -285,7 +285,7 @@ open Topology in
 `p`-scaled exponential (`f (coeff_d H) = f(p)^{deg d} · coeff_d Exp`) and whose coefficients
 tend to `0`. Here `p ≥ 3` is essential: `deg d - Dexp(deg d) → ∞` needs `p - 1 ≥ 2`. -/
 theorem exp_converges (hp : p.Prime) (hp2 : p ≠ 2) (hpmem : (p : O) ∈ maximalIdeal O)
-    (hfp : f (p : O) ≠ 0) (Φ : FormalGroupLaw O ι) (i : ι) :
+    (Φ : FormalGroupLaw O ι) (i : ι) :
     ∃ H : MvPowerSeries ι O,
       (∀ d, f (coeff d H) = f (p : O) ^ d.degree * coeff d ((Φ.map f).exp i)) ∧
       Tendsto (fun d ↦ coeff d H) cofinite (𝓝 0) := by
@@ -293,7 +293,7 @@ theorem exp_converges (hp : p.Prime) (hp2 : p ≠ 2) (hpmem : (p : O) ∈ maxima
   have hb (d : ι →₀ ℕ) : ∃ b : O,
       f b = f (p : O) ^ d.degree * coeff d ((Φ.map f).exp i)
         ∧ b ∈ maximalIdeal O ^ (d.degree - Dexp p d.degree) := by
-    obtain ⟨c, hc⟩ := exp_bounded hp hpmem hfp Φ i d
+    obtain ⟨c, hc⟩ := exp_bounded f hp hpmem Φ i d
     refine ⟨(p : O) ^ (d.degree - Dexp p d.degree) * c, ?_,
       Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hpmem _)⟩
     rw [map_mul, map_pow, ← hc, ← mul_assoc, ← pow_add, Nat.sub_add_cancel Dexp_le]
