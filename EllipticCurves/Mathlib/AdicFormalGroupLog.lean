@@ -226,20 +226,6 @@ end MulSeries
 
 section LogMul
 
-private lemma subst_zero_fam {σ R : Type*} [Finite σ] [CommRing R] {f : MvPowerSeries σ R}
-    (hf : constantCoeff f = 0) :
-    MvPowerSeries.subst (fun _ : σ ↦ (0 : MvPowerSeries σ R)) f = 0 := by
-  have h0 : MvPowerSeries.HasSubst (fun _ : σ ↦ (0 : MvPowerSeries σ R)) :=
-    hasSubst_of_constantCoeff_zero fun _ ↦ map_zero _
-  ext d
-  rw [coeff_subst h0]
-  refine (finsum_eq_zero_of_forall_eq_zero fun m ↦ ?_).trans (map_zero (coeff d)).symm
-  rcases eq_or_ne m 0 with rfl | hm
-  · rw [coeff_zero_eq_constantCoeff_apply, hf, zero_smul]
-  · obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hm
-    rw [Finsupp.prod, Finset.prod_eq_zero hi
-      (zero_pow (Finsupp.mem_support_iff.mp hi)), map_zero, smul_zero]
-
 variable {K : Type*} [Field K] [CharZero K] (Φ : FormalGroupLaw K Unit)
 
 theorem _root_.MvPowerSeries.subst_rename {σ τ γ R : Type*} [CommRing R] (f : σ → τ)
