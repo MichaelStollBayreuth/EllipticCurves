@@ -18,8 +18,9 @@ elements of valuation `< 1`
 resulting *residue map* as a ring homomorphism
 `residueHom : (v.valuation K).integer →+* R ⧸ v.asIdeal`
 on the subring of `v`-integral elements of `K`, extending `Ideal.Quotient.mk v.asIdeal`
-(`IsDedekindDomain.HeightOneSpectrum.residueHom_algebraMap`); an unfolding requires only *some*
-approximant (`IsDedekindDomain.HeightOneSpectrum.residueHom_eq`).
+(`IsDedekindDomain.HeightOneSpectrum.residueHom_algebraMap`, and as an identity of ring
+homomorphisms `IsDedekindDomain.HeightOneSpectrum.residueHom_comp_algebraMap`); an unfolding
+requires only *some* approximant (`IsDedekindDomain.HeightOneSpectrum.residueHom_eq`).
 
 It also provides the `R`-algebra structure on `(v.valuation K).integer` and the `Field`
 instance on `R ⧸ v.asIdeal` (the ideal is maximal).
@@ -118,6 +119,10 @@ lemma residueHom_eq {x : (v.valuation K).integer} {a : R}
 @[simp] lemma residueHom_algebraMap (r : R) :
     residueHom v (algebraMap R (v.valuation K).integer r) = Ideal.Quotient.mk v.asIdeal r :=
   residueHom_eq v (by simp)
+
+lemma residueHom_comp_algebraMap :
+    (residueHom v).comp (algebraMap R (v.valuation K).integer) = algebraMap R (R ⧸ v.asIdeal) :=
+  RingHom.ext (residueHom_algebraMap v)
 
 end IsDedekindDomain.HeightOneSpectrum
 
