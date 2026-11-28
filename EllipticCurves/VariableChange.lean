@@ -48,25 +48,19 @@ variable {R : Type*} [CommRing R] (W' : Affine R) (C : VariableChange R)
 lemma variableChange_negY (x y : R) :
     W'.negY ((C.u : R) ^ 2 * x + C.r) ((C.u : R) ^ 3 * y + (C.u : R) ^ 2 * C.s * x + C.t) =
       (C.u : R) ^ 3 * (C • W').negY x y + (C.u : R) ^ 2 * C.s * x + C.t := by
-  have := C.u.mul_inv
-  simp only [negY, variableChange_a₁, variableChange_a₃]
-  grind
+  grind [negY, variableChange_a₁, variableChange_a₃, C.u.mul_inv]
 
 lemma variableChange_addX (x₁ x₂ ℓ : R) :
     W'.addX ((C.u : R) ^ 2 * x₁ + C.r) ((C.u : R) ^ 2 * x₂ + C.r) ((C.u : R) * ℓ + C.s) =
       (C.u : R) ^ 2 * (C • W').addX x₁ x₂ ℓ + C.r := by
-  have := C.u.mul_inv
-  simp only [addX, variableChange_a₁, variableChange_a₂]
-  grind
+  grind [addX, variableChange_a₁, variableChange_a₂, C.u.mul_inv]
 
 lemma variableChange_negAddY (x₁ x₂ y₁ ℓ : R) :
     W'.negAddY ((C.u : R) ^ 2 * x₁ + C.r) ((C.u : R) ^ 2 * x₂ + C.r)
         ((C.u : R) ^ 3 * y₁ + (C.u : R) ^ 2 * C.s * x₁ + C.t) ((C.u : R) * ℓ + C.s) =
       (C.u : R) ^ 3 * (C • W').negAddY x₁ x₂ y₁ ℓ +
         (C.u : R) ^ 2 * C.s * (C • W').addX x₁ x₂ ℓ + C.t := by
-  have := C.u.mul_inv
-  simp only [negAddY, addX, variableChange_a₁, variableChange_a₂]
-  grind
+  grind [negAddY, addX, variableChange_a₁, variableChange_a₂, C.u.mul_inv]
 
 lemma variableChange_addY (x₁ x₂ y₁ ℓ : R) :
     W'.addY ((C.u : R) ^ 2 * x₁ + C.r) ((C.u : R) ^ 2 * x₂ + C.r)
@@ -83,7 +77,7 @@ lemma variableChange_equation (x y : R) :
   have := C.u.mul_inv
   simp only [equation_iff', variableChange_a₁, variableChange_a₂, variableChange_a₃,
     variableChange_a₄, variableChange_a₆]
-  constructor <;> intro e <;> grind
+  grind
 
 end CommRing
 
