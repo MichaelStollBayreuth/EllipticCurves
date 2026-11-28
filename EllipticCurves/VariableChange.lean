@@ -147,11 +147,6 @@ lemma mapVariableChangeFun_some {x y : F} (h : (C • W).toAffine.Nonsingular x 
           (equation_iff_nonsingular.mp
             ((variableChange_equation W C x y).mpr (equation_iff_nonsingular.mpr h))) := rfl
 
-lemma some_eq_some (W : WeierstrassCurve F) {x₁ x₂ y₁ y₂ : F} (hx : x₁ = x₂) (hy : y₁ = y₂)
-    {h₁ : W.toAffine.Nonsingular x₁ y₁} {h₂ : W.toAffine.Nonsingular x₂ y₂} :
-    (some x₁ y₁ h₁ : W.toAffine.Point) = some x₂ y₂ h₂ := by
-  subst hx hy; rfl
-
 lemma mapVariableChangeFun_injective :
     Function.Injective (mapVariableChangeFun W C) := by
   have hu : (C.u : F) ≠ 0 := C.u.ne_zero
@@ -162,8 +157,8 @@ lemma mapVariableChangeFun_injective :
   · rw [mapVariableChangeFun_some, mapVariableChangeFun_some] at h
     injection h with hX hY
     have hx : x₁ = x₂ := mul_left_cancel₀ (pow_ne_zero 2 hu) (by linear_combination hX)
-    exact some_eq_some (C • W) hx
-      (mul_left_cancel₀ (pow_ne_zero 3 hu) (by linear_combination hY - (C.u : F) ^ 2 * C.s * hx))
+    exact (some.injEq ..).mpr ⟨hx,
+      mul_left_cancel₀ (pow_ne_zero 3 hu) (by linear_combination hY - (C.u : F) ^ 2 * C.s * hx)⟩
 
 variable [DecidableEq F]
 
@@ -204,9 +199,8 @@ def equivVariableChange : (C • W).toAffine.Point ≃+ W.toAffine.Point :=
     have hu : (C.u : F) ≠ 0 := C.u.ne_zero
     rintro (_ | ⟨X, Y, h⟩)
     · simp [← zero_def]
-    · rw [equivOfEq_some, mapVariableChangeFun_some, mapVariableChangeFun_some]
-      refine some_eq_some W ?_ ?_ <;>
-        (simp only [VariableChange.inv_def, Units.val_inv_eq_inv_val]; field)
+    · rw [equivOfEq_some, mapVariableChangeFun_some, mapVariableChangeFun_some, some.injEq]
+      constructor <;> (simp only [VariableChange.inv_def, Units.val_inv_eq_inv_val]; field)
   { toFun := mapVariableChangeFun W C
     invFun := fun P ↦ mapVariableChangeFun (C • W) C⁻¹ (equivOfEq (inv_smul_smul C W).symm P)
     left_inv := Function.RightInverse.leftInverse_of_injective hright
