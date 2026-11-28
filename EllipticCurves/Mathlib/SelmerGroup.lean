@@ -122,12 +122,12 @@ the range together with generators of the kernel. -/
 @[to_additive]
 theorem Group.fg_of_fg_ker_of_fg_range {G H : Type*} [Group G] [Group H] (φ : G →* H)
     (hker : IsMulFG φ.ker) (hrange : IsMulFG φ.range) : IsMulFG G := by
-  obtain ⟨S, hS, hSfin⟩ := (Subgroup.fg_iff _).mp ((Group.fg_iff_subgroup_fg _).mp hker)
-  obtain ⟨T, hT, hTfin⟩ := (Subgroup.fg_iff _).mp ((Group.fg_iff_subgroup_fg _).mp hrange)
+  obtain ⟨S, hSfin, hS⟩ := Subgroup.isMulFG_iff_finite.mp hker
+  obtain ⟨T, hTfin, hT⟩ := Subgroup.isMulFG_iff_finite.mp hrange
   -- finitely many preimages of the generators of the range
   obtain ⟨V, -, hVfin, hTV⟩ := (Set.exists_subset_image_finite_and (s := Set.univ)).mp
     ⟨T, fun t ht ↦ by simpa using hT.le (Subgroup.subset_closure ht), hTfin, subset_rfl⟩
-  refine Group.fg_iff.mpr ⟨V ∪ S, ?_, hVfin.union hSfin⟩
+  refine Group.isMulFG_iff_finite.mpr ⟨V ∪ S, hVfin.union hSfin, ?_⟩
   refine Subgroup.map_injective_of_ker_le φ
     (hS.ge.trans (Subgroup.closure_mono Set.subset_union_right)) le_top
     (le_antisymm (Subgroup.map_mono le_top) ?_)
