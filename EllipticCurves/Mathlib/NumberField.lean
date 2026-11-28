@@ -60,33 +60,27 @@ theorem NumberField.finite_classGroup_integralClosure :
 /-- **Dirichlet's unit theorem** (finite generation) for the integral closure of `𝓞 K` in a
 finite extension `L` of the number field `K`: its unit group is finitely generated. -/
 theorem NumberField.fg_units_integralClosure :
-    IsMulFG (integralClosure (𝓞 K) L)ˣ := by
+    IsMulFG (integralClosure (𝓞 K) L)ˣ :=
   have : NumberField L := .of_module_finite K L
-  have e : integralClosure (𝓞 K) L ≃ₐ[𝓞 K] (𝓞 L) :=
-    IsIntegralClosure.equiv (𝓞 K) (integralClosure (𝓞 K) L) L (𝓞 L)
-  exact .of_surjective _ (Units.mapEquiv e.symm.toRingEquiv.toMulEquiv).surjective
+  .of_surjective _ (Units.mapEquiv (RingOfIntegers.algEquiv K L _).toMulEquiv).surjective
 
 /-- If the ring of integers of `L` is a principal ideal domain, then the integral closure of
 `𝓞 K` in `L` (being isomorphic to `𝓞 L`) has trivial class group. -/
 theorem NumberField.subsingleton_classGroup_integralClosure (h : IsPrincipalIdealRing (𝓞 L)) :
-    Subsingleton (ClassGroup (integralClosure (𝓞 K) L)) := by
+    Subsingleton (ClassGroup (integralClosure (𝓞 K) L)) :=
   have : NumberField L := .of_module_finite K L
-  have e : integralClosure (𝓞 K) L ≃ₐ[𝓞 K] 𝓞 L :=
-    IsIntegralClosure.equiv (𝓞 K) (integralClosure (𝓞 K) L) L (𝓞 L)
   have : IsPrincipalIdealRing (integralClosure (𝓞 K) L) :=
-    IsPrincipalIdealRing.of_surjective e.symm.toRingEquiv.toRingHom e.symm.surjective
-  exact Fintype.card_le_one_iff_subsingleton.mp card_classGroup_eq_one.le
+    .of_surjective (RingOfIntegers.algEquiv K L _).toRingEquiv.toRingHom (AlgEquiv.surjective _)
+  Fintype.card_le_one_iff_subsingleton.mp card_classGroup_eq_one.le
 
 /-- The unit group of the integral closure of `𝓞 K` in a finite extension `L` has the same
 rank as that of `𝓞 L` (they are isomorphic). -/
 theorem NumberField.finrank_additive_units_integralClosure :
     Module.finrank ℤ (Additive (integralClosure (𝓞 K) L)ˣ) =
-      Module.finrank ℤ (Additive (𝓞 L)ˣ) := by
+      Module.finrank ℤ (Additive (𝓞 L)ˣ) :=
   have : NumberField L := .of_module_finite K L
-  have e : integralClosure (𝓞 K) L ≃ₐ[𝓞 K] 𝓞 L :=
-    IsIntegralClosure.equiv (𝓞 K) (integralClosure (𝓞 K) L) L (𝓞 L)
-  exact (MulEquiv.toAdditive
-    (Units.mapEquiv e.toRingEquiv.toMulEquiv)).toIntLinearEquiv.finrank_eq
+  (MulEquiv.toAdditive (Units.mapEquiv
+    (RingOfIntegers.algEquiv K L _).symm.toMulEquiv)).toIntLinearEquiv.finrank_eq
 
 end NumberField
 
