@@ -730,7 +730,7 @@ private lemma prod_valuation_deriv :
 private lemma exists_critical_factor (hW : W.IsIntegralAt (v.valuation F))
     (hd : v.valuation F W.f.discr = exp (-1)) :
     ∃ q₀ : 𝕎[v].f.Factors, (W.factorPrime v q₀).asIdeal.inertiaDeg 𝒪_[v] = 1 ∧
-      ∀ q, q ≠ q₀ → ∀ w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q),
+      ∀ q ≠ q₀, ∀ w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q),
         w.valuation (AdjoinRoot (q : F_[v][X]))
           (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f)) = 1 := by
   have hint (q : 𝕎[v].f.Factors) (w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)) :
@@ -786,7 +786,7 @@ are even by `even_log_valuation_projFactor`, and the critical weight is `1`. -/
 private lemma even_valuationOfNeZero_critical (hW : W.IsIntegralAt (v.valuation F))
     {x y : F_[v]} (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0)
     {q₀ : 𝕎[v].f.Factors} (he : (W.factorPrime v q₀).asIdeal.inertiaDeg 𝒪_[v] = 1)
-    (hother : ∀ q, q ≠ q₀ → ∀ w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q),
+    (hother : ∀ q ≠ q₀, ∀ w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q),
       w.valuation (AdjoinRoot (q : F_[v][X]))
         (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f)) = 1)
     (u : (AdjoinRoot (q₀ : F_[v][X]))ˣ)
@@ -875,7 +875,6 @@ theorem range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr {v : HeightOneSpe
 
 end OddPlace
 
-open AdjoinRoot in
 /-- Semilocal comparison, global to local: an `S`-unramified square class localizes to a fully
 unramified class at every finite place outside `S`.
 
@@ -904,7 +903,6 @@ theorem localRes_mem_selmerGroupA {v : HeightOneSpectrum (𝓞 F)}
   rw [← W.under_comapOfNeBot_integerMapOfDvd v hq w]
   exact (HeightOneSpectrum.mem_primesAbove_iff (𝓞 F) _ _ _).mp hmem
 
-open AdjoinRoot in
 /-- Semilocal comparison, local to global: a square class that localizes to an unramified
 class at every finite place is `S`-unramified.
 
@@ -1163,7 +1161,6 @@ theorem inf_le_localCondition_adicCompletion {v : HeightOneSpectrum (𝓞 F)} [D
   refine ⟨W.localRes_mem_selmerGroupA hv hm.1, ?_⟩
   rw [MonoidHom.mem_ker, W.normM_localRes, MonoidHom.mem_ker.mp hm.2, map_one]
 
-open scoped Classical in
 /-- **Upper bound for the 2-Selmer group**: over a number field, every 2-Selmer class is
 unramified away from `W.discBadPrimes (𝓞 F)` and has trivial norm. Only the places where
 `disc f` vanishes to order at least `2` or a coefficient has a pole enter: at every other
@@ -1172,6 +1169,7 @@ unramified classes. -/
 theorem selmerGroup₂_le_selmerGroupA_inf_ker :
     W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion) ≤
       W.selmerGroupA (𝓞 F) (W.discBadPrimes (𝓞 F)) ⊓ (normM (W := W)).ker := by
+  classical
   intro m hm
   obtain ⟨h1, h2, -⟩ := (W.mem_selmerGroup₂_iff (𝓞 F) _).mp hm
   refine Subgroup.mem_inf.mpr ⟨W.mem_selmerGroupA_of_forall_localRes fun v hv ↦ ?_,
@@ -1211,7 +1209,6 @@ theorem selmerGroup₂_eq_badPrimes₂ :
       (W.exp_neg_one_le_valuation_discr_of_notMem_discBadPrimes (𝓞 F) hv')
       (Subgroup.mem_inf.mpr ⟨hA, h1⟩)
 
-open scoped Classical in
 /-- The 2-Selmer group of an elliptic curve over a number field is finite. -/
 theorem finite_selmerGroup₂
     [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor (𝓞 F) p))]
@@ -1222,7 +1219,6 @@ theorem finite_selmerGroup₂
   exact Finite.of_injective _ (Subgroup.inclusion_injective hle)
 
 open Module in
-open scoped Classical in
 /-- **The Selmer group bound from trivial class groups**: if
 `WeierstrassCurve.Affine.discBadPrimes` is empty (e.g. an integral model with squarefree
 `disc f`, `WeierstrassCurve.Affine.discBadPrimes_eq_empty`), the class group of the ring of
