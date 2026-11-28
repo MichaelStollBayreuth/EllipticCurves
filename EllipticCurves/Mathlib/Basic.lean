@@ -352,17 +352,16 @@ lemma Valuation.map_eval_eq_of_one_lt {p : L[X]} (hp : p.Monic)
       _ < v t ^ n := pow_lt_pow_right₀ ht hi
   rw [heval, v.map_add_eq_of_lt_right hlt, map_pow]
 
-/-- A root of a monic polynomial of positive degree with coefficients that are integral for the
-valuation `v` is itself integral. (This is a concrete form of the fact that valuation rings are
-integrally closed.) -/
+/-- A root of a monic polynomial with coefficients that are integral for the valuation `v` is
+itself integral. (This is a concrete form of the fact that valuation rings are integrally
+closed.) -/
 lemma Valuation.le_one_of_root_monic {p : L[X]} (hp : p.Monic)
-    (hcoeff : ∀ i < p.natDegree, v (p.coeff i) ≤ 1) (hdeg : p.natDegree ≠ 0)
-    (heq : p.eval t = 0) :
+    (hcoeff : ∀ i < p.natDegree, v (p.coeff i) ≤ 1) (heq : p.eval t = 0) :
     v t ≤ 1 := by
   by_contra! hlt
   have h := v.map_eval_eq_of_one_lt hp hcoeff hlt
   rw [heq, map_zero] at h
-  exact (zero_lt_one.trans hlt).ne' (pow_eq_zero_iff hdeg |>.mp h.symm)
+  exact (pow_ne_zero _ (zero_lt_one.trans hlt).ne') h.symm
 
 end Valuation
 
