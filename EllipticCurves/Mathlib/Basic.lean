@@ -422,8 +422,7 @@ the `v`-adic order of `u` is divisible by `n`. -/
 lemma IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero (v : HeightOneSpectrum R)
     {n : ℕ} {u : Kˣ} {z : K} (h : v.valuation K (u : K) = v.valuation K z ^ n) :
     (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
-  rw [toAdd_valuationOfNeZero_eq_log, h, WithZero.log_pow, nsmul_eq_mul]
-  exact dvd_mul_right _ _
+  simp [toAdd_valuationOfNeZero_eq_log, h]
 
 /-- The image of the class of a unit `u` under the `v`-adic valuation mod `n` is the class in
 `ZMod n` of the `v`-adic order of `u`. This is the computation rule that
