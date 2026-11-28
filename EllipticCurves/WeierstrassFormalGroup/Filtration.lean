@@ -636,17 +636,6 @@ theorem eq_zero_of_isOfFinAddOrder_of_mem_filtration {p : ℕ} (hp : p.Prime)
     · exact points_eq_zero_of_nsmul_prime_ne hp hq hpmem hqp hqz
   simpa using congr((θ $hz : W.Point))
 
-/-- Torsion points of `E(K_v)` with the same image modulo the kernel of reduction agree:
-the reduction map is injective on torsion under the ramification condition. -/
-theorem isOfFinAddOrder.eq_of_sub_mem_filtration {p : ℕ} (hp : p.Prime)
-    (hpmem : (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K))
-    (hpram : (p : v.adicCompletionIntegers K) ∉
-      maximalIdeal (v.adicCompletionIntegers K) ^ (p - 1))
-    {P Q : W.Point} (hP : IsOfFinAddOrder P) (hQ : IsOfFinAddOrder Q)
-    (h : P - Q ∈ filtration hW 0) : P = Q :=
-  sub_eq_zero.mp (eq_zero_of_isOfFinAddOrder_of_mem_filtration hp hpmem hpram h
-    (sub_eq_add_neg P Q ▸ hP.add hQ.neg))
-
 variable [Finite (R ⧸ v.asIdeal)]
 
 /-- Each filtration step has finite index in the previous one: the parameter map modulo
