@@ -786,9 +786,8 @@ theorem finiteIndex_range_nsmulAddMonoidHom_two :
     (nsmulAddMonoidHom (α := W.Point) 2).range.FiniteIndex := by
   have := W.finite_selmerGroupA R (W.badPrimes R) (W.finite_badPrimes R)
   have : Finite W.μ.range := ((W.selmerGroupA R (W.badPrimes R) : Set W.M).toFinite.subset
-    (W.range_μ_le_selmerGroupA R (W.badPrimes R)
-      (fun _ hv ↦ W.isIntegralAt_of_notMem_badPrimes R hv)
-      (fun _ hv ↦ W.valuation_discr_eq_one_of_notMem_badPrimes R hv))).to_subtype
+    (W.range_μ_le_selmerGroupA R (W.badPrimes R) (fun _ ↦ W.isIntegralAt_of_notMem_badPrimes R)
+      (fun _ ↦ W.valuation_discr_eq_one_of_notMem_badPrimes R))).to_subtype
   rw [← AddSubgroup.finiteIndex_toSubgroup_iff, ← ker_μ_eq]
   infer_instance
 
