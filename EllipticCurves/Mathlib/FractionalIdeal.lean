@@ -178,7 +178,8 @@ lemma ofFinsupp_single (v : HeightOneSpectrum R) (m : ℤ) :
     (ofFinsupp (Finsupp.single v m) : (FractionalIdeal R⁰ K)ˣ) = unitOfPrime v ^ m := by
   rw [ofFinsupp, Finsupp.prod_single_index (zpow_zero _)]
 
-/-- Under `factorization`, a prime corresponds to a basis vector of the free abelian group. -/
+/-- Under `FractionalIdeal.factorization`, a prime corresponds to a basis vector of the free
+abelian group. -/
 @[simp]
 lemma factorization_unitOfPrime (v : HeightOneSpectrum R) :
     factorization (unitOfPrime v : (FractionalIdeal R⁰ K)ˣ) =
