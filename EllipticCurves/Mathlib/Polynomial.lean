@@ -79,13 +79,15 @@ lemma Monic.resultant_congr_right (hg : g.Monic) {p : R[X]} {n₁ n₂ : ℕ}
   rw [← Nat.add_sub_cancel' h₂, resultant_add_right_deg _ _ _ _ _ h₁, hg.coeff_natDegree,
     one_pow, one_mul]
 
+@[simp] lemma discr_one : (1 : R[X]).discr = 1 := by rw [← C_1, discr_C]
+
 /-- A monic polynomial is separable (`Polynomial.Separable` is defined as the right-hand side)
 exactly when its discriminant is a unit. -/
 theorem Monic.isUnit_discr_iff_isCoprime_derivative (hg : g.Monic) :
     IsUnit g.discr ↔ IsCoprime g (derivative g) := by
   obtain h0 | hpos := g.natDegree.eq_zero_or_pos
   · rw [eq_one_of_monic_natDegree_zero hg h0]
-    simp [by simpa using discr_C (1 : R), isCoprime_one_left]
+    simp [isCoprime_one_left]
   rw [← isUnit_resultant_iff_isCoprime hg,
     ← hg.resultant_congr_right le_rfl (natDegree_derivative_le g),
     resultant_deriv (natDegree_pos_iff_degree_pos.mp hpos), hg.leadingCoeff, mul_one,
@@ -133,8 +135,7 @@ theorem discr_X_sub_C_mul (hg : g.Monic) (r : R) :
     ((X - C r) * g).discr = g.discr * g.eval r ^ 2 := by
   nontriviality R
   obtain h0 | hdeg := g.natDegree.eq_zero_or_pos
-  · simp [hg.natDegree_eq_zero.mp h0, discr_of_degree_eq_one (degree_X_sub_C r),
-      by simpa using discr_C (1 : R)]
+  · simp [hg.natDegree_eq_zero.mp h0, discr_of_degree_eq_one (degree_X_sub_C r)]
   have hN : ((X - C r) * g).natDegree = g.natDegree + 1 := by
     rw [(monic_X_sub_C r).natDegree_mul hg, natDegree_X_sub_C, add_comm]
   have h := resultant_deriv (f := (X - C r) * g) (natDegree_pos_iff_degree_pos.mp (by rw [hN]; lia))
