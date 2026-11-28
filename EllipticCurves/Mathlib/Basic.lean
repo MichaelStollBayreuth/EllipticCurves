@@ -328,8 +328,7 @@ open WithZero in
 /-- The valuation of an element of `R` not lying in `v ^ 2` is at least `exp (-1)`: it can
 vanish at `v` at most to first order. -/
 lemma IsDedekindDomain.HeightOneSpectrum.exp_neg_one_le_valuation_algebraMap
-    {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
-    [IsFractionRing R K] (v : HeightOneSpectrum R) {r : R} (hr : r ∉ v.asIdeal ^ 2) :
+    (v : HeightOneSpectrum R) {r : R} (hr : r ∉ v.asIdeal ^ 2) :
     exp (-1 : ℤ) ≤ v.valuation K (algebraMap R K r) := by
   rw [valuation_of_algebraMap]
   have h2 : ¬ v.intValuation r ≤ exp (-((2 : ℕ) : ℤ)) := fun hc ↦
@@ -463,23 +462,22 @@ lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_empty :
 
 section
 
-variable [IsDedekindDomain R] [IsDedekindDomain B]
+variable [IsDedekindDomain R] [IsDedekindDomain B] [Algebra.IsIntegral R B]
 
-instance IsDedekindDomain.HeightOneSpectrum.instLiesOverUnder [Algebra.IsIntegral R B]
-    (w : HeightOneSpectrum B) :
+instance IsDedekindDomain.HeightOneSpectrum.instLiesOverUnder (w : HeightOneSpectrum B) :
     w.asIdeal.LiesOver (w.under R).asIdeal :=
   Ideal.over_under ..
 
-lemma IsDedekindDomain.HeightOneSpectrum.mem_primesAbove_iff [Algebra.IsIntegral R B]
-    (S : Set (HeightOneSpectrum R)) (w : HeightOneSpectrum B) :
+lemma IsDedekindDomain.HeightOneSpectrum.mem_primesAbove_iff (S : Set (HeightOneSpectrum R))
+    (w : HeightOneSpectrum B) :
     w ∈ primesAbove R B S ↔ w.under R ∈ S := by
   refine ⟨fun ⟨v, hv, hva⟩ ↦ ?_, fun hw ↦ ⟨w.under R, hw, rfl⟩⟩
   rwa [show w.under R = v from HeightOneSpectrum.ext hva.symm]
 
 /-- Only finitely many primes of `B` lie above a finite set of primes of `R`: each fiber
 injects into `Ideal.primesOver`, which is finite for a Dedekind extension. -/
-lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_finite [Algebra.IsIntegral R B]
-    [Module.IsTorsionFree R B] {S : Set (HeightOneSpectrum R)} (hS : S.Finite) :
+lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_finite [Module.IsTorsionFree R B]
+    {S : Set (HeightOneSpectrum R)} (hS : S.Finite) :
     (primesAbove R B S).Finite := by
   have hsub : primesAbove R B S ⊆
       ⋃ v ∈ S, {w : HeightOneSpectrum B | w.asIdeal ∈ v.asIdeal.primesOver B} :=

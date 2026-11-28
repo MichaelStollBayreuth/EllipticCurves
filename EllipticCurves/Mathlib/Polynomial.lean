@@ -41,6 +41,16 @@ descent maps of elliptic curves, that look like candidates for Mathlib.
 
 namespace Polynomial
 
+/-- Uniqueness of division with remainder by a monic polynomial `g`, for two decompositions;
+`Polynomial.div_modByMonic_unique` compares one decomposition with `/ₘ g` and `%ₘ g`. -/
+lemma Monic.mul_add_eq_mul_add_iff {R : Type*} [Ring R] {g u u' v v' : R[X]} (hg : g.Monic)
+    (hu : u.degree < g.degree) (hu' : u'.degree < g.degree) :
+    g * v + u = g * v' + u' ↔ v = v' ∧ u = u' := by
+  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ h₁ ▸ h₂ ▸ rfl⟩
+  have h₁ := div_modByMonic_unique v u hg ⟨(add_comm _ _).trans h, hu⟩
+  have h₂ := div_modByMonic_unique v' u' hg ⟨add_comm _ _, hu'⟩
+  exact ⟨h₁.1.symm.trans h₂.1, h₁.2.symm.trans h₂.2⟩
+
 variable {R : Type*} [CommRing R] {g : R[X]}
 
 /-- The resultant of `f` with the linear polynomial `C x - X` is `f.eval x`.
@@ -217,17 +227,6 @@ noncomputable def mulModByMonic (hg : g.Monic) (p : R[X]) :
 lemma mulModByMonic_apply_coe (hg : g.Monic) (p : R[X])
     (q : degreeLT R g.natDegree) : (mulModByMonic hg p q : R[X]) = p * (q : R[X]) %ₘ g :=
   rfl
-
--- lint: allow omit: helper inside a section whose `variable` line includes `[Nontrivial R]`
-omit [Nontrivial R] in
-/-- Uniqueness of division with remainder by a monic polynomial `g`, for two decompositions;
-`Polynomial.div_modByMonic_unique` compares one decomposition with `/ₘ g` and `%ₘ g`. -/
-lemma Monic.mul_add_eq_mul_add_iff (hg : g.Monic) {u u' v v' : R[X]} (hu : u.degree < g.degree)
-    (hu' : u'.degree < g.degree) : g * v + u = g * v' + u' ↔ v = v' ∧ u = u' := by
-  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ h₁ ▸ h₂ ▸ rfl⟩
-  have h₁ := div_modByMonic_unique v u hg ⟨(add_comm _ _).trans h, hu⟩
-  have h₂ := div_modByMonic_unique v' u' hg ⟨add_comm _ _, hu'⟩
-  exact ⟨h₁.1.symm.trans h₂.1, h₁.2.symm.trans h₂.2⟩
 
 /-- For monic `g`, the Sylvester map of `g` and `1`, namely `(u, v) ↦ g * v + u`, is a linear
 equivalence `R[X]_(g.natDegree) × R[X]_n ≃ₗ R[X]_(g.natDegree + n)`. Its inverse is
