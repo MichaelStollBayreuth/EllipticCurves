@@ -235,8 +235,7 @@ lemma discr_fCofactor (x : K) :
 lemma discr_f_eq_discr_fCofactor_mul_sq {x : K} (hx : W.f.eval x = 0) :
     W.f.discr = (W.fCofactor x).discr * (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) ^ 2 := by
   conv_lhs => rw [W.f_eq_mul_of_eval_eq_zero hx, mul_comm]
-  rw [discr_X_sub_C_mul (W.monic_fCofactor x) (by rw [W.natDegree_fCofactor]; norm_num) x,
-    W.eval_fCofactor_self x]
+  rw [discr_X_sub_C_mul (W.monic_fCofactor x) x, W.eval_fCofactor_self x]
 
 /- Dividing the relation `(r X + s)² ≡ x - X mod (fCofactor x)` by `r²` yields the polynomial
 identity certifying that a point with `2`-torsion `x`-coordinate `x` is divisible by `2`

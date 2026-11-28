@@ -22,7 +22,7 @@ descent maps of elliptic curves, that look like candidates for Mathlib.
   resultant of `g` and `p`. This links `Polynomial.resultant` to `Algebra.norm`.
 * `Polynomial.Monic.resultant_deriv`, the monic case of `Polynomial.resultant_deriv`, and
   `Polynomial.discr_X_sub_C_mul`: splitting off a linear factor multiplies the discriminant by
-  the square of the evaluation, `((X - C x) * g).discr = g.discr * g.eval x ^ 2`.
+  the square of the evaluation, `((X - C r) * g).discr = g.discr * g.eval r ^ 2`.
 * `AdjoinRoot.discr_powerBasis_eq_discr`: the discriminant of the power basis of `K[X]/(f)` is
   `f.discr`.
 * `AdjoinRoot.equivPiFactors`: for squarefree `f`, `K[X]/(f)` is the product of the fields
@@ -116,16 +116,18 @@ private lemma resultant_derivative_X_sub_C_mul [Nontrivial R] (hg : g.Monic)
     resultant_add_mul_derivative hg hdeg x] at h
   rw [hder, h]; ring
 
-/-- The discriminant of `(X - C x) * g` for monic `g` of positive degree is
-`g.discr * g.eval x ^ 2`. -/
-theorem discr_X_sub_C_mul (hg : g.Monic) (hdeg : 0 < g.natDegree) (x : R) :
-    ((X - C x) * g).discr = g.discr * g.eval x ^ 2 := by
+/-- The discriminant of `(X - C r) * g` for monic `g` is `g.discr * g.eval r ^ 2`. -/
+theorem discr_X_sub_C_mul (hg : g.Monic) (r : R) :
+    ((X - C r) * g).discr = g.discr * g.eval r ^ 2 := by
   nontriviality R
-  have hN : ((X - C x) * g).natDegree = g.natDegree + 1 := by
-    rw [(monic_X_sub_C x).natDegree_mul hg, natDegree_X_sub_C, add_comm]
-  have h := ((monic_X_sub_C x).mul hg).resultant_deriv (by rw [hN]; lia)
+  obtain h0 | hdeg := g.natDegree.eq_zero_or_pos
+  · simp [hg.natDegree_eq_zero.mp h0, discr_of_degree_eq_one (degree_X_sub_C r),
+      by simpa using discr_C (1 : R)]
+  have hN : ((X - C r) * g).natDegree = g.natDegree + 1 := by
+    rw [(monic_X_sub_C r).natDegree_mul hg, natDegree_X_sub_C, add_comm]
+  have h := ((monic_X_sub_C r).mul hg).resultant_deriv (by rw [hN]; lia)
   rw [hN, Nat.triangle_succ, pow_add, Nat.add_sub_cancel,
-    resultant_derivative_X_sub_C_mul hg hdeg x, hg.resultant_deriv hdeg] at h
+    resultant_derivative_X_sub_C_mul hg hdeg r, hg.resultant_deriv hdeg] at h
   refine (isUnit_neg_one.pow (g.natDegree * (g.natDegree - 1) / 2 + g.natDegree)).mul_left_cancel ?_
   linear_combination -h
 
