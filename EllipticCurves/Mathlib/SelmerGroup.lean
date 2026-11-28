@@ -102,13 +102,19 @@ open scoped nonZeroDivisors
 ### Quotients of finitely generated commutative groups
 -/
 
+/-- A subgroup of a finitely generated commutative additive group is finitely generated, as `ℤ`
+is a Noetherian ring. -/
+instance AddSubgroup.instIsAddFGOfAddCommGroup {G : Type*} [AddCommGroup G] [IsAddFG G]
+    (H : AddSubgroup G) :
+    IsAddFG H :=
+  Module.Finite.iff_addGroup_fg.mp (inferInstanceAs (Module.Finite ℤ H.toIntSubmodule))
+
 /-- A subgroup of a finitely generated commutative group is finitely generated, as `ℤ` is a
-Noetherian ring. (The proof passes through `Additive G`, so `to_additive` cannot translate it;
-an additive version would have to be stated by hand.) -/
-theorem Subgroup.fg_of_commGroup_fg {G : Type*} [CommGroup G] [IsMulFG G] (H : Subgroup G) :
+Noetherian ring. -/
+@[to_additive existing]
+instance Subgroup.instIsMulFGOfCommGroup {G : Type*} [CommGroup G] [IsMulFG G] (H : Subgroup G) :
     IsMulFG H :=
-  isAddFG_additive_iff.mp <| Module.Finite.iff_addGroup_fg.mp <| Module.Finite.iff_fg.mpr <|
-    IsNoetherian.noetherian (R := ℤ) (AddSubgroup.toIntSubmodule H.toAddSubgroup)
+  isAddFG_additive_iff.mp (inferInstanceAs (IsAddFG H.toAddSubgroup))
 
 /-- An extension of finitely generated groups is finitely generated: if the kernel and the range
 of `φ : G →* H` are finitely generated, then so is `G`. Generators: preimages of generators of
@@ -420,7 +426,7 @@ abelian group `ℤ^S` of finite rank) and kernel isomorphic to `Rˣ`
 a finitely generated group by a finitely generated group is finitely generated. -/
 theorem fg_sUnit [IsMulFG Rˣ] (hS : S.Finite) : IsMulFG (S.unit K) := by
   have : Finite S := hS.to_subtype
-  refine Group.fg_of_fg_ker_of_fg_range (sUnitValuation K S) ?_ (Subgroup.fg_of_commGroup_fg _)
+  refine Group.fg_of_fg_ker_of_fg_range (sUnitValuation K S) ?_ inferInstance
   rw [ker_sUnitValuation]
   have : IsMulFG ((∅ : Set (HeightOneSpectrum R)).unit K) :=
     Group.fg_of_surjective (f := (unitsEquivEmptyUnit R K).toMonoidHom)
