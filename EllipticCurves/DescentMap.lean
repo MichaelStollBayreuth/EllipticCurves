@@ -470,7 +470,7 @@ private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_ne_of_ne (h : W.f.eval xP 
   obtain ⟨γ, rfl⟩ : ∃ γ, pol = C γ * (X - C xP) := by
     apply_fun (·.eval xP) at hpol
     rw [eval_sub, h] at hpol
-    exact exists_eq_C_mul_X_sub_C_of_natDegree_le_one hpol₁ (by simpa using hpol)
+    exact ⟨_, eq_C_mul_X_sub_C_of_natDegree_le_one hpol₁ (by simpa using hpol)⟩
   rw [W.f_eq_mul_of_eval_eq_zero h, mul_assoc,
     show (C γ * (X - C xP)) ^ 2 = (X - C xP) * (C γ ^ 2 * (X - C xP)) by ring, ← mul_sub] at hpol
   replace hpol := mul_left_cancel₀ (X_sub_C_ne_zero xP) hpol

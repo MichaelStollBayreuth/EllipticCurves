@@ -52,6 +52,12 @@ lemma Monic.mul_add_eq_mul_add_iff {R : Type*} [Ring R] {g u u' v v' : R[X]} (hg
   have h₂ := div_modByMonic_unique v' u' hg ⟨add_comm _ _, hu'⟩
   exact ⟨h₁.1.symm.trans h₂.1, h₁.2.symm.trans h₂.2⟩
 
+lemma eq_C_mul_X_sub_C_of_natDegree_le_one {R : Type*} [Ring R] {p : R[X]}
+    (hdeg : p.natDegree ≤ 1) {x : R} (hx : p.IsRoot x) : p = C (p.coeff 1) * (X - C x) := by
+  have hp := eq_X_add_C_of_natDegree_le_one hdeg
+  rw [hp, IsRoot.def, eval_add, eval_mul_X, eval_C, eval_C, add_eq_zero_iff_eq_neg'] at hx
+  rwa [mul_sub, ← C_mul, sub_eq_add_neg, ← C_neg, ← hx]
+
 variable {R : Type*} [CommRing R] {g : R[X]}
 
 /-- The resultant of `f` with the linear polynomial `C x - X` is `f.eval x`.
@@ -144,18 +150,6 @@ lemma mem_degreeLT_natDegree_iff {q : R[X]} (hg : g ≠ 0) :
 section
 
 variable [Nontrivial R] {q : R[X]} {n : ℕ}
-
-lemma exists_eq_C_mul_X_sub_C_of_natDegree_le_one {p : R[X]} (hdeg : p.natDegree ≤ 1)
-    {x : R} (hx : p.IsRoot x) :
-    ∃ γ, p = C γ * (X - C x) := by
-  obtain ⟨q, rfl⟩ := dvd_iff_isRoot.mpr hx
-  rcases eq_or_ne q 0 with rfl | hq
-  · exact ⟨0, by simp⟩
-  have h1 : (X - C x).leadingCoeff * q.leadingCoeff ≠ 0 := by
-    rwa [(monic_X_sub_C x).leadingCoeff, one_mul, leadingCoeff_ne_zero]
-  rw [natDegree_mul' h1, natDegree_X_sub_C] at hdeg
-  refine ⟨q.coeff 0, ?_⟩
-  nth_rw 1 [eq_C_of_natDegree_eq_zero (by lia : q.natDegree = 0), mul_comm]
 
 lemma modByMonic_mem_degreeLT (hg : g.Monic) (q : R[X]) :
     q %ₘ g ∈ degreeLT R g.natDegree :=
