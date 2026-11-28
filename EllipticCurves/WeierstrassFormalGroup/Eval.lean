@@ -341,8 +341,7 @@ include h₁ h₂
 /-- Evaluating a substituted one-variable series at a pair is evaluation at the value. -/
 private lemma eval_pair_subst_single {q : MvPowerSeries (Unit ⊕ Unit) O}
     (hq : MvPowerSeries.constantCoeff q = 0) (g : PowerSeries O) :
-    MvPSeries.eval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂)
-        (MvPowerSeries.subst (fun _ : Unit ↦ q) g) =
+    MvPSeries.eval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂) (PowerSeries.subst q g) =
       MvPSeries.eval (fun _ : Unit ↦
         MvPSeries.eval (Sum.elim (fun _ ↦ t₁) fun _ ↦ t₂) q) g :=
   MvPSeries.eval_subst (hasEval_pairElim h₁ h₂)
@@ -416,8 +415,7 @@ theorem wEval_thirdRootEval [IsDomain O] :
 /-- The evaluated addition series is the formal inverse of the evaluated third root. -/
 theorem addEval_eq : W.addEval t₁ t₂ = W.iotaEval (W.thirdRootEval t₁ t₂) := by
   have h := congrArg (MvPSeries.evalRingHom (hasEval_pairElim h₁ h₂))
-    (show W.addSeries =
-      MvPowerSeries.subst (fun _ : Unit ↦ W.thirdRootSeries) W.inverseSeries from rfl)
+    (show W.addSeries = PowerSeries.subst W.thirdRootSeries W.inverseSeries from rfl)
   simp only [MvPSeries.evalRingHom_apply] at h
   rw [eval_pair_subst_single h₁ h₂ W.constantCoeff_thirdRootSeries] at h
   exact h
@@ -472,11 +470,10 @@ theorem addEval_iotaEval : W.addEval t₁ (W.iotaEval t₁) = 0 := by
   simp only [MvPSeries.evalRingHom_apply] at h
   rw [MvPSeries.eval_subst hE (MvPowerSeries.hasSubst_of_constantCoeff_zero (by
     rintro (j | j)
-    · exact MvPowerSeries.constantCoeff_X ()
+    · exact PowerSeries.constantCoeff_X
     · exact W.constantCoeff_inverseSeries))] at h
   rw [show (fun s ↦ MvPSeries.eval (fun _ : Unit ↦ t₁)
-      ((Sum.elim (fun _ ↦ (MvPowerSeries.X () : MvPowerSeries Unit O))
-        fun _ ↦ W.inverseSeries) s)) =
+      ((Sum.elim (fun _ ↦ PowerSeries.X) fun _ ↦ W.inverseSeries) s)) =
       (Sum.elim (fun _ ↦ t₁) fun _ ↦ W.iotaEval t₁) from funext fun s ↦ by
     rcases s with u | u
     · exact MvPSeries.eval_X _ _

@@ -244,16 +244,11 @@ private lemma hasSubst_pair (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
       (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂) : Unit ⊕ Unit → MvPowerSeries σ' O) :=
   MvPowerSeries.hasSubst_of_constantCoeff_zero (by rintro (j | j) <;> simpa)
 
-private lemma hasSubst_single {q : MvPowerSeries σ' O}
-    (hq : MvPowerSeries.constantCoeff q = 0) :
-    MvPowerSeries.HasSubst (fun _ : Unit ↦ q) :=
-  MvPowerSeries.hasSubst_of_constantCoeff_zero fun _ ↦ hq
-
 private lemma subst_pair_rename (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) (c : Unit → Unit ⊕ Unit) (f : PowerSeries O) :
     MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) (MvPowerSeries.rename c f) =
-      MvPowerSeries.subst (fun _ : Unit ↦ Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂) (c ())) f := by
-  rw [MvPowerSeries.rename_eq_subst,
+      PowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂) (c ())) f := by
+  rw [MvPowerSeries.rename_eq_subst, PowerSeries.subst_def,
     MvPowerSeries.subst_comp_subst_apply (MvPowerSeries.HasSubst.X_comp _)
       (hasSubst_pair h₁ h₂)]
   congr 1
@@ -263,22 +258,16 @@ private lemma subst_pair_rename (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
 /-- The Weierstrass equation holds for `w` composed with any parameter series. -/
 private lemma subst_wSeries_fix {q : MvPowerSeries σ' O}
     (hq : MvPowerSeries.constantCoeff q = 0) :
-    MvPowerSeries.subst (fun _ : Unit ↦ q) W.wSeries =
-      W.mvWStepAt q (MvPowerSeries.subst (fun _ : Unit ↦ q) W.wSeries) := by
+    PowerSeries.subst q W.wSeries = W.mvWStepAt q (PowerSeries.subst q W.wSeries) := by
+  have hs := PowerSeries.HasSubst.of_constantCoeff_zero hq
   conv_lhs => rw [W.wSeries_eq_wStep]
-  rw [show W.wStep W.wSeries = W.wStepAt X W.wSeries from rfl]
-  rw [wStepAt, ← MvPowerSeries.coe_substAlgHom (hasSubst_single hq)]
-  simp only [map_add, map_mul, map_pow]
-  rw [MvPowerSeries.coe_substAlgHom (hasSubst_single hq)]
-  simp only [show (PowerSeries.C : O →+* O⟦X⟧) = MvPowerSeries.C from rfl,
-    show (PowerSeries.X : PowerSeries O) = MvPowerSeries.X () from rfl,
-    MvPowerSeries.subst_C, MvPowerSeries.subst_X (hasSubst_single hq), mvWStepAt]
+  simp only [wStep, wStepAt, mvWStepAt, PowerSeries.subst_add hs, PowerSeries.subst_mul hs,
+    PowerSeries.subst_pow hs, PowerSeries.subst_C, PowerSeries.subst_X hs]
 
 private lemma pair_slope_identity (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
     MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.slopeSeries * (q₂ - q₁) =
-      MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.wSeries -
-        MvPowerSeries.subst (fun _ : Unit ↦ q₁) W.wSeries := by
+      PowerSeries.subst q₂ W.wSeries - PowerSeries.subst q₁ W.wSeries := by
   have h := congrArg (MvPowerSeries.substAlgHom (hasSubst_pair h₁ h₂)) W.slopeSeries_mul_sub
   simp only [map_mul, map_sub] at h
   simp only [MvPowerSeries.coe_substAlgHom (hasSubst_pair h₁ h₂),
@@ -289,7 +278,7 @@ private lemma pair_slope_identity (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
 private lemma pair_intercept_identity₁ (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
     MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.interceptSeries =
-      MvPowerSeries.subst (fun _ : Unit ↦ q₁) W.wSeries -
+      PowerSeries.subst q₁ W.wSeries -
         MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.slopeSeries * q₁ := by
   have h := congrArg (MvPowerSeries.substAlgHom (hasSubst_pair h₁ h₂))
     (show W.interceptSeries = MvPowerSeries.rename (fun _ ↦ Sum.inl ()) W.wSeries -
@@ -303,7 +292,7 @@ private lemma pair_intercept_identity₁ (h₁ : MvPowerSeries.constantCoeff q�
 private lemma pair_intercept_identity₂ (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
     MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.interceptSeries =
-      MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.wSeries -
+      PowerSeries.subst q₂ W.wSeries -
         MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.slopeSeries * q₂ := by
   have h := congrArg (MvPowerSeries.substAlgHom (hasSubst_pair h₁ h₂)) W.interceptSeries_eq
   simp only [map_sub, map_mul] at h
@@ -322,86 +311,55 @@ private lemma pair_thirdRoot_constantCoeff (h₁ : MvPowerSeries.constantCoeff q
 private lemma pair_F_comp (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
     MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries =
-      MvPowerSeries.subst (fun _ : Unit ↦
-        MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
-        W.inverseSeries := by
-  rw [addSeries, MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries
-    (hasSubst_pair h₁ h₂)]
+      PowerSeries.subst (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
+        W.thirdRootSeries) W.inverseSeries :=
+  MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries (hasSubst_pair h₁ h₂) _
 
 private lemma pair_u_mul (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
-    MvPowerSeries.subst (fun _ : Unit ↦
-        MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
-        W.uSeries *
-      MvPowerSeries.subst (fun _ : Unit ↦
-        MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
-        (PowerSeries.invOfUnit W.uSeries 1) = 1 := by
-  have h := congrArg (MvPowerSeries.substAlgHom
-    (hasSubst_single (W.pair_thirdRoot_constantCoeff h₁ h₂))) W.mul_invOfUnit_uSeries
-  simp only [map_mul, map_one] at h
-  simpa only [MvPowerSeries.coe_substAlgHom
-    (hasSubst_single (W.pair_thirdRoot_constantCoeff h₁ h₂))] using h
+    PowerSeries.subst (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
+        W.thirdRootSeries) W.uSeries *
+      PowerSeries.subst (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
+        W.thirdRootSeries) (PowerSeries.invOfUnit W.uSeries 1) = 1 := by
+  have hs := PowerSeries.HasSubst.of_constantCoeff_zero (W.pair_thirdRoot_constantCoeff h₁ h₂)
+  rw [← PowerSeries.subst_mul hs, W.mul_invOfUnit_uSeries, ← PowerSeries.coe_substAlgHom hs,
+    map_one]
 
 private lemma pair_F_eq (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
     MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries =
       -(MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries *
-        MvPowerSeries.subst (fun _ : Unit ↦
-          MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
-          (PowerSeries.invOfUnit W.uSeries 1)) := by
-  rw [W.pair_F_comp h₁ h₂,
-    show W.inverseSeries = -(PowerSeries.X * PowerSeries.invOfUnit W.uSeries 1) from rfl,
-    ← MvPowerSeries.coe_substAlgHom (hasSubst_single (W.pair_thirdRoot_constantCoeff h₁ h₂))]
-  simp only [map_neg, map_mul]
-  rw [MvPowerSeries.coe_substAlgHom (hasSubst_single (W.pair_thirdRoot_constantCoeff h₁ h₂)),
-    show (PowerSeries.X : PowerSeries O) = MvPowerSeries.X () from rfl,
-    MvPowerSeries.subst_X (hasSubst_single (W.pair_thirdRoot_constantCoeff h₁ h₂))]
+        PowerSeries.subst (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
+          W.thirdRootSeries) (PowerSeries.invOfUnit W.uSeries 1)) := by
+  have hs := PowerSeries.HasSubst.of_constantCoeff_zero (W.pair_thirdRoot_constantCoeff h₁ h₂)
+  rw [W.pair_F_comp h₁ h₂, inverseSeries, ← PowerSeries.coe_substAlgHom hs, map_neg, map_mul,
+    PowerSeries.coe_substAlgHom hs, PowerSeries.subst_X hs]
 
 private lemma pair_wF (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
-    MvPowerSeries.subst (fun _ : Unit ↦
-        MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries) W.wSeries =
-      -(MvPowerSeries.subst (fun _ : Unit ↦
-          MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
-          W.wSeries *
-        MvPowerSeries.subst (fun _ : Unit ↦
-          MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
-          (PowerSeries.invOfUnit W.uSeries 1)) := by
-  have hT := W.pair_thirdRoot_constantCoeff h₁ h₂
-  have hcomp : MvPowerSeries.subst (fun _ : Unit ↦
-      MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries) W.wSeries =
-      MvPowerSeries.subst (fun _ : Unit ↦
-        MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
-        (MvPowerSeries.subst (fun _ : Unit ↦ W.inverseSeries) W.wSeries) := by
-    rw [MvPowerSeries.subst_comp_subst_apply
-      (hasSubst_single W.constantCoeff_inverseSeries) (hasSubst_single hT),
-      show (fun _ : Unit ↦ MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
-          W.addSeries) = fun _ : Unit ↦ MvPowerSeries.subst (fun _ : Unit ↦
-          MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
-          W.inverseSeries
-        from funext fun _ ↦ W.pair_F_comp h₁ h₂]
-  rw [hcomp, show MvPowerSeries.subst (fun _ : Unit ↦ W.inverseSeries) W.wSeries =
-      PowerSeries.subst W.inverseSeries W.wSeries from rfl, W.subst_inverseSeries_wSeries,
-    ← MvPowerSeries.coe_substAlgHom (hasSubst_single hT)]
-  simp only [map_neg, map_mul]
+    PowerSeries.subst (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries)
+        W.wSeries =
+      -(PowerSeries.subst (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
+          W.thirdRootSeries) W.wSeries *
+        PowerSeries.subst (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
+          W.thirdRootSeries) (PowerSeries.invOfUnit W.uSeries 1)) := by
+  have hs := PowerSeries.HasSubst.of_constantCoeff_zero (W.pair_thirdRoot_constantCoeff h₁ h₂)
+  rw [W.pair_F_comp h₁ h₂, ← PowerSeries.subst_comp_subst_apply W.hasSubst_inverseSeries hs,
+    W.subst_inverseSeries_wSeries, ← PowerSeries.coe_substAlgHom hs, map_neg, map_mul]
 
 private lemma pair_u_eq (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
-    MvPowerSeries.subst (fun _ : Unit ↦
-        MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
-        W.uSeries =
+    PowerSeries.subst (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
+        W.thirdRootSeries) W.uSeries =
       1 - MvPowerSeries.C W.a₁ *
           MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries -
-        MvPowerSeries.C W.a₃ * MvPowerSeries.subst (fun _ : Unit ↦
-          MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
+        MvPowerSeries.C W.a₃ * PowerSeries.subst
+          (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
           W.wSeries := by
-  have hT := W.pair_thirdRoot_constantCoeff h₁ h₂
-  rw [uSeries, ← MvPowerSeries.coe_substAlgHom (hasSubst_single hT)]
+  have hs := PowerSeries.HasSubst.of_constantCoeff_zero (W.pair_thirdRoot_constantCoeff h₁ h₂)
+  rw [uSeries, ← PowerSeries.coe_substAlgHom hs]
   simp only [map_sub, map_one, map_mul]
-  rw [MvPowerSeries.coe_substAlgHom (hasSubst_single hT)]
-  simp only [show (PowerSeries.C : O →+* O⟦X⟧) = MvPowerSeries.C from rfl,
-    show (PowerSeries.X : PowerSeries O) = MvPowerSeries.X () from rfl,
-    MvPowerSeries.subst_C, MvPowerSeries.subst_X (hasSubst_single hT)]
+  simp only [PowerSeries.coe_substAlgHom hs, PowerSeries.subst_C, PowerSeries.subst_X hs]
 
 private lemma pair_A_mul (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
@@ -466,74 +424,46 @@ section SingleIota
 variable {σ' : Type*} {q : MvPowerSeries σ' O}
 
 private lemma single_u_mul (hq : MvPowerSeries.constantCoeff q = 0) :
-    MvPowerSeries.subst (fun _ : Unit ↦ q) W.uSeries *
-      MvPowerSeries.subst (fun _ : Unit ↦ q) (PowerSeries.invOfUnit W.uSeries 1) = 1 := by
-  have h := congrArg (MvPowerSeries.substAlgHom (hasSubst_single hq)) W.mul_invOfUnit_uSeries
-  simp only [map_mul, map_one] at h
-  simpa only [MvPowerSeries.coe_substAlgHom (hasSubst_single hq)] using h
+    PowerSeries.subst q W.uSeries * PowerSeries.subst q (PowerSeries.invOfUnit W.uSeries 1) =
+      1 := by
+  have hs := PowerSeries.HasSubst.of_constantCoeff_zero hq
+  rw [← PowerSeries.subst_mul hs, W.mul_invOfUnit_uSeries, ← PowerSeries.coe_substAlgHom hs,
+    map_one]
 
 private lemma single_u_eq (hq : MvPowerSeries.constantCoeff q = 0) :
-    MvPowerSeries.subst (fun _ : Unit ↦ q) W.uSeries =
-      1 - MvPowerSeries.C W.a₁ * q -
-        MvPowerSeries.C W.a₃ * MvPowerSeries.subst (fun _ : Unit ↦ q) W.wSeries := by
-  rw [uSeries, ← MvPowerSeries.coe_substAlgHom (hasSubst_single hq)]
+    PowerSeries.subst q W.uSeries =
+      1 - MvPowerSeries.C W.a₁ * q - MvPowerSeries.C W.a₃ * PowerSeries.subst q W.wSeries := by
+  have hs := PowerSeries.HasSubst.of_constantCoeff_zero hq
+  rw [uSeries, ← PowerSeries.coe_substAlgHom hs]
   simp only [map_sub, map_one, map_mul]
-  rw [MvPowerSeries.coe_substAlgHom (hasSubst_single hq)]
-  simp only [show (PowerSeries.C : O →+* O⟦X⟧) = MvPowerSeries.C from rfl,
-    show (PowerSeries.X : PowerSeries O) = MvPowerSeries.X () from rfl,
-    MvPowerSeries.subst_C, MvPowerSeries.subst_X (hasSubst_single hq)]
+  simp only [PowerSeries.coe_substAlgHom hs, PowerSeries.subst_C, PowerSeries.subst_X hs]
 
 private lemma single_iota_eq (hq : MvPowerSeries.constantCoeff q = 0) :
-    MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries =
-      -(q * MvPowerSeries.subst (fun _ : Unit ↦ q) (PowerSeries.invOfUnit W.uSeries 1)) := by
-  rw [show W.inverseSeries = -(PowerSeries.X * PowerSeries.invOfUnit W.uSeries 1) from rfl,
-    ← MvPowerSeries.coe_substAlgHom (hasSubst_single hq)]
-  simp only [map_neg, map_mul]
-  rw [MvPowerSeries.coe_substAlgHom (hasSubst_single hq),
-    show (PowerSeries.X : PowerSeries O) = MvPowerSeries.X () from rfl,
-    MvPowerSeries.subst_X (hasSubst_single hq)]
+    PowerSeries.subst q W.inverseSeries =
+      -(q * PowerSeries.subst q (PowerSeries.invOfUnit W.uSeries 1)) := by
+  have hs := PowerSeries.HasSubst.of_constantCoeff_zero hq
+  rw [inverseSeries, ← PowerSeries.coe_substAlgHom hs, map_neg, map_mul,
+    PowerSeries.coe_substAlgHom hs, PowerSeries.subst_X hs]
 
 private lemma single_wIota (hq : MvPowerSeries.constantCoeff q = 0) :
-    MvPowerSeries.subst
-      (fun _ : Unit ↦ MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries) W.wSeries =
-      -(MvPowerSeries.subst (fun _ : Unit ↦ q) W.wSeries *
-        MvPowerSeries.subst (fun _ : Unit ↦ q) (PowerSeries.invOfUnit W.uSeries 1)) := by
-  have hcomp : MvPowerSeries.subst
-      (fun _ : Unit ↦ MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries) W.wSeries =
-      MvPowerSeries.subst (fun _ : Unit ↦ q)
-        (MvPowerSeries.subst (fun _ : Unit ↦ W.inverseSeries) W.wSeries) := by
-    rw [MvPowerSeries.subst_comp_subst_apply
-      (hasSubst_single W.constantCoeff_inverseSeries) (hasSubst_single hq)]
-  rw [hcomp, show MvPowerSeries.subst (fun _ : Unit ↦ W.inverseSeries) W.wSeries =
-      PowerSeries.subst W.inverseSeries W.wSeries from rfl, W.subst_inverseSeries_wSeries,
-    ← MvPowerSeries.coe_substAlgHom (hasSubst_single hq)]
-  simp only [map_neg, map_mul]
+    PowerSeries.subst (PowerSeries.subst q W.inverseSeries) W.wSeries =
+      -(PowerSeries.subst q W.wSeries *
+        PowerSeries.subst q (PowerSeries.invOfUnit W.uSeries 1)) := by
+  have hs := PowerSeries.HasSubst.of_constantCoeff_zero hq
+  rw [← PowerSeries.subst_comp_subst_apply W.hasSubst_inverseSeries hs,
+    W.subst_inverseSeries_wSeries, ← PowerSeries.coe_substAlgHom hs, map_neg, map_mul]
 
 /-- The chord through a point and its formal inverse passes through the origin:
 the intercept at the pair `(t, ι(t))`, multiplied by `ι(t) - t`, vanishes. -/
 private lemma pair_X_inverse_intercept_mul :
-    MvPowerSeries.subst
-        (Sum.elim (fun _ ↦ (MvPowerSeries.X () : MvPowerSeries Unit O)) fun _ ↦ W.inverseSeries)
-        W.interceptSeries * (W.inverseSeries - MvPowerSeries.X ()) = 0 := by
-  have h₁ : MvPowerSeries.constantCoeff (MvPowerSeries.X () : MvPowerSeries Unit O) = 0 :=
-    MvPowerSeries.constantCoeff_X ()
-  have h₂ : MvPowerSeries.constantCoeff (W.inverseSeries : MvPowerSeries Unit O) = 0 :=
-    W.constantCoeff_inverseSeries
-  have hi₁ := W.pair_intercept_identity₁ h₁ h₂
-  have hi₂ := W.pair_intercept_identity₂ h₁ h₂
-  have hidw : MvPowerSeries.subst (fun _ : Unit ↦ (MvPowerSeries.X () : MvPowerSeries Unit O))
-      W.wSeries = W.wSeries := congrFun MvPowerSeries.subst_self _
-  have hw : MvPowerSeries.subst (fun _ : Unit ↦ (W.inverseSeries : MvPowerSeries Unit O))
-      W.wSeries = -(W.wSeries * PowerSeries.invOfUnit W.uSeries 1) := by
-    rw [show MvPowerSeries.subst (fun _ : Unit ↦ (W.inverseSeries : MvPowerSeries Unit O))
-        W.wSeries = PowerSeries.subst W.inverseSeries W.wSeries from rfl,
-      W.subst_inverseSeries_wSeries]
-  have hd : W.inverseSeries =
-      -(MvPowerSeries.X () * PowerSeries.invOfUnit W.uSeries 1) := rfl
-  rw [hidw] at hi₁
-  rw [hw] at hi₂
-  linear_combination W.inverseSeries * hi₁ - MvPowerSeries.X () * hi₂ +
-    (W.wSeries : MvPowerSeries Unit O) * hd
+    MvPowerSeries.subst (Sum.elim (fun _ ↦ PowerSeries.X) fun _ ↦ W.inverseSeries)
+        W.interceptSeries * (W.inverseSeries - PowerSeries.X) = 0 := by
+  have hi₁ := W.pair_intercept_identity₁ PowerSeries.constantCoeff_X W.constantCoeff_inverseSeries
+  have hi₂ := W.pair_intercept_identity₂ PowerSeries.constantCoeff_X W.constantCoeff_inverseSeries
+  rw [PowerSeries.X_subst] at hi₁
+  rw [W.subst_inverseSeries_wSeries] at hi₂
+  have hd : W.inverseSeries = -(PowerSeries.X * PowerSeries.invOfUnit W.uSeries 1) := rfl
+  linear_combination W.inverseSeries * hi₁ - PowerSeries.X * hi₂ + W.wSeries * hd
 
 end SingleIota
 
