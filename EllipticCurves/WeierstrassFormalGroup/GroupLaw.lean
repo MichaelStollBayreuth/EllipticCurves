@@ -101,8 +101,10 @@ theorem subst_thirdRootSeries_wSeries :
       W.constantCoeff_wSeries) (by simp)
     (W.subst_wSeries_fix W.constantCoeff_thirdRootSeries) W.line_at_thirdRoot
 
+variable {σ' : Type*}
+
 /-- The on-line identity, along a parameter pair. -/
-private lemma pair_online {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
+private lemma pair_online {q₁ q₂ : MvPowerSeries σ' O}
     (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
     PowerSeries.subst (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
         W.thirdRootSeries) W.wSeries =
@@ -115,8 +117,6 @@ private lemma pair_online {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
   simp only [MvPowerSeries.coe_substAlgHom (hasSubst_pair h₁ h₂)] at h
   rwa [PowerSeries.subst_def, MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries.const
     (hasSubst_pair h₁ h₂)] at h
-
-variable {σ' : Type*}
 
 /-- `w` composed with a nonzero parameter is nonzero (over a domain). -/
 private lemma subst_wSeries_ne_zero {q : MvPowerSeries σ' O}
@@ -454,7 +454,7 @@ noncomputable def universal : WeierstrassCurve (MvPolynomial (Fin 5) ℤ) :=
   ⟨MvPolynomial.X 0, MvPolynomial.X 1, MvPolynomial.X 2, MvPolynomial.X 3, MvPolynomial.X 4⟩
 
 /-- Every Weierstrass curve is a base change of the universal one. -/
-theorem exists_map_universal (W : WeierstrassCurve O) :
+theorem exists_map_universal :
     ∃ φ : MvPolynomial (Fin 5) ℤ →+* O, universal.map φ = W := by
   refine ⟨(MvPolynomial.aeval ![W.a₁, W.a₂, W.a₃, W.a₄, W.a₆]).toRingHom, ?_⟩
   ext <;> simp [universal, WeierstrassCurve.map]
@@ -487,7 +487,7 @@ theorem assoc_addSeries_universal :
 
 /-- Associativity of the addition series, for any Weierstrass curve, by reduction to the
 universal one. -/
-theorem assoc_addSeries (W : WeierstrassCurve O) :
+theorem assoc_addSeries :
     MvPowerSeries.subst (assocLeftFam (fun _ : Unit ↦ W.addSeries)) W.addSeries =
       MvPowerSeries.subst (assocRightFam (fun _ : Unit ↦ W.addSeries)) W.addSeries := by
   obtain ⟨φ, rfl⟩ := exists_map_universal W
@@ -510,7 +510,7 @@ private lemma universal_inverseSeries_ne_X : universal.inverseSeries ≠ PowerSe
 pair `(t, ι(t))`, for any Weierstrass curve — proved for the universal curve via the chord
 geometry (the chord through a point and its inverse has intercept `0`, so its third root
 is `0` by Vieta) and transported by naturality. -/
-theorem subst_inverseSeries_addSeries (W : WeierstrassCurve O) :
+theorem subst_inverseSeries_addSeries :
     MvPowerSeries.subst (Sum.elim (fun _ ↦ PowerSeries.X) fun _ ↦ W.inverseSeries) W.addSeries =
       0 := by
   obtain ⟨φ, rfl⟩ := exists_map_universal W
@@ -533,7 +533,7 @@ end Universal
 `(t, w(t))`, via the chord construction (Silverman, IV.1.1). One-dimensional, so the index
 type is `Unit`. Associativity is proved via the group law of the universal curve over the
 fraction field of `ℤ[A₁, …, A₆]⟦t₁, t₂, t₃⟧`. -/
-noncomputable def formalGroupLaw (W : WeierstrassCurve O) : FormalGroupLaw O Unit where
+noncomputable def formalGroupLaw : FormalGroupLaw O Unit where
   F := fun _ ↦ W.addSeries
   zero_constantCoeff := fun _ ↦ W.constantCoeff_addSeries
   add_zero' := fun _ ↦ W.subst_unitR_addSeries
