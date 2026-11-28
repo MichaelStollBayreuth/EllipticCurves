@@ -20,9 +20,8 @@ descent maps of elliptic curves, that look like candidates for Mathlib.
   `Polynomial.divByMonic_mem_degreeLT`.
 * `AdjoinRoot.norm_mk_eq_resultant`: for monic `g`, the norm of `AdjoinRoot.mk g p` is the
   resultant of `g` and `p`. This links `Polynomial.resultant` to `Algebra.norm`.
-* `Polynomial.Monic.resultant_deriv`, the monic case of `Polynomial.resultant_deriv`, and
-  `Polynomial.discr_X_sub_C_mul`: splitting off a linear factor multiplies the discriminant by
-  the square of the evaluation, `((X - C r) * g).discr = g.discr * g.eval r ^ 2`.
+* `Polynomial.discr_X_sub_C_mul`: splitting off a linear factor multiplies the discriminant by the
+  square of the evaluation, `((X - C r) * g).discr = g.discr * g.eval r ^ 2`.
 * `AdjoinRoot.discr_powerBasis_eq_discr`: the discriminant of the power basis of `K[X]/(f)` is
   `f.discr`.
 * `AdjoinRoot.equivPiFactors`: for squarefree `f`, `K[X]/(f)` is the product of the fields
@@ -71,13 +70,6 @@ lemma Monic.resultant_congr_right (hg : g.Monic) {p : R[X]} {n₁ n₂ : ℕ}
   rw [← Nat.add_sub_cancel' h₂, resultant_add_right_deg _ _ _ _ _ h₁, hg.coeff_natDegree,
     one_pow, one_mul]
 
-/-- The monic case of `Polynomial.resultant_deriv`: the resultant of a monic polynomial of
-positive degree with its derivative is its discriminant up to sign. -/
-lemma Monic.resultant_deriv {f : R[X]} (hf : f.Monic) (hdeg : 0 < f.natDegree) :
-    f.resultant (derivative f) f.natDegree (f.natDegree - 1) =
-      (-1) ^ (f.natDegree * (f.natDegree - 1) / 2) * f.discr := by
-  rw [Polynomial.resultant_deriv (natDegree_pos_iff_degree_pos.mp hdeg), hf.leadingCoeff, mul_one]
-
 private lemma resultant_X_sub_C_add_mul_derivative (hdeg : 0 < g.natDegree) (x : R) :
     (X - C x).resultant (g + (X - C x) * derivative g) 1 g.natDegree = g.eval x := by
   have hd' : (derivative g).natDegree + 1 ≤ g.natDegree := by
@@ -125,9 +117,10 @@ theorem discr_X_sub_C_mul (hg : g.Monic) (r : R) :
       by simpa using discr_C (1 : R)]
   have hN : ((X - C r) * g).natDegree = g.natDegree + 1 := by
     rw [(monic_X_sub_C r).natDegree_mul hg, natDegree_X_sub_C, add_comm]
-  have h := ((monic_X_sub_C r).mul hg).resultant_deriv (by rw [hN]; lia)
-  rw [hN, Nat.triangle_succ, pow_add, Nat.add_sub_cancel,
-    resultant_derivative_X_sub_C_mul hg hdeg r, hg.resultant_deriv hdeg] at h
+  have h := resultant_deriv (f := (X - C r) * g) (natDegree_pos_iff_degree_pos.mp (by rw [hN]; lia))
+  rw [((monic_X_sub_C r).mul hg).leadingCoeff, mul_one, hN, Nat.triangle_succ, pow_add,
+    Nat.add_sub_cancel, resultant_derivative_X_sub_C_mul hg hdeg r,
+    resultant_deriv (natDegree_pos_iff_degree_pos.mp hdeg), hg.leadingCoeff, mul_one] at h
   refine (isUnit_neg_one.pow (g.natDegree * (g.natDegree - 1) / 2 + g.natDegree)).mul_left_cancel ?_
   linear_combination -h
 
