@@ -286,16 +286,23 @@ private lemma exists_prime_mem_maximalIdeal [Finite (R ⧸ v.asIdeal)] :
 `e ≥ 1`. -/
 theorem exists_valued_eq_exp_neg {x : v.adicCompletionIntegers K}
     (hx : x ∈ maximalIdeal (v.adicCompletionIntegers K)) (hx0 : x ≠ 0) :
-    ∃ e : ℕ, 1 ≤ e ∧
-      Valued.v ((x : v.adicCompletionIntegers K) : v.adicCompletion K) = exp (-(e : ℤ)) := by
-  have hv0 : Valued.v ((x : v.adicCompletionIntegers K) : v.adicCompletion K) ≠ 0 := by
-    simpa using hx0
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, Valued.v ((x : v.adicCompletionIntegers K) : v.adicCompletion K)
-      = exp m := ⟨_, (exp_log hv0).symm⟩
+    ∃ e : ℕ, 1 ≤ e ∧ Valued.v (x : v.adicCompletion K) = exp (-(e : ℤ)) := by
+  have hv0 : Valued.v (x : v.adicCompletion K) ≠ 0 := by simpa using hx0
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, Valued.v (x : v.adicCompletion K) = exp m :=
+    ⟨_, (exp_log hv0).symm⟩
   have hle := (v.mem_maximalIdeal_pow_iff (K := K) (x := x) (n := 1)).mp (by rwa [pow_one])
   rw [hm, exp_le_exp] at hle
   push_cast at hle
   exact ⟨(-m).toNat, by lia, by rw [hm]; congr 1; lia⟩
+
+/-- The coefficient of `lhat` in degree `n` is, over the completion, `π^{e(n-1)}` times that of
+the logarithm of `Φ`: `lhat` is that logarithm with `X` scaled by `π^e`, divided by `π^e`. -/
+private def IsScaledLog (e : ℕ) (π : v.adicCompletionIntegers K)
+    (Φ : FormalGroupLaw (v.adicCompletionIntegers K) Unit)
+    (lhat : MvPowerSeries Unit (v.adicCompletionIntegers K)) : Prop :=
+  ∀ d : Unit →₀ ℕ, ((coeff d lhat : v.adicCompletionIntegers K) : v.adicCompletion K)
+    = (π : v.adicCompletion K) ^ (e * (d.degree - 1)) *
+      coeff d ((Φ.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))).log ())
 
 open FormalGroupLaw in
 /-- The `π^e`-scaled logarithm has integral coefficients: `π^{e(n-1)} · λ_n` has
@@ -304,17 +311,12 @@ valuation at most `1`, since the only denominators of `λ_n` are `p`-powers with
 private lemma exists_integral_scaled_log {p e : ℕ} {π : v.adicCompletionIntegers K}
     (hp : p.Prime)
     (hpmem : (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K))
-    (hpe : Valued.v (((p : v.adicCompletionIntegers K) :
-      v.adicCompletionIntegers K) : v.adicCompletion K) = exp (-(e : ℤ)))
-    (hπe : Valued.v ((π : v.adicCompletionIntegers K) : v.adicCompletion K) = exp (-1 : ℤ))
+    (hpe : Valued.v ((p : v.adicCompletionIntegers K) : v.adicCompletion K) = exp (-(e : ℤ)))
+    (hπe : Valued.v (π : v.adicCompletion K) = exp (-1 : ℤ))
     (Φ : FormalGroupLaw (v.adicCompletionIntegers K) Unit) :
-    ∃ lhat : MvPowerSeries Unit (v.adicCompletionIntegers K), ∀ d : Unit →₀ ℕ,
-      ((coeff d lhat : v.adicCompletionIntegers K) : v.adicCompletion K)
-        = ((π : v.adicCompletionIntegers K) : v.adicCompletion K) ^ (e * (d.degree - 1)) *
-          coeff d ((Φ.map (algebraMap (v.adicCompletionIntegers K)
-            (v.adicCompletion K))).log ()) := by
+    ∃ lhat, IsScaledLog e π Φ lhat := by
   have hint (d : Unit →₀ ℕ) :
-      Valued.v (((π : v.adicCompletionIntegers K) : v.adicCompletion K) ^ (e * (d.degree - 1)) *
+      Valued.v ((π : v.adicCompletion K) ^ (e * (d.degree - 1)) *
         coeff d ((Φ.map (algebraMap (v.adicCompletionIntegers K)
           (v.adicCompletion K))).log ())) ≤ 1 := by
     rcases eq_or_ne d.degree 0 with h0 | hd
@@ -340,16 +342,6 @@ section ScaledPackage
 variable {e : ℕ} {π : v.adicCompletionIntegers K}
   {Φ : FormalGroupLaw (v.adicCompletionIntegers K) Unit}
   {lhat : MvPowerSeries Unit (v.adicCompletionIntegers K)}
-
-/-- The coefficient of `lhat` in degree `n` is, over the completion, `π^{e(n-1)}` times that of
-the logarithm of `Φ`: `lhat` is that logarithm with `X` scaled by `π^e`, divided by `π^e`. -/
-private def IsScaledLog (e : ℕ) (π : v.adicCompletionIntegers K)
-    (Φ : FormalGroupLaw (v.adicCompletionIntegers K) Unit)
-    (lhat : MvPowerSeries Unit (v.adicCompletionIntegers K)) : Prop :=
-  ∀ d : Unit →₀ ℕ, ((coeff d lhat : v.adicCompletionIntegers K) : v.adicCompletion K)
-    = ((π : v.adicCompletionIntegers K) : v.adicCompletion K) ^ (e * (d.degree - 1)) *
-      coeff d ((Φ.map (algebraMap (v.adicCompletionIntegers K)
-        (v.adicCompletion K))).log ())
 
 open FormalGroupLaw in
 private lemma constantCoeff_of_isScaledLog (hl : IsScaledLog e π Φ lhat) :
@@ -432,7 +424,7 @@ theorem exists_scaledLog [Finite (R ⧸ v.asIdeal)] [CharZero K]
   obtain ⟨p, hp, hpmem⟩ := exists_prime_mem_maximalIdeal (v := v) (K := K)
   obtain ⟨e, he1, hpe⟩ := exists_valued_eq_exp_neg hpmem (Nat.cast_ne_zero.mpr hp.ne_zero)
   obtain ⟨π, hπirr⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers K)
-  obtain ⟨lhat, hl⟩ : ∃ lhat, IsScaledLog e π Φ lhat := exists_integral_scaled_log hp hpmem hpe
+  obtain ⟨lhat, hl⟩ := exists_integral_scaled_log hp hpmem hpe
     (v.valued_irreducible_adicCompletionIntegers hπirr) Φ
   have ha := sub_X_of_isScaledLog hl
   exact ⟨e, π, lhat, invSubst (fun _ ↦ lhat) (), he1, hπirr.ne_zero, hπirr.maximalIdeal_eq,
