@@ -306,12 +306,8 @@ private lemma coe_wEval_eq {t : v.adicCompletionIntegers K}
         W.a₃ * (W₀.wEval t : v.adicCompletion K) ^ 2 +
         W.a₄ * t * (W₀.wEval t : v.adicCompletion K) ^ 2 +
         W.a₆ * (W₀.wEval t : v.adicCompletion K) ^ 3 := by
-  have h := congrArg (fun a : v.adicCompletionIntegers K ↦ (a : v.adicCompletion K))
-    (W₀.wEval_eq hm)
-  rw [wPoly] at h
-  push_cast at h
-  rw [coe_a₁ hW, coe_a₂ hW, coe_a₃ hW, coe_a₄ hW, coe_a₆ hW] at h
-  exact h
+  subst hW
+  exact congr(algebraMap _ (v.adicCompletion K) $(W₀.wEval_eq hm)).trans (map_wPoly ..).symm
 
 /-- The coerced form of the evaluated `u`-series. -/
 private lemma coe_uEval_eq {t : v.adicCompletionIntegers K}

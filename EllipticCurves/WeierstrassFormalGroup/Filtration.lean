@@ -84,28 +84,6 @@ theorem formalPoint_injective : Function.Injective (formalPoint hW) := by
     rw [hw, div_left_inj₀ (coe_wEval_ne_zero (z' ()).prop h0')] at h
     exact_mod_cast h.1
 
-/-- The Weierstrass fixed-point polynomial commutes with base change. -/
-theorem _root_.WeierstrassCurve.map_wPoly {A B : Type*} [CommRing A] [CommRing B]
-    (W : WeierstrassCurve A) (φ : A →+* B) (t r : A) :
-    (W.map φ).wPoly (φ t) (φ r) = φ (W.wPoly t r) := by
-  simp [WeierstrassCurve.wPoly]
-
-/-- An affine point `(x, y)` with `y ≠ 0` gives the solution `(-x/y, -1/y)` of the Weierstrass
-fixed-point equation in the `(t, w)`-chart. -/
-theorem wPoly_neg_div_of_equation {F : Type*} [Field F] {W : Affine F} {x y : F}
-    (h : W.Equation x y) (hy : y ≠ 0) : W.wPoly (-x / y) (-1 / y) = -1 / y := by
-  rw [WeierstrassCurve.wPoly]
-  linear_combination (norm := field) (W.equation_iff x y).mp h / y ^ 3
-
-/-- The value `w(t)` is the unique solution in `𝔪` of the Weierstrass fixed-point equation
-at a parameter `t ∈ 𝔪`. -/
-theorem _root_.WeierstrassCurve.wEval_eq_of_wPoly_eq {O : Type*} [CommRing O] [IsLocalRing O]
-    [UniformSpace O] [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O]
-    [T2Space O] [IsTopologicalRing O] (W : WeierstrassCurve O) {t r : O}
-    (ht : t ∈ maximalIdeal O) (hr : r ∈ maximalIdeal O) (h : W.wPoly t r = r) :
-    W.wEval t = r :=
-  W.eq_of_wPoly_fixed ht (W.wEval_mem ht) hr (W.wEval_eq ht) h.symm
-
 /-- Every affine point with a pole of order at least `2` at `x` comes from a parameter
 in `𝔪`. -/
 theorem exists_formalPoint_eq_some {x y : v.adicCompletion K} (h : W.Nonsingular x y)

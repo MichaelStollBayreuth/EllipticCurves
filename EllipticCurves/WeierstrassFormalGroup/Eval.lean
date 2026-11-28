@@ -74,6 +74,22 @@ end ChabautyColeman.MvPSeries
 
 namespace WeierstrassCurve
 
+section wPoly
+
+variable {O : Type*} [CommRing O] (W : WeierstrassCurve O)
+
+/-- The Weierstrass fixed-point polynomial: the right-hand side of the equation
+`w = t³ + a₁tw + a₂t²w + a₃w² + a₄tw² + a₆w³` satisfied by `w = w(t)`. -/
+def wPoly (t r : O) : O :=
+  t ^ 3 + W.a₁ * t * r + W.a₂ * t ^ 2 * r + W.a₃ * r ^ 2 + W.a₄ * t * r ^ 2 + W.a₆ * r ^ 3
+
+/-- The Weierstrass fixed-point polynomial commutes with base change. -/
+theorem map_wPoly {B : Type*} [CommRing B] (φ : O →+* B) (t r : O) :
+    (W.map φ).wPoly (φ t) (φ r) = φ (W.wPoly t r) := by
+  simp [wPoly]
+
+end wPoly
+
 variable {O : Type*} [CommRing O] [IsLocalRing O]
 
 /-- An element of `1 + 𝔪` in a local ring is a unit. -/
@@ -82,11 +98,6 @@ theorem _root_.IsLocalRing.isUnit_of_sub_one_mem_maximalIdeal {u : O}
   sub_sub_cancel 1 u ▸ isUnit_one_sub_self_of_mem_nonunits _ (by simpa using neg_mem h)
 
 variable (W : WeierstrassCurve O)
-
-/-- The Weierstrass fixed-point polynomial: the right-hand side of the equation
-`w = t³ + a₁tw + a₂t²w + a₃w² + a₄tw² + a₆w³` satisfied by `w = w(t)`. -/
-def wPoly (t r : O) : O :=
-  t ^ 3 + W.a₁ * t * r + W.a₂ * t ^ 2 * r + W.a₃ * r ^ 2 + W.a₄ * t * r ^ 2 + W.a₆ * r ^ 3
 
 /-- Solutions in `𝔪` of the Weierstrass fixed-point equation at a parameter `t ∈ 𝔪` are
 unique: the difference of two solutions is contracted by a factor in `𝔪`. -/
@@ -155,6 +166,12 @@ theorem wEval_eq : W.wEval t = W.wPoly t (W.wEval t) := by
     show (PowerSeries.X : PowerSeries O) = MvPowerSeries.X () from rfl] at h
   simp only [MvPSeries.eval_C, MvPSeries.eval_X] at h
   exact h.trans (by rw [wPoly, wEval])
+
+/-- The value `w(t)` is the unique solution in `𝔪` of the Weierstrass fixed-point equation
+at a parameter `t ∈ 𝔪`. -/
+theorem wEval_eq_of_wPoly_eq {r : O} (hr : r ∈ maximalIdeal O) (h : W.wPoly t r = r) :
+    W.wEval t = r :=
+  W.eq_of_wPoly_fixed ht (W.wEval_mem ht) hr (W.wEval_eq ht) h.symm
 
 /-- The factorization `w(t) = t³ · v(t)` of the value of `w`. -/
 theorem wEval_eq_cube_mul : W.wEval t = t ^ 3 * W.vEval t := by
@@ -530,5 +547,18 @@ theorem add_negPoint (z : W.formalGroupLaw.Points) : z + W.negPoint z = 0 := by
     FormalGroupLaw.zero_apply_coe]
 
 end WeierstrassCurve
+
+namespace WeierstrassCurve.Affine
+
+variable {F : Type*} [Field F] {W : Affine F}
+
+/-- An affine point `(x, y)` with `y ≠ 0` gives the solution `(-x/y, -1/y)` of the Weierstrass
+fixed-point equation in the `(t, w)`-chart. -/
+theorem wPoly_neg_div_of_equation {x y : F} (h : W.Equation x y) (hy : y ≠ 0) :
+    W.wPoly (-x / y) (-1 / y) = -1 / y := by
+  rw [WeierstrassCurve.wPoly]
+  linear_combination (norm := field) (W.equation_iff x y).mp h / y ^ 3
+
+end WeierstrassCurve.Affine
 
 end
