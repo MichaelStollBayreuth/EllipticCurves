@@ -165,10 +165,6 @@ lemma equation_iff_eval_f_eq_sq [W.IsCharNeTwoNF] (x y : K) :
   rw [equation_iff x y, eq_comm]
   simp [f]
 
-lemma negY_of_isCharNeTwoNF [W.IsCharNeTwoNF] (x y : K) : W.negY x y = -y := by
-  rw [negY, a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF]
-  ring
-
 /-- On a point of `W`, the value `f x` is a square, so it vanishes exactly when `y` does. -/
 lemma ne_zero_of_eval_f_ne_zero [W.IsCharNeTwoNF] {x y : K} (h : W.Equation x y)
     (hx : W.f.eval x ≠ 0) : y ≠ 0 :=
@@ -633,8 +629,9 @@ private lemma exists_eq_two_smul_of_identities {x y ξ l m : K} (h : W.Nonsingul
     (by rw [eval_f]; linear_combination ξ ^ 2 * H₂ - ξ * H₁ + H₀ + (l * ξ + m) * h0)
     (by linear_combination 2 * ξ * H₂ - H₁ + 2 * l * h0)
   have h2y : 2 * (l * ξ + m) ≠ 0 := mul_ne_zero W.two_ne_zero hy₀
-  have hy : l * ξ + m ≠ W.negY ξ (l * ξ + m) :=
-    sub_ne_zero.mp <| by rwa [negY_of_isCharNeTwoNF, sub_neg_eq_add, ← two_mul]
+  have hy : l * ξ + m ≠ W.negY ξ (l * ξ + m) := fun h' ↦ h2y <| by
+    simp only [negY, a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF] at h'
+    linear_combination h'
   have hsl : W.slope ξ ξ (l * ξ + m) (l * ξ + m) = l := by
     rw [slope_of_Y_ne rfl hy, div_eq_iff (sub_ne_zero.mpr hy)]
     simp only [negY, a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF]

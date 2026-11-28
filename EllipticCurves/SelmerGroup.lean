@@ -118,13 +118,13 @@ lemma two_nsmul_some_eq_zero {x : K} (hx : W.f.eval x = 0) :
     (2 : ℕ) • (Point.some _ _ (W.nonsingular_of_eval_f_eq_zero hx) : W.Point) = 0 := by
   rw [two_nsmul, add_eq_zero_iff_eq_neg, Point.neg_some, Point.some.injEq]
   refine ⟨rfl, ?_⟩
-  rw [negY_of_isCharNeTwoNF, neg_zero]
+  simp
 
 lemma y_eq_zero_of_two_nsmul_eq_zero {x y : K} (h : W.Nonsingular x y)
     (h2 : (2 : ℕ) • (Point.some _ _ h : W.Point) = 0) :
     y = 0 := by
   rw [two_nsmul, add_eq_zero_iff_eq_neg, Point.neg_some, Point.some.injEq] at h2
-  have hy : 2 * y = 0 := by linear_combination h2.2.trans (negY_of_isCharNeTwoNF ..)
+  have hy : 2 * y = 0 := by simp at h2; linear_combination h2
   exact (mul_eq_zero.mp hy).resolve_left W.two_ne_zero
 
 lemma two_nsmul_eq_zero_iff {P : W.Point} :
