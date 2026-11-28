@@ -709,7 +709,7 @@ lemma mem_selmerGroupFactor_unit_iff (p : W.f.Factors) (u : (𝕃 p)ˣ) :
       ∀ w : HeightOneSpectrum (W.ringOfIntegersFactor R p),
         w ∉ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S →
           (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) :=
-  forall₂_congr fun w _ ↦ HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff w 2 u
+  forall₂_congr fun w _ ↦ w.valuationOfNeZeroMod_mk_eq_one_iff
 
 /-- Membership of the class of a unit of the étale algebra in `A(S,2)`, componentwise: the
 valuation of each `AdjoinRoot.projFactor`-component is even at every prime of the corresponding

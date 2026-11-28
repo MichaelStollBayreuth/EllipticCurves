@@ -403,7 +403,7 @@ lemma IsDedekindDomain.HeightOneSpectrum.le_count_iff_le {A : Type*} [CommRing A
 
 /-- The `Multiplicative ℤ`-valued valuation of a unit is determined by the `ℤᵐ⁰`-valued one. -/
 lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_iff (v : HeightOneSpectrum R)
-    (u : Kˣ) (m : Multiplicative ℤ) :
+    {u : Kˣ} {m : Multiplicative ℤ} :
     v.valuationOfNeZero u = m ↔ v.valuation K (u : K) = (m : WithZero (Multiplicative ℤ)) := by
   rw [← WithZero.coe_inj, valuationOfNeZero_eq]
 
@@ -431,17 +431,18 @@ lemma IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero (v : Height
 `Mathlib.RingTheory.DedekindDomain.SelmerGroup` lacks; it holds by definition, but the
 `Multiplicative`/`Additive` defeq abuse in `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod`
 blocks unfolding it by hand. -/
+@[simp]
 lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk (v : HeightOneSpectrum R)
     (n : ℕ) (u : Kˣ) :
-    v.valuationOfNeZeroMod n (QuotientGroup.mk u) =
+    v.valuationOfNeZeroMod n (u : Units.ModPow K n) =
       Multiplicative.ofAdd ((Multiplicative.toAdd (v.valuationOfNeZero u) : ℤ) : ZMod n) :=
   rfl
 
 /-- The class of a unit `u` in `Units.ModPow K n` has trivial image under the `v`-adic valuation
 mod `n` exactly when the `v`-adic valuation of `u` is divisible by `n`. -/
 lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff
-    (v : HeightOneSpectrum R) (n : ℕ) (u : Kˣ) :
-    v.valuationOfNeZeroMod n (QuotientGroup.mk u) = 1 ↔
+    (v : HeightOneSpectrum R) {n : ℕ} {u : Kˣ} :
+    v.valuationOfNeZeroMod n (u : Units.ModPow K n) = 1 ↔
       (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
   rw [valuationOfNeZeroMod_mk, ofAdd_eq_one, ZMod.intCast_zmod_eq_zero_iff_dvd]
 

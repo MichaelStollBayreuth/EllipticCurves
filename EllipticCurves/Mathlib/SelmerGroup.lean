@@ -370,10 +370,9 @@ theorem ker_sUnitValuation :
     Subgroup.mem_subgroupOf]
   refine ⟨fun hx v _ ↦ ?_, fun hx v ↦ ?_⟩
   · by_cases hv : v ∈ S
-    · simpa using (v.valuationOfNeZero_eq_iff (x : Kˣ) 1).mp (hx ⟨v, hv⟩)
+    · simpa using v.valuationOfNeZero_eq_iff.mp (hx ⟨v, hv⟩)
     · exact x.property v hv
-  · exact (v.val.valuationOfNeZero_eq_iff (x : Kˣ) 1).mpr (by
-      simpa using hx v.val (Set.notMem_empty _))
+  · exact v.val.valuationOfNeZero_eq_iff.mpr (by simpa using hx v.val (Set.notMem_empty _))
 
 variable (R) in
 /-- The `∅`-units of `K` are the units of `R`. -/
@@ -568,7 +567,7 @@ noncomputable def sUnitToSelmer : S.unit K →* selmerGroup (K := K) (S := S) (n
   toFun x := ⟨QuotientGroup.mk (x : Kˣ), fun v hv ↦ by
     rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff]
     have : v.valuationOfNeZero (x : Kˣ) = 1 :=
-      (v.valuationOfNeZero_eq_iff (x : Kˣ) 1).mpr (by rw [x.property v hv, WithZero.coe_one])
+      v.valuationOfNeZero_eq_iff.mpr (by rw [x.property v hv, WithZero.coe_one])
     simp [this]⟩
   map_one' := rfl
   map_mul' _ _ := rfl
