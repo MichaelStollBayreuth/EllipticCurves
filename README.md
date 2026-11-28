@@ -209,13 +209,18 @@ Beyond the formal-group files above, [`EllipticCurves/Mathlib/`](EllipticCurves/
   is finite when `S` is finite, `Cl(R)` is finite and `R^×` is finitely generated
   (`finite_selmerGroup`; a `TODO` in Mathlib), together with the version for étale algebras. On the
   way, Dirichlet's `S`-unit theorem (`𝒪_S^×` finitely generated, of rank `rank R^× + #S`).
-* [`Basic.lean`](EllipticCurves/Mathlib/Basic.lean): general-purpose ingredients, e.g. the
-  decomposition of an étale algebra `K[X]/(f)` (for `f` squarefree) into a product of field
-  factors, norms on `AdjoinRoot` via resultants (`AdjoinRoot.norm_mk_eq_resultant`) and as
-  products over the field factors (`AdjoinRoot.norm_eq_prod_norm_projFactor`, via a
-  dependent-family version of `Algebra.norm_pi`), the discriminant of a polynomial with a
-  split-off root (`Polynomial.discr_X_sub_C_mul`), and the primes of an extension lying above a
-  set of primes.
+* [`Basic.lean`](EllipticCurves/Mathlib/Basic.lean): general-purpose ingredients on groups,
+  valuations and Dedekind domains, e.g. the primes of an extension lying above a set of primes
+  and the Selmer group above them (`IsDedekindDomain.selmerGroupAbove`).
+* [`Polynomial.lean`](EllipticCurves/Mathlib/Polynomial.lean): the decomposition of an étale
+  algebra `K[X]/(f)` (for `f` squarefree) into a product of field factors, norms on `AdjoinRoot`
+  via resultants (`AdjoinRoot.norm_mk_eq_resultant`) and as products over the field factors
+  (`AdjoinRoot.norm_eq_prod_norm_projFactor`, via a dependent-family version of
+  `Algebra.norm_pi`), and the discriminant of a polynomial with a split-off root
+  (`Polynomial.discr_X_sub_C_mul`).
+* [`NumberField.lean`](EllipticCurves/Mathlib/NumberField.lean): class group and unit group of
+  the integral closure of `𝓞 K` in a finite extension, and the class number and unit rank of a
+  cubic field from its discriminant.
 * [`EllipticCurvePoint.lean`](EllipticCurves/Mathlib/EllipticCurvePoint.lean): decidability of
   the (non)singular-point predicates of a Weierstrass curve, `Finite`/`Fintype` instances for the
   point group over a finite ring (making point counts over `ZMod p` computable by `decide`), and

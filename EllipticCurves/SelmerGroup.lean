@@ -193,8 +193,8 @@ Both are instances of `AdjoinRoot.norm_mk_eq_resultant`: the norm of `AdjoinRoot
 in the second case the factorization `f = fCofactor x * (X - C x)` splits the resultant into two
 factors, each equal to `(W.fCofactor x).eval x = f' x` (`AdjoinRoot.norm_mk_C_sub_X_add`).
 
-`AdjoinRoot.norm_mk_eq_resultant` is proved in `EllipticCurves.Mathlib.Basic`; it is a general fact
-about `AdjoinRoot g` for monic `g` and looks worth upstreaming.
+`AdjoinRoot.norm_mk_eq_resultant` is proved in `EllipticCurves.Mathlib.Polynomial`; it is a general
+fact about `AdjoinRoot g` for monic `g` and looks worth upstreaming.
 -/
 
 section Step5

@@ -6,6 +6,7 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.DescentMap
+public import EllipticCurves.Mathlib.Polynomial
 public import EllipticCurves.Mathlib.SelmerGroup
 public import Mathlib
 
@@ -20,7 +21,7 @@ integers of the field factors of `K[X]/⟨f⟩` — that are theorems when `K` i
 proof is the classical `x - T` map argument: the descent map `μ : E(K) → M = Aˣ/(Aˣ)²` of
 `EllipticCurves.DescentMap`, where `A = K[X]/⟨f⟩`, has kernel `2E(K)`, and its image lies in a
 finite group. The general-purpose material developed along the way lives in
-`EllipticCurves.Mathlib.Basic`.
+`EllipticCurves.Mathlib.Basic` and `EllipticCurves.Mathlib.Polynomial`.
 
 ## Main definitions
 
@@ -73,8 +74,8 @@ be assembled out of `selmerGroup`s, not defined from scratch.
 
 The obstruction is that `A = AdjoinRoot f` is an étale algebra, not a field, so it has no
 `HeightOneSpectrum`. The way around this is the decomposition of `A` into a product of fields,
-provided by `EllipticCurves.Mathlib.Basic`: as `f` is separable, `AdjoinRoot.equivPiFactors` gives
-`A ≃ₐ[K] ((p : W.f.Factors) → AdjoinRoot p)`, a finite product of finite separable field
+provided by `EllipticCurves.Mathlib.Polynomial`: as `f` is separable, `AdjoinRoot.equivPiFactors`
+gives `A ≃ₐ[K] ((p : W.f.Factors) → AdjoinRoot p)`, a finite product of finite separable field
 extensions of `K` indexed by the monic irreducible factors `p` of `f`, and correspondingly
 `AdjoinRoot.modPowEquivPiFactors` gives
 `W.M = Units.ModPow A 2 ≃* ((p : W.f.Factors) → Units.ModPow (AdjoinRoot p) 2)`.
@@ -116,7 +117,8 @@ as a subgroup of `W.M`), and finally `WeierstrassCurve.Affine.range_μ_le_selmer
 general ingredients `AdjoinRoot.isSeparable_of_separable` (so that
 `IsIntegralClosure.isDedekindDomain` applies to each factor),
 `IsDedekindDomain.HeightOneSpectrum.primesAbove` (the `S i`) and
-`IsDedekindDomain.selmerGroupAbove` are in `EllipticCurves.Mathlib.Basic`.
+`IsDedekindDomain.selmerGroupAbove` are in `EllipticCurves.Mathlib.Polynomial` and
+`EllipticCurves.Mathlib.Basic`.
 -/
 
 section Cubic

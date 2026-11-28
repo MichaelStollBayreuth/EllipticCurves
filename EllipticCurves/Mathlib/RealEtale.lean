@@ -7,6 +7,7 @@ module
 
 public import Mathlib
 public import EllipticCurves.Mathlib.Basic
+public import EllipticCurves.Mathlib.Polynomial
 
 /-!
 # Real étale algebras: the sign decomposition of `ℝ[X]/f`

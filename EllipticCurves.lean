@@ -25,6 +25,8 @@ import EllipticCurves.Mathlib.EllipticCurvePoint
 import EllipticCurves.Mathlib.FormalGroup
 import EllipticCurves.Mathlib.FractionalIdeal
 import EllipticCurves.Mathlib.Henselian
+import EllipticCurves.Mathlib.NumberField
+import EllipticCurves.Mathlib.Polynomial
 import EllipticCurves.Mathlib.RealEtale
 import EllipticCurves.Mathlib.SIntegers
 import EllipticCurves.Mathlib.SelmerGroup

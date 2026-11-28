@@ -9,6 +9,8 @@ public import Mathlib
 public import EllipticCurves.VariableChange
 public import EllipticCurves.WeakMordellWeil
 
+import EllipticCurves.Mathlib.NumberField
+
 /-!
 # The Mordell-Weil Theorem
 
