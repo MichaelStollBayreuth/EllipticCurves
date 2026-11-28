@@ -413,11 +413,11 @@ private lemma ne_iotaEval_self {s : v.adicCompletionIntegers K}
     W₀.eq_two_of_iotaEval_self hsm hs0 h ▸ dvd_add (dvd_mul_left s _) (hw.mul_left _)
   exact ((Valuation.integer.integers Valued.v).le_of_dvd hs2).not_gt h2
 
-/-- An auxiliary parameter in `𝔪` avoiding a given nonzero parameter, its formal inverse,
-and its own formal inverse; for instance `2 * t ^ 2` works. -/
-private lemma exists_aux_param [CharZero K] {t : v.adicCompletionIntegers K}
+/-- A nonzero parameter in `𝔪` avoiding a given nonzero parameter, its formal inverse, and
+its own formal inverse; for instance `2 * t ^ 2` works. -/
+private lemma exists_mem_maximalIdeal_ne_iotaEval [CharZero K] {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) (h0 : t ≠ 0) :
-    ∃ s : v.adicCompletionIntegers K, s ∈ maximalIdeal (v.adicCompletionIntegers K) ∧
+    ∃ s ∈ maximalIdeal (v.adicCompletionIntegers K),
       s ≠ 0 ∧ s ≠ t ∧ s ≠ W₀.iotaEval t ∧ s ≠ W₀.iotaEval s := by
   have : CharZero (v.adicCompletion K) :=
     charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
@@ -443,15 +443,15 @@ private lemma ne_of_coe_ne {z z' : W₀.formalGroupLaw.Points}
     z ≠ z' :=
   fun h' ↦ h (congrArg (fun w ↦ (w () : v.adicCompletionIntegers K)) h')
 
-/-- An auxiliary point of the formal group avoiding a given nonzero point `z`, its formal
+/-- A nonzero point of the formal group avoiding a given nonzero point `z`, its formal
 inverse, and its own formal inverse (so that all sums involved in doubling `z` are chord
 cases). -/
-private lemma exists_aux_point [CharZero K] {z : W₀.formalGroupLaw.Points}
+private lemma exists_ne_negPoint [CharZero K] {z : W₀.formalGroupLaw.Points}
     (h0 : (z () : v.adicCompletionIntegers K) ≠ 0) :
     ∃ u : W₀.formalGroupLaw.Points, (u () : v.adicCompletionIntegers K) ≠ 0 ∧
       u ≠ z ∧ u ≠ W₀.negPoint z ∧ W₀.negPoint u ≠ z ∧ W₀.negPoint u ≠ W₀.negPoint z ∧
       (u () : v.adicCompletionIntegers K) ≠ W₀.iotaEval (u ()) := by
-  obtain ⟨s, hsm, hs0, hst, hsιt, hsιs⟩ := exists_aux_param (z ()).prop h0
+  obtain ⟨s, hsm, hs0, hst, hsιt, hsιs⟩ := exists_mem_maximalIdeal_ne_iotaEval (z ()).prop h0
   -- naming the point gives it the type `Points` syntactically, so `rw` can pass through
   -- `negPoint u` (a term of type `Unit → maximalIdeal _` is only defeq to `Points`)
   set u : W₀.formalGroupLaw.Points := fun _ ↦ ⟨s, hsm⟩

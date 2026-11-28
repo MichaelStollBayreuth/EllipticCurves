@@ -294,7 +294,7 @@ private lemma formalPoint_add_self {z : W₀.formalGroupLaw.Points}
     (h0 : (z () : v.adicCompletionIntegers K) ≠ 0)
     (h2t : (z () : v.adicCompletionIntegers K) ≠ W₀.iotaEval (z ())) :
     formalPoint hW (z + z) = formalPoint hW z + formalPoint hW z := by
-  obtain ⟨u, hu0, hune, hunneg, hnune, hnunneg, huιu⟩ := exists_aux_point h0
+  obtain ⟨u, hu0, hune, hunneg, hnune, hnunneg, huιu⟩ := exists_ne_negPoint h0
   have hnuu : W₀.negPoint u ≠ u := ne_of_coe_ne huιu.symm
   have hnzz : W₀.negPoint z ≠ z := ne_of_coe_ne h2t.symm
   have c1 := formalPoint_add_of_ne hW h0 hu0 hune hunneg
