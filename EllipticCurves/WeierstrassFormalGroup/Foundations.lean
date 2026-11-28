@@ -77,17 +77,17 @@ private lemma algebraMap_eq_coe (x : v.adicCompletionIntegers K) :
       (x : v.adicCompletion K) := rfl
 
 private lemma valued_coe_le_one (x : v.adicCompletionIntegers K) :
-    Valued.v ((x : v.adicCompletionIntegers K) : v.adicCompletion K) ≤ 1 := x.prop
+    Valued.v (x : v.adicCompletion K) ≤ 1 := x.prop
 
 /-- The valuation of (the coercion of) a unit of `𝒪_v` is `1`. -/
 private lemma valued_coe_isUnit {a : v.adicCompletionIntegers K} (ha : IsUnit a) :
-    Valued.v ((a : v.adicCompletionIntegers K) : v.adicCompletion K) = 1 :=
+    Valued.v (a : v.adicCompletion K) = 1 :=
   (Valuation.integer.integers (Valued.v)).isUnit_iff_valuation_eq_one.mp ha
 
 /-- Membership in the maximal ideal of `𝒪_v` is the valuation bound `exp (-1)`. -/
 private lemma mem_maximalIdeal_iff {x : v.adicCompletionIntegers K} :
     x ∈ maximalIdeal (v.adicCompletionIntegers K) ↔
-      Valued.v ((x : v.adicCompletionIntegers K) : v.adicCompletion K) ≤ exp (-1 : ℤ) := by
+      Valued.v (x : v.adicCompletion K) ≤ exp (-1 : ℤ) := by
   have h := mem_maximalIdeal_pow_iff (K := K) (x := x) (n := 1)
   rwa [pow_one] at h
 
@@ -101,13 +101,13 @@ private lemma valued_le_one_of_sub {a b : v.adicCompletion K} {n : ℕ}
 
 private lemma coe_wEval_ne_zero {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) (h0 : t ≠ 0) :
-    ((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K) ≠ 0 := by
+    (W₀.wEval t : v.adicCompletion K) ≠ 0 := by
   simp only [ne_eq, ZeroMemClass.coe_eq_zero]
   exact W₀.wEval_ne_zero hm h0
 
 private lemma coe_duEval_ne_zero {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
-    ((W₀.duEval t : v.adicCompletionIntegers K) : v.adicCompletion K) ≠ 0 := by
+    (W₀.duEval t : v.adicCompletion K) ≠ 0 := by
   simp only [ne_eq, ZeroMemClass.coe_eq_zero]
   exact (W₀.isUnit_duEval hm).ne_zero
 
@@ -118,9 +118,8 @@ private lemma valued_lhs_eq_rhs {x y : v.adicCompletion K} (hxy : W.Equation x y
 
 private lemma coe_iotaEval_eq {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
-    ((W₀.iotaEval t : v.adicCompletionIntegers K) : v.adicCompletion K) =
-      -((t : v.adicCompletion K) *
-        ((W₀.duEval t : v.adicCompletionIntegers K) : v.adicCompletion K)) := by
+    (W₀.iotaEval t : v.adicCompletion K) =
+      -((t : v.adicCompletion K) * (W₀.duEval t : v.adicCompletion K)) := by
   have h := congrArg (fun a : v.adicCompletionIntegers K ↦ (a : v.adicCompletion K))
     (W₀.iotaEval_eq hm)
   push_cast at h
@@ -128,9 +127,8 @@ private lemma coe_iotaEval_eq {t : v.adicCompletionIntegers K}
 
 private lemma coe_wEval_iotaEval {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
-    ((W₀.wEval (W₀.iotaEval t) : v.adicCompletionIntegers K) : v.adicCompletion K) =
-      -(((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K) *
-        ((W₀.duEval t : v.adicCompletionIntegers K) : v.adicCompletion K)) := by
+    (W₀.wEval (W₀.iotaEval t) : v.adicCompletion K) =
+      -((W₀.wEval t : v.adicCompletion K) * (W₀.duEval t : v.adicCompletion K)) := by
   have h := congrArg (fun a : v.adicCompletionIntegers K ↦ (a : v.adicCompletion K))
     (W₀.wEval_iotaEval hm)
   push_cast at h
@@ -138,8 +136,7 @@ private lemma coe_wEval_iotaEval {t : v.adicCompletionIntegers K}
 
 private lemma coe_uEval_mul_duEval {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
-    ((W₀.uEval t : v.adicCompletionIntegers K) : v.adicCompletion K) *
-      ((W₀.duEval t : v.adicCompletionIntegers K) : v.adicCompletion K) = 1 := by
+    (W₀.uEval t : v.adicCompletion K) * (W₀.duEval t : v.adicCompletion K) = 1 := by
   have h := congrArg (fun a : v.adicCompletionIntegers K ↦ (a : v.adicCompletion K))
     (W₀.uEval_mul_duEval hm)
   push_cast at h
@@ -149,19 +146,19 @@ section
 
 include hW
 
-private lemma coe_a₁ : ((W₀.a₁ : v.adicCompletionIntegers K) : v.adicCompletion K) = W.a₁ := by
+private lemma coe_a₁ : (W₀.a₁ : v.adicCompletion K) = W.a₁ := by
   rw [← hW, WeierstrassCurve.map_a₁, algebraMap_eq_coe]
 
-private lemma coe_a₂ : ((W₀.a₂ : v.adicCompletionIntegers K) : v.adicCompletion K) = W.a₂ := by
+private lemma coe_a₂ : (W₀.a₂ : v.adicCompletion K) = W.a₂ := by
   rw [← hW, WeierstrassCurve.map_a₂, algebraMap_eq_coe]
 
-private lemma coe_a₃ : ((W₀.a₃ : v.adicCompletionIntegers K) : v.adicCompletion K) = W.a₃ := by
+private lemma coe_a₃ : (W₀.a₃ : v.adicCompletion K) = W.a₃ := by
   rw [← hW, WeierstrassCurve.map_a₃, algebraMap_eq_coe]
 
-private lemma coe_a₄ : ((W₀.a₄ : v.adicCompletionIntegers K) : v.adicCompletion K) = W.a₄ := by
+private lemma coe_a₄ : (W₀.a₄ : v.adicCompletion K) = W.a₄ := by
   rw [← hW, WeierstrassCurve.map_a₄, algebraMap_eq_coe]
 
-private lemma coe_a₆ : ((W₀.a₆ : v.adicCompletionIntegers K) : v.adicCompletion K) = W.a₆ := by
+private lemma coe_a₆ : (W₀.a₆ : v.adicCompletion K) = W.a₆ := by
   rw [← hW, WeierstrassCurve.map_a₆, algebraMap_eq_coe]
 
 lemma valued_a₁ : Valued.v W.a₁ ≤ 1 := coe_a₁ hW ▸ valued_coe_le_one W₀.a₁
@@ -301,14 +298,13 @@ lemma integral_of_not_mem {x y : v.adicCompletion K} (hxy : W.Equation x y)
 /-- The coerced Weierstrass fixed-point equation for the value of `w`. -/
 private lemma coe_wEval_eq {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
-    ((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K) =
+    (W₀.wEval t : v.adicCompletion K) =
       (t : v.adicCompletion K) ^ 3 +
-        W.a₁ * t * ((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K) +
-        W.a₂ * (t : v.adicCompletion K) ^ 2 *
-          ((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K) +
-        W.a₃ * ((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K) ^ 2 +
-        W.a₄ * t * ((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K) ^ 2 +
-        W.a₆ * ((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K) ^ 3 := by
+        W.a₁ * t * (W₀.wEval t : v.adicCompletion K) +
+        W.a₂ * (t : v.adicCompletion K) ^ 2 * (W₀.wEval t : v.adicCompletion K) +
+        W.a₃ * (W₀.wEval t : v.adicCompletion K) ^ 2 +
+        W.a₄ * t * (W₀.wEval t : v.adicCompletion K) ^ 2 +
+        W.a₆ * (W₀.wEval t : v.adicCompletion K) ^ 3 := by
   have h := congrArg (fun a : v.adicCompletionIntegers K ↦ (a : v.adicCompletion K))
     (W₀.wEval_eq hm)
   rw [wPoly] at h
@@ -319,9 +315,8 @@ private lemma coe_wEval_eq {t : v.adicCompletionIntegers K}
 /-- The coerced form of the evaluated `u`-series. -/
 private lemma coe_uEval_eq {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
-    ((W₀.uEval t : v.adicCompletionIntegers K) : v.adicCompletion K) =
-      1 - W.a₁ * t - W.a₃ *
-        ((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K) := by
+    (W₀.uEval t : v.adicCompletion K) =
+      1 - W.a₁ * t - W.a₃ * (W₀.wEval t : v.adicCompletion K) := by
   have h := congrArg (fun a : v.adicCompletionIntegers K ↦ (a : v.adicCompletion K))
     (W₀.uEval_eq hm)
   push_cast at h
@@ -332,9 +327,9 @@ private lemma coe_uEval_eq {t : v.adicCompletionIntegers K}
 private lemma coe_chordCoeff_ne_zero {Λ : v.adicCompletionIntegers K}
     (hΛ : Λ ∈ maximalIdeal (v.adicCompletionIntegers K)) :
     (1 : v.adicCompletion K) +
-      W.a₂ * ((Λ : v.adicCompletionIntegers K) : v.adicCompletion K) +
-      W.a₄ * ((Λ : v.adicCompletionIntegers K) : v.adicCompletion K) ^ 2 +
-      W.a₆ * ((Λ : v.adicCompletionIntegers K) : v.adicCompletion K) ^ 3 ≠ 0 := by
+      W.a₂ * (Λ : v.adicCompletion K) +
+      W.a₄ * (Λ : v.adicCompletion K) ^ 2 +
+      W.a₆ * (Λ : v.adicCompletion K) ^ 3 ≠ 0 := by
   intro hc
   apply (W₀.isUnit_chordCoeff hΛ).ne_zero
   refine Subtype.coe_injective ?_
@@ -392,8 +387,7 @@ private lemma exp_one_le_valued_slope {x₀ y₀ x y : v.adicCompletion K} {c : 
 /-- The formal inverse preserves the valuation of the parameter. -/
 private lemma valued_iotaEval {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
-    Valued.v ((W₀.iotaEval t : v.adicCompletionIntegers K) : v.adicCompletion K) =
-      Valued.v (t : v.adicCompletion K) := by
+    Valued.v (W₀.iotaEval t : v.adicCompletion K) = Valued.v (t : v.adicCompletion K) := by
   rw [coe_iotaEval_eq hm, Valuation.map_neg, map_mul,
     valued_coe_isUnit (W₀.isUnit_duEval hm), mul_one]
 
@@ -469,11 +463,10 @@ theorem valued_formalPoint_x
     (ht : t ∈ maximalIdeal (v.adicCompletionIntegers K)) (ht0 : t ≠ 0) :
     Valued.v ((t : v.adicCompletion K) / (W₀.wEval t : v.adicCompletion K)) =
       (Valued.v (t : v.adicCompletion K))⁻¹ ^ 2 := by
-  have hvE : Valued.v ((W₀.vEval t : v.adicCompletionIntegers K) : v.adicCompletion K) = 1 :=
+  have hvE : Valued.v (W₀.vEval t : v.adicCompletion K) = 1 :=
     valued_coe_isUnit (W₀.isUnit_vEval ht)
-  have hw : ((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K) =
-      (t : v.adicCompletion K) ^ 3 * ((W₀.vEval t : v.adicCompletionIntegers K) :
-        v.adicCompletion K) := by
+  have hw : (W₀.wEval t : v.adicCompletion K) =
+      (t : v.adicCompletion K) ^ 3 * (W₀.vEval t : v.adicCompletion K) := by
     rw [W₀.wEval_eq_cube_mul ht]
     push_cast
     rfl
@@ -544,7 +537,7 @@ coefficients in degrees `< p`. -/
 private lemma exists_eq_C_mul_X_add_add {O : Type*} [CommRing O] {f : MvPowerSeries Unit O}
     (hf : constantCoeff f = 0) (p : ℕ) :
     ∃ A B : MvPowerSeries Unit O, f = C (coeff (Finsupp.single () 1) f) * X () + (A + B) ∧
-      (∀ d, coeff d A = if ¬ p ∣ d () ∧ d () ≠ 1 then coeff d f else 0) ∧
+      (∀ d : Unit →₀ ℕ, coeff d A = if ¬ p ∣ d () ∧ d () ≠ 1 then coeff d f else 0) ∧
       (∀ d : Unit →₀ ℕ, d.degree < 2 → coeff d A = 0) ∧
       (∀ d : Unit →₀ ℕ, d.degree < p → coeff d B = 0) := by
   obtain ⟨A, hA⟩ : ∃ A : MvPowerSeries Unit O, ∀ d,
@@ -571,12 +564,10 @@ divisible by `p` and no terms of degree `< 2`, and `B` has no terms of degree `<
 private lemma exists_mulSeries_split [CharZero K] {p : ℕ} (hp : p.Prime)
     (hpmem : (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K)) :
     ∃ A B : MvPowerSeries Unit (v.adicCompletionIntegers K),
-      W₀.formalGroupLaw.mulSeries p = MvPowerSeries.C (p : v.adicCompletionIntegers K) *
-          MvPowerSeries.X () + (A + B) ∧
-      (∀ d : Unit →₀ ℕ, MvPowerSeries.coeff d A ∈
-        Ideal.span {(p : v.adicCompletionIntegers K)}) ∧
-      (∀ d : Unit →₀ ℕ, d.degree < 2 → MvPowerSeries.coeff d A = 0) ∧
-      (∀ d : Unit →₀ ℕ, d.degree < p → MvPowerSeries.coeff d B = 0) := by
+      W₀.formalGroupLaw.mulSeries p = C (p : v.adicCompletionIntegers K) * X () + (A + B) ∧
+      (∀ d : Unit →₀ ℕ, coeff d A ∈ Ideal.span {(p : v.adicCompletionIntegers K)}) ∧
+      (∀ d : Unit →₀ ℕ, d.degree < 2 → coeff d A = 0) ∧
+      (∀ d : Unit →₀ ℕ, d.degree < p → coeff d B = 0) := by
   obtain ⟨A, B, hf, hA, hA2, hBp⟩ :=
     exists_eq_C_mul_X_add_add (W₀.formalGroupLaw.constantCoeff_mulSeries p) p
   rw [coeff_single_mulSeries] at hf
@@ -663,7 +654,7 @@ private lemma param_pow_iff {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) (h0 : t ≠ 0) (n : ℕ) :
     t ∈ maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) ↔
       exp (2 * (n + 1) : ℤ) ≤ Valued.v ((t : v.adicCompletion K) /
-        ((W₀.wEval t : v.adicCompletionIntegers K) : v.adicCompletion K)) := by
+        (W₀.wEval t : v.adicCompletion K)) := by
   rw [valued_formalPoint_x hm h0, mem_maximalIdeal_pow_iff]
   have ht0' : Valued.v (t : v.adicCompletion K) ≠ 0 := by
     simp only [ne_eq, _root_.map_eq_zero, ZeroMemClass.coe_eq_zero]
