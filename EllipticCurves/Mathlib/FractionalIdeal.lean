@@ -81,17 +81,8 @@ generator provided as a unit of `K`. Variant of `ClassGroup.mk_eq_one_iff` avoid
 `Submodule.IsPrincipal`. -/
 lemma ClassGroup.mk_eq_one_iff_exists {I : (FractionalIdeal R⁰ K)ˣ} :
     ClassGroup.mk K I = 1 ↔ ∃ x : Kˣ, toPrincipalIdeal R K x = I := by
-  rw [ClassGroup.mk_eq_one_iff]
-  constructor
-  · intro hI
-    obtain ⟨x, hx⟩ := hI.principal
-    have hx' : (I : FractionalIdeal R⁰ K) = spanSingleton R⁰ x := by
-      apply Subtype.coe_injective
-      simp only [val_eq_coe, hx, coeToSubmodule_spanSingleton]
-    have hx0 : x ≠ 0 := fun h ↦ Units.ne_zero I (by rw [hx', h, map_zero])
-    exact ⟨Units.mk0 x hx0, by rw [← Units.val_inj, coe_toPrincipalIdeal, hx']; rfl⟩
-  · rintro ⟨x, rfl⟩
-    exact ⟨⟨(x : K), by rw [coe_toPrincipalIdeal, coeToSubmodule_spanSingleton]⟩⟩
+  rw [ClassGroup.mk_eq_one_iff, isPrincipal_iff, ← MonoidHom.mem_range, mem_principal_ideals_iff]
+  exact congr(∃ _, $eq_comm)
 
 @[simp]
 lemma ClassGroup.mk_toPrincipalIdeal (x : Kˣ) :
