@@ -123,6 +123,15 @@ theorem pderiv_subst {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}
   exact congr($(key.equalizer h1 h2 <| funext fun p ↦ by
     simp [subst_coe, pderiv_coe, Derivation.map_mvPolynomial_aeval]) f)
 
+/-- The chain rule at the origin: for a substitution family with vanishing constant
+coefficients, the constant coefficient of `∂ₛ (subst a f)` is `∑ₜ (∂ₜ f)(0) · (∂ₛ aₜ)(0)`. -/
+theorem constantCoeff_pderiv_subst {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}
+    (ha : ∀ t, constantCoeff (a t) = 0) (s : σ) (f : MvPowerSeries τ R) :
+    constantCoeff (pderiv s (subst a f)) =
+      ∑ t, constantCoeff (pderiv t f) * constantCoeff (pderiv s (a t)) := by
+  simp [pderiv_subst (hasSubst_of_constantCoeff_zero ha),
+    constantCoeff_subst_of_constantCoeff_zero (hasSubst_of_constantCoeff_zero ha) ha]
+
 /-- Formal partial derivatives commute. -/
 theorem pderiv_comm (s t : σ) (h : MvPowerSeries σ R) :
     pderiv s (pderiv t h) = pderiv t (pderiv s h) := by

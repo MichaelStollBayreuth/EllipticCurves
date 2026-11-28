@@ -157,16 +157,6 @@ noncomputable def diffMatrix : Matrix ι ι (MvPowerSeries ι O) :=
 
 variable [DecidableEq ι]
 
-/-- The chain rule at the origin: for a substitution family with vanishing constant
-coefficients, the constant coefficient of `∂ₛ (subst a f)` is `∑ₜ (∂ₜ f)(0) · (∂ₛ aₜ)(0)`. -/
-theorem _root_.MvPowerSeries.constantCoeff_pderiv_subst {σ τ R : Type*} [CommRing R]
-    [Fintype τ] {a : τ → MvPowerSeries σ R} (ha : ∀ t, constantCoeff (a t) = 0)
-    (s : σ) (f : MvPowerSeries τ R) :
-    constantCoeff (pderiv s (subst a f))
-      = ∑ t, constantCoeff (pderiv t f) * constantCoeff (pderiv s (a t)) := by
-  simp [pderiv_subst (hasSubst_of_constantCoeff_zero ha),
-    constantCoeff_subst_of_constantCoeff_zero (hasSubst_of_constantCoeff_zero ha) ha]
-
 /-- The constant term of `ChabautyColeman.FormalGroupLaw.diffMatrix` is the identity matrix,
 `(∂Fᵢ/∂Yⱼ)(0, 0) = δᵢⱼ`, by differentiation of the axiom `F(0, Y) = Y`. -/
 theorem diffMatrix_map_constantCoeff [Finite ι] :
