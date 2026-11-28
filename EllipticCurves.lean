@@ -14,7 +14,6 @@ import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
 import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Log
 import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Points
 import EllipticCurves.Mathlib.Chabauty.LocalRing
-import EllipticCurves.Mathlib.Chabauty.LogIso
 import EllipticCurves.Mathlib.Chabauty.MvPSeries
 import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesComp
 import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv

@@ -5,8 +5,8 @@ Authors: Michael Stoll
 -/
 module
 
-public import EllipticCurves.Mathlib.Chabauty.LogIso
 public import EllipticCurves.Mathlib.AdicCompletionExtension
+public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw
 
 /-!
 # The scaled formal logarithm of a formal group law
@@ -155,7 +155,7 @@ theorem subst_scaledFC_descent (hf : Function.Injective f)
           (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) (HL i)
         + MvPowerSeries.subst
             (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) (HL i) := by
-  apply map_injective_of_injective hf
+  apply MvPowerSeries.map_injective f hf
   rw [map_add, map_subst_X_comp Sum.inl (hHL i), map_subst_X_comp Sum.inr (hHL i),
     map_subst (Φ.hasSubst_scaledFC c), hHL, subst_rescale ((Φ.hasSubst_scaledFC c).map f),
     funext Φ.map_scaledFC_smul, ← rescale_subst (Φ.map f).hasSubst_F, (Φ.map f).log_subst_F,
@@ -602,7 +602,7 @@ private lemma subst_mulSeries_diffInv_mul_pderiv_int (m : ℕ) :
       = m • Φ.diffMatrix⁻¹ () () := by
   have : CharZero (v.adicCompletion K) :=
     charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
-  apply map_injective_of_injective coe_injective
+  apply MvPowerSeries.map_injective _ coe_injective
   have h := (Φ.map (algebraMap _ (v.adicCompletion K))).subst_mulSeries_diffInv_mul_pderiv m
   rw [Φ.diffMatrixInv_map, Matrix.map_apply, ← Φ.map_mulSeries] at h
   rwa [map_mul, map_subst (Φ.hasSubst_mulSeries m), map_pderiv, map_nsmul]

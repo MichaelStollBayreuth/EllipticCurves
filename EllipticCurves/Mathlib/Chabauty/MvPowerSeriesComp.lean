@@ -25,6 +25,9 @@ two such maps is `(a ∘ b)_i = subst b (a_i)`, with the identity `X`. Associati
 so these maps form a monoid (subject to the `HasSubst` side conditions). This file records the
 resulting uniqueness of compositional inverses; the construction of the inverse for a map
 with identity linear part is developed separately.
+
+The last part records how `MvPowerSeries.rescale` and base change along a ring homomorphism
+interact with substitution (`MvPowerSeries.subst_rescale`, `MvPowerSeries.rescale_subst`).
 -/
 
 @[expose] public section
@@ -294,6 +297,41 @@ theorem subst_a_invSubst (i : σ) : subst a (invSubst a i) = X i := by
   rwa [h1] at h2
 
 end CompositionalInverse
+
+/-! ### Base change and rescaling -/
+
+section Map
+
+variable {σ R S : Type*} [Semiring R] [Semiring S]
+
+theorem map_injective (f : R →+* S) (hf : Function.Injective f) :
+    Function.Injective (map (σ := σ) f) := fun φ ψ h ↦ by
+  ext d; exact hf (by rw [← coeff_map, ← coeff_map, h])
+
+end Map
+
+section Rescale
+
+variable {σ τ R S : Type*} [CommRing R] [CommRing S]
+
+theorem rescale_const_eq_subst (c : S) (f : MvPowerSeries σ S) :
+    rescale (fun _ ↦ c) f = subst (fun s ↦ c • X s) f := by
+  rw [rescale_eq_subst]; rfl
+
+variable [Algebra R S]
+
+theorem subst_rescale {a : σ → MvPowerSeries τ S} (ha : HasSubst a) (c : σ → R)
+    (f : MvPowerSeries σ R) :
+    subst a (rescale c f) = subst (fun s ↦ c s • a s) f := by
+  rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X c) ha]
+  simp [subst_smul ha, subst_X ha]
+
+theorem rescale_subst {a : σ → MvPowerSeries τ S} (ha : HasSubst a) (c : τ → S)
+    (f : MvPowerSeries σ R) :
+    rescale c (subst a f) = subst (fun s ↦ rescale c (a s)) f := by
+  simp_rw [rescale_eq_subst, subst_comp_subst_apply ha (HasSubst.smul_X c)]
+
+end Rescale
 
 end MvPowerSeries
 
