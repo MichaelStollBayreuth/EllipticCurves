@@ -383,47 +383,30 @@ lemma norm_etale [Fintype {x : ℝ // f.eval x = 0}]
 
 /-! ### The norm as a product of signs -/
 
-/-- The sign of the norm of a unit `a` of `ℝ[X]/f`, read through
-`Units.ModPow.realEquivOfEven`, is the product of the sign entries of its square class under
-`Polynomial.modPowEtaleEquiv`: the degree-2 factors contribute the positive `Complex.normSq`. -/
-lemma normM_eq_prod_modPowEtale [Fintype {x : ℝ // f.eval x = 0}] (hsq : Squarefree f)
-    {a : AdjoinRoot f} (ha : IsUnit a) :
-    Units.ModPow.realEquivOfEven two_ne_zero even_two
-        (Units.ModPow.map (Algebra.norm ℝ) 2 (QuotientGroup.mk ha.unit))
-      = ∏ x : {x : ℝ // f.eval x = 0}, modPowEtaleEquiv hsq (QuotientGroup.mk ha.unit) x := by
-  have := Factors.finite hsq.ne_zero
-  have := Fintype.ofFinite {p : f.Factors // (p : ℝ[X]).natDegree = 2}
-  rw [Units.ModPow.map_unit, Units.ModPow.realEquivOfEven_mk,
-    show (∏ x : {x : ℝ // f.eval x = 0}, modPowEtaleEquiv hsq (QuotientGroup.mk ha.unit) x)
-      = Real.unitsSign (∏ x : {x : ℝ // f.eval x = 0},
-          Units.map ((Pi.evalMonoidHom (fun _ ↦ ℝ) x).comp (MonoidHom.fst _ _))
-            (Units.mapEquiv (etaleEquiv hsq).toMulEquiv ha.unit)) from
-        (map_prod Real.unitsSign _ _).symm]
-  refine Real.unitsSign_congr ?_
-  rw [IsUnit.unit_spec, Units.coe_prod]
-  simp only [Units.coe_map, MonoidHom.comp_apply, Pi.evalMonoidHom_apply, MonoidHom.coe_fst,
-    Units.coe_mapEquiv, IsUnit.unit_spec]
-  have hpos : 0 < ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2},
-      ((etaleEquiv hsq a).2 p).normSq := by
-    refine Finset.prod_pos fun p _ ↦ Complex.normSq_pos.mpr ?_
-    exact ((Prod.isUnit_iff.mp (ha.map (etaleEquiv hsq))).2.map (Pi.evalMonoidHom _ p)).ne_zero
-  change 0 < Algebra.norm ℝ a ↔ 0 < ∏ x : {x : ℝ // f.eval x = 0}, (etaleEquiv hsq a).1 x
-  rw [norm_etale hsq a, mul_pos_iff_of_pos_right hpos]
-
 /-- The product of the sign entries of a square class `g` of units of `ℝ[X]/f` under
 `Polynomial.modPowEtaleEquiv` is the sign of its norm, read through
-`Units.ModPow.realEquivOfEven`; on the class of a unit this is
-`Polynomial.normM_eq_prod_modPowEtale`. -/
+`Units.ModPow.realEquivOfEven`: the degree-2 factors contribute the positive `Complex.normSq`. -/
 lemma prod_modPowEtaleEquiv [Fintype {x : ℝ // f.eval x = 0}] (hsq : Squarefree f)
     (g : Units.ModPow (AdjoinRoot f) 2) :
     (∏ x : {x : ℝ // f.eval x = 0}, modPowEtaleEquiv hsq g x)
       = Units.ModPow.realEquivOfEven two_ne_zero even_two
           (Units.ModPow.map (Algebra.norm ℝ) 2 g) := by
+  have := Factors.finite hsq.ne_zero
+  have := Fintype.ofFinite {p : f.Factors // (p : ℝ[X]).natDegree = 2}
   induction g using QuotientGroup.induction_on with
   | H u =>
-    have hb := normM_eq_prod_modPowEtale hsq u.isUnit
-    rw [IsUnit.unit_of_val_units] at hb
-    exact hb.symm
+    simp only [modPowEtaleEquiv_mk, ← map_prod, Units.ModPow.map_mk,
+      Units.ModPow.realEquivOfEven_mk]
+    refine Real.unitsSign_congr ?_
+    simp only [Units.coe_prod, Units.coe_map, MonoidHom.comp_apply, Pi.evalMonoidHom_apply,
+      MonoidHom.coe_fst, Units.coe_mapEquiv]
+    have hpos : 0 < ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2},
+        ((etaleEquiv hsq u).2 p).normSq := by
+      refine Finset.prod_pos fun p _ ↦ Complex.normSq_pos.mpr ?_
+      exact ((Prod.isUnit_iff.mp (u.isUnit.map (etaleEquiv hsq))).2.map
+        (Pi.evalMonoidHom _ p)).ne_zero
+    rw [norm_etale hsq u, mul_pos_iff_of_pos_right hpos]
+    rfl
 
 end Polynomial
 
