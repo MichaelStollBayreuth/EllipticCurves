@@ -187,7 +187,7 @@ theorem coeff_wSeries_of_lt {k : ℕ} (hk : k < 3) : coeff k W.wSeries = 0 :=
   X_pow_dvd_iff.mp W.X_pow_three_dvd_wSeries k hk
 
 @[simp]
-theorem coeff_wSeries_three : coeff 3 W.wSeries = 1 := by
+theorem coeff_three_wSeries : coeff 3 W.wSeries = 1 := by
   have h4 : X ^ 4 ∣ W.wStep W.wSeries - X ^ 3 := by
     obtain ⟨u, hu⟩ := W.X_pow_three_dvd_wSeries
     refine ⟨C W.a₁ * u + C W.a₂ * (X * u) + C W.a₃ * (X ^ 2 * u ^ 2) +
@@ -225,7 +225,7 @@ lemma wSeries_eq_X_pow_three_mul : W.wSeries = X ^ 3 * W.vSeries :=
 @[simp]
 lemma constantCoeff_vSeries : constantCoeff W.vSeries = 1 := by
   have h := congrArg (coeff 3) W.wSeries_eq_X_pow_three_mul
-  rw [W.coeff_wSeries_three, show (3 : ℕ) = 0 + 3 from rfl,
+  rw [W.coeff_three_wSeries, show (3 : ℕ) = 0 + 3 from rfl,
     PowerSeries.coeff_X_pow_mul] at h
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
   exact h.symm
