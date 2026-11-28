@@ -166,18 +166,6 @@ lemma AddMonoidHom.range_nsmulAddMonoidHom (R : Type*) [CommRing R] (n : ℕ) :
   constructor <;> exact fun ⟨c, hc⟩ ↦ ⟨c, by rw [← hc, nsmul_eq_mul, mul_comm]⟩
 
 open AddSubgroup in
-/-- The relative index of `nU` in `nG` equals the index of `ker(n • ·) ⊔ U`, via the surjection
-`G → nG ⧸ nU` induced by multiplication by `n` (a step of
-`AddSubgroup.index_range_nsmul_mul_card_ker`). -/
-private lemma relIndex_range_comp_subtype {G : Type*} [AddCommGroup G]
-    (U : AddSubgroup G) (n : ℕ) :
-    (((nsmulAddMonoidHom (α := G) n).comp U.subtype).range).relIndex
-        (nsmulAddMonoidHom (α := G) n).range =
-      ((nsmulAddMonoidHom (α := G) n).ker ⊔ U).index := by
-  rw [← AddMonoidHom.map_range, AddSubgroup.range_subtype, ← AddSubgroup.index_comap,
-    AddSubgroup.comap_map_eq, sup_comm]
-
-open AddSubgroup in
 /-- The second isomorphism theorem applied to `ker(n • ·)` and `U`:
 `(U : ker(n • ·) ⊔ U) · #U[n] = #G[n]` (a step of
 `AddSubgroup.index_range_nsmul_mul_card_ker`). -/
@@ -211,12 +199,12 @@ theorem AddSubgroup.index_range_nsmul_mul_card_ker {G : Type*} [AddCommGroup G]
   set φU := nsmulAddMonoidHom (α := U) n
   have hUC : U ≤ φG.ker ⊔ U := le_sup_right
   have hC : (φG.ker ⊔ U).index ≠ 0 := (finiteIndex_of_le hUC).index_ne_zero
-  have h := relIndex_mul_index ((φG.range_comp U.subtype).trans_le (map_le_range ..))
+  have h := index_map (H := U) φG
   have hU : U.map φG ≤ U := map_le_iff_le_comap.2 fun _ hu ↦ U.nsmul_mem hu n
-  rw [relIndex_range_comp_subtype, φG.range_comp, range_subtype, ← relIndex_mul_index hU,
-    relIndex, addSubgroupOf_map_nsmulAddMonoidHom_eq_range, ← relIndex_mul_index hUC] at h
+  rw [← relIndex_mul_index hU, relIndex, addSubgroupOf_map_nsmulAddMonoidHom_eq_range, sup_comm,
+    ← relIndex_mul_index hUC] at h
   have hA : φG.range.index = φU.range.index * U.relIndex (φG.ker ⊔ U) :=
-    mul_left_cancel₀ hC (h.trans (by ring))
+    mul_left_cancel₀ hC (h.symm.trans (by ring))
   rw [hA, mul_assoc, relIndex_sup_ker_mul_card_ker, mul_comm]
 
 /-- An additive equivalence maps the kernel of the multiplication-by-`n` map to the kernel of
