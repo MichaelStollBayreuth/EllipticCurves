@@ -143,6 +143,13 @@ private lemma coe_uEval_mul_duEval {t : v.adicCompletionIntegers K}
   push_cast at h
   exact h
 
+private lemma coe_iotaEval_div_coe_wEval_iotaEval
+    (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
+    (W₀.iotaEval t : v.adicCompletion K) / (W₀.wEval (W₀.iotaEval t) : v.adicCompletion K) =
+      (t : v.adicCompletion K) / (W₀.wEval t : v.adicCompletion K) := by
+  rw [coe_iotaEval_eq hm, coe_wEval_iotaEval hm, neg_div_neg_eq,
+    mul_div_mul_right _ _ (coe_duEval_ne_zero hm)]
+
 section
 
 include hW
@@ -319,6 +326,14 @@ private lemma coe_uEval_eq {t : v.adicCompletionIntegers K}
   push_cast at h
   rw [coe_a₁ hW, coe_a₃ hW] at h
   exact h
+
+private lemma neg_one_div_coe_wEval_iotaEval
+    (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
+    -1 / (W₀.wEval (W₀.iotaEval t) : v.adicCompletion K) =
+      (1 - W.a₁ * t - W.a₃ * (W₀.wEval t : v.adicCompletion K)) /
+        (W₀.wEval t : v.adicCompletion K) := by
+  rw [coe_wEval_iotaEval hm, ← coe_uEval_eq hW hm, neg_div_neg_eq, ← coe_uEval_mul_duEval hm,
+    mul_div_mul_right _ _ (coe_duEval_ne_zero hm)]
 
 /-- The coerced chord-cubic leading coefficient does not vanish. -/
 private lemma coe_chordCoeff_ne_zero {Λ : v.adicCompletionIntegers K}

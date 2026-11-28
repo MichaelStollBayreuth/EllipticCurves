@@ -126,37 +126,10 @@ theorem formalPoint_negPoint (z : W₀.formalGroupLaw.Points) :
       formalPoint_of_param_ne_zero hW (by rw [W₀.negPoint_apply_coe]; exact hι0),
       Point.neg_some]
     simp only [Point.some.injEq, W₀.negPoint_apply_coe]
-    have hWT0 := coe_wEval_ne_zero (W₀ := W₀) hm h0
-    have hDU0 := coe_duEval_ne_zero (W₀ := W₀) hm
-    constructor
-    · rw [coe_iotaEval_eq hm, coe_wEval_iotaEval hm]
-      field_simp
-    · rw [coe_wEval_iotaEval hm, Affine.negY]
-      field_simp
-      linear_combination -coe_uEval_mul_duEval hm +
-        ((W₀.duEval (z ()) : v.adicCompletionIntegers K) : v.adicCompletion K) *
-          coe_uEval_eq hW hm
-
--- lint: allow omit: helper inside a section with a `DecidableEq` variable
-omit [DecidableEq (v.adicCompletion K)] in
-private lemma coe_iotaEval_div_wEval_iotaEval
-    (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
-    ((W₀.iotaEval t : v.adicCompletionIntegers K) : v.adicCompletion K) /
-        ((W₀.wEval (W₀.iotaEval t) : v.adicCompletionIntegers K) : v.adicCompletion K) =
-      (t : v.adicCompletion K) / (W₀.wEval t : v.adicCompletion K) := by
-  rw [coe_iotaEval_eq hm, coe_wEval_iotaEval hm, neg_div_neg_eq,
-    mul_div_mul_right _ _ (coe_duEval_ne_zero hm)]
-
--- lint: allow omit: helper inside a section with `IsElliptic` and `DecidableEq` variables
-omit [W.IsElliptic] [DecidableEq (v.adicCompletion K)] in
-include hW in
-private lemma neg_one_div_coe_wEval_iotaEval
-    (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) :
-    -1 / ((W₀.wEval (W₀.iotaEval t) : v.adicCompletionIntegers K) : v.adicCompletion K) =
-      (1 - W.a₁ * t - W.a₃ * (W₀.wEval t : v.adicCompletion K)) /
-        (W₀.wEval t : v.adicCompletion K) := by
-  rw [coe_wEval_iotaEval hm, ← coe_uEval_eq hW hm, neg_div_neg_eq, ← coe_uEval_mul_duEval hm,
-    mul_div_mul_right _ _ (coe_duEval_ne_zero hm)]
+    have hw0 := coe_wEval_ne_zero (W₀ := W₀) hm h0
+    refine ⟨coe_iotaEval_div_coe_wEval_iotaEval hm, ?_⟩
+    rw [neg_one_div_coe_wEval_iotaEval hW hm, Affine.negY]
+    field
 
 include hW in
 /-- The chord addition at the level of parameters: for `t₁, t₂ ∈ 𝔪` nonzero with distinct
@@ -188,7 +161,8 @@ private lemma paramPoint_add {t₁ t₂ : v.adicCompletionIntegers K}
     (coe_wEval_ne_zero hm h0) (coe_wEval_ne_zero hm' h0') (coe_wEval_ne_zero hTm hT0)
     (sub_ne_zero.mpr hx) (formalPoint_nonsingular hW hm h0) (formalPoint_nonsingular hW hm' h0')
   rw [hsum, Point.some.injEq]
-  exact ⟨(coe_iotaEval_div_wEval_iotaEval hTm).symm, (neg_one_div_coe_wEval_iotaEval hW hTm).symm⟩
+  exact ⟨(coe_iotaEval_div_coe_wEval_iotaEval hTm).symm,
+    (neg_one_div_coe_wEval_iotaEval hW hTm).symm⟩
 
 include hW in
 /-- The chord case of additivity: two nonzero parameters whose points have distinct
@@ -262,6 +236,18 @@ private lemma add_param_ne_zero {z w : W₀.formalGroupLaw.Points}
   rw [formalPoint_negPoint hW]
   exact eq_neg_of_add_eq_zero_right hc.symm
 
+/-- On a point `(x, y)` of the kernel of reduction with parameter `z`, the bound
+`exp (2 * (n + 1)) ≤ v(x)` on the pole of `x` says exactly that `z` lies in `𝔪^(n+1)`. -/
+theorem exp_le_valued_iff_mem_pow_of_formalPoint_eq_some {z : W₀.formalGroupLaw.Points}
+    {x y : v.adicCompletion K} {h : W.Nonsingular x y} (hz : formalPoint hW z = .some x y h)
+    (n : ℕ) : exp (2 * (n + 1) : ℤ) ≤ Valued.v x ↔
+      (z () : v.adicCompletionIntegers K) ∈
+        maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) := by
+  have h0 : (z () : v.adicCompletionIntegers K) ≠ 0 := fun h0 ↦
+    Point.some_ne_zero h (hz.symm.trans (formalPoint_of_param_eq_zero hW h0))
+  rw [formalPoint_of_param_ne_zero hW h0, Point.some.injEq] at hz
+  rw [← hz.1, param_pow_iff (z ()).prop h0 n]
+
 variable [CharZero K]
 
 include hW in
@@ -308,20 +294,6 @@ theorem formalPoint_add (z z' : W₀.formalGroupLaw.Points) :
   · exact formalPoint_add_of_ne hW h0 h0'
       (fun h ↦ hnep (congrArg (fun w ↦ (w () : v.adicCompletionIntegers K)) h))
       (fun h ↦ hinv (congrArg (fun w ↦ (w () : v.adicCompletionIntegers K)) h))
-
--- lint: allow omit: helper inside a section that includes [CharZero K]
-omit [CharZero K] in
-/-- On a point `(x, y)` of the kernel of reduction with parameter `z`, the bound
-`exp (2 * (n + 1)) ≤ v(x)` on the pole of `x` says exactly that `z` lies in `𝔪^(n+1)`. -/
-theorem exp_le_valued_iff_mem_pow_of_formalPoint_eq_some {z : W₀.formalGroupLaw.Points}
-    {x y : v.adicCompletion K} {h : W.Nonsingular x y} (hz : formalPoint hW z = .some x y h)
-    (n : ℕ) : exp (2 * (n + 1) : ℤ) ≤ Valued.v x ↔
-      (z () : v.adicCompletionIntegers K) ∈
-        maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) := by
-  have h0 : (z () : v.adicCompletionIntegers K) ≠ 0 := fun h0 ↦
-    Point.some_ne_zero h (hz.symm.trans (formalPoint_of_param_eq_zero hW h0))
-  rw [formalPoint_of_param_ne_zero hW h0, Point.some.injEq] at hz
-  rw [← hz.1, param_pow_iff (z ()).prop h0 n]
 
 /-- For an elliptic curve `W` over `K_v` with an integral model `W₀` and `n : ℕ`, the
 subgroup `E_{n+1}(K_v)` of points `(x, y)` with `exp (2 * (n + 1)) ≤ v(x)` (a pole of order
