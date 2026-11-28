@@ -72,8 +72,8 @@ adding `IsMulFG Rˣ` rescues the implication appears to be unknown; all known pr
 per-factor statements require `K` to be a global field.) -/
 theorem fg_point (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R F]
     [IsFractionRing R F] [W.IsCharNeTwoNF]
-    [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor R p))]
-    [(p : W.f.Factors) → IsMulFG (W.ringOfIntegersFactor R p)ˣ] :
+    [∀ p : W.f.Factors, Finite (ClassGroup (W.ringOfIntegersFactor R p))]
+    [∀ p : W.f.Factors, IsMulFG (W.ringOfIntegersFactor R p)ˣ] :
     IsAddFG W.Point := by
   have H₂ (P : W.Point) : 0 ≤ P.naiveHeight := by
     rw [Point.naiveHeight_eq_logHeight P]
@@ -91,10 +91,9 @@ Such a `C` exists whenever `2` is invertible in `K`
 (`WeierstrassCurve.exists_variableChange_isCharNeTwoNF`, completing the square). -/
 theorem fg_point_of_variableChange (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R F]
     [IsFractionRing R F] (C : VariableChange F) [(C • W).IsCharNeTwoNF]
-    [(p : (C • W).toAffine.f.Factors) →
+    [∀ p : (C • W).toAffine.f.Factors,
       Finite (ClassGroup ((C • W).toAffine.ringOfIntegersFactor R p))]
-    [(p : (C • W).toAffine.f.Factors) →
-      IsMulFG ((C • W).toAffine.ringOfIntegersFactor R p)ˣ] :
+    [∀ p : (C • W).toAffine.f.Factors, IsMulFG ((C • W).toAffine.ringOfIntegersFactor R p)ˣ] :
     IsAddFG W.Point := by
   have := fg_point (W := (C • W).toAffine) R
   exact AddGroup.fg_of_surjective (f := (Point.equivVariableChange W C).toAddMonoidHom)

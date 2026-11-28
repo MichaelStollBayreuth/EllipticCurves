@@ -769,8 +769,8 @@ and Dirichlet's unit theorem). The relevant set of primes, those above `S`, is f
 
 section Step7
 
-variable [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor R p))]
-  [(p : W.f.Factors) → IsMulFG (W.ringOfIntegersFactor R p)ˣ]
+variable [∀ p : W.f.Factors, Finite (ClassGroup (W.ringOfIntegersFactor R p))]
+  [∀ p : W.f.Factors, IsMulFG (W.ringOfIntegersFactor R p)ˣ]
 
 /-- The `2`-Selmer group of each field factor of `W.A` is finite, for a finite set `S`. -/
 theorem finite_selmerGroupFactor (hS : S.Finite) (p : W.f.Factors) :
