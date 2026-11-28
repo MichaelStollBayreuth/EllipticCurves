@@ -704,15 +704,7 @@ private lemma finite_quotient_pow [Finite (R ⧸ v.asIdeal)] (m : ℕ) :
 private lemma isOpen_le_ball (a : v.adicCompletion K) (m : ℤ) :
     IsOpen {b : v.adicCompletion K | Valued.v (b - a) ≤ exp m} := by
   obtain ⟨z, hz⟩ := v.valuedAdicCompletion_surjective K (exp m)
-  have hr0 : Valued.v.restrict z ≠ 0 := fun h0 ↦ exp_ne_zero (hz ▸ (by
-    rw [← Valuation.embedding_restrict, h0, map_zero] : Valued.v z = 0))
-  have hset : {b : v.adicCompletion K | Valued.v (b - a) ≤ exp m} = (fun b ↦ b - a) ⁻¹'
-      {y | Valued.v.restrict y ≤ Valued.v.restrict z} := by
-    ext b
-    rw [Set.mem_preimage, Set.mem_ofPred, Set.mem_ofPred,
-      Valuation.restrict_le_iff_le_embedding, Valuation.embedding_restrict, hz]
-  rw [hset]
-  exact (Valued.isOpen_closedBall _ hr0).preimage (continuous_id.sub continuous_const)
+  exact hz ▸ (Valued.isOpen_setOf_le (hz ▸ exp_ne_zero)).preimage (continuous_sub_right a)
 
 /-- The valuation ring inside the completion is a compact subset: it is closed, and totally
 bounded because the quotients `𝒪_v/𝔪^n` are finite. -/
