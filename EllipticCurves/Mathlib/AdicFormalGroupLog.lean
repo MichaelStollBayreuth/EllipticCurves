@@ -99,14 +99,9 @@ private lemma subst_smulX_subst_X_comp (e : ι → ι ⊕ ι) (L : MvPowerSeries
         (MvPowerSeries.subst (fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K)) L)
       = MvPowerSeries.subst
           (fun s : ι ↦ f c • (X (e s) : MvPowerSeries (ι ⊕ ι) K)) L := by
-  have he : HasSubst fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by simp
-  have hcX2 : HasSubst fun t : ι ⊕ ι ↦ f c • (X t : MvPowerSeries (ι ⊕ ι) K) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by simp
-  rw [subst_comp_subst_apply he hcX2]
-  congr 1
-  funext s
-  rw [subst_X hcX2]
+  rw [← Function.comp_def X e, ← rename_eq_subst,
+    subst_rename e (hasSubst_of_constantCoeff_zero fun _ ↦ by simp)]
+  rfl
 
 private lemma map_subst_X_comp (e : ι → ι ⊕ ι) {H : MvPowerSeries ι O} {L : MvPowerSeries ι K}
     (hH : MvPowerSeries.map f H = rescale (fun _ ↦ f c) L) :
