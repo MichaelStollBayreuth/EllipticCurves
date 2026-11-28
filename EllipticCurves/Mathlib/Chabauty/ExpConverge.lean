@@ -161,6 +161,10 @@ theorem IntLevel.neg {x : K} {k : ℕ} (hx : IntLevel f p x k) : IntLevel f p (-
   obtain ⟨cx, hcx⟩ := hx
   exact ⟨-cx, by rw [map_neg, ← hcx, mul_neg]⟩
 
+theorem IntLevel.sub {x y : K} {k : ℕ} (hx : IntLevel f p x k) (hy : IntLevel f p y k) :
+    IntLevel f p (x - y) k :=
+  sub_eq_add_neg x y ▸ hx.add hy.neg
+
 theorem IntLevel.mul {x y : K} {j k : ℕ} (hx : IntLevel f p x j) (hy : IntLevel f p y k) :
     IntLevel f p (x * y) (j + k) := by
   obtain ⟨cx, hcx⟩ := hx; obtain ⟨cy, hcy⟩ := hy
@@ -171,6 +175,11 @@ theorem IntLevel.mono {x : K} {j k : ℕ} (hx : IntLevel f p x j) (hjk : j ≤ k
   obtain ⟨cx, hcx⟩ := hx
   exact ⟨(p : O) ^ (k - j) * cx, by
     rw [map_mul, map_pow, ← hcx, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hjk]⟩
+
+theorem IntLevel.coeff_X {σ : Type*} (d : σ →₀ ℕ) (j : σ) (k : ℕ) :
+    IntLevel f p (coeff d (X j : MvPowerSeries σ K)) k := by
+  rw [← map_X f, coeff_map]
+  exact (IntLevel.of_f _).mono k.zero_le
 
 theorem IntLevel.sum {ι : Type*} {s : Finset ι} {g : ι → K} {k : ℕ}
     (h : ∀ i ∈ s, IntLevel f p (g i) k) : IntLevel f p (∑ i ∈ s, g i) k := by
@@ -196,32 +205,10 @@ theorem IntLevel.finsum {ι : Type*} {g : ι → K} {k : ℕ} (hfin : Function.H
   rw [finsum_eq_sum _ hfin]
   exact IntLevel.sum fun i _ ↦ h i
 
-end
-
-open IsLocalRing
-
-namespace FormalGroupLaw
-
-variable {O K : Type*} [CommRing O] [Field K] {ι : Type*} {f : O →+* K} {p : ℕ}
-
-section
-variable [IsLocalRing O] [Fintype ι] [DecidableEq ι]
-
-/-- The coefficients of the logarithm are `Dexp`-bounded: `f(p)^{Dexp(deg m)} · coeff_m Λ`
-is integral. This relaxes `coeff_log_map_padic` (denominator `p^{v_p(deg m)}`) via
-`v_p(deg m) ≤ Dexp(deg m)`. -/
-theorem log_coeff_level (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
-    (hfp : f (p : O) ≠ 0) (Φ : FormalGroupLaw O ι) (i : ι) (m : ι →₀ ℕ) (hm : 1 ≤ m.degree) :
-    IntLevel f p (coeff m ((Φ.map f).log i)) (Dexp p m.degree) :=
-  (show IntLevel f p (coeff m ((Φ.map f).log i)) (multiplicity p m.degree) from
-    Φ.coeff_log_map_padic hp hpmem f hfp i m).mono (multiplicity_le_Dexp hp hm)
-
-end
-
 /-- The degree-`d` coefficient of a product `∏ᵢ (b i)^{mᵢ}` of `Dexp`-bounded series (below
 degree `N`, with zero constant term) is bounded at level `Dexp N - Dexp (deg m)`. The slack
 `Dexp (deg m)` is what absorbs the logarithm's `1/deg m` denominator. -/
-private theorem prod_bound (hp2 : 2 ≤ p) {b : ι → MvPowerSeries ι K}
+private theorem prod_bound (hp2 : 2 ≤ p) {ι : Type*} {b : ι → MvPowerSeries ι K}
     (hb0 : ∀ s, constantCoeff (b s) = 0) {N : ℕ}
     (hbN : ∀ (s : ι) (e : ι →₀ ℕ), e.degree < N → IntLevel f p (coeff e (b s)) (Dexp p e.degree))
     (m : ι →₀ ℕ) (hm2 : 2 ≤ m.degree) {d : ι →₀ ℕ} (hd : d.degree = N) :
@@ -245,18 +232,23 @@ private theorem prod_bound (hp2 : 2 ≤ p) {b : ι → MvPowerSeries ι K}
     exact single_lt_sum (f := fun x ↦ (l x).degree) hyx hx hy (hdeg1 y hy) fun _ _ _ ↦ zero_le
   · lia [Dexp_card_add_sum_le hp2 T _ hdeg1]
 
-variable [IsLocalRing O] [Fintype ι] [DecidableEq ι]
+end
 
-theorem _root_.ChabautyColeman.IntLevel.sub {O K : Type*} [CommRing O] [CommRing K]
-    {f : O →+* K} {p : ℕ} {x y : K} {k : ℕ} (hx : IntLevel f p x k) (hy : IntLevel f p y k) :
-    IntLevel f p (x - y) k :=
-  sub_eq_add_neg x y ▸ hx.add hy.neg
+open IsLocalRing
 
-theorem _root_.ChabautyColeman.IntLevel.coeff_X {O K σ : Type*} [CommRing O] [CommRing K]
-    {f : O →+* K} {p : ℕ} (d : σ →₀ ℕ) (j : σ) (k : ℕ) :
-    IntLevel f p (coeff d (X j : MvPowerSeries σ K)) k := by
-  rw [← map_X f, coeff_map]
-  exact (IntLevel.of_f _).mono k.zero_le
+namespace FormalGroupLaw
+
+variable {O K : Type*} [CommRing O] [IsLocalRing O] [Field K] {ι : Type*} [Fintype ι]
+  [DecidableEq ι] {f : O →+* K} {p : ℕ}
+
+/-- The coefficients of the logarithm are `Dexp`-bounded: `f(p)^{Dexp(deg m)} · coeff_m Λ`
+is integral. This relaxes `coeff_log_map_padic` (denominator `p^{v_p(deg m)}`) via
+`v_p(deg m) ≤ Dexp(deg m)`. -/
+theorem log_coeff_level (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
+    (hfp : f (p : O) ≠ 0) (Φ : FormalGroupLaw O ι) (i : ι) (m : ι →₀ ℕ) (hm : 1 ≤ m.degree) :
+    IntLevel f p (coeff m ((Φ.map f).log i)) (Dexp p m.degree) :=
+  (show IntLevel f p (coeff m ((Φ.map f).log i)) (multiplicity p m.degree) from
+    Φ.coeff_log_map_padic hp hpmem f hfp i m).mono (multiplicity_le_Dexp hp hm)
 
 /-- **The exponential coefficient bound**: `f(p)^{Dexp(deg d)} · coeff_d Exp` is integral,
 i.e. `v_p(coeff_d Exp) ≥ -(deg d - 1)/(p-1)`. Proved by strong induction on `deg d` through
