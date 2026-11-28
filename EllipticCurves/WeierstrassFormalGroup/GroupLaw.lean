@@ -7,7 +7,6 @@ module
 
 public import EllipticCurves.WeierstrassFormalGroup.ThirdPoint
 import all EllipticCurves.WeierstrassFormalGroup.ThirdPoint
-import all EllipticCurves.WeierstrassFormalGroup.Chord
 
 /-!
 # The formal group law of a Weierstrass curve
