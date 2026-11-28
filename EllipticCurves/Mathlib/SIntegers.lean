@@ -307,48 +307,18 @@ lemma isMaximal_map_asIdeal {v : HeightOneSpectrum R} (hv : v ∉ S) :
     (v.isMaximal.eq_of_le (hM.isPrime.comap f).ne_top hcle).symm
   rwa [← map_comap_eq K S M, hceq] at hM
 
-/-- The prime of `𝒪_S` above a prime `v ∉ S` of `R`: the extension of `v`. -/
-noncomputable def primeOfNotMem {v : HeightOneSpectrum R} (hv : v ∉ S) :
-    HeightOneSpectrum (S.integer K) where
-  asIdeal := Ideal.map (algebraMap R (S.integer K)) v.asIdeal
-  isPrime := (isMaximal_map_asIdeal K S hv).isPrime
-  ne_bot := Ideal.map_ne_bot_of_ne_bot v.ne_bot
-
-@[simp] lemma primeOfNotMem_asIdeal {v : HeightOneSpectrum R} (hv : v ∉ S) :
-    (primeOfNotMem K S hv).asIdeal = Ideal.map (algebraMap R (S.integer K)) v.asIdeal :=
-  rfl
-
-/-- The prime of `R` below a prime `P` of `𝒪_S`. -/
-noncomputable def primeBelow (P : HeightOneSpectrum (S.integer K)) : HeightOneSpectrum R where
-  asIdeal := P.asIdeal.comap (algebraMap R (S.integer K))
-  isPrime := P.isPrime.comap _
-  ne_bot := comap_ne_bot K S P.ne_bot
-
-@[simp] lemma primeBelow_asIdeal (P : HeightOneSpectrum (S.integer K)) :
-    (primeBelow K S P).asIdeal = P.asIdeal.comap (algebraMap R (S.integer K)) :=
-  rfl
-
-lemma primeBelow_notMem (P : HeightOneSpectrum (S.integer K)) : primeBelow K S P ∉ S := by
-  intro hv
-  have h1 := map_asIdeal_eq_top K S hv
-  rw [primeBelow_asIdeal, map_comap_eq] at h1
-  exact P.isPrime.ne_top h1
-
-/-- The primes of `𝒪_S` are exactly the primes of `R` not in `S`. -/
+/-- The primes of `𝒪_S` are exactly the primes of `R` not in `S`: the prime above `v ∉ S` is the
+extension of `v`, and the prime below a prime of `𝒪_S` is its contraction. -/
+@[simps]
 noncomputable def heightOneSpectrumEquiv :
     {v : HeightOneSpectrum R // v ∉ S} ≃ HeightOneSpectrum (S.integer K) where
-  toFun v := primeOfNotMem K S v.property
-  invFun P := ⟨primeBelow K S P, primeBelow_notMem K S P⟩
+  toFun v := ⟨Ideal.map (algebraMap R (S.integer K)) v.val.asIdeal,
+    (isMaximal_map_asIdeal K S v.property).isPrime, Ideal.map_ne_bot_of_ne_bot v.val.ne_bot⟩
+  invFun P := ⟨⟨P.asIdeal.comap (algebraMap R (S.integer K)), P.isPrime.comap _,
+    comap_ne_bot K S P.ne_bot⟩, fun hv ↦ P.isPrime.ne_top <| by
+      simpa [map_comap_eq] using map_asIdeal_eq_top K S hv⟩
   left_inv v := Subtype.ext <| HeightOneSpectrum.ext <| comap_map_asIdeal K S v.property
   right_inv P := HeightOneSpectrum.ext <| map_comap_eq K S P.asIdeal
-
-@[simp] lemma heightOneSpectrumEquiv_apply (v : {v : HeightOneSpectrum R // v ∉ S}) :
-    heightOneSpectrumEquiv K S v = primeOfNotMem K S v.property :=
-  rfl
-
-@[simp] lemma heightOneSpectrumEquiv_symm_apply (P : HeightOneSpectrum (S.integer K)) :
-    ((heightOneSpectrumEquiv K S).symm P : HeightOneSpectrum R) = primeBelow K S P :=
-  rfl
 
 /-- For `v ∉ S`, the contraction of the extension of `v ^ n` is `v ^ n`: the contraction divides
 `v ^ n`, so it is `v ^ j`; extending back gives `Pⱼ = Pₙ`, whence `j = n`. -/
@@ -378,8 +348,8 @@ lemma valuation_heightOneSpectrumEquiv (v : {v : HeightOneSpectrum R // v ∉ S}
   have hne := Ideal.map_ne_bot_of_ne_bot (S := S.integer K) v.val.ne_bot
   have h := (v : HeightOneSpectrum R).valuation_liesOver K (heightOneSpectrumEquiv K S v) x
   rwa [Algebra.algebraMap_self, RingHom.id_apply,
-    Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity _ _ hne, heightOneSpectrumEquiv_apply,
-    primeOfNotMem_asIdeal,
+    Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity _ _ hne,
+    heightOneSpectrumEquiv_apply_asIdeal,
     multiplicity_self (Ideal.finiteMultiplicity (map_asIdeal_ne_top K S v.property) hne),
     pow_one, eq_comm] at h
 
@@ -412,16 +382,16 @@ instance subsingleton_classGroup [Subsingleton (ClassGroup R)] :
 /-- Divisibility by prime powers transfers along extension to `𝒪_S` and back, for primes off
 `S` (`IsDedekindDomain.SInteger.comap_map_pow` for the reverse direction). -/
 lemma map_le_map_pow_iff {v : HeightOneSpectrum R} (hv : v ∉ S) (J : Ideal R) (k : ℕ) :
-    Ideal.map (algebraMap R (S.integer K)) J ≤ (primeOfNotMem K S hv).asIdeal ^ k ↔
+    Ideal.map (algebraMap R (S.integer K)) J ≤ (heightOneSpectrumEquiv K S ⟨v, hv⟩).asIdeal ^ k ↔
       J ≤ v.asIdeal ^ k := by
-  rw [primeOfNotMem_asIdeal, ← Ideal.map_pow]
+  rw [heightOneSpectrumEquiv_apply_asIdeal, ← Ideal.map_pow]
   exact ⟨fun h ↦ Ideal.le_comap_map.trans ((Ideal.comap_mono h).trans (comap_map_pow K S hv k).le),
     Ideal.map_mono⟩
 
 /-- The multiplicity of the extension of an ideal at the prime above `v ∉ S` is the multiplicity
 at `v`. -/
 lemma count_map_coeIdeal {v : HeightOneSpectrum R} (hv : v ∉ S) {J : Ideal R} (hJ : J ≠ ⊥) :
-    count K (primeOfNotMem K S hv)
+    count K (heightOneSpectrumEquiv K S ⟨v, hv⟩)
         ((Ideal.map (algebraMap R (S.integer K)) J : Ideal (S.integer K)) :
           FractionalIdeal (S.integer K)⁰ K) =
       count K v (J : FractionalIdeal R⁰ K) := by
@@ -429,14 +399,15 @@ lemma count_map_coeIdeal {v : HeightOneSpectrum R} (hv : v ∉ S) {J : Ideal R} 
   rw [count_coeIdeal K _ hmJ, count_coeIdeal K v hJ, Nat.cast_inj]
   refine Nat.le_antisymm
     ((v.le_count_iff_le hJ _).mpr ((map_le_map_pow_iff K S hv J _).mp
-      (((primeOfNotMem K S hv).le_count_iff_le hmJ _).mp le_rfl)))
-    (((primeOfNotMem K S hv).le_count_iff_le hmJ _).mpr ((map_le_map_pow_iff K S hv J _).mpr
-      ((v.le_count_iff_le hJ _).mp le_rfl)))
+      (((heightOneSpectrumEquiv K S ⟨v, hv⟩).le_count_iff_le hmJ _).mp le_rfl)))
+    (((heightOneSpectrumEquiv K S ⟨v, hv⟩).le_count_iff_le hmJ _).mpr
+      ((map_le_map_pow_iff K S hv J _).mpr ((v.le_count_iff_le hJ _).mp le_rfl)))
 
 /-- The multiplicity of a principal fractional ideal at the prime above `v ∉ S` is the
 multiplicity at `v`, by the compatibility of valuations. -/
-lemma count_spanSingleton_primeOfNotMem {v : HeightOneSpectrum R} (hv : v ∉ S) (x : Kˣ) :
-    count K (primeOfNotMem K S hv) (spanSingleton (S.integer K)⁰ (x : K)) =
+lemma count_spanSingleton_heightOneSpectrumEquiv {v : HeightOneSpectrum R} (hv : v ∉ S)
+    (x : Kˣ) :
+    count K (heightOneSpectrumEquiv K S ⟨v, hv⟩) (spanSingleton (S.integer K)⁰ (x : K)) =
       count K v (spanSingleton R⁰ (x : K)) := by
   refine neg_injective (WithZero.exp_injective ?_)
   rw [← valuation_eq_exp_neg_count _ x.ne_zero, ← valuation_eq_exp_neg_count v x.ne_zero]
@@ -458,8 +429,8 @@ lemma closure_le_ker_extendedHom :
 /-- The kernel of extension of ideal classes to `𝒪_S` is contained in the subgroup generated by the
 classes of the primes in `S`: if `map J = (x)` is principal, then `J` and the principal fractional
 ideal `(x)` of `R` have the same valuations off `S` (`IsDedekindDomain.SInteger.count_map_coeIdeal`,
-`IsDedekindDomain.SInteger.count_spanSingleton_primeOfNotMem`), so the class of `J` is a product of
-classes of primes in `S` (`FractionalIdeal.mk0_mem_closure_of_count_eq`). -/
+`IsDedekindDomain.SInteger.count_spanSingleton_heightOneSpectrumEquiv`), so the class of `J` is a
+product of classes of primes in `S` (`FractionalIdeal.mk0_mem_closure_of_count_eq`). -/
 lemma ker_extendedHom_le :
     (ClassGroup.extendedHom R (S.integer K)).ker ≤
       Subgroup.closure (HeightOneSpectrum.classGroupMk '' S) := by
@@ -476,7 +447,7 @@ lemma ker_extendedHom_le :
     rwa [coe_toPrincipalIdeal, FractionalIdeal.coe_mk0] at h
   refine FractionalIdeal.mk0_mem_closure_of_count_eq (x := x) fun v hv ↦ ?_
   rw [← count_map_coeIdeal K S hv (mem_nonZeroDivisors_iff_ne_zero.mp J.prop), ← hxval,
-    count_spanSingleton_primeOfNotMem K S hv x]
+    count_spanSingleton_heightOneSpectrumEquiv K S hv x]
 
 /-- The kernel of extension is generated by the classes of the primes in `S`. -/
 lemma ker_extendedHom :
