@@ -26,6 +26,45 @@ structure theorem: `E(K_v)` has a finite-index subgroup isomorphic to `(𝒪_v, 
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
 
+/-- At an argument `t` with `v t > 1`, the leading term dominates the value of a monic quadratic
+with integral coefficients. -/
+theorem Valuation.map_sq_add_mul_add_of_one_lt {R Γ₀ : Type*} [Ring R]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {t a b : R} (ha : v a ≤ 1)
+    (hb : v b ≤ 1) (ht : 1 < v t) :
+    v (t ^ 2 + a * t + b) = v t ^ 2 := by
+  have hat : v (a * t) < v (t ^ 2) := by
+    rw [map_mul, map_pow]
+    exact (mul_le_of_le_one_left' ha).trans_lt (lt_self_pow₀ ht one_lt_two)
+  have h2 : v (t ^ 2 + a * t) = v t ^ 2 := by rw [v.map_add_eq_of_lt_left hat, map_pow]
+  rw [v.map_add_eq_of_lt_left (h2 ▸ hb.trans_lt (one_lt_pow₀ ht two_ne_zero)), h2]
+
+/-- An element of finite order is trivial if the monoid has no element of prime order. -/
+@[to_additive
+/-- An element of finite order is zero if the monoid has no element of prime order. -/]
+theorem IsOfFinOrder.eq_one_of_forall_prime_pow_eq_one {G : Type*} [Monoid G] {x : G}
+    (hx : IsOfFinOrder x) (h : ∀ p : ℕ, p.Prime → ∀ y : G, y ^ p = 1 → y = 1) : x = 1 := by
+  by_contra hx1
+  obtain ⟨q, hq, hqx⟩ := (orderOf x).exists_prime_and_dvd (mt orderOf_eq_one_iff.mp hx1)
+  have hord := orderOf_pow_orderOf_div hx.orderOf_pos.ne' hqx
+  have hpow := pow_orderOf_eq_one (x ^ (orderOf x / q))
+  rw [hord] at hpow
+  rw [h q hq _ hpow, orderOf_one] at hord
+  exact hq.one_lt.ne hord
+
+open Topology in
+/-- If every point `x` of a compact set `s` has a witness `a` for which `r y a` holds for all `y`
+of `s` near `x`, then finitely many witnesses serve all points of `s`. -/
+theorem IsCompact.exists_finite_forall_exists_of_eventually {X α : Type*}
+    [TopologicalSpace X] {s : Set X} (hs : IsCompact s) {r : X → α → Prop}
+    (h : ∀ x ∈ s, ∃ a, ∀ᶠ y in 𝓝[s] x, r y a) :
+    ∃ P : Set α, P.Finite ∧ ∀ x ∈ s, ∃ a ∈ P, r x a := by
+  refine hs.induction_on (p := fun t ↦ ∃ P : Set α, P.Finite ∧ ∀ x ∈ t, ∃ a ∈ P, r x a)
+    ⟨∅, by simp⟩ (fun _ _ hst ↦ .imp fun _ hP ↦ ⟨hP.1, fun x hx ↦ hP.2 x (hst hx)⟩)
+    (fun _ _ ⟨P, hP, hPs⟩ ⟨Q, hQ, hQt⟩ ↦ ⟨P ∪ Q, hP.union hQ, ?_⟩) fun x hx ↦ ?_
+  · grind
+  · obtain ⟨a, ha⟩ := h x hx
+    exact ⟨_, ha, {a}, Set.finite_singleton a, fun _ hy ↦ ⟨a, rfl, hy⟩⟩
+
 namespace WeierstrassCurve.Affine
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero
@@ -382,16 +421,6 @@ theorem filtration_anti {m n : ℕ} (hmn : m ≤ n) : filtration hW n ≤ filtra
     refine le_trans (exp_le_exp.mpr ?_) hP
     lia
 
-theorem _root_.Valuation.map_sq_add_mul_add_of_one_lt {R Γ₀ : Type*} [Ring R]
-    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {L a b : R} (hL : 1 < v L)
-    (ha : v a ≤ 1) (hb : v b ≤ 1) :
-    v (L ^ 2 + a * L + b) = v L ^ 2 := by
-  have haL : v (a * L) < v (L ^ 2) := by
-    rw [map_mul, map_pow]
-    exact (mul_le_of_le_one_left' ha).trans_lt (lt_self_pow₀ hL one_lt_two)
-  have h2 : v (L ^ 2 + a * L) = v L ^ 2 := by rw [v.map_add_eq_of_lt_left haL, map_pow]
-  rw [v.map_add_eq_of_lt_left (h2 ▸ hb.trans_lt (one_lt_pow₀ hL two_ne_zero)), h2]
-
 /-- If the chord slope towards the negative of the base point has valuation at least
 `exp 1`, the difference of two points with integral `x`-coordinates lies in the kernel of
 reduction. -/
@@ -405,8 +434,8 @@ private lemma sub_mem_filtration_of_slope {x₀ y₀ x y : v.adicCompletion K}
       Valuation.map_add_le _ hxI hx₀
   rw [sub_eq_add_neg, Point.neg_some, Point.add_some (fun hc ↦ hxx hc.1), some_mem_filtration,
     slope_of_X_ne hxx, addX, sub_sub, sub_sub, sub_eq_add_neg,
-    Valuation.map_sq_add_mul_add_of_one_lt _ ((one_lt_exp_iff.mpr one_pos).trans_le hs)
-      (valued_a₁ hW) hb]
+    Valuation.map_sq_add_mul_add_of_one_lt _ (valued_a₁ hW) hb
+      ((one_lt_exp_iff.mpr one_pos).trans_le hs)]
   simpa [← exp_nsmul] using pow_le_pow_left' hs 2
 
 /-- The congruence level around a `2`-torsion base point: the chord slope is estimated
@@ -536,17 +565,6 @@ private lemma exists_sfun_eval_eq {n : ℕ} {π : v.adicCompletionIntegers K} (h
       (hseq _).symm.trans congr(↑($(θ.symm_apply_apply z) ()))
   exact ⟨_, hsfun ▸ eval_eval_of_subst_eq_X hw he0 hle⟩
 
-@[to_additive]
-theorem _root_.IsOfFinOrder.eq_one_of_forall_prime_pow_eq_one {G : Type*} [Monoid G] {x : G}
-    (hx : IsOfFinOrder x) (h : ∀ p : ℕ, p.Prime → ∀ y : G, y ^ p = 1 → y = 1) : x = 1 := by
-  by_contra hx1
-  obtain ⟨q, hq, hqx⟩ := (orderOf x).exists_prime_and_dvd (mt orderOf_eq_one_iff.mp hx1)
-  have hord := orderOf_pow_orderOf_div hx.orderOf_pos.ne' hqx
-  have hpow := pow_orderOf_eq_one (x ^ (orderOf x / q))
-  rw [hord] at hpow
-  rw [h q hq _ hpow, orderOf_one] at hord
-  exact hq.one_lt.ne hord
-
 /-- **The kernel of reduction is torsion-free** under the standard ramification condition
 (Silverman VII.3.1(b)/VII.3.4): if the residue characteristic `p` satisfies
 `(p : 𝒪_v) ∉ 𝔪^(p-1)` — that is, `e < p − 1` for the absolute ramification index `e` —
@@ -594,20 +612,6 @@ private lemma isFiniteRelIndex_filtration_succ (k : ℕ) :
       Ideal.Quotient.eq_zero_iff_mem, hθ _ (k + 1), hθpar]
   rw [AddSubgroup.isFiniteRelIndex_iff_finiteIndex, ← hker]
   infer_instance
-
-open Topology in
-/-- If every point `x` of a compact set `s` has a witness `a` for which `r y a` holds for all `y`
-of `s` near `x`, then finitely many witnesses serve all points of `s`. -/
-theorem _root_.IsCompact.exists_finite_forall_exists_of_eventually {X α : Type*}
-    [TopologicalSpace X] {s : Set X} (hs : IsCompact s) {r : X → α → Prop}
-    (h : ∀ x ∈ s, ∃ a, ∀ᶠ y in 𝓝[s] x, r y a) :
-    ∃ P : Set α, P.Finite ∧ ∀ x ∈ s, ∃ a ∈ P, r x a := by
-  refine hs.induction_on (p := fun t ↦ ∃ P : Set α, P.Finite ∧ ∀ x ∈ t, ∃ a ∈ P, r x a)
-    ⟨∅, by simp⟩ (fun _ _ hst ↦ .imp fun _ hP ↦ ⟨hP.1, fun x hx ↦ hP.2 x (hst hx)⟩)
-    (fun _ _ ⟨P, hP, hPs⟩ ⟨Q, hQ, hQt⟩ ↦ ⟨P ∪ Q, hP.union hQ, ?_⟩) fun x hx ↦ ?_
-  · grind
-  · obtain ⟨a, ha⟩ := h x hx
-    exact ⟨_, ha, {a}, Set.finite_singleton a, fun _ hy ↦ ⟨a, rfl, hy⟩⟩
 
 /-- Finitely many integral points cover the integral locus of the curve up to elements of
 the kernel of reduction (by compactness and the local congruence levels). -/

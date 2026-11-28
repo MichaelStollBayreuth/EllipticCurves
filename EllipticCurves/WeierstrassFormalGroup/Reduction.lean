@@ -375,8 +375,8 @@ theorem valuation_addX_of_one_lt {R Γ₀ : Type*} [CommRing R] [LinearOrderedCo
     (hx₁ : v x₁ ≤ 1) (hx₂ : v x₂ ≤ 1) (hℓ : 1 < v ℓ) :
     v (W.addX x₁ x₂ ℓ) = v ℓ ^ 2 := by
   rw [addX, sub_sub, sub_sub, sub_eq_add_neg]
-  exact v.map_sq_add_mul_add_of_one_lt hℓ ha₁ <|
-    (v.map_neg _).trans_le (v.map_add_le ha₂ (v.map_add_le hx₁ hx₂))
+  exact v.map_sq_add_mul_add_of_one_lt ha₁
+    ((v.map_neg _).trans_le (v.map_add_le ha₂ (v.map_add_le hx₁ hx₂))) hℓ
 
 include hW in
 /-- If the tangent slope at an integral point whose reduction is `2`-torsion is large
