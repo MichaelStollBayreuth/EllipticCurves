@@ -385,7 +385,7 @@ theorem filtration_anti {m n : ℕ} (hmn : m ≤ n) : filtration hW n ≤ filtra
 
 /-- If the chord slope of two points with integral `x`-coordinates has valuation at least
 `exp 1`, their sum lies in the kernel of reduction. -/
-private lemma add_mem_filtration_of_slope {x₁ y₁ x₂ y₂ : v.adicCompletion K}
+lemma add_mem_filtration_of_slope {x₁ y₁ x₂ y₂ : v.adicCompletion K}
     (h₁ : W.Nonsingular x₁ y₁) (h₂ : W.Nonsingular x₂ y₂) (hxy : ¬(x₁ = x₂ ∧ y₁ = W.negY x₂ y₂))
     (hx₁ : Valued.v x₁ ≤ 1) (hx₂ : Valued.v x₂ ≤ 1)
     (hs : exp (1 : ℤ) ≤ Valued.v (W.slope x₁ x₂ y₁ y₂)) :
