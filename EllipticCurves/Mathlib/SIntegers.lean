@@ -244,7 +244,7 @@ prime is maximal, and equalities of ideals lift back through
 `IsDedekindDomain.SInteger.map_comap_eq`. -/
 instance dimensionLEOne : Ring.DimensionLEOne (S.integer K) := by
   refine ⟨fun {P} hP hPp ↦ ?_⟩
-  set f := algebraMap R (S.integer K) with hf
+  set f := algebraMap R (S.integer K)
   -- pass to a maximal ideal `M` above `P` and compare contractions in `R`
   obtain ⟨M, hM, hPM⟩ := P.exists_le_maximal hPp.ne_top
   have hcP : P.comap f ≠ ⊥ := comap_ne_bot K S hP
@@ -283,14 +283,13 @@ lemma map_asIdeal_ne_top {v : HeightOneSpectrum R} (hv : v ∉ S) :
 lemma comap_map_asIdeal {v : HeightOneSpectrum R} (hv : v ∉ S) :
     (Ideal.map (algebraMap R (S.integer K)) v.asIdeal).comap (algebraMap R (S.integer K)) =
       v.asIdeal := by
-  set f := algebraMap R (S.integer K) with hf
   refine (v.isMaximal.eq_of_le ?_ Ideal.le_comap_map).symm
   rw [Ne, Ideal.comap_eq_top_iff]
   exact map_asIdeal_ne_top K S hv
 
 lemma isMaximal_map_asIdeal {v : HeightOneSpectrum R} (hv : v ∉ S) :
     (Ideal.map (algebraMap R (S.integer K)) v.asIdeal).IsMaximal := by
-  set f := algebraMap R (S.integer K) with hf
+  set f := algebraMap R (S.integer K)
   obtain ⟨M, hM, hle⟩ := Ideal.exists_le_maximal _ (map_asIdeal_ne_top K S hv)
   have hcle : v.asIdeal ≤ M.comap f := (comap_map_asIdeal K S hv).ge.trans (Ideal.comap_mono hle)
   have hceq : M.comap f = v.asIdeal :=
@@ -315,7 +314,7 @@ noncomputable def heightOneSpectrumEquiv :
 lemma comap_map_pow {v : HeightOneSpectrum R} (hv : v ∉ S) (n : ℕ) :
     (Ideal.map (algebraMap R (S.integer K)) (v.asIdeal ^ n)).comap
         (algebraMap R (S.integer K)) = v.asIdeal ^ n := by
-  set f := algebraMap R (S.integer K) with hf
+  set f := algebraMap R (S.integer K)
   have hP0 : Ideal.map f v.asIdeal ≠ 0 := Ideal.map_ne_bot_of_ne_bot v.ne_bot
   have hPnu : ¬ IsUnit (Ideal.map f v.asIdeal) :=
     fun h ↦ map_asIdeal_ne_top K S hv (Ideal.isUnit_iff.mp h)
