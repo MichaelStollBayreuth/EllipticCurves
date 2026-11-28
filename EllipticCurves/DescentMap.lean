@@ -318,9 +318,8 @@ end
 /-- The group of square classes of units of `W.A`. -/
 abbrev M := Units.ModPow W.A 2
 
-lemma M.mul_self (m : W.M) : m * m = 1 := by rw [← sq, Units.ModPow.pow_eq_one]
-
-@[simp] lemma M.inv_eq_self (m : W.M) : m⁻¹ = m := inv_eq_of_mul_eq_one_right (M.mul_self m)
+@[simp] lemma M.inv_eq_self (m : W.M) : m⁻¹ = m :=
+  inv_eq_of_mul_eq_one_right <| by rw [← sq, Units.ModPow.pow_eq_one]
 
 variable [DecidableEq K] [W.IsCharNeTwoNF]
 
@@ -442,7 +441,7 @@ private lemma unit_mul_unit_mul_unit_eq_one_iff {α : Type*} [CommMonoid α] {a 
 lemma μ₀_mul_eq_one (P : W.Point) : W.μ₀ P * W.μ₀ (-P) = 1 := by
   match P with
   | 0 => simp
-  | .some x y h => rw [Point.neg_some h, μ₀_some, μ₀_some, M.mul_self]
+  | .some x y h => rw [Point.neg_some h, μ₀_some, μ₀_some, ← sq, Units.ModPow.pow_eq_one]
 
 variable {xP yP xQ yQ xR yR : K} (hP : W.Nonsingular xP yP) (hQ : W.Nonsingular xQ yQ)
   (hR : W.Nonsingular xR yR) (hPQR : some xP yP hP + some xQ yQ hQ + some xR yR hR = 0)
