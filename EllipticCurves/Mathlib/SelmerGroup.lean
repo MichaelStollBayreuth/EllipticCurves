@@ -644,20 +644,12 @@ group of the ring of `S`-integers. Obtained by descending `FractionalIdeal.nthRo
 `IsDedekindDomain.selmerGroupFromUnits`. -/
 noncomputable def toSClassGroup [NeZero n] :
     selmerGroup (R := R) (K := K) (S := S) (n := n) →* ClassGroup (S.integer K) :=
-  (QuotientGroup.lift _ (nthRootClass (S.integer K) K n)
-      (ker_selmerGroupFromUnits_le K S n)).comp
-    (QuotientGroup.quotientKerEquivOfSurjective _
-      (selmerGroupFromUnits_surjective K S n)).symm.toMonoidHom
+  (selmerGroupFromUnits K S n).liftOfSurjective (selmerGroupFromUnits_surjective K S n)
+    ⟨nthRootClass (S.integer K) K n, ker_selmerGroupFromUnits_le K S n⟩
 
 lemma toSClassGroup_selmerGroupFromUnits [NeZero n] (u : unitsNDivisible (S.integer K) K n) :
-    toSClassGroup K S n (selmerGroupFromUnits K S n u) =
-      nthRootClass (S.integer K) K n u := by
-  have h : (QuotientGroup.quotientKerEquivOfSurjective _
-      (selmerGroupFromUnits_surjective K S n)).symm (selmerGroupFromUnits K S n u) =
-        QuotientGroup.mk u := by
-    rw [MulEquiv.symm_apply_eq]
-    rfl
-  rw [toSClassGroup, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, h, QuotientGroup.lift_mk']
+    toSClassGroup K S n (selmerGroupFromUnits K S n u) = nthRootClass (S.integer K) K n u :=
+  MonoidHom.liftOfRightInverse_comp_apply ..
 
 /-- Exactness of the fundamental exact sequence in the middle: a Selmer class has trivial
 `n`-th-root ideal class exactly when it is represented by an `S`-unit. -/
