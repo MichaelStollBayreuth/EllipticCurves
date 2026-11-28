@@ -165,11 +165,6 @@ lemma equation_iff_eval_f_eq_sq [W.IsCharNeTwoNF] (x y : K) :
   rw [equation_iff x y, eq_comm]
   simp [f]
 
-/-- On a point of `W`, the value `f x` is a square, so it vanishes exactly when `y` does. -/
-lemma ne_zero_of_eval_f_ne_zero [W.IsCharNeTwoNF] {x y : K} (h : W.Equation x y)
-    (hx : W.f.eval x ≠ 0) : y ≠ 0 :=
-  fun h0 ↦ hx <| by simp [(equation_iff_eval_f_eq_sq W x y).mp h, h0]
-
 /-- The quotient of `f` by `X - x`. -/
 noncomputable abbrev fCofactor (x : K) : K[X] :=
   X ^ 2 + C (x + W.a₂) * X + C (x ^ 2 + W.a₂ * x + W.a₄)
@@ -348,9 +343,10 @@ section
 
 variable [W.IsCharNeTwoNF]
 
-lemma y_eq_zero_of_eval_f_eq_zero {x y : K} (h : W.Equation x y) (hf : W.f.eval x = 0) :
-    y = 0 := by
-  rwa [equation_iff_eval_f_eq_sq, hf, eq_comm, sq_eq_zero_iff] at h
+/-- On a point `(x, y)` of `W`, `f x = y ^ 2`
+(`WeierstrassCurve.Affine.equation_iff_eval_f_eq_sq`). -/
+lemma eval_f_eq_zero_iff {x y : K} (h : W.Equation x y) : W.f.eval x = 0 ↔ y = 0 := by
+  rw [(equation_iff_eval_f_eq_sq W x y).mp h, sq_eq_zero_iff]
 
 variable [W.IsElliptic]
 
@@ -448,7 +444,7 @@ private lemma xQ_ne_xP_of_eval_f_eq_zero {xP yP xQ yQ xR yR : K} (hP : W.Nonsing
     xQ ≠ xP := by
   contrapose! hPQR
   rw! [hPQR] at hQ ⊢
-  rw! [y_eq_zero_of_eval_f_eq_zero hP.1 h, y_eq_zero_of_eval_f_eq_zero hQ.1 h]
+  rw! [(eval_f_eq_zero_iff hP.1).mp h, (eval_f_eq_zero_iff hQ.1).mp h]
   rw [add_self_of_Y_eq <| by simp, zero_add]
   exact some_ne_zero hR
 
