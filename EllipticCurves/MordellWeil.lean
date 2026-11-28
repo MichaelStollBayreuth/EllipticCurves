@@ -50,8 +50,7 @@ section Northcott
 
 open Height
 
-variable [AdmissibleAbsValues F] [Northcott (logHeight₁ (K := F))] [DecidableEq F]
-  [W.toAffine.IsElliptic]
+variable [AdmissibleAbsValues F] [Northcott (logHeight₁ (K := F))] [DecidableEq F] [W.IsElliptic]
 
 /-- **The Mordell-Weil Theorem**, general version: `E(K)` is finitely generated, for an
 elliptic curve `E` given by an equation `y² = f(x)` with a monic cubic `f` (`a₁ = a₃ = 0`)
@@ -105,8 +104,7 @@ section NumberField
 
 open NumberField
 
-variable {F : Type*} [Field F] [NumberField F] [DecidableEq F] {W : Affine F}
-  [W.toAffine.IsElliptic]
+variable [NumberField F] [DecidableEq F] [W.IsElliptic]
 
 /-- **The Mordell-Weil Theorem**: the group `E(K)` of `K`-rational points of an elliptic
 curve `E` over a number field `K` is finitely generated.
