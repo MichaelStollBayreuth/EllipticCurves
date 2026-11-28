@@ -30,7 +30,8 @@ origin, and base change along a ring homomorphism.
 
 ## Main statements
 * `ChabautyColeman.FormalGroupLaw.isUnit_det_diffMatrix`: the differential matrix is invertible.
-* `ChabautyColeman.FormalGroupLaw.diffMatrix_map`: base change commutes with `diffMatrix`.
+* `ChabautyColeman.FormalGroupLaw.diffMatrix_map`: base change commutes with
+  `ChabautyColeman.FormalGroupLaw.diffMatrix`.
 
 Blueprint nodes: `def:fgl`, `def:fgl-diff`.
 -/

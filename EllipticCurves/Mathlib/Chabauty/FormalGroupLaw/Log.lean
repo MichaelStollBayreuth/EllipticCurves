@@ -14,12 +14,12 @@ import EllipticCurves.Mathlib.Chabauty.LocalRing
 /-!
 # The formal logarithm of a formal group law
 
-Over a field `K`, the formal logarithm `ChabautyColeman.FormalGroupLaw.log` is the radial
-(Euler) antiderivative `ChabautyColeman.eulerAntideriv` of the row `∑_j (M⁻¹)_{ij} X_j` of the
-invariant differential. That `log`'s differential is the invariant differential
-(`ChabautyColeman.FormalGroupLaw.pderiv_log`) uses the closedness proved in
-`EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance` together with `CharZero`. Over a
-local base ring of residue characteristic `p`, `ChabautyColeman.FormalGroupLaw.coeff_log_map_padic`
+Over a field `K`, the formal logarithm `ChabautyColeman.FormalGroupLaw.log` is the radial (Euler)
+antiderivative `ChabautyColeman.eulerAntideriv` of the row `∑_j (M⁻¹)_{ij} X_j` of the invariant
+differential. That the differential of `ChabautyColeman.FormalGroupLaw.log` is the invariant
+differential (`ChabautyColeman.FormalGroupLaw.pderiv_log`) uses the closedness proved in
+`EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance` together with `CharZero`. Over a local
+base ring of residue characteristic `p`, `ChabautyColeman.FormalGroupLaw.coeff_log_map_padic`
 bounds the `p`-power denominators of the coefficients.
 
 ## Main definitions
@@ -27,8 +27,9 @@ bounds the `p`-power denominators of the coefficients.
 * `ChabautyColeman.FormalGroupLaw.log`: the formal logarithm.
 
 ## Main statements
-* `ChabautyColeman.FormalGroupLaw.pderiv_log`, `ChabautyColeman.FormalGroupLaw.log_subst_F`:
-  the differential of `log`, and the additivity `Λ(F(X,Y)) = Λ(X) + Λ(Y)`.
+* `ChabautyColeman.FormalGroupLaw.pderiv_log`, `ChabautyColeman.FormalGroupLaw.log_subst_F`: the
+  differential of `ChabautyColeman.FormalGroupLaw.log`, and the additivity
+  `Λ(F(X,Y)) = Λ(X) + Λ(Y)`.
 * `ChabautyColeman.FormalGroupLaw.coeff_log_map_padic`: multiplying the degree-`d` coefficient
   by `p ^ v_p(deg d)` makes it integral.
 

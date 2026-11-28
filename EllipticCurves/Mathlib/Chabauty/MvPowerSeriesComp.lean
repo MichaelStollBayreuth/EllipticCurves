@@ -18,14 +18,15 @@ import EllipticCurves.Mathlib.Finsupp
 /-!
 # Compositional inverses of multivariate formal substitutions
 
-A family `a : σ → MvPowerSeries σ R` is a formal self-map `X ↦ (a_i(X))`; composition of
-two such maps is `(a ∘ b)_i = subst b (a_i)`, with the identity `X`. Associativity is
-`MvPowerSeries.subst_comp_subst_apply` and the identity laws are `subst_X` and `subst_self`,
-so these maps form a monoid (subject to the `HasSubst` side conditions). This file records the
-resulting uniqueness of compositional inverses (`MvPowerSeries.leftInv_eq_rightInv`) and
-constructs the two-sided inverse `MvPowerSeries.invSubst a` of a map with identity linear part,
-`2 ≤ (a i - X i).order`, as the limit of a fixed-point iteration whose consecutive terms agree
-in ever higher degree (`MvPowerSeries.add_one_le_order_subst_sub_subst`).
+A family `a : σ → MvPowerSeries σ R` is a formal self-map `X ↦ (a_i(X))`; composition of two such
+maps is `(a ∘ b)_i = subst b (a_i)`, with the identity `X`. Associativity is
+`MvPowerSeries.subst_comp_subst_apply` and the identity laws are `MvPowerSeries.subst_X` and
+`MvPowerSeries.subst_self`, so these maps form a monoid (subject to the `HasSubst` side
+conditions). This file records the resulting uniqueness of compositional inverses
+(`MvPowerSeries.leftInv_eq_rightInv`) and constructs the two-sided inverse
+`MvPowerSeries.invSubst a` of a map with identity linear part, `2 ≤ (a i - X i).order`, as the
+limit of a fixed-point iteration whose consecutive terms agree in ever higher degree
+(`MvPowerSeries.add_one_le_order_subst_sub_subst`).
 
 The last part records that `MvPowerSeries σ R` is a torsion-free `R`-module, the injectivity
 of base change along an injective ring homomorphism (`MvPowerSeries.map_injective`), that ring

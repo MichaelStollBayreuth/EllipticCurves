@@ -14,12 +14,13 @@ import EllipticCurves.Mathlib.Topology
 /-!
 # The formal point, the filtration, and the structure of `E(K_v)`
 
-Building on the valuation estimates, this file constructs the point `(t/w(t), -1/w(t))` of
-`E(K_v)` attached to an `𝔪`-point of the formal group (`formalPoint`), proves the parametrization
-is additive, and defines the filtration `E_{n+1}(K_v)` of points whose `x`-coordinate has a pole
-of order at least `2(n+1)`.  It then proves torsion-freeness of the kernel of reduction `E₁(K_v)`
-under the standard ramification condition, that every filtration step has finite index, and the
-structure theorem: `E(K_v)` has a finite-index subgroup isomorphic to `(𝒪_v, +)`.
+Building on the valuation estimates, this file constructs the point `(t/w(t), -1/w(t))` of `E(K_v)`
+attached to an `𝔪`-point of the formal group (`WeierstrassCurve.Affine.formalPoint`), proves the
+parametrization is additive, and defines the filtration `E_{n+1}(K_v)` of points whose
+`x`-coordinate has a pole of order at least `2(n+1)`.  It then proves torsion-freeness of the
+kernel of reduction `E₁(K_v)` under the standard ramification condition, that every filtration step
+has finite index, and the structure theorem: `E(K_v)` has a finite-index subgroup isomorphic to
+`(𝒪_v, +)`.
 -/
 
 @[expose] public section

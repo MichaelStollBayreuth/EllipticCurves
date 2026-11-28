@@ -106,9 +106,9 @@ lemma discBadPrimes_empty : E.discBadPrimes (𝓞 ℚ) = ∅ :=
 /-! ### The arithmetic of the cubic field of discriminant `-23`
 
 The two inputs are standard facts about the cubic field `L = ℚ[x]/(x³ - x + 1)` (LMFDB label
-3.1.23.1): its class group is trivial (via the Minkowski bound) and its unit group has
-rank `1` (via Dirichlet, since the discriminant is negative). Both are derived from the key
-fact `exists_eq_discr_mul_sq`: the field discriminant times a square is `-23`.
+3.1.23.1): its class group is trivial (via the Minkowski bound) and its unit group has rank `1`
+(via Dirichlet, since the discriminant is negative). Both are derived from the key fact
+`InfiniteOrderExample.exists_eq_discr_mul_sq`: the field discriminant times a square is `-23`.
 -/
 
 private lemma coe_factors_eq (p : E.f.Factors) : (p : ℚ[X]) = E.f :=

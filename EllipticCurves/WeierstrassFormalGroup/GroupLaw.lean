@@ -12,10 +12,10 @@ import all EllipticCurves.WeierstrassFormalGroup.ThirdPoint
 # The formal group law of a Weierstrass curve
 
 Over the fraction field of a domain, the addition series realizes the group law of the curve
-`(t, w(t))` (the `Domain` and `Assembly` sections); the universal curve over
-`ℤ[A₁, …, A₆]⟦…⟧` then yields associativity (`Universal`). Assembling all the axioms gives
+`(t, w(t))` (the `Domain` and `Assembly` sections); the universal curve over `ℤ[A₁, …, A₆]⟦…⟧` then
+yields associativity (`Universal`). Assembling all the axioms gives
 `WeierstrassCurve.formalGroupLaw`, the one-dimensional `ChabautyColeman.FormalGroupLaw` of the
-curve, together with the inverse property `subst_inverseSeries_addSeries`.
+curve, together with the inverse property `WeierstrassCurve.subst_inverseSeries_addSeries`.
 -/
 
 @[expose] public section

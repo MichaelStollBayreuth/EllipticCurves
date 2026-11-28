@@ -18,7 +18,8 @@ reduction map `E(K_v) → Ẽ(k_v)` sends a point with integral coordinates to t
 point of the kernel of reduction (a pole at `x`) to the point at infinity.
 
 This file is the completion-level *engine* behind reduction at a prime of a Dedekind domain `R`
-with fraction field `K`: the user-facing API `red`/`redHom : E(K) →+ Ẽ(R ⧸ v.asIdeal)` lives in
+with fraction field `K`: the user-facing API `WeierstrassCurve.Affine.red`,
+`WeierstrassCurve.Affine.redHom` (`E(K) →+ Ẽ(R ⧸ v.asIdeal)`) lives in
 `EllipticCurves.ReductionAtPrime`, which identifies it with the maps built here along the base
 change `E(K) → E(K_v)`.
 
@@ -26,14 +27,14 @@ change `E(K) → E(K_v)`.
 
 * `WeierstrassCurve.Affine.adicRed`, `WeierstrassCurve.Affine.adicRedHom`: the reduction
   map/homomorphism `E(K_v) →+ Ẽ(k_v)`.
-* `WeierstrassCurve.Affine.adicRed_eq_zero_iff`: the kernel of `adicRed` is the filtration step
-  `E₁(K_v)`.
+* `WeierstrassCurve.Affine.adicRed_eq_zero_iff`: the kernel of `WeierstrassCurve.Affine.adicRed` is
+  the filtration step `E₁(K_v)`.
 * `WeierstrassCurve.Affine.sub_mem_filtration_of_red_eq`: the congruence criterion — two points
   with equal reduction differ by an element of `E₁(K_v)`.
 * `WeierstrassCurve.Affine.eq_zero_of_isOfFinAddOrder_of_adicRed_eq_zero`,
-  `WeierstrassCurve.Affine.addOrderOf_adicRed`: `adicRed` is injective on torsion and preserves
-  the additive order of a torsion point, under the standard ramification condition on the
-  residue characteristic.
+  `WeierstrassCurve.Affine.addOrderOf_adicRed`: `WeierstrassCurve.Affine.adicRed` is injective on
+  torsion and preserves the additive order of a torsion point, under the standard ramification
+  condition on the residue characteristic.
 -/
 
 @[expose] public section
@@ -52,9 +53,9 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 
 local notation:max "res " x:max => IsLocalRing.residue (v.adicCompletionIntegers K) x
 
-/-- The reduction `Ẽ` of the integral model `W₀` modulo the maximal ideal, a Weierstrass curve
-over the residue field `k_v`; under good reduction (`[W₀.IsElliptic]`, assumed for all results
-below about `adicRed`) it is again elliptic. -/
+/-- The reduction `Ẽ` of the integral model `W₀` modulo the maximal ideal, a Weierstrass curve over
+the residue field `k_v`; under good reduction (`[W₀.IsElliptic]`, assumed for all results below
+about `WeierstrassCurve.Affine.adicRed`) it is again elliptic. -/
 noncomputable abbrev adicRedCurve (W₀ : WeierstrassCurve (v.adicCompletionIntegers K)) :
     Affine (ResidueField (v.adicCompletionIntegers K)) :=
   (W₀.map (IsLocalRing.residue (v.adicCompletionIntegers K))).toAffine
@@ -349,10 +350,10 @@ lemma red_slope_of_Y_ne {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hx₁ : Valu
   ring
 
 include hW in
-/-- **Reduction commutes with the chord/tangent slope**, off the reduced anti-diagonal.
-Mathlib's `map_slope` cannot apply (the residue map is not an injective field hom), so the
-secant/tangent branch is chosen by the *reduced* points: the finite-difference identity turns a
-`K_v`-secant that reduces to a tangent into a genuine tangent downstairs. -/
+/-- **Reduction commutes with the chord/tangent slope**, off the reduced anti-diagonal. Mathlib's
+`WeierstrassCurve.Affine.map_slope` cannot apply (the residue map is not an injective field hom),
+so the secant/tangent branch is chosen by the *reduced* points: the finite-difference identity
+turns a `K_v`-secant that reduces to a tangent into a genuine tangent downstairs. -/
 lemma red_slope {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hx₁ : Valued.v x₁ ≤ 1)
     (hx₂ : Valued.v x₂ ≤ 1) (hy₁ : Valued.v y₁ ≤ 1) (hy₂ : Valued.v y₂ ≤ 1)
     (hc₁ : W.Equation x₁ y₁) (hc₂ : W.Equation x₂ y₂) (hℓ : Valued.v (W.slope x₁ x₂ y₁ y₂) ≤ 1)
@@ -409,13 +410,13 @@ noncomputable def adicRed : W.Point → (adicRedCurve W₀).Point
 @[simp] lemma adicRed_zero : adicRed hW (0 : W.Point) = 0 := rfl
 
 include hW in
-/-- Unfolding lemma for `adicRed` on a kernel point. -/
+/-- Unfolding lemma for `WeierstrassCurve.Affine.adicRed` on a kernel point. -/
 lemma adicRed_some_of_mem {x y : v.adicCompletion K} {h : W.Nonsingular x y}
     (hx : exp (2 : ℤ) ≤ Valued.v x) : adicRed hW (.some x y h) = 0 :=
   dite_eq_left hx
 
 include hW in
-/-- Unfolding lemma for `adicRed` on an integral (non-kernel) point. -/
+/-- Unfolding lemma for `WeierstrassCurve.Affine.adicRed` on an integral (non-kernel) point. -/
 lemma adicRed_some_of_not_mem {x y : v.adicCompletion K} {h : W.Nonsingular x y}
     (hx : ¬ exp (2 : ℤ) ≤ Valued.v x) :
     adicRed hW (.some x y h) =
@@ -426,7 +427,7 @@ lemma adicRed_some_of_not_mem {x y : v.adicCompletion K} {h : W.Nonsingular x y}
   dite_eq_right hx
 
 include hW in
-/-- `adicRed` commutes with negation. -/
+/-- `WeierstrassCurve.Affine.adicRed` commutes with negation. -/
 lemma adicRed_neg (P : W.Point) : adicRed hW (-P) = - adicRed hW P := by
   match P with
   | .zero => rfl
@@ -463,7 +464,8 @@ private lemma unit_deriv {x₀ y₀ : v.adicCompletion K} (h₀ : W.Nonsingular 
 variable [W.IsElliptic] [DecidableEq (v.adicCompletion K)] [CharZero K]
 
 include hW in
-/-- The kernel of `adicRed` is exactly the kernel of reduction `E₁(K_v) = filtration hW 0`. -/
+/-- The kernel of `WeierstrassCurve.Affine.adicRed` is exactly the kernel of reduction
+`E₁(K_v) = filtration hW 0`. -/
 lemma adicRed_eq_zero_iff {P : W.Point} : adicRed hW P = 0 ↔ P ∈ filtration hW 0 := by
   match P with
   | .zero => exact iff_of_true rfl (zero_mem _)
@@ -572,7 +574,8 @@ lemma sub_mem_filtration_of_red_eq {P Q : W.Point} (hPQ : adicRed hW P = adicRed
       ((residue_eq_residue_iff_valued_sub_le hyi hyi₀).mp hPQ.2)
 
 include hW in
-/-- `adicRed` is injective on torsion: a torsion point in the kernel of reduction is zero. -/
+/-- `WeierstrassCurve.Affine.adicRed` is injective on torsion: a torsion point in the kernel of
+reduction is zero. -/
 lemma eq_zero_of_isOfFinAddOrder_of_adicRed_eq_zero {p : ℕ} (hp : p.Prime)
     (hpmem : (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K))
     (hpram : (p : v.adicCompletionIntegers K) ∉
@@ -643,7 +646,7 @@ private lemma adicRed_add_of_mem_left {P : W.Point} (hP : P ∈ filtration hW 0)
 variable [DecidableEq (IsLocalRing.ResidueField (v.adicCompletionIntegers K))]
 
 include hW in
-/-- **`adicRed` is additive.** -/
+/-- **`WeierstrassCurve.Affine.adicRed` is additive.** -/
 lemma adicRed_add (P Q : W.Point) : adicRed hW (P + Q) = adicRed hW P + adicRed hW Q := by
   by_cases hP : P ∈ filtration hW 0
   · rw [adicRed_add_of_mem_left hW hP, (adicRed_eq_zero_iff hW).mpr hP, zero_add]
@@ -653,7 +656,8 @@ lemma adicRed_add (P Q : W.Point) : adicRed hW (P + Q) = adicRed hW P + adicRed 
 
 include hW in
 /-- The reduction homomorphism `E(K_v) →+ Ẽ(k_v)` over the completion.  For the reduction
-homomorphism over the global field, see `redHom` in `EllipticCurves.ReductionAtPrime`. -/
+homomorphism over the global field, see `WeierstrassCurve.Affine.redHom` in
+`EllipticCurves.ReductionAtPrime`. -/
 noncomputable def adicRedHom : W.Point →+ (adicRedCurve W₀).Point :=
   AddMonoidHom.mk' (adicRed hW) (adicRed_add hW)
 
@@ -671,8 +675,8 @@ lemma nsmul_eq_zero_of_adicRed_nsmul_eq_zero {p : ℕ} (hp : p.Prime)
     (by simpa only [← coe_adicRedHom hW, map_nsmul] using h)
 
 include hW in
-/-- **`adicRed` preserves the additive order of a torsion point** (it is injective on torsion, so no
-collapse of order can occur). -/
+/-- **`WeierstrassCurve.Affine.adicRed` preserves the additive order of a torsion point** (it is
+injective on torsion, so no collapse of order can occur). -/
 lemma addOrderOf_adicRed {p : ℕ} (hp : p.Prime)
     (hpmem : (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K))
     (hpram : (p : v.adicCompletionIntegers K) ∉

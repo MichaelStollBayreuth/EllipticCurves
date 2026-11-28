@@ -710,8 +710,8 @@ lemma mem_selmerGroupFactor_unit_iff (p : W.f.Factors) (u : (𝕃 p)ˣ) :
   forall₂_congr fun w _ ↦ HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff w 2 u
 
 /-- Membership of the class of a unit of the étale algebra in `A(S,2)`, componentwise: the
-valuation of each `projFactor`-component is even at every prime of the corresponding ring of
-integers that does not lie above `S`. -/
+valuation of each `AdjoinRoot.projFactor`-component is even at every prime of the corresponding
+ring of integers that does not lie above `S`. -/
 lemma mem_selmerGroupA_unit_iff (a : W.Aˣ) :
     (QuotientGroup.mk a : W.M) ∈ W.selmerGroupA R S ↔
       ∀ (p : W.f.Factors) (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)),

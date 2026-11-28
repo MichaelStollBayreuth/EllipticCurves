@@ -460,15 +460,15 @@ lemma baseChange_discr_f : (W⁄L).toAffine.f.discr = algebraMap K L W.f.discr :
   simp only [map_a₂, map_a₄, map_a₆, map_sub, map_add, map_mul, map_pow, map_ofNat]
 
 /-- Nonsingularity of a `K`-point is preserved and reflected by base change to `L`. This is
-`map_nonsingular` stated for `W⁄L`, so that the proof terms it produces mention the
-base-changed curve in the `W⁄L` spelling. -/
+`WeierstrassCurve.Affine.map_nonsingular` stated for `W⁄L`, so that the proof terms it produces
+mention the base-changed curve in the `W⁄L` spelling. -/
 lemma nonsingular_baseChange {x y : K} :
     (W⁄L).toAffine.Nonsingular (algebraMap K L x) (algebraMap K L y) ↔ W.Nonsingular x y :=
   W.map_nonsingular (algebraMap K L).injective x y
 
 /-- The base-change homomorphism `K[X]/(f) →+* L[X]/(f)` of étale algebras, as an instance of
-`AdjoinRoot.map` (so that its API — `map_of`, `map_root`, `map_comp_map`, `mapRingEquiv` —
-applies directly). -/
+`AdjoinRoot.map` (so that its API — `AdjoinRoot.map_of`, `AdjoinRoot.map_root`,
+`AdjoinRoot.map_comp_map`, `AdjoinRoot.mapRingEquiv` — applies directly). -/
 noncomputable def mapA : W.A →+* (W⁄L).toAffine.A :=
   AdjoinRoot.map (algebraMap K L) W.f (W⁄L).toAffine.f (W.baseChange_f L).dvd
 
@@ -539,7 +539,7 @@ lemma Point.congr_some {W₁ W₂ : Affine K} (h : W₁ = W₂) {x y : K}
 
 /-- The base-change homomorphism on points, `E(K) →+ E(L)`: Mathlib's
 `WeierstrassCurve.Affine.Point.map`, aligned with the plain base change `W⁄L` via
-`baseChange_self`. -/
+`WeierstrassCurve.Affine.baseChange_self`. -/
 noncomputable def pointMap : W.Point →+ (W⁄L).toAffine.Point :=
   (Point.map (W' := W) (Algebra.ofId K L)).comp
     (Point.congr (W.baseChange_self).symm).toAddMonoidHom
@@ -839,8 +839,8 @@ private lemma two_le_card_range_μ (hc : Nat.card 𝓡 = 3) :
     ⟨⟨_, hmem⟩, 1, fun heq ↦ hne1 (congrArg Subtype.val heq)⟩
 
 /-- The local descent identity at the real place: `2·#(im μ_ℝ) = #E(ℝ)[2]`. The étale algebra is
-`ℝ × ℂ` (one real root) or `ℝ³` (three real roots), and under `modPowEtaleEquiv` the image is a
-subgroup of the sign patterns that are norm-even and trivial at the smallest root; by
+`ℝ × ℂ` (one real root) or `ℝ³` (three real roots), and under `Polynomial.modPowEtaleEquiv` the
+image is a subgroup of the sign patterns that are norm-even and trivial at the smallest root; by
 `card_range_μ_le_card_patterns` that subgroup has size `≤ 1` resp. `≤ 2`, and `two_le_card_range_μ`
 gives `≥ 2` in the second case. -/
 theorem two_mul_card_range_μ_real :

@@ -12,12 +12,13 @@ public import EllipticCurves.Mathlib.AdicFormalGroupLog
 /-!
 # The Weierstrass fixed-point series and the chord data
 
-For a Weierstrass curve `W` over a commutative ring `O`, this file builds the fixed-point
-series `w(t) ∈ O⟦t⟧` (solution of `w = t³ + a₁tw + a₂t²w + a₃w² + a₄tw² + a₆w³`) and the
-two-variable chord data of the curve `(t, w(t))`: `slopeSeries`, `interceptSeries`,
-`thirdRootSeries`, `addSeries`, and the inverse `inverseSeries`, with their basic identities,
-the swap-invariance giving commutativity, the `t₂ = 0` specialization, and naturality under
-coefficient-ring maps.
+For a Weierstrass curve `W` over a commutative ring `O`, this file builds the fixed-point series
+`w(t) ∈ O⟦t⟧` (solution of `w = t³ + a₁tw + a₂t²w + a₃w² + a₄tw² + a₆w³`) and the two-variable
+chord data of the curve `(t, w(t))`: `WeierstrassCurve.slopeSeries`,
+`WeierstrassCurve.interceptSeries`, `WeierstrassCurve.thirdRootSeries`,
+`WeierstrassCurve.addSeries`, and the inverse `WeierstrassCurve.inverseSeries`, with their basic
+identities, the swap-invariance giving commutativity, the `t₂ = 0` specialization, and naturality
+under coefficient-ring maps.
 -/
 
 @[expose] public section
@@ -36,8 +37,8 @@ noncomputable def wStepAt (q v : PowerSeries O) : PowerSeries O :=
   q ^ 3 + C W.a₁ * q * v + C W.a₂ * q ^ 2 * v + C W.a₃ * v ^ 2 + C W.a₄ * q * v ^ 2 +
     C W.a₆ * v ^ 3
 
-/-- One step of the fixed-point iteration defining `wSeries`: the right-hand side of the
-Weierstrass equation in the coordinates `(t, w)`. -/
+/-- One step of the fixed-point iteration defining `WeierstrassCurve.wSeries`: the right-hand side
+of the Weierstrass equation in the coordinates `(t, w)`. -/
 noncomputable def wStep (w : PowerSeries O) : PowerSeries O :=
   W.wStepAt X w
 
@@ -88,9 +89,9 @@ private lemma iterate_congr (m d : ℕ) :
     exact W.X_pow_succ_dvd_wStepAt_sub_wStepAt dvd_rfl (W.X_dvd_iterate _) (W.X_dvd_iterate _) ih
 
 /-- The power series `w(t) ∈ O⟦t⟧` describing a Weierstrass curve near the origin in the
-coordinates `t = -x/y`, `w = -1/y`: the unique solution with `w ≡ t³ mod t⁴` of the
-fixed-point equation `wSeries_eq` (Silverman, IV.1.1), obtained as the `t`-adic limit of
-the iteration of the right-hand side starting at `0`. -/
+coordinates `t = -x/y`, `w = -1/y`: the unique solution with `w ≡ t³ mod t⁴` of the fixed-point
+equation `WeierstrassCurve.wSeries_eq` (Silverman, IV.1.1), obtained as the `t`-adic limit of the
+iteration of the right-hand side starting at `0`. -/
 noncomputable def wSeries : PowerSeries O :=
   PowerSeries.mk fun n ↦ coeff n ((W.wStep)^[n + 1] 0)
 
@@ -164,8 +165,8 @@ theorem coeff_three_wSeries : coeff 3 W.wSeries = 1 := by
   rw [map_sub, coeff_X_pow, ite_eq_left rfl, sub_eq_zero] at h0
   rw [W.wSeries_eq_wStep, h0]
 
-/-- The defining fixed-point equation of `wSeries`, i.e. the Weierstrass equation in the
-coordinates `(t, w)`. -/
+/-- The defining fixed-point equation of `WeierstrassCurve.wSeries`, i.e. the Weierstrass equation
+in the coordinates `(t, w)`. -/
 theorem wSeries_eq :
     W.wSeries = X ^ 3 + PowerSeries.C W.a₁ * X * W.wSeries +
       PowerSeries.C W.a₂ * X ^ 2 * W.wSeries + PowerSeries.C W.a₃ * W.wSeries ^ 2 +
@@ -180,7 +181,7 @@ private lemma eq_of_X_mul_eq_wSeries {L : PowerSeries O} (h : X * L = W.wSeries)
   rw [← h] at hw
   exact X_mul_cancel (by linear_combination hw)
 
-/-- The unit part of `wSeries`: `w = t³·v` with `v(0) = 1`. -/
+/-- The unit part of `WeierstrassCurve.wSeries`: `w = t³·v` with `v(0) = 1`. -/
 noncomputable def vSeries : PowerSeries O :=
   (W.X_pow_three_dvd_wSeries).choose
 
@@ -221,9 +222,9 @@ private lemma coeff_rename_single {τ : Type*} [DecidableEq τ] (s : τ) (w : Po
 
 variable (W : WeierstrassCurve O)
 
-/-- The slope (divided difference) series `λ(t₁, t₂) = (w(t₂) - w(t₁))/(t₂ - t₁)`,
-defined directly by its coefficients: the coefficient of `t₁ⁱt₂ʲ` is the coefficient of
-`t^(i+j+1)` in `wSeries`. -/
+/-- The slope (divided difference) series `λ(t₁, t₂) = (w(t₂) - w(t₁))/(t₂ - t₁)`, defined directly
+by its coefficients: the coefficient of `t₁ⁱt₂ʲ` is the coefficient of `t^(i+j+1)` in
+`WeierstrassCurve.wSeries`. -/
 noncomputable def slopeSeries : MvPowerSeries (Unit ⊕ Unit) O :=
   fun d ↦ PowerSeries.coeff (d (Sum.inl ()) + d (Sum.inr ()) + 1) W.wSeries
 

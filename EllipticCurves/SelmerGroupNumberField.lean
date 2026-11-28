@@ -197,21 +197,21 @@ a finite place `v` to unramifiedness of the localization of `m` over the valuati
 the base-changed curve — the subgroup of square classes with even valuations at all primes
 of the rings of integers of the local field factors.
 
-Both directions are proved. Global to local (`localRes_mem_selmerGroupA`): every monic
-irreducible factor `q` of `f` over `F_v` divides the image of a unique factor `p` of `f`
-over `F`, the induced embedding `F[X]/(p) → F_v[X]/(q)` contracts the prime of the local
-ring of integers to a prime `w ∣ v` of the ring of integers of `F[X]/(p)`, and valuations
-transform by the ramification index along this embedding, which preserves evenness.
+Both directions are proved. Global to local (`WeierstrassCurve.Affine.localRes_mem_selmerGroupA`):
+every monic irreducible factor `q` of `f` over `F_v` divides the image of a unique factor `p` of
+`f` over `F`, the induced embedding `F[X]/(p) → F_v[X]/(q)` contracts the prime of the local ring
+of integers to a prime `w ∣ v` of the ring of integers of `F[X]/(p)`, and valuations transform by
+the ramification index along this embedding, which preserves evenness.
 
-Local to global (`mem_selmerGroupA_of_forall_localRes`): conversely, every prime `w ∣ v`
-of a field factor `F[X]/(p)` arises from a local factor `q`, namely the minimal polynomial
-over `F_v` of the image of the root in the completion of `F[X]/(p)` at `w`
-(`localFactor`). The embedding `F_v[X]/(q) → (F[X]/(p))_w` transports evenness of the
-valuation from the primes of the local ring of integers to the valuation of the completion,
-which restricts to the `w`-adic valuation. This uses the extension `F_v →+* (F[X]/(p))_w` of
-adic completions from `EllipticCurves.Mathlib.AdicCompletionExtension` (adapted from the FLT
-project) — but not the full decomposition `A ⊗ F_v ≅ ∏ (L_p)_w` of the completed étale
-algebra: for parity of valuations, ramification is harmless in both directions.
+Local to global (`WeierstrassCurve.Affine.mem_selmerGroupA_of_forall_localRes`): conversely, every
+prime `w ∣ v` of a field factor `F[X]/(p)` arises from a local factor `q`, namely the minimal
+polynomial over `F_v` of the image of the root in the completion of `F[X]/(p)` at `w`
+(`localFactor`). The embedding `F_v[X]/(q) → (F[X]/(p))_w` transports evenness of the valuation
+from the primes of the local ring of integers to the valuation of the completion, which restricts
+to the `w`-adic valuation. This uses the extension `F_v →+* (F[X]/(p))_w` of adic completions from
+`EllipticCurves.Mathlib.AdicCompletionExtension` (adapted from the FLT project) — but not the full
+decomposition `A ⊗ F_v ≅ ∏ (L_p)_w` of the completed étale algebra: for parity of valuations,
+ramification is harmless in both directions.
 
 The remaining local statement — at an effectively good place (odd residue characteristic,
 integral coefficients, `v(disc f) ≥ exp (-1)`, so in particular at every good place), the

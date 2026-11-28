@@ -21,12 +21,11 @@ index). The `c`-scaled formal group law `ChabautyColeman.FormalGroupLaw.scaledFC
 base-change map `f : O →+* K` to the `c`-scaled integral logarithm
 (`ChabautyColeman.FormalGroupLaw.subst_scaledFC_descent`).
 
-The second part specializes to the valuation ring `𝒪_v` of the completion of a global
-field at a finite place: for `c = π^e` the scaled logarithm has integral coefficients
-(`WeierstrassCurve` is not needed here; this works for any formal group law over `𝒪_v`),
-with linear coefficient `1`, so it has an integral compositional inverse
-(`ChabautyColeman.invSubst`), and evaluation at points of the maximal ideal produces a
-group isomorphism onto `(𝔪, +)`.
+The second part specializes to the valuation ring `𝒪_v` of the completion of a global field at a
+finite place: for `c = π^e` the scaled logarithm has integral coefficients (`WeierstrassCurve` is
+not needed here; this works for any formal group law over `𝒪_v`), with linear coefficient `1`, so
+it has an integral compositional inverse (`MvPowerSeries.invSubst`), and evaluation at points of
+the maximal ideal produces a group isomorphism onto `(𝔪, +)`.
 -/
 
 @[expose] public section

@@ -117,7 +117,7 @@ variable [IsUniformAddGroup O] [CompleteSpace O] [T2Space O] [IsTopologicalRing 
 variable {τ : Type*} {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀)
 
 include hz₀ in
-/-- The defining series of `MvPSeries.eval` converges. -/
+/-- The defining series of `ChabautyColeman.MvPSeries.eval` converges. -/
 theorem hasSum_eval (h : MvPowerSeries σ O) :
     HasSum (fun d : σ →₀ ℕ ↦ coeff d h * d.prod fun s e ↦ z₀ s ^ e) (eval z₀ h) :=
   hasSum_eval₂ continuous_id hz₀ h

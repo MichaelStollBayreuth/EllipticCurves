@@ -71,10 +71,10 @@ theorem not_isOfFinAddOrder_of_coprime_red {v w : HeightOneSpectrum R}
     (nsmul_eq_zero_of_red_nsmul_eq_zero v hE hp hpmem hpram hfin hv)
     (nsmul_eq_zero_of_red_nsmul_eq_zero w hE' hq hqmem hqram hfin hw)
 
-/-- **Torsion-freeness via point counts of good reductions.**  The group `E(K)` is torsion-free
-if the numbers of points of finitely many good reductions — at primes `v i` with integral models
+/-- **Torsion-freeness via point counts of good reductions.**  The group `E(K)` is torsion-free if
+the numbers of points of finitely many good reductions — at primes `v i` with integral models
 `W₀ i` and (lightly ramified) residue characteristics `p i`, as in
-`not_isOfFinAddOrder_of_coprime_red` — have greatest common divisor `1`. -/
+`WeierstrassCurve.Affine.not_isOfFinAddOrder_of_coprime_red` — have greatest common divisor `1`. -/
 theorem isAddTorsionFree_of_gcd_natCard_red_eq_one {ι : Type*} {s : Finset ι}
     {v : ι → HeightOneSpectrum R} {W₀ : ι → WeierstrassCurve R}
     (hell : ∀ i ∈ s, (redCurve (v i) (W₀ i)).IsElliptic)
@@ -92,9 +92,9 @@ theorem isAddTorsionFree_of_gcd_natCard_red_eq_one {ι : Type*} {s : Finset ι}
   have := hell i hi
   exact addOrderOf_dvd_natCard_red (v i) (hE i hi) (hp i hi) (hpmem i hi) (hpram i hi) hfin
 
-/-- **Torsion-freeness via two point counts**: the group `E(K)` is torsion-free if the numbers
-of points of two good reductions (hypotheses as in `not_isOfFinAddOrder_of_coprime_red`) are
-coprime. -/
+/-- **Torsion-freeness via two point counts**: the group `E(K)` is torsion-free if the numbers of
+points of two good reductions (hypotheses as in
+`WeierstrassCurve.Affine.not_isOfFinAddOrder_of_coprime_red`) are coprime. -/
 theorem isAddTorsionFree_of_coprime_natCard_red {v w : HeightOneSpectrum R}
     {W₀ W₀' : WeierstrassCurve R} [(redCurve v W₀).IsElliptic] [(redCurve w W₀').IsElliptic]
     (hE : W₀.map (algebraMap R K) = E) (hE' : W₀'.map (algebraMap R K) = E)

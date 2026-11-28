@@ -18,11 +18,11 @@ and deduces `Finite` and `Fintype` instances for the type `WeierstrassCurve.Affi
 nonsingular points of a Weierstrass curve over a finite ring, via Mathlib's
 `WeierstrassCurve.Affine.nonsingularPointEquiv`.
 
-The decision procedure goes through `equation_iff`/`nonsingular_iff`, so it evaluates the
-Weierstrass polynomials directly in the base ring, with no `Polynomial` arithmetic involved.
-Consequently, for a concrete curve over `ZMod p` the number of points is computable by `decide`:
-`Fintype.card W.Point` enumerates the pairs in `ZMod p × ZMod p` and filters by the (decidable)
-nonsingularity condition.
+The decision procedure goes through `WeierstrassCurve.Affine.equation_iff` and
+`WeierstrassCurve.Affine.nonsingular_iff`, so it evaluates the Weierstrass polynomials directly in
+the base ring, with no `Polynomial` arithmetic involved. Consequently, for a concrete curve over
+`ZMod p` the number of points is computable by `decide`: `Fintype.card W.Point` enumerates the
+pairs in `ZMod p × ZMod p` and filters by the (decidable) nonsingularity condition.
 
 We also provide `WeierstrassCurve.Affine.Point.mapEquiv`, the group *isomorphism* on points
 induced by an isomorphism of base fields (the equiv version of

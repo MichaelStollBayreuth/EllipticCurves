@@ -27,13 +27,14 @@ square-class lemmas it rests on (Mathlib-upstreaming candidates).
   `WeierstrassCurve.Affine.exists_finiteIndex_addSubgroup_equiv_adicCompletionIntegers` (in
   `EllipticCurves.WeierstrassFormalGroup.Filtration`, fed by Mathlib's
   `WeierstrassCurve.exists_isIntegral`). It is proved here: `𝒪_v` is a complete discrete valuation
-  ring, hence Henselian (`henselianLocalRing_adicCompletionIntegers`), so by the theory of
-  finite algebras over Henselian local rings (see `EllipticCurves.Mathlib.Henselian`, vendored
-  from the FLT project) its integral closure `B` in `L` is a Henselian discrete valuation ring
-  with finite residue field `k`. Then `L(∅, 2) ≅ Bˣ/(Bˣ)²` (`selmerGroup.fromUnitLift` is
-  bijective over a DVR), the principal units of `B` are squares by Hensel's lemma applied to
-  `X² - u` (`IsSquare.of_sub_one_mem_maximalIdeal`), so `Bˣ/(Bˣ)² ≅ kˣ/(kˣ)²`, which has order
-  `2` for a finite field of odd characteristic.
+  ring, hence Henselian
+  (`IsDedekindDomain.HeightOneSpectrum.henselianLocalRing_adicCompletionIntegers`), so by the
+  theory of finite algebras over Henselian local rings (see `EllipticCurves.Mathlib.Henselian`,
+  vendored from the FLT project) its integral closure `B` in `L` is a Henselian discrete valuation
+  ring with finite residue field `k`. Then `L(∅, 2) ≅ Bˣ/(Bˣ)²`
+  (`IsDedekindDomain.selmerGroup.fromUnitLift` is bijective over a DVR), the principal units of `B`
+  are squares by Hensel's lemma applied to `X² - u` (`IsSquare.of_sub_one_mem_maximalIdeal`), so
+  `Bˣ/(Bˣ)² ≅ kˣ/(kˣ)²`, which has order `2` for a finite field of odd characteristic.
 
 * `IsDedekindDomain.HeightOneSpectrum.valued_norm_eq_pow_inertiaDeg`: for nonzero `z` in a
   finite separable extension `L` of `K_v` (with `K` of characteristic `0`),
@@ -103,10 +104,11 @@ end Henselian
 /-!
 ### The integral closure of `𝒪_v` in a finite separable extension of `K_v`
 
-Since `𝒪_v` is Henselian, its integral closure `B` in a finite separable extension `L` of
-`K_v` is a Henselian discrete valuation ring with finite residue field. The lemmas below
-record this; the section proves the norm-valuation compatibility
-`valued_norm_eq_pow_inertiaDeg` and culminates in the count `#L(∅, 2) = 2`.
+Since `𝒪_v` is Henselian, its integral closure `B` in a finite separable extension `L` of `K_v` is
+a Henselian discrete valuation ring with finite residue field. The lemmas below record this; the
+section proves the norm-valuation compatibility
+`IsDedekindDomain.HeightOneSpectrum.valued_norm_eq_pow_inertiaDeg` and culminates in the count
+`#L(∅, 2) = 2`.
 -/
 
 namespace IsDedekindDomain.HeightOneSpectrum
@@ -284,8 +286,8 @@ characteristic, the group of square classes of `L` that have even valuation at e
 of the integral closure `B` of `𝒪_v` has exactly two elements.
 
 This is the multiplicative analogue of
-`exists_finiteIndex_addSubgroup_equiv_adicCompletionIntegers`; see the module docstring for
-an outline of the proof. -/
+`WeierstrassCurve.Affine.exists_finiteIndex_addSubgroup_equiv_adicCompletionIntegers`; see the
+module docstring for an outline of the proof. -/
 theorem card_selmerGroup_integralClosure (hv2 : (2 : R) ∉ v.asIdeal) :
     Nat.card (selmerGroup (R := integralClosure (v.adicCompletionIntegers K) L) (K := L)
       (S := (∅ : Set (HeightOneSpectrum (integralClosure (v.adicCompletionIntegers K) L))))

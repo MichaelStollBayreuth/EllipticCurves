@@ -29,12 +29,13 @@ positive rank; the 2-descent of `EllipticCurves.RankExample` bounds the rank by 
 
 ## Main statements
 
-* `InfiniteOrderExample.nsmul_seven_eq_zero_mod_three`, `.nsmul_eight_eq_zero_mod_five`: the two
-  finite-field torsion facts, over `ZMod 3` and `ZMod 5`.
+* `InfiniteOrderExample.nsmul_seven_eq_zero_mod_three`,
+  `InfiniteOrderExample.nsmul_eight_eq_zero_mod_five`: the two finite-field torsion facts, over
+  `ZMod 3` and `ZMod 5`.
 * `InfiniteOrderExample.not_isOfFinAddOrder_P`: the point `P = (1, 1)` of `E(ℚ)` has infinite
   order.
-* `InfiniteOrderExample.card_point_E3`, `.card_point_E5`: the reductions have `7` resp. `8`
-  points.
+* `InfiniteOrderExample.card_point_E3`, `InfiniteOrderExample.card_point_E5`: the reductions have
+  `7` resp. `8` points.
 * The `IsAddTorsionFree E.Point` and `HasUniqueDiv E.Point` instances: `E(ℚ)` is torsion-free.
 
 ## Implementation notes
@@ -42,24 +43,26 @@ positive rank; the 2-descent of `EllipticCurves.RankExample` bounds the rank by 
 The two torsion facts are closed by `decide +kernel`. Mathlib's `WeierstrassCurve.Affine.Point`
 addition is `noncomputable` (the `AddCommGroup` goes through `Classical.choice`), so plain `decide`
 and `native_decide` fail — but the point operations do reduce in the *kernel*, so `decide +kernel`
-evaluates `n • P = 0` directly. The on-curve points come from `nonsingular_of_equation`: for an
-elliptic curve every equation solution is nonsingular (`equation_iff_nonsingular`).  The two
-point *counts*, by contrast, are plain `decide`s: the `Fintype` instance of
+evaluates `n • P = 0` directly. The on-curve points come from
+`WeierstrassCurve.Affine.nonsingular_of_equation`: for an elliptic curve every equation solution is
+nonsingular (`WeierstrassCurve.Affine.equation_iff_nonsingular`).  The two point *counts*, by
+contrast, are plain `decide`s: the `Fintype` instance of
 `EllipticCurves.Mathlib.EllipticCurvePoint` enumerates `ZMod p × ZMod p` and decides the curve
 equation pointwise, with no group operations involved.
 
 The reduction maps at `(3)` and `(5)` take values in the point groups over the residue fields
 `ℤ ⧸ (p)`; the torsion facts and point counts are transported there from the computable `ZMod p`
-along the ring isomorphism `Int.quotientSpanNatEquivZMod` (via `Point.mapEquiv` and
-`Point.congr`).
+along the ring isomorphism `Int.quotientSpanNatEquivZMod` (via
+`WeierstrassCurve.Affine.Point.mapEquiv` and `WeierstrassCurve.Affine.Point.congr`).
 -/
 
 @[expose] public section
 
 open WeierstrassCurve
 
-/-- For an elliptic curve, every solution of the (affine) Weierstrass equation is nonsingular:
-the forward direction of `equation_iff_nonsingular`, with the equation written out. -/
+/-- For an elliptic curve, every solution of the (affine) Weierstrass equation is nonsingular: the
+forward direction of `WeierstrassCurve.Affine.equation_iff_nonsingular`, with the equation written
+out. -/
 lemma WeierstrassCurve.Affine.nonsingular_of_equation {R : Type*} [CommRing R] [Nontrivial R]
     {W : Affine R} [W.IsElliptic] {x y : R}
     (h : y ^ 2 + W.a₁ * x * y + W.a₃ * y = x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆) :

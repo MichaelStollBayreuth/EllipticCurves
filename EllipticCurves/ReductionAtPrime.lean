@@ -21,10 +21,11 @@ homomorphism `redHom v hE : E(K) →+ Ẽ(R ⧸ v.asIdeal)` — a point with `v`
 maps to their residues (via `residueHom v`), a point with a pole at `v` maps to `0` — with **no
 completions in the definitions or statements**.
 
-The completion `K_v` enters only through proofs: `adicRed_pointMap` identifies `red v hE` with
-the reduction map `adicRed` of the base-changed curve over `K_v` (where the formal-group
-machinery of `EllipticCurves.WeierstrassFormalGroup` lives), and additivity, injectivity on
-torsion, and preservation of the order of torsion points are transported back along it.
+The completion `K_v` enters only through proofs: `adicRed_pointMap` identifies `red v hE` with the
+reduction map `WeierstrassCurve.Affine.adicRed` of the base-changed curve over `K_v` (where the
+formal-group machinery of `EllipticCurves/WeierstrassFormalGroup/` lives), and additivity,
+injectivity on torsion, and preservation of the order of torsion points are transported back along
+it.
 
 ## Main definitions and statements
 
@@ -61,11 +62,12 @@ abbrev redCurve (W₀ : WeierstrassCurve R) : Affine (R ⧸ v.asIdeal) :=
 
 /-! ### The reduction map, defined over `K`
 
-The definition of `red` needs three facts about a point of `E(K)` with `v`-integral
-`x`-coordinate: its `y`-coordinate is `v`-integral, the residues of its coordinates satisfy the
-reduced Weierstrass equation, and (under good reduction) they are a nonsingular point of `Ẽ`.
-The first is transported from the completion (`integral_of_not_mem`); the others are proved
-directly from `residueHom`. -/
+The definition of `WeierstrassCurve.Affine.red` needs three facts about a point of `E(K)` with
+`v`-integral `x`-coordinate: its `y`-coordinate is `v`-integral, the residues of its coordinates
+satisfy the reduced Weierstrass equation, and (under good reduction) they are a nonsingular point
+of `Ẽ`. The first is transported from the completion
+(`WeierstrassCurve.Affine.integral_of_not_mem`); the others are proved directly from
+`IsDedekindDomain.HeightOneSpectrum.residueHom`. -/
 
 include hE in
 /-- The base change to `𝒪_v` of an integral model of `E` over `R` is an integral model of the
@@ -154,7 +156,7 @@ noncomputable def red : E.Point → (redCurve v W₀).Point
 @[simp] lemma red_zero : red v hE (0 : E.Point) = 0 := rfl
 
 include hE in
-/-- Unfolding lemma for `red` at a `v`-integral point. -/
+/-- Unfolding lemma for `WeierstrassCurve.Affine.red` at a `v`-integral point. -/
 lemma red_some_of_le {x y : K} {h : E.Nonsingular x y} (hx : v.valuation K x ≤ 1) :
     red v hE (.some x y h) =
       .some (residueHom v ⟨x, hx⟩)
@@ -163,7 +165,7 @@ lemma red_some_of_le {x y : K} {h : E.Nonsingular x y} (hx : v.valuation K x ≤
   dite_eq_left hx
 
 include hE in
-/-- Unfolding lemma for `red` at a point with a pole at `v`. -/
+/-- Unfolding lemma for `WeierstrassCurve.Affine.red` at a point with a pole at `v`. -/
 lemma red_some_of_not_le {x y : K} {h : E.Nonsingular x y} (hx : ¬ v.valuation K x ≤ 1) :
     red v hE (.some x y h) = 0 :=
   dite_eq_right hx
@@ -172,13 +174,13 @@ end
 
 /-! ### Transport from the completion
 
-The following identifies `red v hE` with the reduction map `adicRed` of the base-changed curve
-over the completion `K_v`, along the base change of points `E(K) → E(K_v)` and the residue field
-isomorphism `R ⧸ v.asIdeal ≃+* 𝒪_v ⧸ 𝔪_v`.  All group-theoretic properties of `red` follow.
-The group structures on the point sets require decidable equality of the base fields
-(`[DecidableEq K]`, `[DecidableEq (R ⧸ v.asIdeal)]` in the public statements); the corresponding
-instances on the completion and its residue field appear only in private lemmas and are
-discharged with `classical` in the proofs of the public ones. -/
+The following identifies `red v hE` with the reduction map `WeierstrassCurve.Affine.adicRed` of the
+base-changed curve over the completion `K_v`, along the base change of points `E(K) → E(K_v)` and
+the residue field isomorphism `R ⧸ v.asIdeal ≃+* 𝒪_v ⧸ 𝔪_v`.  All group-theoretic properties of
+`WeierstrassCurve.Affine.red` follow. The group structures on the point sets require decidable
+equality of the base fields (`[DecidableEq K]`, `[DecidableEq (R ⧸ v.asIdeal)]` in the public
+statements); the corresponding instances on the completion and its residue field appear only in
+private lemmas and are discharged with `classical` in the proofs of the public ones. -/
 
 section Transport
 
@@ -334,9 +336,9 @@ noncomputable def redHom : E.Point →+ (redCurve v W₀).Point :=
 @[simp] lemma coe_redHom : ⇑(redHom v hE) = red v hE := rfl
 
 include hE in
-/-- If the reduction at a good prime `v` of a torsion point is annihilated by `m`, then so is
-the point itself (hypotheses on the residue characteristic as in
-`eq_zero_of_isOfFinAddOrder_of_red_eq_zero`). -/
+/-- If the reduction at a good prime `v` of a torsion point is annihilated by `m`, then so is the
+point itself (hypotheses on the residue characteristic as in
+`WeierstrassCurve.Affine.eq_zero_of_isOfFinAddOrder_of_red_eq_zero`). -/
 lemma nsmul_eq_zero_of_red_nsmul_eq_zero {p : ℕ} (hp : p.Prime) (hpmem : (p : R) ∈ v.asIdeal)
     (hpram : (p : R) ∉ v.asIdeal ^ (p - 1)) {P : E.Point} (hP : IsOfFinAddOrder P) {m : ℕ}
     (h : m • red v hE P = 0) : m • P = 0 :=
@@ -344,8 +346,8 @@ lemma nsmul_eq_zero_of_red_nsmul_eq_zero {p : ℕ} (hp : p.Prime) (hpmem : (p : 
     (by simpa only [← coe_redHom v hE, map_nsmul] using h)
 
 include hE in
-/-- **Reduction preserves the order of a torsion point** (hypotheses on the residue
-characteristic as in `eq_zero_of_isOfFinAddOrder_of_red_eq_zero`). -/
+/-- **Reduction preserves the order of a torsion point** (hypotheses on the residue characteristic
+as in `WeierstrassCurve.Affine.eq_zero_of_isOfFinAddOrder_of_red_eq_zero`). -/
 lemma addOrderOf_red {p : ℕ} (hp : p.Prime) (hpmem : (p : R) ∈ v.asIdeal)
     (hpram : (p : R) ∉ v.asIdeal ^ (p - 1)) {P : E.Point} (hP : IsOfFinAddOrder P) :
     addOrderOf (red v hE P) = addOrderOf P := by
@@ -365,10 +367,10 @@ lemma addOrderOf_red {p : ℕ} (hp : p.Prime) (hpmem : (p : R) ∈ v.asIdeal)
 end
 
 include hE in
-/-- The order of a torsion point of `E(K)` divides the number of points of the reduction at a
-good prime `v` (hypotheses on the residue characteristic as in
-`eq_zero_of_isOfFinAddOrder_of_red_eq_zero`).  This is nontrivial only when the residue field
-is finite, which makes `Ẽ(R ⧸ v.asIdeal)` a finite group. -/
+/-- The order of a torsion point of `E(K)` divides the number of points of the reduction at a good
+prime `v` (hypotheses on the residue characteristic as in
+`WeierstrassCurve.Affine.eq_zero_of_isOfFinAddOrder_of_red_eq_zero`).  This is nontrivial only when
+the residue field is finite, which makes `Ẽ(R ⧸ v.asIdeal)` a finite group. -/
 lemma addOrderOf_dvd_natCard_red {p : ℕ} (hp : p.Prime) (hpmem : (p : R) ∈ v.asIdeal)
     (hpram : (p : R) ∉ v.asIdeal ^ (p - 1)) {P : E.Point} (hP : IsOfFinAddOrder P) :
     addOrderOf P ∣ Nat.card (redCurve v W₀).Point := by

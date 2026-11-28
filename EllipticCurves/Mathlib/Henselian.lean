@@ -13,8 +13,9 @@ public import Mathlib
 This file is vendored, with light adaptation, from the FLT project,
 https://github.com/ImperialCollegeLondon/FLT, files `FLT/HenselianLocalRing/{Stuff, Finite}.lean`,
 by Andrew Yang. It keeps the part of that development which this project uses; the results of
-`Finite.lean` on étale algebras over a Henselian local ring (lifting and uniqueness of maps with
-given residue-field map) are left out. The third file, `EtaleDecomposition.lean`, is in Mathlib
+`FLT/HenselianLocalRing/Finite.lean` on étale algebras over a Henselian local ring (lifting and
+uniqueness of maps with given residue-field map) are left out. The third file,
+`FLT/HenselianLocalRing/EtaleDecomposition.lean`, is in Mathlib
 (`Mathlib.RingTheory.Etale.QuasiFinite`).
 
 Main results (Stacks project, tag 04GH):

@@ -379,9 +379,9 @@ lemma modPowEtaleEquiv_mk_C_sub_X_apply (hsq : Squarefree f) {x : ℝ}
   rw [modPowEtaleEquiv_mk_apply, etaleEvalHom_mk_fst]
   simp only [eval_sub, eval_C, eval_X, sub_nonneg]
 
-/-- The `ℝ`-norm of an element of `ℝ[X]/f` is the product of its
-values at the real roots times the product of the `normSq` (nonnegative!) of its values at the
-upper roots — the product of the component norms under `etaleEquiv`. -/
+/-- The `ℝ`-norm of an element of `ℝ[X]/f` is the product of its values at the real roots times the
+product of the `normSq` (nonnegative!) of its values at the upper roots — the product of the
+component norms under `Polynomial.etaleEquiv`. -/
 lemma norm_etale [Fintype {x : ℝ // f.eval x = 0}]
     [Fintype {p : f.Factors // (p : ℝ[X]).natDegree = 2}] (hsq : Squarefree f) (a : AdjoinRoot f) :
     Algebra.norm ℝ a =

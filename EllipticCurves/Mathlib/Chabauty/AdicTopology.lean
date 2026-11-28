@@ -20,10 +20,10 @@ Consequences of `IsAdic I` for a topological ring: the topology is linear, and e
 of `I` are topologically nilpotent. These are the `IsAdic` counterparts of
 `Ideal.isLinearTopology` and `WithIdeal.isTopologicallyNilpotent_of_mem`.
 
-For a local ring whose topology is the adic topology of its maximal ideal, recorded as an
-instance `Fact (IsAdic (maximalIdeal R))` (the standing hypothesis of the `p`-adic kit under
-`EllipticCurves.Mathlib.Chabauty`), the linear and nonarchimedean structures become instances,
-and the maximal ideal is closed (`IsLocalRing.isClosed_maximalIdeal`).
+For a local ring whose topology is the adic topology of its maximal ideal, recorded as an instance
+`Fact (IsAdic (maximalIdeal R))` (the standing hypothesis of the `p`-adic kit under
+`EllipticCurves/Mathlib/Chabauty/`), the linear and nonarchimedean structures become instances, and
+the maximal ideal is closed (`IsLocalRing.isClosed_maximalIdeal`).
 
 A ring with the `I`-adic topology whose quotients `A ⧸ I ^ n` are finite is totally bounded
 (`IsAdic.totallyBounded_univ`).

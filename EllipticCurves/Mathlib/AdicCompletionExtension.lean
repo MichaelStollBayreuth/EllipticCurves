@@ -18,11 +18,11 @@ of `A`. This file provides
 
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension`: the induced continuous ring
   homomorphism `K_v →+* L_w` of adic completions, with
-  `valued_adicCompletionExtension`: the valuation of `L_w` restricted along it is the
-  valuation of `K_v` raised to the ramification index of `w` over `v`, and
-  `adicCompletionIntegersExtension`, its restriction `𝒪_v →+* 𝒪_w` to the rings of
-  integers, under which the maximal ideal contracts to the maximal ideal
-  (`comap_maximalIdeal_adicCompletionIntegersExtension`);
+  `IsDedekindDomain.HeightOneSpectrum.valued_adicCompletionExtension`: the valuation of `L_w`
+  restricted along it is the valuation of `K_v` raised to the ramification index of `w` over `v`,
+  and `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension`, its restriction
+  `𝒪_v →+* 𝒪_w` to the rings of integers, under which the maximal ideal contracts to the maximal
+  ideal (`IsDedekindDomain.HeightOneSpectrum.comap_maximalIdeal_adicCompletionIntegersExtension`);
 * `IsDedekindDomain.HeightOneSpectrum.valuation_maximalIdeal_adicCompletionIntegers`:
   the valuation associated to the height-one prime of the ring of integers `𝒪_v` (a discrete
   valuation ring) of a completion `K_v` is the valuation of the completion;
@@ -32,16 +32,17 @@ of `A`. This file provides
   `r : A` generates the power of `𝔪` given by the multiplicity of `v` in `(r)`; and
   `IsDedekindDomain.HeightOneSpectrum.residue_eq_residue_iff_valued_sub_le`: two integral
   elements of `K_v` have the same residue iff their difference has valuation at most `exp (-1)`;
-* `IsDedekindDomain.HeightOneSpectrum.henselianLocalRing_adicCompletionIntegers` (and the
-  instances leading up to it): the subspace topology on `𝒪_v` is the `𝔪`-adic topology
-  (`isAdic_maximalIdeal_adicCompletionIntegers`, via `mem_maximalIdeal_pow_iff`), `𝒪_v` is
-  complete, hence `𝔪`-adically complete, hence a Henselian local ring.
+* `IsDedekindDomain.HeightOneSpectrum.henselianLocalRing_adicCompletionIntegers` (and the instances
+  leading up to it): the subspace topology on `𝒪_v` is the `𝔪`-adic topology
+  (`IsDedekindDomain.HeightOneSpectrum.isAdic_maximalIdeal_adicCompletionIntegers`, via
+  `IsDedekindDomain.HeightOneSpectrum.mem_maximalIdeal_pow_iff`), `𝒪_v` is complete, hence
+  `𝔪`-adically complete, hence a Henselian local ring.
 
 The completion-extension material is adapted from the FLT project
 (https://github.com/ImperialCollegeLondon/FLT), file
-`FLT/DedekindDomain/Completion/BaseChange.lean` by Kevin Buzzard, Andrew Yang and
-Matthew Jasper, ported to build on Mathlib's `valuation_liesOver` and
-`uniformContinuous_algebraMap_liesOver`.
+`FLT/DedekindDomain/Completion/BaseChange.lean` by Kevin Buzzard, Andrew Yang and Matthew Jasper,
+ported to build on Mathlib's `IsDedekindDomain.HeightOneSpectrum.valuation_liesOver` and
+`IsDedekindDomain.HeightOneSpectrum.uniformContinuous_algebraMap_liesOver`.
 -/
 
 @[expose] public section
@@ -229,8 +230,8 @@ noncomputable def residueFieldEquivAdicCompletionIntegers :
       from rfl, Valuation.map_sub_swap]
     exact ha
 
-/-- `residueFieldEquivAdicCompletionIntegers` sends the class of `a : R` to the residue of the
-image of `a` in `𝒪_v`. -/
+/-- `IsDedekindDomain.HeightOneSpectrum.residueFieldEquivAdicCompletionIntegers` sends the class of
+`a : R` to the residue of the image of `a` in `𝒪_v`. -/
 @[simp] lemma residueFieldEquivAdicCompletionIntegers_mk (a : R) :
     v.residueFieldEquivAdicCompletionIntegers (K := K) (Ideal.Quotient.mk v.asIdeal a) =
       IsLocalRing.residue (v.adicCompletionIntegers K)
@@ -392,8 +393,8 @@ noncomputable def adicCompletionExtension : v.adicCompletion K →+* w.adicCompl
       (uniformContinuous_algebraMap_liesOver (K := K) (L := L) v w).continuous).comp
       (adicCompletion.equiv K v).toRingHom
 
-/-- The completion of `x : K_v` under `adicCompletionExtension` is the base change of its
-underlying element of the completion of `WithVal (v.valuation K)`. -/
+/-- The completion of `x : K_v` under `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension`
+is the base change of its underlying element of the completion of `WithVal (v.valuation K)`. -/
 lemma toCompletion_adicCompletionExtension (x : v.adicCompletion K) :
     (adicCompletionExtension K L v w x).toCompletion =
       UniformSpace.Completion.mapRingHom
@@ -419,9 +420,10 @@ lemma adicCompletionExtension_coe' (a : WithVal (v.valuation K)) :
       (a : (v.valuation K).Completion) from rfl, UniformSpace.Completion.mapRingHom_coe]
 
 open WithZeroTopology in
-/-- The valuation on `L_w` restricted along `K_v → L_w` is the valuation on `K_v` raised to
-the ramification index of `w` over `v`. Adapted from FLT's
-`valued_adicCompletionSemialgHom` (Buzzard, Yang, Jasper). -/
+/-- The valuation on `L_w` restricted along `K_v → L_w` is the valuation on `K_v` raised to the
+ramification index of `w` over `v`. Adapted from
+`IsDedekindDomain.HeightOneSpectrum.Extension.valued_adicCompletionSemialgHom` in the FLT project
+(Buzzard, Yang, Jasper). -/
 lemma valued_adicCompletionExtension (x : v.adicCompletion K) :
     Valued.v (adicCompletionExtension K L v w x) =
       Valued.v x ^ w.asIdeal.ramificationIdx R := by
@@ -449,7 +451,8 @@ lemma adicCompletionExtension_mem_adicCompletionIntegers (x : v.adicCompletionIn
   rw [mem_adicCompletionIntegers, valued_adicCompletionExtension]
   exact pow_le_one' x.prop _
 
-/-- The restriction of `adicCompletionExtension` to the rings of integers. -/
+/-- The restriction of `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension` to the rings of
+integers. -/
 noncomputable def adicCompletionIntegersExtension :
     v.adicCompletionIntegers K →+* w.adicCompletionIntegers L :=
   ((adicCompletionExtension K L v w).comp
