@@ -152,9 +152,9 @@ private lemma Valuation.map_cubic_deriv_eq_one (ha : v a ≤ 1) (hb : v b ≤ 1)
   let a' : v.integer := ⟨a, ha⟩
   let b' : v.integer := ⟨b, hb⟩
   let c' : v.integer := ⟨c, hc⟩
-  v.eq_one_of_mul_eq_one (v.map_cubic_deriv_le_one ha hb ht)
+  eq_one_of_one_le_mul_left (v.map_cubic_deriv_le_one ha hb ht)
     ((2 * a' ^ 2 - 6 * b') * t' ^ 2 + (2 * a' ^ 3 - 7 * a' * b' + 9 * c') * t' +
-      (a' ^ 2 * b' - 4 * b' ^ 2 + 3 * a' * c')).prop (hmul ▸ hδ)
+      (a' ^ 2 * b' - 4 * b' ^ 2 + 3 * a' * c')).prop (map_mul v _ _ ▸ (hmul ▸ hδ).ge)
 
 private lemma Valuation.map_cofactor_eq_one (ha : v a ≤ 1) (ht : v t ≤ 1) (hs : v s ≤ 1)
     (hlt : v (s - t) < 1) (hderiv : v (3 * t ^ 2 + 2 * a * t + b) = 1) :
@@ -228,9 +228,9 @@ private lemma Valuation.map_sub_add_cofactor_eq_one [NoZeroDivisors L] (ha : v a
       let a' : v.integer := ⟨a, ha⟩
       let s' : v.integer := ⟨s, hs1⟩
       (2 * s' + t' + a').prop
-    refine v.eq_one_of_mul_eq_one ((v.map_sub s t).trans (max_le hs1 ht1)) h2t ?_
-    rw [show (s - t) * (2 * s + t + a) = 3 * s ^ 2 + 2 * a * s + b by linear_combination -h0,
-      hderiv]
+    refine eq_one_of_one_le_mul_left ((v.map_sub s t).trans (max_le hs1 ht1)) h2t ?_
+    rw [← map_mul, show (s - t) * (2 * s + t + a) = 3 * s ^ 2 + 2 * a * s + b by
+      linear_combination -h0, hderiv]
 
 end Cubic
 

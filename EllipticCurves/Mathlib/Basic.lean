@@ -29,8 +29,6 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   leading term of a monic polynomial with integral coefficients, and integrality of its roots;
   `Valuation.map_sq_add_mul_add_of_one_lt` is the quadratic case, for any ring and a valuation
   with values in a monoid.
-  `Valuation.eq_one_of_mul_eq_one`: a factor of a unit is a unit, provided both factors are
-  integral.
 * `IsDedekindDomain.HeightOneSpectrum.finite_setOf_valuation_ne_one`,
   `IsDedekindDomain.HeightOneSpectrum.primesAbove` and its finiteness
   `IsDedekindDomain.HeightOneSpectrum.primesAbove_finite`, `IsDedekindDomain.selmerGroupAbove`,
@@ -332,15 +330,7 @@ theorem Valuation.map_sq_add_mul_add_of_one_lt {R Γ₀ : Type*} [Ring R]
   rw [v.map_add_eq_of_lt_left (h2 ▸ hb.trans_lt (one_lt_pow₀ ht two_ne_zero)), h2]
 
 variable {L Γ : Type*} [CommRing L] [LinearOrderedCommGroupWithZero Γ] (v : Valuation L Γ)
-  {t a b : L}
-
-/-- If a product of two integral elements is a unit, then each factor is a unit. -/
-lemma Valuation.eq_one_of_mul_eq_one (ha : v a ≤ 1) (hb : v b ≤ 1) (hab : v (a * b) = 1) :
-    v a = 1 := by
-  refine le_antisymm ha ?_
-  calc (1 : Γ) = v a * v b := by rw [← map_mul, hab]
-    _ ≤ v a * 1 := by gcongr
-    _ = v a := mul_one _
+  {t : L}
 
 /-- If `p` is monic with coefficients that are integral for the valuation `v` and `1 < v t`,
 then the value of `p` at `t` is dominated by the leading term: `v (p.eval t) = v t ^ p.natDegree`.
