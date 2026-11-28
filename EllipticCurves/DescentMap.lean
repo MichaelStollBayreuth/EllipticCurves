@@ -29,7 +29,7 @@ with kernel `2E(K)`. These are Steps 1–4 of the proof of the weak Mordell-Weil
   `WeierstrassCurve.Affine.μ : Multiplicative E(K) →* M`, the `x - T` map: `μ (x, y)` is the
   class of `x - T` if `f x ≠ 0`, and otherwise the class of `x - T + g(T)`, where
   `g = WeierstrassCurve.Affine.fCofactor x` is the quotient of `f` by `X - x`; its components in
-  `A ≅ K × K[T]/⟨g⟩` are `f'(x)` and `x - T` (the underlying plain map is
+  `A ≅ K × K[X]/⟨g⟩` are `f'(x)` and `x - T` (the underlying plain map is
   `WeierstrassCurve.Affine.μ₀`).
 
 ## Main statements
