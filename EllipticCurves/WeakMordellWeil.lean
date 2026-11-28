@@ -758,10 +758,9 @@ end
 
 The finiteness of the `2`-Selmer group of each field factor is
 `IsDedekindDomain.finite_selmerGroup` from `EllipticCurves.Mathlib.SelmerGroup`. It requires the
-class group
-of the factor's ring of integers to be finite and its unit group to be finitely generated;
-these are taken as hypotheses here (for `K` a number field they are the class number theorem
-and Dirichlet's unit theorem). The relevant set of primes, those above `S`, is finite by
+class group of the factor's ring of integers to be finite and its unit group to be finitely
+generated; these are taken as hypotheses here (for `K` a number field they are the class number
+theorem and Dirichlet's unit theorem). The relevant set of primes, those above `S`, is finite by
 `IsDedekindDomain.HeightOneSpectrum.finite_preimage_under` whenever `S` is. -/
 
 section Step7
