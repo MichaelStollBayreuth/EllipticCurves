@@ -26,7 +26,8 @@ Also provides `MvPowerSeries.continuous_subst'`: substitution is continuous for 
 product topologies, for any topologies on the coefficient rings for which `R` acts continuously
 on `S` — each coefficient of `subst a f` is a fixed finite linear combination of coefficients
 of `f`. (The prime distinguishes it from Mathlib's `MvPowerSeries.continuous_subst`, which
-assumes discrete uniformities.)
+assumes discrete uniformities.) The coefficient lemma `MvPowerSeries.coeff_single_mul_X` reads
+off the linear coefficients of a product `φ * X s`.
 -/
 
 @[expose] public section
@@ -54,6 +55,13 @@ theorem map_mvPolynomial_aeval {R τ A M : Type*} [CommSemiring R] [Fintype τ] 
 end Derivation
 
 namespace MvPowerSeries
+
+theorem coeff_single_mul_X {σ R : Type*} [Semiring R] [DecidableEq σ] (φ : MvPowerSeries σ R)
+    (s t : σ) : coeff (Finsupp.single t 1) (φ * X s) = if s = t then constantCoeff φ else 0 := by
+  rw [X_def, coeff_mul_monomial]
+  obtain rfl | h := eq_or_ne s t
+  · simp
+  · simp [Finsupp.single_le_iff, h]
 
 variable {σ R : Type*} [CommRing R]
 

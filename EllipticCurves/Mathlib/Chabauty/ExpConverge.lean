@@ -43,20 +43,6 @@ Blueprint node: `lem:exp-converge`.
 
 open MvPowerSeries Finset Filter
 
-namespace MvPowerSeries
-
-variable {σ R : Type*} [CommRing R] [Finite σ] {a : σ → MvPowerSeries σ R}
-
-/-- The compositional inverse satisfies the defining recursion `E = X - (a - X) ∘ E`. -/
-theorem invSubst_eq_sub (ha : ∀ i, 2 ≤ (a i - X i).order) (i : σ) :
-    invSubst a i = X i - subst (invSubst a) (a i - X i) := by
-  have h := subst_invSubst ha i
-  have hb : HasSubst (invSubst a) := hasSubst_invSubst ha
-  rw [show a i = X i + (a i - X i) by ring, subst_add hb, subst_X hb] at h
-  linear_combination h
-
-end MvPowerSeries
-
 namespace ChabautyColeman
 
 /-! ## The denominator-exponent bound `Dexp` -/
@@ -218,21 +204,6 @@ namespace FormalGroupLaw
 
 variable {O K : Type*} [CommRing O] [Field K] {ι : Type*} {f : O →+* K} {p : ℕ}
 
--- A product `∏ (b s)^{m s}` of series with zero constant coefficient vanishes in degree
--- `d` whenever `deg d < deg m` (its order is at least `deg m`).
-private lemma coeff_prod_pow_eq_zero_of_lt {b : ι → MvPowerSeries ι K}
-    (hb0 : ∀ s, constantCoeff (b s) = 0) {m d : ι →₀ ℕ} (hmd : d.degree < m.degree) :
-    coeff d (m.prod fun s a ↦ b s ^ a) = 0 := by
-  apply coeff_of_lt_order
-  have horder : (m.degree : ℕ∞) ≤ (m.prod fun s a ↦ b s ^ a).order := by
-    rw [Finsupp.prod]
-    calc (m.degree : ℕ∞) = ∑ s ∈ m.support, (m s : ℕ∞) := by
-          rw [Finsupp.degree_apply, Nat.cast_sum]
-      _ ≤ ∑ s ∈ m.support, (b s ^ m s).order :=
-          Finset.sum_le_sum fun s _ ↦ le_order_pow_of_constantCoeff_eq_zero _ (hb0 s)
-      _ ≤ (∏ s ∈ m.support, b s ^ m s).order := le_order_prod _ _
-  exact (mod_cast hmd : (d.degree : ℕ∞) < m.degree).trans_le horder
-
 section
 variable [IsLocalRing O] [Fintype ι] [DecidableEq ι]
 
@@ -305,7 +276,8 @@ theorem exp_bounded (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O) (hfp : f
     · rw [coeff_of_lt_order ((mod_cast hm : (m.degree : ℕ∞) < 2).trans_le (ha i)), zero_smul]
       exact .zero _
     rcases lt_or_ge d.degree m.degree with hmd | hmd
-    · rw [coeff_prod_pow_eq_zero_of_lt (constantCoeff_invSubst ha) hmd, smul_zero]
+    · rw [coeff_of_lt_order <| (mod_cast hmd : (d.degree : ℕ∞) < m.degree).trans_le <|
+        le_order_finsuppProd_pow_of_constantCoeff_eq_zero (constantCoeff_invSubst ha) m, smul_zero]
       exact .zero _
     rw [smul_eq_mul, map_sub]
     refine (((log_coeff_level hp hpmem hfp Φ i m (by lia)).sub (.coeff_X ..)).mul

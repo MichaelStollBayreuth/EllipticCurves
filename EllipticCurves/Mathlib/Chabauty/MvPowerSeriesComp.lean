@@ -40,6 +40,21 @@ The last part records the injectivity of base change along an injective ring hom
 
 namespace MvPowerSeries
 
+section Order
+
+variable {σ R : Type*} [CommSemiring R]
+
+/-- A product `∏ (b s)^{m s}` of series without constant terms has order at least `m.degree`;
+the `Finsupp.prod` form of `MvPowerSeries.le_order_pow_of_constantCoeff_eq_zero`. -/
+theorem le_order_finsuppProd_pow_of_constantCoeff_eq_zero {τ : Type*}
+    {b : τ → MvPowerSeries σ R} (hb0 : ∀ s, constantCoeff (b s) = 0) (m : τ →₀ ℕ) :
+    (m.degree : ℕ∞) ≤ (m.prod fun s e ↦ b s ^ e).order := by
+  rw [Finsupp.prod, Finsupp.degree_apply, Nat.cast_sum]
+  exact (Finset.sum_le_sum fun s _ ↦ le_order_pow_of_constantCoeff_eq_zero _ (hb0 s)).trans
+    (le_order_prod _ _)
+
+end Order
+
 section Composition
 
 variable {σ R : Type*} [CommRing R] {a E F : σ → MvPowerSeries σ R}
@@ -210,6 +225,13 @@ theorem subst_invSubst (i : σ) : subst (invSubst a) (a i) = X i := by
     coeff_iterInv_eq_invSubst ha i d (by lia),
     coeff_iterInv_eq_invSubst ha i d (by lia)]
   abel
+
+/-- The compositional inverse satisfies the defining recursion `E = X - (a - X) ∘ E`. -/
+theorem invSubst_eq_sub (i : σ) : invSubst a i = X i - subst (invSubst a) (a i - X i) := by
+  have h := subst_invSubst ha i
+  rw [show a i = X i + (a i - X i) by ring, subst_add (hasSubst_invSubst ha),
+    subst_X (hasSubst_invSubst ha)] at h
+  linear_combination h
 
 /-- Each iterate `MvPowerSeries.iterInv a k i` differs from `X i` by a series of order at least
 `2`, since the corrections are substitutions into `a i - X i`. -/

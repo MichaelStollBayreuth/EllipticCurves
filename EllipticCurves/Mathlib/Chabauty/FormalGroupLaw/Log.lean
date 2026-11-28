@@ -88,14 +88,6 @@ noncomputable def log (i : ι) : MvPowerSeries ι K :=
 theorem constantCoeff_log (i : ι) : constantCoeff (Φ.log i) = 0 :=
   constantCoeff_eulerAntideriv _
 
-theorem _root_.MvPowerSeries.coeff_single_mul_X {σ R : Type*} [Semiring R] [DecidableEq σ]
-    (φ : MvPowerSeries σ R) (s t : σ) :
-    coeff (Finsupp.single t 1) (φ * X s) = if s = t then constantCoeff φ else 0 := by
-  rw [X_def, coeff_mul_monomial]
-  obtain rfl | h := eq_or_ne s t
-  · simp
-  · simp [Finsupp.single_le_iff, h]
-
 /-- The linear term of the logarithm is `X i`. -/
 theorem coeff_single_log (i j : ι) :
     MvPowerSeries.coeff (Finsupp.single j 1) (Φ.log i) = if i = j then 1 else 0 := by
