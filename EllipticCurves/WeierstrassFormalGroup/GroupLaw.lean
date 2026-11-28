@@ -350,22 +350,6 @@ private lemma thetaPoint_add (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
     (chord_point_nonsingular _ (W.rho_weierstrass h₂) hw₂ hΔ)
   exact hadd.trans (W.thetaPoint_addSeries_eq_some hΔ h₁ h₂ hF hF0 h₃).symm
 
-/-- The point `(q / w, -1 / w)` changes sign when `(q, w)` is replaced by `(-q s, -w s)`, where
-`s` is the inverse of `1 - a₁ q - a₃ w`: this is the inverse of the formal group in the
-coordinates `z = -x / y`, `w = -1 / y`. -/
-lemma chord_point_neg {F : Type*} [Field F] {WF : Affine F} {q w q' w' s : F}
-    (hs : (1 - WF.a₁ * q - WF.a₃ * w) * s = 1) (hw0 : w ≠ 0)
-    (hq' : q' = -(q * s)) (hw' : w' = -(w * s)) (h : WF.Nonsingular (q / w) (-1 / w))
-    (h' : WF.Nonsingular (q' / w') (-1 / w')) :
-    Affine.Point.some _ _ h' = -Affine.Point.some _ _ h := by
-  subst hq' hw'
-  have hs0 : s ≠ 0 := right_ne_zero_of_mul_eq_one hs
-  simp only [Affine.Point.neg_some, Affine.Point.some.injEq, Affine.negY]
-  constructor
-  · field
-  · field_simp
-    linear_combination -hs
-
 /-- The parametrized point of `ι ∘ q` is the negative of the parametrized point of `q`. -/
 private lemma thetaPoint_neg (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
     {q : MvPowerSeries σ' O} (hq : MvPowerSeries.constantCoeff q = 0) (hq0 : q ≠ 0)
@@ -374,7 +358,7 @@ private lemma thetaPoint_neg (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
     (hi0 : MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries ≠ 0) :
     W.thetaPoint hΔ hi hi0 = -W.thetaPoint hΔ hq hq0 := by
   have hu := W.single_u_eq hq ▸ W.single_u_mul hq
-  exact chord_point_neg (by simpa [fracCurve] using congr(algebraMap _ KK $hu))
+  exact chord_point_neg _ (by simpa [fracCurve] using congr(algebraMap _ KK $hu))
     (W.algebraMap_subst_wSeries_ne_zero hq hq0)
     (by simpa using congr(algebraMap _ KK $(W.single_iota_eq hq)))
     (by simpa using congr(algebraMap _ KK $(W.single_wIota hq))) _ _

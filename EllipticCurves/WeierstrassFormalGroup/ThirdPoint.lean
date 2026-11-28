@@ -105,6 +105,22 @@ lemma chord_point_nonsingular {q w : F}
   field_simp
   linear_combination hw
 
+/-- The point `(q / w, -1 / w)` changes sign when `(q, w)` is replaced by `(-q s, -w s)`, where
+`s` is the inverse of `1 - a₁ q - a₃ w`: this is the inverse of the formal group in the
+coordinates `z = -x / y`, `w = -1 / y`. -/
+lemma chord_point_neg {q w q' w' s : F} (hs : (1 - WF.a₁ * q - WF.a₃ * w) * s = 1)
+    (hw0 : w ≠ 0) (hq' : q' = -(q * s)) (hw' : w' = -(w * s))
+    (h : WF.toAffine.Nonsingular (q / w) (-1 / w))
+    (h' : WF.toAffine.Nonsingular (q' / w') (-1 / w')) :
+    Affine.Point.some _ _ h' = -Affine.Point.some _ _ h := by
+  subst hq' hw'
+  have hs0 : s ≠ 0 := right_ne_zero_of_mul_eq_one hs
+  simp only [Affine.Point.neg_some, Affine.Point.some.injEq, Affine.negY]
+  constructor
+  · field
+  · field_simp
+    linear_combination -hs
+
 variable [DecidableEq F]
 
 private lemma chord_addX_addY {q₁ q₂ w₁ w₂ Λ N T₃ wT : F}
