@@ -67,7 +67,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Al
 the residue field `R ⧸ v.asIdeal`: the base change of `W₀` along
 `algebraMap R (R ⧸ v.asIdeal) = Ideal.Quotient.mk v.asIdeal`.  *Good reduction* of `W₀` at `v`
 is the instance hypothesis `[(redCurve v W₀).IsElliptic]`. -/
-noncomputable abbrev redCurve (W₀ : WeierstrassCurve R) : Affine (R ⧸ v.asIdeal) :=
+abbrev redCurve (W₀ : WeierstrassCurve R) : Affine (R ⧸ v.asIdeal) :=
   ((W₀.toAffine⁄(R ⧸ v.asIdeal)) : WeierstrassCurve _).toAffine
 
 /-! ### The reduction map, defined over `K`
