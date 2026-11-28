@@ -13,9 +13,9 @@ public import Mathlib
 General-purpose results on number fields, developed for the Mordell-Weil theorem and the rank
 example, that look like candidates for Mathlib.
 
-* `isIntegralClosure_int_integralClosure`, `NumberField.finite_classGroup_integralClosure` and
-  `NumberField.fg_units_integralClosure`: the class number theorem and the finite generation of
-  the unit group for the integral closure of `𝓞 K` in a finite extension of a number field `K`;
+* `NumberField.finite_classGroup_integralClosure` and `NumberField.fg_units_integralClosure`: the
+  class number theorem and the finite generation of the unit group for the integral closure of
+  `𝓞 K` in a finite extension of a number field `K`;
   `NumberField.subsingleton_classGroup_integralClosure` and
   `NumberField.finrank_additive_units_integralClosure` transport triviality of the class
   group and the unit rank from `𝓞 L`.
@@ -34,9 +34,9 @@ example, that look like candidates for Mathlib.
 /-!
 ### Rings of integers in finite extensions of number fields
 
-The integral closure of `𝓞 K` in a finite extension `L` of a number field `K` is (isomorphic to)
-the ring of integers of `L`; consequently the class number theorem and (the finite-generation
-part of) Dirichlet's unit theorem apply to it.
+The integral closure of `𝓞 K` in a finite extension `L` of a number field `K` is isomorphic to
+the ring of integers of `L` (`NumberField.RingOfIntegers.algEquiv`); consequently the class number
+theorem and (the finite-generation part of) Dirichlet's unit theorem apply to it.
 -/
 
 section NumberField
@@ -48,24 +48,14 @@ variable (K L : Type*) [Field K] [Field L] [Algebra K L]
 instance Rat.instIsPrincipalIdealRingRingOfIntegers : IsPrincipalIdealRing (𝓞 ℚ) :=
   .of_surjective (Rat.ringOfIntegersEquiv.symm : ℤ ≃+* 𝓞 ℚ) Rat.ringOfIntegersEquiv.symm.surjective
 
-/-- The integral closure of `𝓞 K` in an extension `L` of `K` is the integral closure of `ℤ`
-in `L`. -/
-theorem isIntegralClosure_int_integralClosure :
-    IsIntegralClosure (integralClosure (𝓞 K) L) ℤ L :=
-  ⟨Subtype.val_injective, fun {x} ↦ ⟨fun hx ↦ ⟨⟨x, IsIntegral.tower_top (A := 𝓞 K) hx⟩, rfl⟩,
-    fun ⟨y, hy⟩ ↦ hy ▸ isIntegral_trans (R := ℤ) _ y.prop⟩⟩
-
 variable [NumberField K] [FiniteDimensional K L]
 
 /-- The **class number theorem** for the integral closure of `𝓞 K` in a finite extension `L`
 of the number field `K`: its class group is finite. -/
 theorem NumberField.finite_classGroup_integralClosure :
-    Finite (ClassGroup (integralClosure (𝓞 K) L)) := by
+    Finite (ClassGroup (integralClosure (𝓞 K) L)) :=
   have : NumberField L := .of_module_finite K L
-  have := isIntegralClosure_int_integralClosure K L
-  have := ClassGroup.fintypeOfAdmissibleOfFinite ℚ L
-    (S := integralClosure (𝓞 K) L) AbsoluteValue.absIsAdmissible
-  exact Finite.of_fintype _
+  .of_equiv _ (ClassGroup.mulEquiv (RingOfIntegers.algEquiv K L _).toRingEquiv).toEquiv
 
 /-- **Dirichlet's unit theorem** (finite generation) for the integral closure of `𝓞 K` in a
 finite extension `L` of the number field `K`: its unit group is finitely generated. -/
