@@ -328,8 +328,8 @@ namespace AdjoinRoot
 variable {R : Type*} [CommRing R] {g : R[X]} {n : ℕ}
 
 @[simp]
-lemma mk_modByMonic (hg : g.Monic) (q : R[X]) : mk g (q %ₘ g) = mk g q := by
-  simpa using mk_leftInverse hg (mk g q)
+lemma mk_modByMonic (q : R[X]) : mk g (q %ₘ g) = mk g q :=
+  mk_eq_mk.mpr (dvd_modByMonic_sub q g)
 
 lemma exists_degree_lt_mk_eq [Nontrivial R] (hg : g.Monic) (a : AdjoinRoot g) :
     ∃ p, p.degree < g.degree ∧ mk g p = a := by
@@ -353,7 +353,7 @@ noncomputable def degreeLTEquiv [Nontrivial R] (hg : g.Monic) :
       exact Subtype.ext ((mk_eq_mk_iff_of_degree_lt hg hq hq').mp h)
     · intro a
       obtain ⟨q, rfl⟩ := mk_surjective a
-      exact ⟨⟨q %ₘ g, modByMonic_mem_degreeLT hg q⟩, mk_modByMonic hg q⟩
+      exact ⟨⟨q %ₘ g, modByMonic_mem_degreeLT hg q⟩, mk_modByMonic q⟩
 
 @[simp]
 lemma degreeLTEquiv_apply [Nontrivial R] (hg : g.Monic)
@@ -372,7 +372,7 @@ lemma norm_mk_eq_det_mulModByMonic [Nontrivial R] (hg : g.Monic) (p : R[X]) :
   simp only [comp_apply, LinearEquiv.coe_toLinearMap, symm_apply_apply]
   simp only [degreeLTEquiv_apply, mulModByMonic_apply_coe, Algebra.coe_lmul_eq_mul,
     mul_apply']
-  rw [mk_modByMonic hg, map_mul]
+  rw [mk_modByMonic, map_mul]
 
 /-- The norm of `AdjoinRoot.mk g p` over the base ring, for `g` monic, is the resultant of `g`
 and `p`. Equivalently, it is the product of the values of `p` at the roots of `g`. -/
