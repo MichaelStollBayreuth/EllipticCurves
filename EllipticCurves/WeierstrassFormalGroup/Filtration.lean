@@ -235,13 +235,13 @@ private lemma add_param_ne_zero {z w : W₀.formalGroupLaw.Points}
   rw [formalPoint_negPoint hW]
   exact eq_neg_of_add_eq_zero_right hc.symm
 
-/-- On a point `(x, y)` of the kernel of reduction with parameter `z`, the bound
-`exp (2 * (n + 1)) ≤ v(x)` on the pole of `x` says exactly that `z` lies in `𝔪^(n+1)`. -/
-theorem exp_le_valued_iff_mem_pow_of_formalPoint_eq_some {z : W₀.formalGroupLaw.Points}
+/-- On a point `(x, y)` of the kernel of reduction with parameter `z`, the parameter lies in
+`𝔪^(n+1)` exactly when `x` has a pole of order at least `2(n + 1)`. -/
+theorem mem_pow_iff_exp_le_valued_of_formalPoint_eq_some {z : W₀.formalGroupLaw.Points}
     {x y : v.adicCompletion K} {h : W.Nonsingular x y} (hz : formalPoint hW z = .some x y h)
-    (n : ℕ) : exp (2 * (n + 1) : ℤ) ≤ Valued.v x ↔
-      (z () : v.adicCompletionIntegers K) ∈
-        maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) := by
+    (n : ℕ) :
+    (z () : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) ↔
+      exp (2 * (n + 1) : ℤ) ≤ Valued.v x := by
   have h0 : (z () : v.adicCompletionIntegers K) ≠ 0 := fun h0 ↦
     Point.some_ne_zero h (hz.symm.trans (formalPoint_of_param_eq_zero hW h0))
   rw [formalPoint_of_param_ne_zero hW h0, Point.some.injEq] at hz
@@ -315,12 +315,12 @@ def filtration (hW : W₀.map (algebraMap (v.adicCompletionIntegers K)
       obtain ⟨z, hz⟩ := exists_formalPoint_eq_some hW h₁ ((exp_le_exp.mpr (by lia)).trans hP)
       obtain ⟨z', hz'⟩ := exists_formalPoint_eq_some hW h₂ ((exp_le_exp.mpr (by lia)).trans hQ)
       have hm := add_param_mem_pow
-        ((exp_le_valued_iff_mem_pow_of_formalPoint_eq_some hW hz n).mp hP)
-        ((exp_le_valued_iff_mem_pow_of_formalPoint_eq_some hW hz' n).mp hQ)
+        ((mem_pow_iff_exp_le_valued_of_formalPoint_eq_some hW hz n).mpr hP)
+        ((mem_pow_iff_exp_le_valued_of_formalPoint_eq_some hW hz' n).mpr hQ)
       rw [← hz, ← hz', ← formalPoint_add hW]
       rcases he : formalPoint hW (z + z') with _ | ⟨x, y, h⟩
       · trivial
-      · exact (exp_le_valued_iff_mem_pow_of_formalPoint_eq_some hW he n).mpr hm
+      · exact (mem_pow_iff_exp_le_valued_of_formalPoint_eq_some hW he n).mp hm
 
 variable {hW : W₀.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) = W}
   {n : ℕ}
@@ -589,8 +589,8 @@ variable [Finite (R ⧸ v.asIdeal)]
 /-- Each filtration step has finite index in the previous one: the parameter map modulo
 `𝔪^(k+2)` is additive on the `k`-th step (the formal group law is `t₁ + t₂` to first
 order) with kernel the next step, and it takes values in a finite quotient. -/
-private lemma relIndex_filtration_succ_ne_zero (k : ℕ) :
-    (filtration hW (k + 1)).relIndex (filtration hW k) ≠ 0 := by
+private lemma isFiniteRelIndex_filtration_succ (k : ℕ) :
+    (filtration hW (k + 1)).IsFiniteRelIndex (filtration hW k) := by
   obtain ⟨θ, hθ⟩ := exists_points_equiv_filtration (hW := hW)
   let par : filtration hW k →+ W₀.formalGroupLaw.Points :=
     θ.symm.toAddMonoidHom.comp (AddSubgroup.inclusion (filtration_anti (Nat.zero_le k)))
@@ -609,8 +609,8 @@ private lemma relIndex_filtration_succ_ne_zero (k : ℕ) :
     ext P
     rw [AddMonoidHom.mem_ker, AddSubgroup.mem_addSubgroupOf, AddMonoidHom.mk'_apply,
       Ideal.Quotient.eq_zero_iff_mem, hθ _ (k + 1), hθpar]
-  rw [AddSubgroup.relIndex, ← hker]
-  exact AddSubgroup.FiniteIndex.index_ne_zero
+  rw [AddSubgroup.isFiniteRelIndex_iff_finiteIndex, ← hker]
+  infer_instance
 
 open Topology in
 /-- If every point `x` of a compact set `s` has a witness `a` for which `r y a` holds for all `y`
@@ -669,16 +669,14 @@ theorem filtration_zero_finiteIndex (hW : W₀.map (algebraMap (v.adicCompletion
 
 /-- Each step of the valuation filtration on the points of an elliptic curve over `K_v` has
 finite index, by induction: each step has finite index in the previous one
-(`relIndex_filtration_succ_ne_zero`), and the `0`-th step has finite index in `E(K_v)`. -/
+(`isFiniteRelIndex_filtration_succ`), and the `0`-th step has finite index in `E(K_v)`. -/
 theorem filtration_finiteIndex (hW : W₀.map (algebraMap (v.adicCompletionIntegers K)
     (v.adicCompletion K)) = W) (n : ℕ) : (filtration hW n).FiniteIndex := by
   induction n with
   | zero => exact filtration_zero_finiteIndex hW
   | succ k ih =>
-    have h1 : (filtration hW (k + 1)).index ≠ 0 := by
-      rw [← AddSubgroup.relIndex_mul_index (filtration_anti (hW := hW) (Nat.le_succ k))]
-      exact Nat.mul_ne_zero (relIndex_filtration_succ_ne_zero k) ih.index_ne_zero
-    exact ⟨h1⟩
+    exact AddSubgroup.isFiniteRelIndex_top_iff.mp <| (isFiniteRelIndex_filtration_succ k).trans
+      AddSubgroup.isFiniteRelIndex_of_finiteIndex
 
 /-- Some step of the valuation filtration on the points of an elliptic curve over `K_v` is
 isomorphic to the additive group of `𝒪_v`: for `𝔪^k` past the ramification of the residue
