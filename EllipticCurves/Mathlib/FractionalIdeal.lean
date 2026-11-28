@@ -340,7 +340,7 @@ variable {R K} in
 
 /-- The `n`-th root homomorphism is a genuine `n`-th root. -/
 lemma nthRootHom_pow (n : ℕ) (I : nDivisible R K n) :
-    (nthRootHom R K n I) ^ n = (I : (FractionalIdeal R⁰ K)ˣ) :=
+    nthRootHom R K n I ^ n = (I : (FractionalIdeal R⁰ K)ˣ) :=
   count_injective fun v ↦ by
     rw [Units.val_pow_eq_pow_val, count_pow, nthRootHom_apply, count_nthRootFun,
       Int.mul_ediv_cancel' (I.prop v)]

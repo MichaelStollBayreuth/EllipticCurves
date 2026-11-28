@@ -428,8 +428,7 @@ lemma extendedHom_surjective :
     Function.Surjective (ClassGroup.extendedHom R (S.integer K)) := by
   intro c
   obtain ⟨I, rfl⟩ := ClassGroup.mk0_surjective c
-  have hI : (I : Ideal (S.integer K)) ≠ ⊥ := by
-    have := I.prop; rwa [mem_nonZeroDivisors_iff_ne_zero] at this
+  have hI : (I : Ideal (S.integer K)) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.prop
   refine ⟨ClassGroup.mk0 ⟨(I : Ideal (S.integer K)).comap (algebraMap R (S.integer K)),
     mem_nonZeroDivisors_iff_ne_zero.mpr (comap_ne_bot K S hI)⟩, ?_⟩
   rw [ClassGroup.extendedHom_mk0]

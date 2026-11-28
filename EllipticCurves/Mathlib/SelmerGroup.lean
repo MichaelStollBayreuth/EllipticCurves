@@ -204,9 +204,8 @@ open AddSubgroup in
 passing to a subgroup of finite index. -/
 theorem AddSubgroup.index_range_nsmul_mul_card_ker {G : Type*} [AddCommGroup G]
     (U : AddSubgroup G) [U.FiniteIndex] (n : ℕ) :
-    (nsmulAddMonoidHom (α := G) n).range.index *
-        Nat.card ((nsmulAddMonoidHom (α := U) n)).ker =
-      Nat.card ((nsmulAddMonoidHom (α := G) n)).ker *
+    (nsmulAddMonoidHom (α := G) n).range.index * Nat.card (nsmulAddMonoidHom (α := U) n).ker =
+      Nat.card (nsmulAddMonoidHom (α := G) n).ker *
         (nsmulAddMonoidHom (α := U) n).range.index := by
   set φG := nsmulAddMonoidHom (α := G) n
   set φU := nsmulAddMonoidHom (α := U) n
@@ -506,7 +505,7 @@ lemma _root_.FractionalIdeal.count_spanSingleton_algebraMap_of_pow_eq_span
 standard basis vector at `v` (a generator of a principal power of `v`). -/
 lemma exists_sUnit_valuation_single (v : S) :
     ∃ (x : S.unit K) (n : ℤ), n ≠ 0 ∧ sUnitValuation K S x v = Multiplicative.ofAdd n ∧
-      ∀ w : S, w ≠ v → sUnitValuation K S x w = 1 := by
+      ∀ w ≠ v, sUnitValuation K S x w = 1 := by
   classical
   obtain ⟨h, π, hpos, hπ0, hπ⟩ := (v : HeightOneSpectrum R).exists_pow_eq_span
   have hπK : algebraMap R K π ≠ 0 := IsFractionRing.to_map_eq_zero_iff.not.mpr hπ0
