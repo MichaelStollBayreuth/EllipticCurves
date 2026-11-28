@@ -58,12 +58,12 @@ instance {R R' S : Type*} [CommSemiring R] [CommSemiring R'] [Semiring S] [Algeb
     {e : S} (he : IsIdempotentElem e) : IsScalarTower R R' he.Corner :=
   .of_algebraMap_eq fun _ ↦ Subtype.ext (IsScalarTower.algebraMap_smul _ _ _).symm
 
-lemma IsIdempotentElem.toCorner_surjective
+lemma IsIdempotentElem.algebraMap_corner_surjective
     {R : Type*} [CommSemiring R] {e : R} (he : IsIdempotentElem e) :
     Function.Surjective (algebraMap R he.Corner) :=
   fun x ↦ ⟨x.val, Subtype.ext ((Subsemigroup.mem_corner_iff he).mp x.prop).2⟩
 
-lemma IsIdempotentElem.ker_toCorner
+lemma IsIdempotentElem.ker_algebraMap_corner
     {R : Type*} [CommRing R] {e : R} (he : IsIdempotentElem e) :
     RingHom.ker (algebraMap R he.Corner) = Ideal.span {1 - e} := by
   apply le_antisymm
@@ -73,10 +73,10 @@ lemma IsIdempotentElem.ker_toCorner
   · simpa [Ideal.span_le, sub_eq_zero, -FaithfulSMul.ker_algebraMap_eq_bot] using!
       Subtype.ext he.eq.symm
 
-lemma IsIdempotentElem.ker_toCorner_le_of_notMem {S : Type*} [CommRing S] {e : S}
+lemma IsIdempotentElem.ker_algebraMap_corner_le_of_notMem {S : Type*} [CommRing S] {e : S}
     (he : IsIdempotentElem e) {P : Ideal S} [P.IsPrime] (heP : e ∉ P) :
     RingHom.ker (algebraMap S he.Corner) ≤ P := by
-  rw [he.ker_toCorner, Ideal.span_singleton_le_iff_mem]
+  rw [he.ker_algebraMap_corner, Ideal.span_singleton_le_iff_mem]
   exact (‹P.IsPrime›.mem_or_mem (by simp [mul_sub, he.eq])).resolve_left heP
 
 /-- The corner `e R e` of a commutative ring at an idempotent `e` is local when some prime `Q`
@@ -85,15 +85,15 @@ omits `e` and every maximal ideal omitting `e` equals `Q`: the corner is isomorp
 theorem IsIdempotentElem.isLocalRing_corner {R : Type*} [CommRing R] {e : R}
     (he : IsIdempotentElem e) {Q : Ideal R} [Q.IsPrime] (heQ : e ∉ Q)
     (h : ∀ M : Ideal R, M.IsMaximal → e ∉ M → M = Q) : IsLocalRing he.Corner := by
-  have hker := he.ker_toCorner_le_of_notMem heQ
-  have h1e : 1 - e ∈ Q := hker (he.ker_toCorner ▸ Ideal.mem_span_singleton_self _)
+  have hker := he.ker_algebraMap_corner_le_of_notMem heQ
+  have h1e : 1 - e ∈ Q := hker (he.ker_algebraMap_corner ▸ Ideal.mem_span_singleton_self _)
   obtain ⟨M, hM, hQM⟩ := Q.exists_le_maximal Ideal.IsPrime.ne_top'
   have hQ : Q.IsMaximal := h M hM (fun heM ↦ hM.ne_top
     ((Ideal.eq_top_iff_one _).mpr (by simpa using add_mem heM (hQM h1e)))) ▸ hM
-  refine .of_unique_max_ideal ⟨_, hQ.map_of_surjective_of_ker_le he.toCorner_surjective hker,
-    fun Q' hQ' ↦ ?_⟩
-  have := Ideal.comap_isMaximal_of_surjective _ he.toCorner_surjective (K := Q')
-  rw [← Ideal.map_comap_of_surjective _ he.toCorner_surjective Q', h _ this ?_]
+  refine .of_unique_max_ideal
+    ⟨_, hQ.map_of_surjective_of_ker_le he.algebraMap_corner_surjective hker, fun Q' hQ' ↦ ?_⟩
+  have := Ideal.comap_isMaximal_of_surjective _ he.algebraMap_corner_surjective (K := Q')
+  rw [← Ideal.map_comap_of_surjective _ he.algebraMap_corner_surjective Q', h _ this ?_]
   have h1 : algebraMap R he.Corner e = 1 := Subtype.ext he.eq
   simpa [h1] using Q'.one_notMem
 
@@ -108,7 +108,7 @@ instance IsIdempotentElem.Corner.projective {A S : Type*} [CommSemiring A] [Comm
 instance IsIdempotentElem.Corner.finite {A S : Type*} [CommSemiring A] [CommSemiring S]
     [Algebra A S] [Module.Finite A S] {e : S} (he : IsIdempotentElem e) :
     Module.Finite A he.Corner :=
-  .of_surjective (IsScalarTower.toAlgHom A S _).toLinearMap he.toCorner_surjective
+  .of_surjective (IsScalarTower.toAlgHom A S _).toLinearMap he.algebraMap_corner_surjective
 
 /-! ### Auxiliary lemmas -/
 
@@ -316,8 +316,8 @@ private theorem IsIdempotentElem.one_tmul_algebraMap_root_eq
   all_goals rw [aeval_map_algebraMap, Polynomial.aeval_one_tmul, aeval_algebraMap_apply,
     AdjoinRoot.aeval_eq]
   · simp
-  · exact ((IsLocalRing.isUnit_map_iff_notMem he.toCorner_surjective
-      (he.ker_toCorner_le_of_notMem (P := RingHom.ker φ) ha₀'')).mpr
+  · exact ((IsLocalRing.isUnit_map_iff_notMem he.algebraMap_corner_surjective
+      (he.ker_algebraMap_corner_le_of_notMem (P := RingHom.ker φ) ha₀'')).mpr
       (by simpa [φ] using hga₀)).map Algebra.TensorProduct.includeRight
 
 /-- A finite local algebra over a Henselian local ring is Henselian (Stacks project, tag 04GH). -/
@@ -334,7 +334,7 @@ lemma HenselianLocalRing.of_finite {A : Type*} [CommRing A] [Algebra R A] [Modul
   obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := .univ)
     (f := fun i ↦ φ (e i)) (by simp [← map_sum, he.complete])
   exact IsLocalRing.exists_isRoot_sub_mem_maximalIdeal_of_surjective
-    (φ := IsScalarTower.toAlgHom _ _ _) (he.idem i).toCorner_surjective
+    (φ := IsScalarTower.toAlgHom _ _ _) (he.idem i).algebraMap_corner_surjective
     ((he.idem i).one_tmul_algebraMap_root_eq f a₀ ha₀ ha₀' hi)
 
 end
