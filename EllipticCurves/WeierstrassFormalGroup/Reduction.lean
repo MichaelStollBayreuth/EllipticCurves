@@ -53,7 +53,8 @@ theorem residue_eq_residue_iff_valued_sub_le {a b : v.adicCompletion K} (ha : Va
     (hb : Valued.v b ≤ 1) :
     residue (v.adicCompletionIntegers K) ⟨a, ha⟩ = residue (v.adicCompletionIntegers K) ⟨b, hb⟩ ↔
       Valued.v (a - b) ≤ exp (-1 : ℤ) := by
-  rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, WeierstrassCurve.Affine.mem_maximalIdeal_iff]
+  rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← pow_one (maximalIdeal _),
+    mem_maximalIdeal_pow_iff]
   rfl
 
 end IsDedekindDomain.HeightOneSpectrum
