@@ -191,8 +191,9 @@ private noncomputable def mvWStepAt (q v : MvPowerSeries σ O) : MvPowerSeries �
     MvPowerSeries.C W.a₃ * v ^ 2 + MvPowerSeries.C W.a₄ * q * v ^ 2 +
     MvPowerSeries.C W.a₆ * v ^ 3
 
-private lemma mvWStepAt_contract {q u v : MvPowerSeries σ O} (hq : constantCoeff q = 0)
-    (hu : constantCoeff u = 0) (hv : constantCoeff v = 0) {k : ℕ∞} (h : k ≤ (u - v).order) :
+private lemma add_one_le_order_mvWStepAt_sub_mvWStepAt {q u v : MvPowerSeries σ O}
+    (hq : constantCoeff q = 0) (hu : constantCoeff u = 0) (hv : constantCoeff v = 0) {k : ℕ∞}
+    (h : k ≤ (u - v).order) :
     k + 1 ≤ (W.mvWStepAt q u - W.mvWStepAt q v).order := by
   have : W.mvWStepAt q u - W.mvWStepAt q v = (u - v) * (MvPowerSeries.C W.a₁ * q +
       MvPowerSeries.C W.a₂ * q ^ 2 + MvPowerSeries.C W.a₃ * (u + v) +
@@ -209,7 +210,7 @@ private lemma eq_of_mvWStepAt_fixed {q v v' : MvPowerSeries σ O} (hq : constant
   have key (k : ℕ) : (k : ℕ∞) ≤ (v - v').order := by
     induction k with
     | zero => simp
-    | succ k ih => simpa [← h, ← h'] using W.mvWStepAt_contract hq hv hv' ih
+    | succ k ih => simpa [← h, ← h'] using W.add_one_le_order_mvWStepAt_sub_mvWStepAt hq hv hv' ih
   rw [← sub_eq_zero, ← order_eq_top_iff, ← top_le_iff]
   exact ENat.forall_natCast_le_iff_le.mp fun k _ ↦ key k
 
