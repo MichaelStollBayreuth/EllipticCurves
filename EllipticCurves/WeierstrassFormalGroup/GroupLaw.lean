@@ -132,6 +132,24 @@ private lemma subst_wSeries_ne_zero {q : MvPowerSeries σ' O}
   simpa [PowerSeries.constantCoeff_subst_of_constantCoeff_zero hq] using
     congr(MvPowerSeries.constantCoeff $h)
 
+/-- `ι` composed with a nonzero parameter is nonzero (over a domain). -/
+private lemma subst_inverseSeries_ne_zero {q : MvPowerSeries σ' O}
+    (hq : MvPowerSeries.constantCoeff q = 0) (hq0 : q ≠ 0) :
+    MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries ≠ 0 := by
+  rw [W.single_iota_eq hq]
+  exact neg_ne_zero.mpr (mul_ne_zero hq0 (right_ne_zero_of_mul_eq_one (W.single_u_mul hq)))
+
+/-- The third root at a pair is nonzero as soon as the pair intercept is. -/
+private lemma pair_thirdRoot_ne_zero_of_intercept_ne_zero {q₁ q₂ : MvPowerSeries σ' O}
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
+    (hN : MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.interceptSeries ≠ 0) :
+    MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries ≠ 0 := by
+  intro h
+  have honline := W.pair_online h₁ h₂
+  rw [h, ← Pi.zero_def, MvPowerSeries.subst_zero_of_constantCoeff_zero W.constantCoeff_wSeries]
+    at honline
+  exact hN (by linear_combination -honline)
+
 /-- Over a domain, if `ι ≠ X`, the intercept of the chord through a point and its formal
 inverse vanishes. -/
 private lemma pair_X_inverse_intercept_eq_zero
@@ -180,16 +198,59 @@ private lemma pair_X_inverse_addSeries_eq_zero
 
 end Domain
 
+theorem _root_.MvPowerSeries.subst_subst_eq_zero {R σ₁ σ₂ σ₃ : Type*} [CommRing R]
+    {b : σ₁ → MvPowerSeries σ₂ R} {a : σ₂ → MvPowerSeries σ₃ R} (hb : MvPowerSeries.HasSubst b)
+    (ha : MvPowerSeries.HasSubst a) (hab : ∀ s, MvPowerSeries.subst a (b s) = 0)
+    {f : MvPowerSeries σ₁ R} (hf : MvPowerSeries.constantCoeff f = 0) :
+    MvPowerSeries.subst a (MvPowerSeries.subst b f) = 0 := by
+  rw [MvPowerSeries.subst_comp_subst_apply hb ha, funext hab]
+  exact MvPowerSeries.subst_zero_of_constantCoeff_zero hf
+
+theorem constantCoeff_subst_pair_addSeries {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
+    MvPowerSeries.constantCoeff
+      (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries) = 0 :=
+  MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_pair h₁ h₂)
+    (by rintro (j | j) <;> simpa) W.constantCoeff_addSeries
+
+/-- A substitution sending `q₁` to `X` and `q₂` to `0` sends `F(q₁, q₂)` to `F(X, 0) = X`
+(`WeierstrassCurve.subst_unitR_addSeries`). -/
+theorem subst_subst_addSeries_eq_X {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
+    {a : σ' → MvPowerSeries Unit O} (ha : MvPowerSeries.HasSubst a)
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
+    (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X) (ha₂ : MvPowerSeries.subst a q₂ = 0) :
+    MvPowerSeries.subst a (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries) =
+      PowerSeries.X := by
+  rw [MvPowerSeries.subst_comp_subst_apply (hasSubst_pair h₁ h₂) ha]
+  convert W.subst_unitR_addSeries using 2
+  ext (_ | _) : 1
+  exacts [ha₁, ha₂]
+
+theorem subst_addSeries_ne_zero_of_subst_eq_X [Nontrivial O] {σ' : Type*}
+    {q₁ q₂ : MvPowerSeries σ' O} {a : σ' → MvPowerSeries Unit O} (ha : MvPowerSeries.HasSubst a)
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
+    (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X) (ha₂ : MvPowerSeries.subst a q₂ = 0) :
+    MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries ≠ 0 :=
+  ne_zero_of_map (f := MvPowerSeries.substAlgHom ha)
+    (by simp [W.subst_subst_addSeries_eq_X ha h₁ h₂ ha₁ ha₂])
+
 section Assembly
 
 /-! ### Assembly: the addition series realizes the group law over the fraction field -/
 
 variable {σ' : Type*} {KK : Type*} [Field KK] [Algebra (MvPowerSeries σ' O) KK]
 
+variable (σ' KK) in
 /-- The base-changed curve over the fraction field of the series ring. -/
-private noncomputable def fracCurve (W : WeierstrassCurve O) (σ' : Type*) (KK : Type*)
-    [Field KK] [Algebra (MvPowerSeries σ' O) KK] : WeierstrassCurve KK :=
+private noncomputable def fracCurve : WeierstrassCurve KK :=
   W.map ((algebraMap (MvPowerSeries σ' O) KK).comp MvPowerSeries.C)
+
+variable (σ' KK) in
+private lemma fracCurve_Δ_ne_zero [IsFractionRing (MvPowerSeries σ' O) KK] (hΔ : W.Δ ≠ 0) :
+    (fracCurve W σ' KK).Δ ≠ 0 := by
+  rw [fracCurve, map_Δ]
+  exact (map_ne_zero_iff ((algebraMap (MvPowerSeries σ' O) KK).comp MvPowerSeries.C)
+    ((IsFractionRing.injective _ KK).comp MvPowerSeries.C_injective)).mpr hΔ
 
 private lemma rho_weierstrass {q : MvPowerSeries σ' O}
     (hq : MvPowerSeries.constantCoeff q = 0) :
@@ -225,17 +286,6 @@ private noncomputable def thetaPoint
     (fun h ↦ W.subst_wSeries_ne_zero hq hq0 ((IsFractionRing.injective (MvPowerSeries σ' O) KK)
       (by rw [h, map_zero])))
     hΔ)
-
-/-- The third root at a pair is nonzero as soon as the pair intercept is. -/
-private lemma pair_thirdRoot_ne_zero {q₁ q₂ : MvPowerSeries σ' O}
-    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
-    (hN : MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.interceptSeries ≠ 0) :
-    MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries ≠ 0 := by
-  intro h
-  have honline := W.pair_online h₁ h₂
-  rw [h, ← Pi.zero_def, MvPowerSeries.subst_zero_of_constantCoeff_zero W.constantCoeff_wSeries]
-    at honline
-  exact hN (by linear_combination -honline)
 
 /-- The parametrized point of `F(q₁, q₂)` is `(T / w(T), (1 - a₁ T - a₃ w(T)) / w(T))`, where
 `T` is the third root at the pair `(q₁, q₂)`. -/
@@ -292,7 +342,7 @@ private lemma thetaPoint_add (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
   obtain ⟨h₃, hadd⟩ := chord_point_add (fracCurve W σ' KK) (W.rho_weierstrass h₁)
     (W.rho_weierstrass h₂) hs hn ht hw (left_ne_zero_of_mul_eq_one hA) hw₁ hw₂
     (hρ0 (W.subst_wSeries_ne_zero (W.pair_thirdRoot_constantCoeff h₁ h₂)
-      (W.pair_thirdRoot_ne_zero h₁ h₂ hN)))
+      (W.pair_thirdRoot_ne_zero_of_intercept_ne_zero h₁ h₂ hN)))
     (fun h ↦ mul_ne_zero (hρ0 hN) (sub_ne_zero.mpr ((IsFractionRing.injective _ KK).ne hq₁₂))
       (by linear_combination h - (ρ q₂ - ρ q₁) * hn + ρ q₁ * hs))
     (chord_point_nonsingular _ (W.rho_weierstrass h₁) hw₁ hΔ)
@@ -353,13 +403,6 @@ private lemma thetaPoint_inj (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
   rw [div_eq_div_iff hw₁0 hw₂0, hw] at h1
   exact mul_right_cancel₀ hw₂0 h1
 
-/-- `ι` composed with a nonzero parameter is nonzero (over a domain). -/
-private lemma subst_inverseSeries_ne_zero {q : MvPowerSeries σ' O}
-    (hq : MvPowerSeries.constantCoeff q = 0) (hq0 : q ≠ 0) :
-    MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries ≠ 0 := by
-  rw [W.single_iota_eq hq]
-  exact neg_ne_zero.mpr (mul_ne_zero hq0 (right_ne_zero_of_mul_eq_one (W.single_u_mul hq)))
-
 /-- If the pair intercept vanishes, the two parametrized points have the same `x`-coordinate,
 so they agree up to sign. -/
 private lemma thetaPoint_eq_or_eq_neg_of_intercept_eq_zero (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
@@ -394,6 +437,55 @@ private lemma pair_intercept_ne_zero_of_ne (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
     (fun hc ↦ hne₁ (W.thetaPoint_inj hΔ h₁ h₂ hq₁0 hq₂0 hc)) fun hc ↦ hne₂ <|
       W.thetaPoint_inj hΔ h₁ hi hq₁0 hi0 (hc.trans (W.thetaPoint_neg hΔ h₂ hq₂0 hi hi0).symm)
 
+/-- The chord addition `θ(q₁) + θ(q₂) = θ(F(q₁, q₂))` for parameters separated by a
+substitution `a` with `a(q₁) = X` and `a(q₂) = 0`: it shows `q₁ ≠ q₂` and `q₁ ≠ ι(q₂)`, hence
+that the intercept does not vanish. -/
+private lemma thetaPoint_add_of_subst_eq_X [DecidableEq KK] (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
+    {q₁ q₂ : MvPowerSeries σ' O}
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
+    (hq₁0 : q₁ ≠ 0) (hq₂0 : q₂ ≠ 0) {a : σ' → MvPowerSeries Unit O}
+    (ha : MvPowerSeries.HasSubst a) (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X)
+    (ha₂ : MvPowerSeries.subst a q₂ = 0) :
+    W.thetaPoint hΔ h₁ hq₁0 + W.thetaPoint hΔ h₂ hq₂0 =
+      W.thetaPoint hΔ (W.constantCoeff_subst_pair_addSeries h₁ h₂)
+        (W.subst_addSeries_ne_zero_of_subst_eq_X ha h₁ h₂ ha₁ ha₂) := by
+  have hne : q₁ ≠ q₂ := ne_of_apply_ne (MvPowerSeries.subst a) (by simp [ha₁, ha₂])
+  have hι : q₁ ≠ MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.inverseSeries :=
+    ne_of_apply_ne (MvPowerSeries.subst a) (by
+      simp [ha₁, MvPowerSeries.subst_subst_eq_zero (hasSubst_single h₂) ha (fun _ ↦ ha₂)
+        W.constantCoeff_inverseSeries])
+  exact W.thetaPoint_add hΔ h₁ h₂ hq₁0 hq₂0 hne
+    (W.pair_intercept_ne_zero_of_ne hΔ h₁ h₂ hq₁0 hq₂0 hne hι) _ _
+
+/-- Associativity `F(F(q₁, q₂), q₃) = F(q₁, F(q₂, q₃))` for a curve over a domain with
+`Δ ≠ 0` and parameters separated by two substitutions: all four chord additions are defined, and
+`WeierstrassCurve.thetaPoint_inj` identifies the two sides. -/
+private lemma assoc_subst_pair_addSeries (hΔ : W.Δ ≠ 0) {q₁ q₂ q₃ : MvPowerSeries σ' O}
+    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
+    (h₃ : MvPowerSeries.constantCoeff q₃ = 0) (hq₃0 : q₃ ≠ 0) {a b : σ' → MvPowerSeries Unit O}
+    (ha : MvPowerSeries.HasSubst a) (hb : MvPowerSeries.HasSubst b)
+    (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X) (ha₂ : MvPowerSeries.subst a q₂ = 0)
+    (ha₃ : MvPowerSeries.subst a q₃ = 0) (hb₂ : MvPowerSeries.subst b q₂ = PowerSeries.X)
+    (hb₃ : MvPowerSeries.subst b q₃ = 0) :
+    MvPowerSeries.subst (Sum.elim (fun _ ↦ MvPowerSeries.subst
+      (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries) fun _ ↦ q₃) W.addSeries =
+    MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ MvPowerSeries.subst
+      (Sum.elim (fun _ ↦ q₂) fun _ ↦ q₃) W.addSeries) W.addSeries := by
+  classical
+  have hK := W.fracCurve_Δ_ne_zero σ' (FractionRing (MvPowerSeries σ' O)) hΔ
+  have hq₁0 : q₁ ≠ 0 := ne_zero_of_map (f := MvPowerSeries.substAlgHom ha) (by simp [ha₁])
+  have hq₂0 : q₂ ≠ 0 := ne_zero_of_map (f := MvPowerSeries.substAlgHom hb) (by simp [hb₂])
+  have e₁₂ := W.thetaPoint_add_of_subst_eq_X hK h₁ h₂ hq₁0 hq₂0 ha ha₁ ha₂
+  have e₂₃ := W.thetaPoint_add_of_subst_eq_X hK h₂ h₃ hq₂0 hq₃0 hb hb₂ hb₃
+  have eL := W.thetaPoint_add_of_subst_eq_X hK (W.constantCoeff_subst_pair_addSeries h₁ h₂) h₃
+    (W.subst_addSeries_ne_zero_of_subst_eq_X ha h₁ h₂ ha₁ ha₂) hq₃0 ha
+    (W.subst_subst_addSeries_eq_X ha h₁ h₂ ha₁ ha₂) ha₃
+  have eR := W.thetaPoint_add_of_subst_eq_X hK h₁ (W.constantCoeff_subst_pair_addSeries h₂ h₃)
+    hq₁0 (W.subst_addSeries_ne_zero_of_subst_eq_X hb h₂ h₃ hb₂ hb₃) ha ha₁
+    (MvPowerSeries.subst_subst_eq_zero (hasSubst_pair h₂ h₃) ha (by rintro (_ | _) <;> assumption)
+      W.constantCoeff_addSeries)
+  exact W.thetaPoint_inj hK _ _ _ _ (by rw [← eL, ← e₁₂, ← eR, ← e₂₃, add_assoc])
+
 end Assembly
 
 section Universal
@@ -421,98 +513,6 @@ private lemma X_ne_zero' {σ'' : Type*} {O' : Type*} [CommRing O'] [Nontrivial O
   intro h0
   have h1 := congrArg (MvPowerSeries.coeff (Finsupp.single s 1)) h0
   simp [MvPowerSeries.coeff_X] at h1
-
-private lemma fracCurve_Δ_ne_zero (σ' KK : Type*) [Field KK] [Algebra (MvPowerSeries σ' O) KK]
-    [IsFractionRing (MvPowerSeries σ' O) KK] (hΔ : W.Δ ≠ 0) : (fracCurve W σ' KK).Δ ≠ 0 := by
-  rw [fracCurve, map_Δ]
-  exact (map_ne_zero_iff ((algebraMap (MvPowerSeries σ' O) KK).comp MvPowerSeries.C)
-    ((IsFractionRing.injective _ KK).comp MvPowerSeries.C_injective)).mpr hΔ
-
-theorem _root_.MvPowerSeries.subst_subst_eq_zero {R σ₁ σ₂ σ₃ : Type*} [CommRing R]
-    {b : σ₁ → MvPowerSeries σ₂ R} {a : σ₂ → MvPowerSeries σ₃ R} (hb : MvPowerSeries.HasSubst b)
-    (ha : MvPowerSeries.HasSubst a) (hab : ∀ s, MvPowerSeries.subst a (b s) = 0)
-    {f : MvPowerSeries σ₁ R} (hf : MvPowerSeries.constantCoeff f = 0) :
-    MvPowerSeries.subst a (MvPowerSeries.subst b f) = 0 := by
-  rw [MvPowerSeries.subst_comp_subst_apply hb ha, funext hab]
-  exact MvPowerSeries.subst_zero_of_constantCoeff_zero hf
-
-theorem constantCoeff_subst_pair_addSeries {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
-    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
-    MvPowerSeries.constantCoeff
-      (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries) = 0 :=
-  MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_pair h₁ h₂)
-    (by rintro (j | j) <;> simpa) W.constantCoeff_addSeries
-
-/-- A substitution sending `q₁` to `X` and `q₂` to `0` sends `F(q₁, q₂)` to `F(X, 0) = X`
-(`WeierstrassCurve.subst_unitR_addSeries`). -/
-theorem subst_subst_addSeries_eq_X {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
-    {a : σ' → MvPowerSeries Unit O} (ha : MvPowerSeries.HasSubst a)
-    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
-    (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X) (ha₂ : MvPowerSeries.subst a q₂ = 0) :
-    MvPowerSeries.subst a (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries) =
-      PowerSeries.X := by
-  rw [MvPowerSeries.subst_comp_subst_apply (hasSubst_pair h₁ h₂) ha]
-  convert W.subst_unitR_addSeries using 2
-  ext (_ | _) : 1
-  exacts [ha₁, ha₂]
-
-theorem subst_addSeries_ne_zero_of_subst_eq_X [Nontrivial O] {σ' : Type*}
-    {q₁ q₂ : MvPowerSeries σ' O} {a : σ' → MvPowerSeries Unit O} (ha : MvPowerSeries.HasSubst a)
-    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
-    (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X) (ha₂ : MvPowerSeries.subst a q₂ = 0) :
-    MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries ≠ 0 :=
-  ne_zero_of_map (f := MvPowerSeries.substAlgHom ha)
-    (by simp [W.subst_subst_addSeries_eq_X ha h₁ h₂ ha₁ ha₂])
-
-/-- The chord addition `θ(q₁) + θ(q₂) = θ(F(q₁, q₂))` for parameters separated by a
-substitution `a` with `a(q₁) = X` and `a(q₂) = 0`: it shows `q₁ ≠ q₂` and `q₁ ≠ ι(q₂)`, hence
-that the intercept does not vanish. -/
-private lemma thetaPoint_add_of_subst_eq_X [IsDomain O] {σ' KK : Type*} [Field KK]
-    [Algebra (MvPowerSeries σ' O) KK] [IsFractionRing (MvPowerSeries σ' O) KK] [DecidableEq KK]
-    (hΔ : (fracCurve W σ' KK).Δ ≠ 0) {q₁ q₂ : MvPowerSeries σ' O}
-    (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0)
-    (hq₁0 : q₁ ≠ 0) (hq₂0 : q₂ ≠ 0) {a : σ' → MvPowerSeries Unit O}
-    (ha : MvPowerSeries.HasSubst a) (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X)
-    (ha₂ : MvPowerSeries.subst a q₂ = 0) :
-    W.thetaPoint hΔ h₁ hq₁0 + W.thetaPoint hΔ h₂ hq₂0 =
-      W.thetaPoint hΔ (W.constantCoeff_subst_pair_addSeries h₁ h₂)
-        (W.subst_addSeries_ne_zero_of_subst_eq_X ha h₁ h₂ ha₁ ha₂) := by
-  have hne : q₁ ≠ q₂ := ne_of_apply_ne (MvPowerSeries.subst a) (by simp [ha₁, ha₂])
-  have hι : q₁ ≠ MvPowerSeries.subst (fun _ : Unit ↦ q₂) W.inverseSeries :=
-    ne_of_apply_ne (MvPowerSeries.subst a) (by
-      simp [ha₁, MvPowerSeries.subst_subst_eq_zero (hasSubst_single h₂) ha (fun _ ↦ ha₂)
-        W.constantCoeff_inverseSeries])
-  exact W.thetaPoint_add hΔ h₁ h₂ hq₁0 hq₂0 hne
-    (W.pair_intercept_ne_zero_of_ne hΔ h₁ h₂ hq₁0 hq₂0 hne hι) _ _
-
-/-- Associativity `F(F(q₁, q₂), q₃) = F(q₁, F(q₂, q₃))` for a curve over a domain with
-`Δ ≠ 0` and parameters separated by two substitutions: all four chord additions are defined, and
-`WeierstrassCurve.thetaPoint_inj` identifies the two sides. -/
-private lemma assoc_subst_pair_addSeries [IsDomain O] (hΔ : W.Δ ≠ 0) {σ' : Type*}
-    {q₁ q₂ q₃ : MvPowerSeries σ' O} (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
-    (h₂ : MvPowerSeries.constantCoeff q₂ = 0) (h₃ : MvPowerSeries.constantCoeff q₃ = 0)
-    (hq₃0 : q₃ ≠ 0) {a b : σ' → MvPowerSeries Unit O} (ha : MvPowerSeries.HasSubst a)
-    (hb : MvPowerSeries.HasSubst b) (ha₁ : MvPowerSeries.subst a q₁ = PowerSeries.X)
-    (ha₂ : MvPowerSeries.subst a q₂ = 0) (ha₃ : MvPowerSeries.subst a q₃ = 0)
-    (hb₂ : MvPowerSeries.subst b q₂ = PowerSeries.X) (hb₃ : MvPowerSeries.subst b q₃ = 0) :
-    MvPowerSeries.subst (Sum.elim (fun _ ↦ MvPowerSeries.subst
-      (Sum.elim (fun _ ↦ q₁) fun _ ↦ q₂) W.addSeries) fun _ ↦ q₃) W.addSeries =
-    MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) fun _ ↦ MvPowerSeries.subst
-      (Sum.elim (fun _ ↦ q₂) fun _ ↦ q₃) W.addSeries) W.addSeries := by
-  classical
-  have hK := W.fracCurve_Δ_ne_zero σ' (FractionRing (MvPowerSeries σ' O)) hΔ
-  have hq₁0 : q₁ ≠ 0 := ne_zero_of_map (f := MvPowerSeries.substAlgHom ha) (by simp [ha₁])
-  have hq₂0 : q₂ ≠ 0 := ne_zero_of_map (f := MvPowerSeries.substAlgHom hb) (by simp [hb₂])
-  have e₁₂ := W.thetaPoint_add_of_subst_eq_X hK h₁ h₂ hq₁0 hq₂0 ha ha₁ ha₂
-  have e₂₃ := W.thetaPoint_add_of_subst_eq_X hK h₂ h₃ hq₂0 hq₃0 hb hb₂ hb₃
-  have eL := W.thetaPoint_add_of_subst_eq_X hK (W.constantCoeff_subst_pair_addSeries h₁ h₂) h₃
-    (W.subst_addSeries_ne_zero_of_subst_eq_X ha h₁ h₂ ha₁ ha₂) hq₃0 ha
-    (W.subst_subst_addSeries_eq_X ha h₁ h₂ ha₁ ha₂) ha₃
-  have eR := W.thetaPoint_add_of_subst_eq_X hK h₁ (W.constantCoeff_subst_pair_addSeries h₂ h₃)
-    hq₁0 (W.subst_addSeries_ne_zero_of_subst_eq_X hb h₂ h₃ hb₂ hb₃) ha ha₁
-    (MvPowerSeries.subst_subst_eq_zero (hasSubst_pair h₂ h₃) ha (by rintro (_ | _) <;> assumption)
-      W.constantCoeff_addSeries)
-  exact W.thetaPoint_inj hK _ _ _ _ (by rw [← eL, ← e₁₂, ← eR, ← e₂₃, add_assoc])
 
 /-- Associativity of the addition series for the universal Weierstrass curve. It is proved by
 identifying the addition series with the group law of the curve (elliptic, since `Δ ≠ 0`) over
