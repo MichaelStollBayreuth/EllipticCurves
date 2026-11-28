@@ -164,8 +164,8 @@ variable [DecidableEq F]
 
 /-- Transport of the affine point group along an equality of Weierstrass curves. -/
 def equivOfEq {V V' : WeierstrassCurve F} (h : V = V') :
-    V.toAffine.Point ≃+ V'.toAffine.Point := by
-  subst h; exact AddEquiv.refl _
+    V.toAffine.Point ≃+ V'.toAffine.Point :=
+  AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point) h
 
 @[simp] lemma equivOfEq_some {V V' : WeierstrassCurve F} (h : V = V') {x y : F}
     (hns : V.toAffine.Nonsingular x y) :
