@@ -13,9 +13,9 @@ import all EllipticCurves.WeierstrassFormalGroup.Chord
 
 Working over a field (`FieldChord`), the chord/tangent construction on `(t, w(t))` computes the
 addition of points; then, over a general coefficient ring, the third intersection point of the
-line through two points lies on the chord (the `OnLine` machinery, via the `Pair` and
-`SingleIota` parameter specializations). This is the geometric input to the associativity of the
-formal group law, assembled in `EllipticCurves.WeierstrassFormalGroup.GroupLaw`.
+line through two points lies on the chord (the `OnLine` machinery, via the `Single` and `Pair`
+parameter specializations). This is the geometric input to the associativity of the formal group
+law, assembled in `EllipticCurves.WeierstrassFormalGroup.GroupLaw`.
 -/
 
 @[expose] public section

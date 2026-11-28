@@ -8,9 +8,9 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
-public import Mathlib.NumberTheory.Padics.PadicVal.Defs
-public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import EllipticCurves.Mathlib.Chabauty.PadicValNat
+public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+public import Mathlib.NumberTheory.Padics.PadicVal.Defs
 
 import EllipticCurves.Mathlib.Chabauty.LocalRing
 
