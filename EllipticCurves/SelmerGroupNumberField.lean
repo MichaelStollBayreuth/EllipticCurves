@@ -58,20 +58,12 @@ primes along the embeddings of the field factors and their completions.
 
 @[expose] public section
 
-open Polynomial IsDedekindDomain
+namespace WithZero
 
-namespace WeierstrassCurve.Affine
-
-variable {K : Type*} [Field K] (W : Affine K)
-
-section WithZeroArith
-
-/- Private helpers for the norm-parity argument at places with `v(disc f) = exp (-1)`:
+/- Helpers for the norm-parity argument at places with `v(disc f) = exp (-1)`:
 arithmetic in the value group `ℤᵐ⁰`, extraction of the unique critical index from a weighted
 product of integral values equal to `exp (-1)`, and parity of the critical component of a
 weighted product that is a square. -/
-
-open WithZero
 
 private lemma eq_exp_neg_one_or_eq_one {t : ℤᵐ⁰} (h1 : exp (-1) ≤ t) (h2 : t ≤ 1) :
     t = exp (-1) ∨ t = 1 := by
@@ -98,13 +90,6 @@ private lemma sum_mul_log_eq {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} (h
       exp_log (ht q)]
   rw [← hprod, h, log_exp]
 
-theorem _root_.Finset.exists_eq_one_of_sum_eq_one {ι : Type*} {s : Finset ι} {f : ι → ℤ}
-    (hf : ∀ i ∈ s, 0 ≤ f i) (h : ∑ i ∈ s, f i = 1) :
-    ∃ i ∈ s, f i = 1 ∧ ∀ j ∈ s, j ≠ i → f j = 0 := by
-  obtain ⟨i, hi, hfi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h ▸ one_ne_zero)
-  refine ⟨i, hi, by lia [Finset.single_le_sum hf hi, hf i hi], fun j hj hji ↦ ?_⟩
-  lia [Finset.add_le_sum hf hi hj hji.symm, hf j hj, hf i hi]
-
 private lemma exists_unique_neg_one_of_sum {ι : Type*} [Fintype ι] {e : ι → ℕ} {l : ι → ℤ}
     (hl : ∀ q, l q ≤ 0) (he : ∀ q, 1 ≤ e q) (hsum : ∑ q, (e q : ℤ) * l q = -1) :
     ∃ q₀, e q₀ = 1 ∧ l q₀ = -1 ∧ ∀ q ≠ q₀, l q = 0 := by
@@ -130,7 +115,27 @@ private lemma even_log_of_prod_eq_sq {ι : Type*} [Fintype ι] {t : ι → ℤ�
   obtain ⟨c, hc⟩ := hdvd
   exact ⟨log s - c, by push_cast at hsum ⊢; lia⟩
 
-end WithZeroArith
+/-- In `ℤᵐ⁰`, if a product `∏ i, t i ^ e i` of elements `t i ≤ 1` with exponents `e i ≥ 1`
+equals `exp (-1)`, then all factors but one are `1`, and the exponent of that one is `1`. -/
+theorem exists_eq_one_and_forall_ne_eq_one_of_prod_pow_eq_exp_neg_one
+    {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} {e : ι → ℕ} (ht : ∀ i, t i ≤ 1) (he : ∀ i, 1 ≤ e i)
+    (hprod : ∏ i, t i ^ e i = exp (-1)) : ∃ i₀, e i₀ = 1 ∧ ∀ i ≠ i₀, t i = 1 := by
+  have ht0 (i : ι) : t i ≠ 0 :=
+    ne_zero_pow (Nat.one_le_iff_ne_zero.mp (he i))
+      (Finset.prod_ne_zero_iff.mp (hprod ▸ exp_ne_zero) i (Finset.mem_univ i))
+  have hl (i : ι) : log (t i) ≤ 0 := by
+    simpa using (log_le_log (ht0 i) one_ne_zero).mpr (ht i)
+  obtain ⟨i₀, he₁, -, hrest⟩ :=
+    exists_unique_neg_one_of_sum hl he (by rw [sum_mul_log_eq ht0 e hprod, log_exp])
+  exact ⟨i₀, he₁, fun i hi ↦ by rw [← exp_log (ht0 i), hrest i hi, exp_zero]⟩
+
+end WithZero
+
+open Polynomial IsDedekindDomain
+
+namespace WeierstrassCurve.Affine
+
+variable {K : Type*} [Field K] (W : Affine K)
 
 -- Degree counting for the squarefree cubic: `2 ^ (g - 1) ≤ r + 1` for `g` factors, `r` of them
 -- linear — the pointwise bound `2 ≤ deg q + [deg q = 1]` sums to `2g ≤ 3 + r`, and `g ≤ 3`.
@@ -677,20 +682,6 @@ private lemma prod_valuation_deriv :
           W.baseChange_discr_f F_[v]]
         exact v.valuedAdicCompletion_eq_valuation' _
 
-/-- In `ℤᵐ⁰`, if a product `∏ i, t i ^ e i` of elements `t i ≤ 1` with exponents `e i ≥ 1`
-equals `exp (-1)`, then all factors but one are `1`, and the exponent of that one is `1`. -/
-theorem _root_.WithZero.exists_eq_one_and_forall_ne_eq_one_of_prod_pow_eq_exp_neg_one
-    {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} {e : ι → ℕ} (ht : ∀ i, t i ≤ 1) (he : ∀ i, 1 ≤ e i)
-    (hprod : ∏ i, t i ^ e i = exp (-1)) : ∃ i₀, e i₀ = 1 ∧ ∀ i ≠ i₀, t i = 1 := by
-  have ht0 (i : ι) : t i ≠ 0 :=
-    ne_zero_pow (Nat.one_le_iff_ne_zero.mp (he i))
-      (Finset.prod_ne_zero_iff.mp (hprod ▸ exp_ne_zero) i (Finset.mem_univ i))
-  have hl (i : ι) : log (t i) ≤ 0 := by
-    simpa using (log_le_log (ht0 i) one_ne_zero).mpr (ht i)
-  obtain ⟨i₀, he₁, -, hrest⟩ :=
-    exists_unique_neg_one_of_sum hl he (by rw [sum_mul_log_eq ht0 e hprod, log_exp])
-  exact ⟨i₀, he₁, fun i hi ↦ by rw [← exp_log (ht0 i), hrest i hi, exp_zero]⟩
-
 -- Step 2: at a place with `v (disc f) = exp (-1)` there is a unique "critical" factor;
 -- it has inertia degree `1`, and at every other factor `f' θ` is a `w`-unit.
 private lemma exists_critical_factor (hW : W.IsIntegralAt (v.valuation F))
@@ -732,7 +723,7 @@ private lemma prod_valuation_sub_root {x y : F_[v]} (h : 𝕎[v].toAffine.Equati
 
 -- At a factor where `f' θ` is a unit, the valuation of `x - θ` is even: this is
 -- `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`, in the `log ∘ valuation` form that
--- `even_log_of_prod_eq_sq` consumes.
+-- `WithZero.even_log_of_prod_eq_sq` consumes.
 private lemma even_log_valuation_projFactor (hW : W.IsIntegralAt (v.valuation F))
     {x y : F_[v]} (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0)
     {q : 𝕎[v].f.Factors}

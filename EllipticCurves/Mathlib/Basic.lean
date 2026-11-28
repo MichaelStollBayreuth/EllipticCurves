@@ -43,6 +43,8 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
 * `MulEquiv.squarefree_iff` and `Squarefree.map`: transport of squarefreeness along a
   multiplicative equivalence.
 * `Units.instHasUniqueRoots`: the units of a monoid with unique roots have unique roots.
+* `Finset.exists_eq_one_of_sum_eq_one`: a sum of nonnegative integers equal to `1` has
+  exactly one nonzero term.
 -/
 
 @[expose] public section
@@ -98,6 +100,17 @@ instance Units.instHasUniqueRoots {M : Type*} [Monoid M] [HasUniqueRoots M] :
   Units.val_injective.hasUniqueRoots (Units.coeHom M)
 
 end Group
+
+section BigOperators
+
+theorem Finset.exists_eq_one_of_sum_eq_one {ι : Type*} {s : Finset ι} {f : ι → ℤ}
+    (hf : ∀ i ∈ s, 0 ≤ f i) (h : ∑ i ∈ s, f i = 1) :
+    ∃ i ∈ s, f i = 1 ∧ ∀ j ∈ s, j ≠ i → f j = 0 := by
+  obtain ⟨i, hi, hfi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h ▸ one_ne_zero)
+  refine ⟨i, hi, by lia [Finset.single_le_sum hf hi, hf i hi], fun j hj hji ↦ ?_⟩
+  lia [Finset.add_le_sum hf hi hj hji.symm, hf j hj, hf i hi]
+
+end BigOperators
 
 section MulEquivClass
 
