@@ -774,7 +774,7 @@ private lemma mem_selmerGroupFactor_empty_of_eval_f_eq_zero (hW : W.IsIntegralAt
     (((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
       (projFactor 𝕎[v].squarefree_f q)).unit :
         Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
-  rw [𝕎[v].mem_selmerGroupFactor_unit_iff 𝒪_[v] ∅ q]
+  rw [mem_selmerGroupFactor_unit_iff]
   intro w _
   set u := ((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
     (projFactor 𝕎[v].squarefree_f q)).unit with hudef
@@ -796,7 +796,7 @@ private lemma mem_selmerGroupFactor_empty_of_eval_f_ne_zero (hW : W.IsIntegralAt
     (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0) (q : 𝕎[v].f.Factors) :
     (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (projFactor 𝕎[v].squarefree_f q)).unit :
         Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
-  rw [𝕎[v].mem_selmerGroupFactor_unit_iff 𝒪_[v] ∅ q]
+  rw [mem_selmerGroupFactor_unit_iff]
   intro w _
   obtain ⟨q₀, he, hother⟩ := W.exists_critical_factor v hW hd
   rcases eq_or_ne q q₀ with rfl | hq

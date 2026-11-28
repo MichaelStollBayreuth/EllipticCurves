@@ -688,11 +688,11 @@ The two cases are split off as `WeierstrassCurve.Affine.mem_selmerGroupFactor_of
 
 /-- Membership of the class of a unit in the `2`-Selmer group of a field factor: its valuation
 is even at every prime of the ring of integers not lying above `S`. -/
-lemma mem_selmerGroupFactor_unit_iff (p : W.f.Factors) (u : (𝕃 p)ˣ) :
-    (QuotientGroup.mk u : Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p ↔
+lemma mem_selmerGroupFactor_unit_iff {p : W.f.Factors} {u : (𝕃 p)ˣ} :
+    (u : Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p ↔
       ∀ w : HeightOneSpectrum (W.ringOfIntegersFactor R p), w.under R ∉ S →
         (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) :=
-  forall₂_congr fun w _ ↦ w.valuationOfNeZeroMod_mk_eq_one_iff
+  mk_mem_selmerGroup_iff
 
 /-- Membership of the class of a unit of the étale algebra in `A(S,2)`, componentwise: the
 valuation of each `AdjoinRoot.projFactor`-component is even at every prime of the corresponding
@@ -715,7 +715,7 @@ lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
     (hx : W.f.eval x ≠ 0) (p : W.f.Factors) :
     (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (AdjoinRoot.projFactor W.squarefree_f p)).unit :
         Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
-  rw [W.mem_selmerGroupFactor_unit_iff R S p]
+  rw [mem_selmerGroupFactor_unit_iff]
   intro w hv
   refine W.even_valuationOfNeZero_sub_root R p h hx _ ?_ w (hS _ hv)
     (W.valuation_deriv_root_eq_one R p (hS _ hv) (hSd _ hv))
@@ -732,7 +732,7 @@ lemma mem_selmerGroupFactor_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0)
     (((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
       (AdjoinRoot.projFactor W.squarefree_f p)).unit :
         Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
-  rw [W.mem_selmerGroupFactor_unit_iff R S p]
+  rw [mem_selmerGroupFactor_unit_iff]
   intro w hv
   set u := ((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
     (AdjoinRoot.projFactor W.squarefree_f p)).unit with hudef
