@@ -42,14 +42,7 @@ theorem map_wPoly {B : Type*} [CommRing B] (φ : O →+* B) (t r : O) :
 
 end wPoly
 
-variable {O : Type*} [CommRing O] [IsLocalRing O]
-
-/-- An element of `1 + 𝔪` in a local ring is a unit. -/
-theorem _root_.IsLocalRing.isUnit_of_sub_one_mem_maximalIdeal {u : O}
-    (h : u - 1 ∈ maximalIdeal O) : IsUnit u :=
-  sub_sub_cancel 1 u ▸ isUnit_one_sub_self_of_mem_nonunits _ (by simpa using neg_mem h)
-
-variable (W : WeierstrassCurve O)
+variable {O : Type*} [CommRing O] [IsLocalRing O] (W : WeierstrassCurve O)
 
 /-- Solutions in `𝔪` of the Weierstrass fixed-point equation at a parameter `t ∈ 𝔪` are
 unique: the difference of two solutions is contracted by a factor in `𝔪`. -/
