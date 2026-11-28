@@ -480,6 +480,17 @@ private lemma localFactorEmb_projFactor (p : W.f.Factors)
   rw [mapA_mk, projFactor_mk, projFactor_mk, localFactorEmb, AdjoinRoot.lift_mk]
   exact W.aeval_root_adicCompletion v p w g
 
+-- `WeierstrassCurve.Affine.localFactorEmb_projFactor` on units.
+private lemma units_map_localFactorEmb_projFactor (p : W.f.Factors)
+    (w : HeightOneSpectrum (W.ringOfIntegersFactor (𝓞 F) p)) [w.asIdeal.LiesOver v.asIdeal]
+    (a : W.Aˣ) :
+    Units.map (W.localFactorEmb v p w : _ →* _)
+        (Units.map (projFactor 𝕎[v].squarefree_f (W.localFactor v p w)).toMonoidHom
+          (Units.map (W.mapA F_[v]).toMonoidHom a)) =
+      Units.map (algebraMap (𝕃 p) (w.adicCompletion (𝕃 p))).toMonoidHom
+        (Units.map (projFactor W.squarefree_f p).toMonoidHom a) :=
+  Units.ext (W.localFactorEmb_projFactor v p w a)
+
 -- Unfolding of the local unramifiedness condition into per-factor divisibilities.
 private lemma localRes_mem_selmerGroupA_iff (S : Set (HeightOneSpectrum 𝒪_[v])) (a : W.Aˣ) :
     W.localRes F_[v] (QuotientGroup.mk a) ∈ 𝕎[v].selmerGroupA 𝒪_[v] S ↔
@@ -508,13 +519,8 @@ private lemma dvd_toAdd_valuationOfNeZero_of_localFactor (p : W.f.Factors)
     (W.algebraMap_comp_localFactorIntegerEmb v p w)
     (IsDiscreteValuationRing.maximalIdeal _)
     (W.comap_localFactorIntegerEmb_ne_bot v p w) _ h
-  have hunits : Units.map (W.localFactorEmb v p w : _ →* _)
-      (Units.map (projFactor 𝕎[v].squarefree_f (W.localFactor v p w)).toMonoidHom
-        (Units.map (W.mapA F_[v]).toMonoidHom a)) =
-      Units.map (algebraMap (𝕃 p) (w.adicCompletion (𝕃 p))).toMonoidHom
-        (Units.map (projFactor W.squarefree_f p).toMonoidHom a) :=
-    Units.ext (W.localFactorEmb_projFactor v p w (a : W.A))
-  rwa [hunits, HeightOneSpectrum.valuationOfNeZero_maximalIdeal_adicCompletionIntegers] at hkey
+  rwa [W.units_map_localFactorEmb_projFactor v p w a,
+    HeightOneSpectrum.valuationOfNeZero_maximalIdeal_adicCompletionIntegers] at hkey
 
 -- The base-change maps of the field factors are compatible with the CRT projections.
 private lemma map_projFactor {p : W.f.Factors} {q : 𝕎[v].f.Factors}
@@ -523,6 +529,17 @@ private lemma map_projFactor {p : W.f.Factors} {q : 𝕎[v].f.Factors}
       projFactor 𝕎[v].squarefree_f q (W.mapA F_[v] a) := by
   obtain ⟨g, rfl⟩ := mk_surjective a
   rw [projFactor_mk, AdjoinRoot.map_mk, mapA_mk, projFactor_mk]
+
+variable {v} in
+-- `WeierstrassCurve.Affine.map_projFactor` on units: the base-change maps of the field factors
+-- are compatible with the CRT projections of the unit groups.
+private lemma units_map_projFactor {p : W.f.Factors} {q : 𝕎[v].f.Factors}
+    (hq : (q : F_[v][X]) ∣ (p : F[X]).map (algebraMap F F_[v])) (a : W.Aˣ) :
+    Units.map (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq : _ →* _)
+        (Units.map (projFactor W.squarefree_f p).toMonoidHom a) =
+      Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
+        (Units.map (W.mapA F_[v]).toMonoidHom a) :=
+  Units.ext (W.map_projFactor v hq a)
 
 end Semilocal
 
@@ -857,18 +874,6 @@ theorem range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr {v : HeightOneSpe
   · exact W.range_μ_le_selmerGroupA_empty hW hd1
 
 end OddPlace
-
-open AdjoinRoot in
--- `WeierstrassCurve.Affine.map_projFactor` on units: the base-change maps of the field factors
--- are compatible with the CRT projections of the unit groups.
-private lemma units_map_projFactor {v : HeightOneSpectrum (𝓞 F)} {p : W.f.Factors}
-    {q : 𝕎[v].f.Factors} (hq : (q : F_[v][X]) ∣ (p : F[X]).map (algebraMap F F_[v]))
-    (a : W.Aˣ) :
-    Units.map (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq : _ →* _)
-        (Units.map (projFactor W.squarefree_f p).toMonoidHom a) =
-      Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
-        (Units.map (W.mapA F_[v]).toMonoidHom a) :=
-  Units.ext (W.map_projFactor v hq a)
 
 open AdjoinRoot in
 /-- Semilocal comparison, global to local: an `S`-unramified square class localizes to a fully
