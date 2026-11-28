@@ -7,6 +7,8 @@ module
 
 public import Mathlib
 
+import EllipticCurves.Mathlib.Basic
+
 /-!
 # The group of fractional ideals is free abelian on the primes
 
@@ -176,18 +178,6 @@ lemma factorization_unitOfPrime (v : HeightOneSpectrum R) :
   ext w
   rw [toAdd_ofAdd, factorization_apply, coe_unitOfPrime, Finsupp.single_apply,
     count_maximal K w v]
-
-/-- The group of nonzero fractional ideals is torsion-free: taking `n`-th powers is injective
-for `n ≠ 0`. In particular the `n`-th root in `FractionalIdeal.exists_pow_eq` is unique. -/
-lemma pow_left_injective {n : ℕ} (hn : n ≠ 0) :
-    Function.Injective fun I : (FractionalIdeal R⁰ K)ˣ ↦ I ^ n := by
-  intro I J h
-  have h2 := congrArg (Multiplicative.toAdd <| factorization ·) h
-  simp only [map_pow, toAdd_pow] at h2
-  refine factorization.injective (Multiplicative.toAdd.injective (Finsupp.ext fun v ↦ ?_))
-  have := congrArg (· v) h2
-  simp only [Finsupp.smul_apply, nsmul_eq_mul] at this
-  exact mul_left_cancel₀ (Int.natCast_ne_zero.mpr hn) this
 
 /-- The class of a height one prime in the class group. -/
 noncomputable def _root_.IsDedekindDomain.HeightOneSpectrum.classGroupMk

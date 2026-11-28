@@ -40,6 +40,7 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   decompose as products.
 * `MulEquiv.squarefree_iff` and `Squarefree.map`: transport of squarefreeness along a
   multiplicative equivalence.
+* `Units.instHasUniqueRoots`: the units of a monoid with unique roots have unique roots.
 -/
 
 @[expose] public section
@@ -85,6 +86,14 @@ instance Subgroup.instFinitePi {ι : Type*} [Finite ι] {G : ι → Type*} [(i :
     Finite (Subgroup.pi Set.univ S) :=
   .of_injective (fun x i ↦ (⟨x.val i, x.prop i (Set.mem_univ i)⟩ : S i)) fun _ _ h ↦
     Subtype.ext <| funext fun i ↦ congr(Subtype.val ($h i))
+
+/-- The units of a monoid with unique roots have unique roots, as `Units.val` is an injective
+homomorphism. -/
+@[to_additive AddUnits.instHasUniqueDiv /-- The additive units of an additive monoid with unique
+division have unique division, as `AddUnits.val` is an injective homomorphism. -/]
+instance Units.instHasUniqueRoots {M : Type*} [Monoid M] [HasUniqueRoots M] :
+    HasUniqueRoots Mˣ :=
+  Units.val_injective.hasUniqueRoots (Units.coeHom M)
 
 end Group
 
