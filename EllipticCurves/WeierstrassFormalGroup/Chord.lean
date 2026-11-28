@@ -22,41 +22,6 @@ coefficient-ring maps.
 
 @[expose] public section
 
-namespace MvPowerSeries
-
--- for a substitution `a` sending `s₀` to `X t` and every other variable to `0`, only the term
--- `d = single s₀ n` of `MvPowerSeries.coeff_subst` contributes to the coefficient of `X t ^ n`
-private lemma coeff_single_prod_pow_of_eq_X {σ τ R : Type*} [CommSemiring R] [DecidableEq σ]
-    {a : σ → MvPowerSeries τ R} {s₀ : σ} {t : τ} (ha₀ : a s₀ = X t) (ha : ∀ s ≠ s₀, a s = 0)
-    (d : σ →₀ ℕ) (n : ℕ) :
-    coeff (Finsupp.single t n) (d.prod fun s e ↦ a s ^ e) =
-      if d = Finsupp.single s₀ n then 1 else 0 := by
-  classical
-  by_cases hd : d.support ⊆ {s₀}
-  · rw [Finsupp.support_subset_singleton.mp hd,
-      Finsupp.prod_single_index (h := fun s e ↦ a s ^ e) (pow_zero _), ha₀, X_pow_eq,
-      coeff_monomial]
-    simp [Finsupp.single_eq_single_iff, eq_comm]
-  · obtain ⟨s, hs, hss₀⟩ := Finset.not_subset.mp hd
-    rw [Finsupp.prod, Finset.prod_eq_zero hs (by rw [ha s (by simpa using hss₀),
-      zero_pow (Finsupp.mem_support_iff.mp hs)]), map_zero, ite_eq_right]
-    exact fun h ↦ hd (h ▸ Finsupp.support_single_subset)
-
-/-- If `a` sends `s₀` to `X t` and every other variable to `0`, the coefficient of `X t ^ n` in
-`subst a f` is the image of the coefficient of `X s₀ ^ n` in `f`. -/
-theorem coeff_single_subst_of_eq_X {σ τ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    {a : σ → MvPowerSeries τ S} {s₀ : σ} {t : τ} (ha₀ : a s₀ = X t) (ha : ∀ s ≠ s₀, a s = 0)
-    (f : MvPowerSeries σ R) (n : ℕ) :
-    coeff (Finsupp.single t n) (subst a f) = algebraMap R S (coeff (Finsupp.single s₀ n) f) := by
-  classical
-  have hS : HasSubst a := ⟨fun s ↦ by by_cases h : s = s₀ <;> simp [h, ha₀, ha],
-    fun _ ↦ (Set.finite_singleton s₀).subset fun s hs ↦ by_contra fun h ↦ hs (by simp [ha s h])⟩
-  simp_rw [coeff_subst hS, coeff_single_prod_pow_of_eq_X ha₀ ha, smul_ite, smul_zero]
-  rw [finsum_eq_single _ (Finsupp.single s₀ n) fun d hd ↦ ite_eq_right hd, ite_eq_left rfl,
-    Algebra.smul_def, mul_one]
-
-end MvPowerSeries
-
 open ChabautyColeman PowerSeries IsDedekindDomain
 
 namespace WeierstrassCurve
@@ -469,17 +434,16 @@ theorem subst_inverseSeries_self :
 /-- The addition series of the chord construction: `F(t₁, t₂) = ι(t₃(t₁, t₂))`, the
 parameter of the sum of the points with parameters `t₁`, `t₂`. -/
 noncomputable def addSeries : MvPowerSeries (Unit ⊕ Unit) O :=
-  MvPowerSeries.subst (fun _ : Unit ↦ W.thirdRootSeries) W.inverseSeries
+  PowerSeries.subst W.thirdRootSeries W.inverseSeries
 
-lemma hasSubst_thirdRootSeries :
-    MvPowerSeries.HasSubst (fun _ : Unit ↦ W.thirdRootSeries) :=
-  MvPowerSeries.hasSubst_of_constantCoeff_zero fun _ ↦ W.constantCoeff_thirdRootSeries
+lemma hasSubst_thirdRootSeries : PowerSeries.HasSubst W.thirdRootSeries :=
+  .of_constantCoeff_zero W.constantCoeff_thirdRootSeries
 
 @[simp]
 lemma constantCoeff_addSeries :
     MvPowerSeries.constantCoeff W.addSeries = 0 :=
-  MvPowerSeries.constantCoeff_subst_eq_zero W.hasSubst_thirdRootSeries
-    (fun _ ↦ W.constantCoeff_thirdRootSeries) W.constantCoeff_inverseSeries
+  PowerSeries.constantCoeff_subst_eq_zero W.constantCoeff_thirdRootSeries _
+    W.constantCoeff_inverseSeries
 
 /-! Swap-invariance of the chord data, giving commutativity of the formal group law. -/
 
@@ -494,23 +458,6 @@ lemma rename_swap_interceptSeries :
   rw [interceptSeries, map_sub, map_mul, W.rename_swap_slopeSeries, rename_X, rename_rename]
   exact W.interceptSeries_eq.symm
 
--- transport of `invOfUnit` along a ring homomorphism fixing the constant coefficient
-private lemma ringHom_invOfUnit {O' : Type*} [CommRing O'] {σ' τ' : Type*} {F : Type*}
-    [FunLike F (MvPowerSeries σ' O) (MvPowerSeries τ' O')]
-    [RingHomClass F (MvPowerSeries σ' O) (MvPowerSeries τ' O')] (φ : F)
-    {D : MvPowerSeries σ' O} (hD : MvPowerSeries.constantCoeff D = 1)
-    (hD' : MvPowerSeries.constantCoeff (φ D) = 1) :
-    φ (MvPowerSeries.invOfUnit D 1) = MvPowerSeries.invOfUnit (φ D) 1 := by
-  have h1 : φ D * φ (MvPowerSeries.invOfUnit D 1) = 1 := by
-    rw [← map_mul, MvPowerSeries.mul_invOfUnit D 1 (by rw [hD]; rfl), map_one]
-  have h2 : φ D * MvPowerSeries.invOfUnit (φ D) 1 = 1 :=
-    MvPowerSeries.mul_invOfUnit _ 1 (by rw [hD']; rfl)
-  calc φ (MvPowerSeries.invOfUnit D 1)
-      = φ (MvPowerSeries.invOfUnit D 1) * (φ D * MvPowerSeries.invOfUnit (φ D) 1) := by
-        rw [h2, mul_one]
-    _ = (φ D * φ (MvPowerSeries.invOfUnit D 1)) * MvPowerSeries.invOfUnit (φ D) 1 := by ring
-    _ = MvPowerSeries.invOfUnit (φ D) 1 := by rw [h1, one_mul]
-
 lemma rename_swap_thirdRootSeries :
     MvPowerSeries.rename Sum.swap W.thirdRootSeries = W.thirdRootSeries := by
   have hD : MvPowerSeries.constantCoeff (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
@@ -520,15 +467,16 @@ lemma rename_swap_thirdRootSeries :
   rw [thirdRootSeries]
   simp only [map_sub, map_neg, map_add, map_mul, map_pow, map_one, map_ofNat, rename_X,
     MvPowerSeries.rename_C, W.rename_swap_slopeSeries, W.rename_swap_interceptSeries,
-    ringHom_invOfUnit (MvPowerSeries.rename Sum.swap) hD (by rw [constantCoeff_rename, hD])]
+    MvPowerSeries.map_invOfUnit_of_constantCoeff_eq_one (MvPowerSeries.rename Sum.swap) hD
+      (by rw [constantCoeff_rename, hD])]
   simp only [show Sum.swap (Sum.inl () : Unit ⊕ Unit) = Sum.inr () from rfl,
     show Sum.swap (Sum.inr () : Unit ⊕ Unit) = Sum.inl () from rfl]
   ring
 
 lemma rename_swap_addSeries :
     MvPowerSeries.rename Sum.swap W.addSeries = W.addSeries := by
-  rw [addSeries, rename_eq_subst,
-    MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries (HasSubst.X_comp _)]
+  rw [addSeries, rename_eq_subst, PowerSeries.subst_def,
+    MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries.const (HasSubst.X_comp _)]
   congr 1
   funext u
   rw [← rename_eq_subst, W.rename_swap_thirdRootSeries]
@@ -631,13 +579,9 @@ is the identity. -/
 theorem subst_unitR_addSeries :
     MvPowerSeries.subst (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
       W.addSeries = PowerSeries.X := by
-  rw [addSeries, MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries hasSubst_unitR]
-  have h : (fun _ : Unit ↦ MvPowerSeries.subst
-      (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
-      W.thirdRootSeries) = fun _ : Unit ↦ (W.inverseSeries : MvPowerSeries Unit O) := by
-    funext u
-    exact W.subst_unitR_thirdRootSeries
-  rw [h]
+  rw [addSeries, PowerSeries.subst_def,
+    MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries.const hasSubst_unitR]
+  simp_rw [W.subst_unitR_thirdRootSeries]
   exact W.subst_inverseSeries_self
 
 private lemma hasSubst_unitL :
@@ -774,7 +718,7 @@ theorem map_thirdRootSeries :
       (1 + MvPowerSeries.C (W.map φ).a₂ * (W.map φ).slopeSeries +
         MvPowerSeries.C (W.map φ).a₄ * (W.map φ).slopeSeries ^ 2 +
         MvPowerSeries.C (W.map φ).a₆ * (W.map φ).slopeSeries ^ 3) 1 := by
-    have h := ringHom_invOfUnit (MvPowerSeries.map φ)
+    have h := MvPowerSeries.map_invOfUnit_of_constantCoeff_eq_one (MvPowerSeries.map φ)
       (D := 1 + MvPowerSeries.C W.a₂ * W.slopeSeries + MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 +
         MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) (by simp) (by simp)
     rw [h]
@@ -793,64 +737,14 @@ theorem map_inverseSeries :
     rw [show (PowerSeries.map φ W.uSeries : PowerSeries O') = (W.map φ).uSeries
       from W.map_uSeries φ]
     exact (W.map φ).constantCoeff_uSeries
-  have h := ringHom_invOfUnit (PowerSeries.map φ) W.constantCoeff_uSeries hD'
+  have h := MvPowerSeries.map_invOfUnit_of_constantCoeff_eq_one (PowerSeries.map φ)
+    W.constantCoeff_uSeries hD'
   rw [map_neg, map_mul, PowerSeries.map_X, h, W.map_uSeries φ]
 
 theorem map_addSeries :
     MvPowerSeries.map φ W.addSeries = (W.map φ).addSeries := by
-  rw [addSeries, MvPowerSeries.map_subst W.hasSubst_thirdRootSeries, addSeries]
-  congr 1
-  · funext u
-    exact W.map_thirdRootSeries φ
-  · exact W.map_inverseSeries φ
-
-end Naturality
-
-private lemma hasSubst_assocLeftFam_addSeries :
-    MvPowerSeries.HasSubst (assocLeftFam (fun _ : Unit ↦ W.addSeries)) := by
-  refine MvPowerSeries.hasSubst_of_constantCoeff_zero ?_
-  rintro (j | j)
-  · exact MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_emb12 (O := O))
-      (by rintro (j | j) <;> simp) W.constantCoeff_addSeries
-  · simp [assocLeftFam]
-
-private lemma hasSubst_assocRightFam_addSeries :
-    MvPowerSeries.HasSubst (assocRightFam (fun _ : Unit ↦ W.addSeries)) := by
-  refine MvPowerSeries.hasSubst_of_constantCoeff_zero ?_
-  rintro (j | j)
-  · simp [assocRightFam]
-  · exact MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_emb23 (O := O))
-      (by rintro (j | j) <;> simp) W.constantCoeff_addSeries
-
-section Naturality
-
-variable {O' : Type*} [CommRing O'] (φ : O →+* O')
-
-private lemma map_assocLeftFam_addSeries :
-    (fun s ↦ MvPowerSeries.map φ (assocLeftFam (fun _ : Unit ↦ W.addSeries) s)) =
-      assocLeftFam (fun _ : Unit ↦ (W.map φ).addSeries) := by
-  funext s
-  match s with
-  | .inl j =>
-    simp only [assocLeftFam, Sum.elim_inl,
-      MvPowerSeries.map_subst (hasSubst_emb12 (O := O)), W.map_addSeries φ]
-    congr 1
-    funext t
-    rcases t with t | t <;> simp [MvPowerSeries.map_X]
-  | .inr j => simp [assocLeftFam, MvPowerSeries.map_X]
-
-private lemma map_assocRightFam_addSeries :
-    (fun s ↦ MvPowerSeries.map φ (assocRightFam (fun _ : Unit ↦ W.addSeries) s)) =
-      assocRightFam (fun _ : Unit ↦ (W.map φ).addSeries) := by
-  funext s
-  match s with
-  | .inl j => simp [assocRightFam, MvPowerSeries.map_X]
-  | .inr j =>
-    simp only [assocRightFam, Sum.elim_inr,
-      MvPowerSeries.map_subst (hasSubst_emb23 (O := O)), W.map_addSeries φ]
-    congr 1
-    funext t
-    rcases t with t | t <;> simp [MvPowerSeries.map_X]
+  rw [addSeries, PowerSeries.map_subst W.hasSubst_thirdRootSeries, addSeries,
+    W.map_thirdRootSeries φ, W.map_inverseSeries φ]
 
 end Naturality
 

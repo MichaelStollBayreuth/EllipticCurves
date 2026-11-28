@@ -46,39 +46,6 @@ square-class lemmas it rests on (Mathlib-upstreaming candidates).
 open IsDedekindDomain Polynomial WithZero
 
 /-!
-### General lemmas: characteristic `2`, units modulo `n`-th powers
--/
-
-theorem ringChar_ne_two_of_two_ne_zero {R : Type*} [NonAssocSemiring R] (h : (2 : R) ≠ 0) :
-    ringChar R ≠ 2 :=
-  fun h' ↦ h <| by simpa [h'] using ringChar.Nat.cast_ringChar (R := R)
-
-namespace Units.ModPow
-
-/-- The map on units modulo `n`-th powers induced by a homomorphism that is surjective on units
-is surjective. -/
-theorem surjective_map {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α →* β}
-    (hφ : Function.Surjective (Units.map φ)) (n : ℕ) : Function.Surjective (map φ n) :=
-  .of_comp (g := ((↑) : αˣ → ModPow α n)) (QuotientGroup.mk_surjective.comp hφ)
-
-theorem injective_map_iff {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α →* β} {n : ℕ} :
-    Function.Injective (map φ n) ↔
-      ∀ u : αˣ, (∃ w : βˣ, Units.map φ u = w ^ n) → ∃ v : αˣ, u = v ^ n := by
-  simp [map, QuotientGroup.map_injective_iff, IsMemLE.le_iff_mem_imp_mem, eq_comm (b := _ ^ n)]
-
-/-- The map on units modulo `n`-th powers induced by a homomorphism that is surjective on units
-is injective when every unit in the kernel is an `n`-th power. -/
-theorem injective_map {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α →* β}
-    {n : ℕ} (hφ : Function.Surjective (Units.map φ))
-    (h : ∀ u : αˣ, Units.map φ u = 1 → ∃ w : αˣ, u = w ^ n) : Function.Injective (map φ n) := by
-  refine injective_map_iff.mpr fun u ⟨w, hw⟩ ↦ ?_
-  obtain ⟨c, rfl⟩ := hφ w
-  obtain ⟨v, hv⟩ := h (u * (c ^ n)⁻¹) (by simp [hw])
-  exact ⟨v * c, by rw [mul_pow, ← hv, _root_.inv_mul_cancel_right]⟩
-
-end Units.ModPow
-
-/-!
 ### Square classes of units of a Henselian local ring
 
 The lemmas in this section are stated in their natural generality: Henselian local rings in
@@ -132,57 +99,6 @@ theorem HenselianLocalRing.card_modPow_two {A : Type*} [CommRing A] [HenselianLo
     (FiniteField.card_modPow_two h2')
 
 end Henselian
-
-/-!
-### Units of a discrete valuation ring and the Selmer group `L(∅, n)`
--/
-
-theorem IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective {R : Type*}
-    [CommRing R] [IsDedekindDomain R] (v : HeightOneSpectrum R) (K : Type*) [Field K]
-    [Algebra R K] [IsFractionRing R K] : Function.Surjective (v.valuationOfNeZero (K := K)) := by
-  intro m
-  obtain ⟨x, hx⟩ := v.valuation_surjective K m
-  refine ⟨Units.mk0 x fun h ↦ ?_, by rwa [valuationOfNeZero_eq_iff]⟩
-  simp [h] at hx
-
-theorem IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one {A : Type*}
-    [CommRing A] [IsDomain A] [IsDiscreteValuationRing A] {L : Type*} [Field L] [Algebra A L]
-    [IsFractionRing A L] {x : Lˣ} (hx : (maximalIdeal A).valuationOfNeZero x = 1) :
-    ∃ b : Aˣ, Units.map (algebraMap A L : A →* L) b = x := by
-  have hmem : (x : L) ∈ MonoidHom.mker ((maximalIdeal A).valuation L) := by
-    rw [MonoidHom.mem_mker, ← HeightOneSpectrum.valuationOfNeZero_eq, hx, WithZero.coe_one]
-  rw [mker_valuation_eq_isUnitSubmonoid] at hmem
-  obtain ⟨b, hb, hbx⟩ := hmem
-  exact ⟨hb.unit, Units.ext hbx⟩
-
-@[simp] lemma IsDedekindDomain.selmerGroup.coe_fromUnitLift_mk {R : Type*} [CommRing R]
-    [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {n : ℕ}
-    [Fact (0 < n)] (u : Rˣ) :
-    (fromUnitLift (K := K) (u : Units.ModPow R n) : Units.ModPow K n) =
-      Units.map (algebraMap R K : R →* K) u :=
-  rfl
-
-/-- Over a discrete valuation ring, every class in `L(∅, n)` comes from a unit: a representative
-of valuation `n * k`, divided by the `n`-th power of an element of valuation `k`, is a unit.
-Together with Mathlib's `IsDedekindDomain.selmerGroup.fromUnitLift_injective`, this makes
-`IsDedekindDomain.selmerGroup.fromUnitLift` bijective. -/
-theorem IsDedekindDomain.selmerGroup.fromUnitLift_surjective {B : Type*} [CommRing B]
-    [IsDomain B] [IsDiscreteValuationRing B] {L : Type*} [Field L] [Algebra B L]
-    [IsFractionRing B L] {n : ℕ} [Fact (0 < n)] :
-    Function.Surjective (@fromUnitLift B _ _ L _ _ _ n _) := by
-  intro x
-  obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective x.val
-  obtain ⟨k, hk⟩ : (n : ℤ) ∣
-      Multiplicative.toAdd ((IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero u) := by
-    rw [← HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, hu]
-    exact x.prop (IsDiscreteValuationRing.maximalIdeal B) (Set.notMem_empty _)
-  obtain ⟨w, hw⟩ :=
-    (IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero_surjective L (.ofAdd k)
-  obtain ⟨b, hb⟩ := IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one (A := B)
-    (x := u * (w ^ n)⁻¹) (Multiplicative.toAdd.injective (by simp [hk, hw]))
-  refine ⟨QuotientGroup.mk b, Subtype.ext ?_⟩
-  rw [coe_fromUnitLift_mk, hb, ← hu, Units.ModPow.mk_eq_mk_iff]
-  exact ⟨w⁻¹, by rw [inv_pow]⟩
 
 /-!
 ### The integral closure of `𝒪_v` in a finite separable extension of `K_v`

@@ -7,6 +7,7 @@ module
 
 public import EllipticCurves.WeierstrassFormalGroup.Eval
 import all EllipticCurves.WeierstrassFormalGroup.Eval
+import EllipticCurves.Mathlib.Chabauty.LocalRing
 
 /-!
 # Valuation estimates for the integral model of a Weierstrass curve
@@ -15,52 +16,14 @@ This file specializes the formal-group evaluation layer to `O = 𝒪_v` (the val
 adic completion) and collects the technical estimates on which the geometric results rest: the
 valuation-integrality bookkeeping for the coordinates and coefficients of an integral model, the
 parameter-level vanishing of torsion in the kernel of reduction (`points_eq_zero_of_nsmul_*`, via
-the scaled formal logarithm), and the compactness and finite-quotient facts used downstream for
-the finite-index statements.
+the scaled formal logarithm), and the compactness facts used downstream for the finite-index
+statements.
 -/
 
 @[expose] public section
 
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
-
-namespace WithZero
-
-/-- A `k`-th power in `Mᵐ⁰` equal to `exp n` has `(k : M) ∣ n`: taking `WithZero.log` turns
-`b ^ k = exp n` into `k • log b = n`. -/
-lemma natCast_dvd_of_pow_eq_exp {M : Type*} [Semiring M] {b : Mᵐ⁰} {k : ℕ} {n : M}
-    (h : b ^ k = exp n) :
-    (k : M) ∣ n :=
-  ⟨_, by simpa [nsmul_eq_mul] using congr(log $h).symm⟩
-
-end WithZero
-
-open scoped Topology in
-/-- A uniform group in which every neighbourhood of `1` contains a subgroup of finite index is
-totally bounded: finitely many cosets of that subgroup cover it. -/
-@[to_additive /-- A uniform additive group in which every neighbourhood of `0` contains a
-subgroup of finite index is totally bounded: finitely many cosets of that subgroup cover it. -/]
-theorem totallyBounded_univ_of_forall_mem_nhds_one {G : Type*} [Group G]
-    [UniformSpace G] [IsUniformGroup G]
-    (h : ∀ U ∈ 𝓝 (1 : G), ∃ H : Subgroup G, H.FiniteIndex ∧ (H : Set G) ⊆ U) :
-    TotallyBounded (Set.univ : Set G) := by
-  refine totallyBounded_iff_subset_finite_iUnion_nhds_one.mpr fun U hU ↦ ?_
-  obtain ⟨H, _, hHU⟩ := h U hU
-  refine ⟨Set.range fun q : G ⧸ H ↦ q.out, Set.finite_range _, fun x _ ↦ ?_⟩
-  obtain ⟨y, hy⟩ := QuotientGroup.mk_out_eq_mul H x
-  refine Set.mem_iUnion₂.mpr ⟨_, Set.mem_range_self (x : G ⧸ H), ?_⟩
-  exact hy ▸ Set.mem_smul_set.mpr ⟨y⁻¹, hHU (inv_mem y.prop), by simp⟩
-
-/-- A ring with the `I`-adic topology is totally bounded when all quotients `A ⧸ I ^ n` are
-finite: the ideals `I ^ n` are a basis of neighbourhoods of `0` consisting of subgroups of finite
-index. -/
-theorem IsAdic.totallyBounded_univ {A : Type*} [CommRing A] [UniformSpace A]
-    [IsUniformAddGroup A] {I : Ideal A} (hI : IsAdic I) (hfin : ∀ n, Finite (A ⧸ I ^ n)) :
-    TotallyBounded (Set.univ : Set A) := by
-  refine totallyBounded_univ_of_forall_mem_nhds_zero fun U hU ↦ ?_
-  obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.mp hU
-  have : Finite (A ⧸ (I ^ n).toAddSubgroup) := hfin n
-  exact ⟨(I ^ n).toAddSubgroup, AddSubgroup.finiteIndex_of_finite_quotient, hn⟩
 
 namespace WeierstrassCurve.Affine
 
@@ -425,8 +388,6 @@ private lemma exists_mem_maximalIdeal_ne_iotaEval [CharZero K] {t : v.adicComple
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) (h0 : t ≠ 0) :
     ∃ s ∈ maximalIdeal (v.adicCompletionIntegers K),
       s ≠ 0 ∧ s ≠ t ∧ s ≠ W₀.iotaEval t ∧ s ≠ W₀.iotaEval s := by
-  have : CharZero (v.adicCompletion K) :=
-    charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
   have ht1 : Valued.v (t : v.adicCompletion K) < 1 :=
     (mem_maximalIdeal_iff.mp hm).trans_lt (by simp)
   have ht0 : 0 < Valued.v (t : v.adicCompletion K) := pos_iff_ne_zero.mpr (by simpa using h0)
@@ -598,13 +559,7 @@ private lemma exists_ramificationBound [CharZero K] {p : ℕ} (hp : p.Prime)
     ∃ e : ℕ, e ≤ p - 2 ∧
       Valued.v ((p : v.adicCompletionIntegers K) : v.adicCompletion K) = exp (-(e : ℤ)) ∧
       (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K) ^ e := by
-  have hp0 : (p : v.adicCompletionIntegers K) ≠ 0 := fun h ↦ hp.ne_zero (by
-    have : CharZero (v.adicCompletion K) :=
-      charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
-    have h' := congrArg (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) h
-    rw [map_natCast, map_zero] at h'
-    exact_mod_cast h')
-  obtain ⟨e, -, hev⟩ := exists_valued_eq_exp_neg hpmem hp0
+  obtain ⟨e, -, hev⟩ := exists_valued_eq_exp_neg hpmem (Nat.cast_ne_zero.mpr hp.ne_zero)
   refine ⟨e, ?_, hev, (v.mem_maximalIdeal_pow_iff (K := K)).mpr hev.le⟩
   by_contra hlt
   exact hpram ((v.mem_maximalIdeal_pow_iff (K := K)).mpr (by
@@ -694,14 +649,6 @@ private lemma mk_add_param {k : ℕ} {z z' : W₀.formalGroupLaw.Points}
     (Ideal.pow_le_pow_right (m := k + 2) (n := 2 * (k + 1)) (by lia)) ?_
   exact W₀.addEval_sub_add_mem (Nat.succ_ne_zero k) hz hz'
 
-private lemma finite_quotient_pow [Finite (R ⧸ v.asIdeal)] (m : ℕ) :
-    Finite (v.adicCompletionIntegers K ⧸
-      (maximalIdeal (v.adicCompletionIntegers K) ^ m)) := by
-  have hfin : Finite (v.adicCompletionIntegers K ⧸
-      maximalIdeal (v.adicCompletionIntegers K)) :=
-    Finite.of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
-  exact Ideal.finite_quotient_pow (IsNoetherian.noetherian _) m
-
 /-- Closed balls (with nonzero radius) in the completion are open. -/
 private lemma isOpen_le_ball (a : v.adicCompletion K) (m : ℤ) :
     IsOpen {b : v.adicCompletion K | Valued.v (b - a) ≤ exp m} := by
@@ -715,7 +662,7 @@ private lemma isCompact_integerSet [Finite (R ⧸ v.asIdeal)] :
   rw [isCompact_iff_totallyBounded_isComplete]
   refine ⟨?_, (Valued.isClosed_valuationSubring _).isComplete⟩
   have h := ((v.isAdic_maximalIdeal_adicCompletionIntegers (K := K)).totallyBounded_univ
-    finite_quotient_pow).image uniformContinuous_subtypeVal
+    fun _ ↦ inferInstance).image uniformContinuous_subtypeVal
   rwa [Set.image_univ, Subtype.range_coe] at h
 
 /-- The set of integral points of a Weierstrass curve over `K_v` is compact. -/

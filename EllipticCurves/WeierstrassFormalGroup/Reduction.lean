@@ -40,25 +40,6 @@ change `E(K) → E(K_v)`.
 
 open IsLocalRing
 
-namespace IsDedekindDomain.HeightOneSpectrum
-
-open WithZero
-
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
-  [IsFractionRing R K] {v : HeightOneSpectrum R}
-
-/-- Two integral elements of `K_v` have the same residue exactly when they are congruent
-modulo the maximal ideal, i.e. when their difference has valuation at most `exp (-1)`. -/
-theorem residue_eq_residue_iff_valued_sub_le {a b : v.adicCompletion K} (ha : Valued.v a ≤ 1)
-    (hb : Valued.v b ≤ 1) :
-    residue (v.adicCompletionIntegers K) ⟨a, ha⟩ = residue (v.adicCompletionIntegers K) ⟨b, hb⟩ ↔
-      Valued.v (a - b) ≤ exp (-1 : ℤ) := by
-  rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← pow_one (maximalIdeal _),
-    mem_maximalIdeal_pow_iff]
-  rfl
-
-end IsDedekindDomain.HeightOneSpectrum
-
 namespace WeierstrassCurve.Affine
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum WithZero
@@ -390,17 +371,6 @@ section
 variable [W.IsElliptic] [DecidableEq (v.adicCompletion K)] [CharZero K]
 
 include hW in
-/-- If the tangent slope at an integral point whose reduction is `2`-torsion is large
-(`≥ exp 1`), the point's double lies in the kernel of reduction. -/
-private lemma add_self_mem_filtration_of_slope {x₀ y₀ : v.adicCompletion K}
-    (h₀ : W.Nonsingular x₀ y₀) (hx₀ : Valued.v x₀ ≤ 1) (hψ : y₀ ≠ W.negY x₀ y₀)
-    (hs : exp (1 : ℤ) ≤ Valued.v (W.slope x₀ x₀ y₀ y₀)) :
-    (.some x₀ y₀ h₀ : W.Point) + .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  rw [Point.add_some (fun hc ↦ hψ hc.2), some_mem_filtration, valuation_addX_of_one_lt
-    (valued_a₁ hW) (valued_a₂ hW) hx₀ hx₀ ((one_lt_exp_iff.mpr one_pos).trans_le hs)]
-  simpa using pow_le_pow_left' hs 2
-
-include hW in
 /-- Two integral points with equal coordinates differ by `0`, hence lie in every filtration
 step. -/
 private lemma sub_mem_filtration_of_eq {x y x₀ y₀ : v.adicCompletion K} (h : W.Nonsingular x y)
@@ -517,7 +487,7 @@ private lemma add_self_mem_filtration_of_sub_negY_small {x₀ y₀ : v.adicCompl
     · exact absurd hψsmall (by rw [hψ1, ← exp_zero, exp_le_exp]; lia)
     · exact hφ1
   have hψne : y₀ ≠ W.negY x₀ y₀ := fun hc ↦ hψ0 (sub_eq_zero.mpr hc)
-  refine add_self_mem_filtration_of_slope hW h₀ hx₀ hψne ?_
+  refine add_mem_filtration_of_slope h₀ h₀ (fun hc ↦ hψne hc.2) hx₀ hx₀ ?_
   rw [W.slope_of_Y_ne rfl hψne, map_div₀]
   obtain ⟨dψ, hdψ⟩ : ∃ dψ : ℤ, Valued.v (y₀ - W.negY x₀ y₀) = exp dψ :=
     ⟨_, (exp_log (by simpa using hψ0)).symm⟩

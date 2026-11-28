@@ -8,7 +8,6 @@ Authors: Michael Stoll
 module
 
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.Data.Nat.Prime.Basic
 
 public import Mathlib.RingTheory.Coprime.Lemmas
@@ -19,7 +18,9 @@ public import Mathlib.RingTheory.Coprime.Lemmas
 In a local ring `O` whose maximal ideal contains a prime `p` (equivalently, of residue
 characteristic `p`), every integer prime to `p` is a unit
 (`IsLocalRing.isUnit_natCast_of_not_dvd`), so a nonzero integer `n` is `p ^ v_p(n)` times a unit
-(`IsLocalRing.exists_natCast_eq_pow_multiplicity_mul_unit`).
+(`IsLocalRing.exists_natCast_eq_pow_multiplicity_mul_unit`). A general fact about units of a
+local ring completes it: the elements of `1 + 𝔪` are units
+(`IsLocalRing.isUnit_of_sub_one_mem_maximalIdeal`).
 -/
 
 @[expose] public section
@@ -50,12 +51,9 @@ theorem exists_natCast_eq_pow_multiplicity_mul_unit (hp : p.Prime)
   obtain ⟨u, hu⟩ := isUnit_natCast_of_not_dvd hp hpmem hpm
   exact ⟨u, by rw [hu, ← Nat.cast_pow, ← Nat.cast_mul, ← hm]⟩
 
-/-- In a local ring, elements with distinct residues differ by a unit. -/
-theorem isUnit_sub_of_residue_ne {a b : O} (h : residue O a ≠ residue O b) : IsUnit (a - b) := by
-  refine notMem_maximalIdeal.mp fun hmem ↦ h ?_
-  have := Ideal.Quotient.eq_zero_iff_mem.mpr hmem
-  rw [map_sub] at this
-  exact sub_eq_zero.mp this
+/-- An element of `1 + 𝔪` in a local ring is a unit. -/
+theorem isUnit_of_sub_one_mem_maximalIdeal {u : O} (h : u - 1 ∈ maximalIdeal O) : IsUnit u :=
+  sub_sub_cancel 1 u ▸ isUnit_one_sub_self_of_mem_nonunits _ (by simpa using neg_mem h)
 
 end IsLocalRing
 

@@ -9,11 +9,9 @@ module
 
 public import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
 public import Mathlib.Data.Finsupp.Weight
-public import Mathlib.Data.Finsupp.Order
 public import Mathlib.RingTheory.MvPowerSeries.Order
 public import Mathlib.Tactic.Abel
 public import Mathlib.Tactic.LinearCombination
-public import Mathlib.Tactic.Ring
 
 import EllipticCurves.Mathlib.Finsupp
 
@@ -30,7 +28,9 @@ constructs the two-sided inverse `MvPowerSeries.invSubst a` of a map with identi
 in ever higher degree (`MvPowerSeries.add_one_le_order_subst_sub_subst`).
 
 The last part records that `MvPowerSeries σ R` is a torsion-free `R`-module, the injectivity
-of base change along an injective ring homomorphism (`MvPowerSeries.map_injective`) and how
+of base change along an injective ring homomorphism (`MvPowerSeries.map_injective`), that ring
+homomorphisms of power series rings respect inverses of series with constant coefficient `1`
+(`MvPowerSeries.map_invOfUnit_of_constantCoeff_eq_one`) and how
 `MvPowerSeries.rescale` and `MvPowerSeries.rename` interact with substitution
 (`MvPowerSeries.rescale_const_eq_subst`, `MvPowerSeries.subst_rescale`,
 `MvPowerSeries.rescale_subst`, `MvPowerSeries.subst_rename`).
@@ -40,21 +40,6 @@ of base change along an injective ring homomorphism (`MvPowerSeries.map_injectiv
 
 
 namespace MvPowerSeries
-
-section Order
-
-variable {σ R : Type*} [CommSemiring R]
-
-/-- A product `∏ (b s)^{m s}` of series without constant terms has order at least `m.degree`;
-the `Finsupp.prod` form of `MvPowerSeries.le_order_pow_of_constantCoeff_eq_zero`. -/
-theorem le_order_finsuppProd_pow_of_constantCoeff_eq_zero {τ : Type*}
-    {b : τ → MvPowerSeries σ R} (hb0 : ∀ s, constantCoeff (b s) = 0) (m : τ →₀ ℕ) :
-    (m.degree : ℕ∞) ≤ (m.prod fun s e ↦ b s ^ e).order := by
-  rw [Finsupp.prod, Finsupp.degree_apply, Nat.cast_sum]
-  exact (Finset.sum_le_sum fun s _ ↦ le_order_pow_of_constantCoeff_eq_zero _ (hb0 s)).trans
-    (le_order_prod _ _)
-
-end Order
 
 section Composition
 
@@ -227,13 +212,6 @@ theorem subst_invSubst (i : σ) : subst (invSubst a) (a i) = X i := by
     coeff_iterInv_eq_invSubst ha i d (by lia)]
   abel
 
-/-- The compositional inverse satisfies the defining recursion `E = X - (a - X) ∘ E`. -/
-theorem invSubst_eq_sub (i : σ) : invSubst a i = X i - subst (invSubst a) (a i - X i) := by
-  have h := subst_invSubst ha i
-  rw [show a i = X i + (a i - X i) by ring, subst_add (hasSubst_invSubst ha),
-    subst_X (hasSubst_invSubst ha)] at h
-  linear_combination h
-
 /-- Each iterate `MvPowerSeries.iterInv a k i` differs from `X i` by a series of order at least
 `2`, since the corrections are substitutions into `a i - X i`. -/
 theorem two_le_order_iterInv_sub_X (k : ℕ) (i : σ) : 2 ≤ (iterInv a k i - X i).order := by
@@ -263,7 +241,7 @@ end CompositionalInverse
 
 end Composition
 
-/-! ### Torsion-freeness, base change, rescaling and renaming -/
+/-! ### Torsion-freeness, base change, inverses, rescaling and renaming -/
 
 section Map
 
@@ -278,6 +256,17 @@ theorem map_injective (f : R →+* S) (hf : Function.Injective f) :
   fun _ _ h ↦ ext fun d ↦ hf <| by rw [← coeff_map, ← coeff_map, h]
 
 end Map
+
+/-- A ring homomorphism between power series rings carries the inverse of a series `D` with
+constant coefficient `1` to the inverse of `φ D`, as soon as `φ D` has constant coefficient `1`
+as well; `φ` need not preserve constant coefficients (it may be a substitution). -/
+theorem map_invOfUnit_of_constantCoeff_eq_one {σ τ R S : Type*} [Ring R] [Ring S] {F : Type*}
+    [FunLike F (MvPowerSeries σ R) (MvPowerSeries τ S)]
+    [RingHomClass F (MvPowerSeries σ R) (MvPowerSeries τ S)] (φ : F) {D : MvPowerSeries σ R}
+    (hD : constantCoeff D = 1) (hD' : constantCoeff (φ D) = 1) :
+    φ (invOfUnit D 1) = invOfUnit (φ D) 1 :=
+  left_inv_eq_right_inv (by rw [← map_mul, invOfUnit_mul D 1 hD, map_one])
+    (mul_invOfUnit _ 1 hD')
 
 section Rescale
 

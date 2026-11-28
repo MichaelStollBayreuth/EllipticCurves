@@ -46,17 +46,6 @@ torsion, and preservation of the order of torsion points are transported back al
 
 open Function IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing WithZero
 
-namespace IsDedekindDomain.HeightOneSpectrum
-
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
-  [IsFractionRing R K] (v : HeightOneSpectrum R)
-
-lemma residueHom_comp_algebraMap :
-    (residueHom v).comp (algebraMap R (v.valuation K).integer) = algebraMap R (R ⧸ v.asIdeal) :=
-  RingHom.ext (residueHom_algebraMap v)
-
-end IsDedekindDomain.HeightOneSpectrum
-
 namespace WeierstrassCurve.Affine
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]

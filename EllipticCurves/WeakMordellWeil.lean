@@ -498,12 +498,6 @@ lemma mk_fCofactor_eq (p : W.f.Factors) (x : K) :
 variable [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors)
   {w : HeightOneSpectrum (W.ringOfIntegersFactor R p)}
   (hW : W.IsIntegralAt ((w.under R).valuation K)) (hd : (w.under R).valuation K W.f.discr = 1)
-  -- (this is `w.valuation (𝕃 p) (3 * θ p ^ 2 + 2 * ι p W.a₂ * θ p + ι p W.a₄) = 1`;
-  -- `variable` commands cannot use the local notation)
-  (hderiv : w.valuation (AdjoinRoot (p : K[X]))
-    (3 * AdjoinRoot.root (p : K[X]) ^ 2
-      + 2 * algebraMap K (AdjoinRoot (p : K[X])) W.a₂ * AdjoinRoot.root (p : K[X])
-      + algebraMap K (AdjoinRoot (p : K[X])) W.a₄) = 1)
 
 include hW in
 /-- If the coefficients of the cubic are integral at the prime below `w`, then the root `θ` is
@@ -543,18 +537,6 @@ lemma valuation_deriv_root_eq_one :
     (W.valuation_algebraMap_le_one R p w hW.a₄) (W.valuation_algebraMap_le_one R p w hW.a₆)
     (W.valuation_root_le_one R p hW) (W.valuation_algebraMap_eq_one R p hd)
     (W.deriv_root_mul_eq_discr_f p)
-
-include hW hderiv in
-/-- If the coefficients of the cubic are integral at the prime below `w` and `f' θ` is a
-`w`-unit, and if `x` is `w`-integral and `x - θ` is not a `w`-unit, then the cofactor
-`x ^ 2 + θ x + θ ^ 2 + a₂ (x + θ) + a₄` is a `w`-unit: modulo `x - θ` it equals `f' θ`. -/
-lemma valuation_cofactor_eq_one {x : K}
-    (hx : w.valuation (𝕃 p) (ι p x) ≤ 1)
-    (hlt : w.valuation (𝕃 p) (ι p x - θ p) < 1) :
-    w.valuation (𝕃 p) (ι p x ^ 2 + θ p * ι p x + θ p ^ 2
-      + ι p W.a₂ * (ι p x + θ p) + ι p W.a₄) = 1 :=
-  Valuation.map_cofactor_eq_one _ (W.valuation_algebraMap_le_one R p w hW.a₂)
-    (W.valuation_root_le_one R p hW) hx hlt hderiv
 
 include hW in
 /-- If `x` is a root of `f`, then at a prime `w` at which (i.e. at the prime of `R` below
@@ -660,22 +642,6 @@ lemma even_valuationOfNeZero_sub_root :
 end Core
 
 section Selmer
-
-/-- If `x` is a root of `f`, then every irreducible factor of `f` other than `X - x` divides
-the cofactor `f / (X - x)`. -/
-lemma dvd_fCofactor_of_ne {x : K} (hx : W.f.eval x = 0) (p : W.f.Factors)
-    (hp : (p : K[X]) ≠ X - C x) : (p : K[X]) ∣ W.fCofactor x := by
-  have hdvd : (p : K[X]) ∣ W.fCofactor x * (X - C x) := by
-    rw [← W.f_eq_mul_of_eval_eq_zero hx]
-    exact p.dvd
-  refine (p.prime.2.2 _ _ hdvd).resolve_right fun h ↦ hp ?_
-  exact eq_of_monic_of_associated p.monic (monic_X_sub_C x)
-    (p.irreducible.associated_of_dvd (irreducible_X_sub_C x) h)
-
-/-- Consequently the cofactor dies in every field factor except the one coming from `X - x`. -/
-lemma mk_fCofactor_eq_zero {x : K} (hx : W.f.eval x = 0) (p : W.f.Factors)
-    (hp : (p : K[X]) ≠ X - C x) : AdjoinRoot.mk (p : K[X]) (W.fCofactor x) = 0 :=
-  AdjoinRoot.mk_eq_zero.mpr (W.dvd_fCofactor_of_ne hx p hp)
 
 variable [W.IsElliptic] [W.IsCharNeTwoNF]
 

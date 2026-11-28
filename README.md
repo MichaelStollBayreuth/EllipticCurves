@@ -151,8 +151,8 @@ full (in the Heights project these statements were `sorry`ed).
   compositional inverse, giving the isomorphism of a deep filtration step with `(𝒪_v, +)`.
 * [`Mathlib/Chabauty/`](EllipticCurves/Mathlib/Chabauty): a general multivariate formal-group-law
   kit (vendored from the author's Chabauty–Coleman formalization) — `ChabautyColeman.FormalGroupLaw`
-  and its `𝔪`-points, the formal logarithm/exponential and their `p`-adic estimates, over the
-  multivariate power-series evaluation layer of `MvPSeries.lean`.
+  and its `𝔪`-points and the formal logarithm with the bound for the `p`-power denominators of
+  its coefficients, over the multivariate power-series evaluation layer of `MvPSeries.lean`.
 * [`Mathlib/FormalGroup.lean`](EllipticCurves/Mathlib/FormalGroup.lean): the multiplicative (`𝔾ₘ`)
   analogue of that structure theorem, `card_selmerGroup_integralClosure` — for odd residue
   characteristic, the group of everywhere-unramified square classes of a finite separable extension
@@ -233,6 +233,9 @@ Beyond the formal-group files above, [`EllipticCurves/Mathlib/`](EllipticCurves/
   FLT project), and the Henselianity of the complete DVR `𝒪_v`.
 * [`Finsupp.lean`](EllipticCurves/Mathlib/Finsupp.lean): small additions to the `Finsupp` API for
   multi-indices and their degree.
+* [`Topology.lean`](EllipticCurves/Mathlib/Topology.lean): a uniform group whose neighbourhoods of
+  `1` contain subgroups of finite index is totally bounded, and on a compact set locally working
+  witnesses can be chosen from a finite set.
 * [`RealEtale.lean`](EllipticCurves/Mathlib/RealEtale.lean): the sign decomposition of `ℝ[X]/f` and
   the square classes of its units as sign patterns at the real roots (used at the real places, and
   intended to generalize to hyperelliptic descent maps).

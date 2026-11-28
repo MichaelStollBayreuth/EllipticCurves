@@ -10,22 +10,34 @@ public import Mathlib
 /-!
 # Material for Mathlib
 
-This file collects general-purpose results developed for `EllipticCurves.DescentMap` and
-`EllipticCurves.WeakMordellWeil` that have nothing to do with elliptic curves and look like
+This file collects general-purpose results developed for `EllipticCurves.DescentMap`,
+`EllipticCurves.WeakMordellWeil`, `EllipticCurves.Mathlib.FormalGroup`,
+`EllipticCurves.Mathlib.EllipticCurvePoint` and the formal-group files in
+`EllipticCurves/WeierstrassFormalGroup/` that have nothing to do with elliptic curves and look like
 candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
 `EllipticCurves.Mathlib.Polynomial`, the material on number fields in
 `EllipticCurves.Mathlib.NumberField`.
 
 * `MonoidHom.ofMapMulMulEqOne`: build a `MonoidHom` from `f 1 = 1` and
   `a * b * c = 1 → f a * f b * f c = 1`.
+* `IsOfFinOrder.eq_one_of_forall_prime_pow_eq_one`: an element of finite order is trivial if the
+  monoid has no element of prime order.
+* `vieta_formula_cubic`: Vieta's formulas for a cubic with two known distinct roots.
+* `WithZero.natCast_dvd_of_pow_eq_exp`: a `k`-th power in `Mᵐ⁰` equal to `exp n` has
+  `(k : M) ∣ n`.
 * `Valuation.map_eval_eq_of_one_lt` and `Valuation.le_one_of_root_monic`: dominance of the
-  leading term of a monic polynomial with integral coefficients, and integrality of its roots.
+  leading term of a monic polynomial with integral coefficients, and integrality of its roots;
+  `Valuation.map_sq_add_mul_add_of_one_lt` is the quadratic case, for any ring and a valuation
+  with values in a monoid.
   `Valuation.eq_one_of_mul_eq_one`: a factor of a unit is a unit, provided both factors are
   integral.
 * `IsDedekindDomain.HeightOneSpectrum.finite_setOf_valuation_ne_one`,
   `IsDedekindDomain.HeightOneSpectrum.primesAbove` and its finiteness
   `IsDedekindDomain.HeightOneSpectrum.primesAbove_finite`, `IsDedekindDomain.selmerGroupAbove`,
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_iff`,
+  `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective`,
+  `IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one` (an element of
+  valuation `1` comes from a unit of the discrete valuation ring),
   `IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero`,
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk` and
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff`, which turns the Selmer
@@ -33,7 +45,9 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   of the `S`-integers and `S`-units in `S`. (`Mathlib.RingTheory.DedekindDomain.SelmerGroup` has a
   `TODO` about the `Multiplicative`/`Additive` defeq abuse in
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod` and provides no API for it.)
-* `Units.ModPow.subsingleton_of_isAlgClosed` and
+* `Units.ModPow.surjective_map`, `Units.ModPow.injective_map_iff` and
+  `Units.ModPow.injective_map`: surjectivity and injectivity of the map on `n`-th power classes
+  induced by a homomorphism. `Units.ModPow.subsingleton_of_isAlgClosed` and
   `Units.ModPow.subsingleton_of_isAlgClosed_of_isIntegral`: the group of `n`-th power classes of
   units is trivial over an algebraically closed field and over a domain integral over one.
 * `Matrix.det_blockDiagonal'` and `LinearMap.det_pi'`: determinants on (dependent) products
@@ -101,6 +115,19 @@ instance Units.instHasUniqueRoots {M : Type*} [Monoid M] [HasUniqueRoots M] :
 
 end Group
 
+/-- An element of finite order is trivial if the monoid has no element of prime order. -/
+@[to_additive
+/-- An element of finite order is zero if the monoid has no element of prime order. -/]
+theorem IsOfFinOrder.eq_one_of_forall_prime_pow_eq_one {G : Type*} [Monoid G] {x : G}
+    (hx : IsOfFinOrder x) (h : ∀ p : ℕ, p.Prime → ∀ y : G, y ^ p = 1 → y = 1) : x = 1 := by
+  by_contra hx1
+  obtain ⟨q, hq, hqx⟩ := (orderOf x).exists_prime_and_dvd (mt orderOf_eq_one_iff.mp hx1)
+  have hord := orderOf_pow_orderOf_div hx.orderOf_pos.ne' hqx
+  have hpow := pow_orderOf_eq_one (x ^ (orderOf x / q))
+  rw [hord] at hpow
+  rw [h q hq _ hpow, orderOf_one] at hord
+  exact hq.one_lt.ne hord
+
 section BigOperators
 
 theorem Finset.exists_eq_one_of_sum_eq_one {ι : Type*} {s : Finset ι} {f : ι → ℤ}
@@ -125,6 +152,27 @@ alias ⟨_, Squarefree.map⟩ := MulEquiv.squarefree_iff
 
 end MulEquivClass
 
+section Cubic
+
+/-- Vieta's formulas for a cubic: if `x ≠ y` are roots of `a X ^ 3 + b X ^ 2 + c X + d` and `z`
+is the third root as determined by `b = a * -(x + y + z)`, then the other two coefficients are
+`a` times the elementary symmetric functions of `x, y, z`, as in `Cubic.c_eq_three_roots` and
+`Cubic.d_eq_three_roots`. -/
+theorem vieta_formula_cubic {R : Type*} [CommRing R] [NoZeroDivisors R] {a b c d x y z : R}
+    (hx : a * x ^ 3 + b * x ^ 2 + c * x + d = 0) (hy : a * y ^ 3 + b * y ^ 2 + c * y + d = 0)
+    (hxy : x ≠ y) (hz : b = a * -(x + y + z)) :
+    c = a * (x * y + x * z + y * z) ∧ d = a * -(x * y * z) := by
+  have hc : c = a * (x * y + x * z + y * z) := by
+    refine eq_of_sub_eq_zero ((mul_eq_zero.mp ?_).resolve_left (sub_ne_zero.mpr hxy))
+    linear_combination hx - hy - (x ^ 2 - y ^ 2) * hz
+  exact ⟨hc, by linear_combination hx - x * hc - x ^ 2 * hz⟩
+
+end Cubic
+
+theorem ringChar_ne_two_of_two_ne_zero {R : Type*} [NonAssocSemiring R] (h : (2 : R) ≠ 0) :
+    ringChar R ≠ 2 :=
+  fun h' ↦ h <| by simpa [h'] using ringChar.Nat.cast_ringChar (R := R)
+
 section ModPow
 
 /-- Algebraic closedness transfers along a ring isomorphism. This is
@@ -142,6 +190,27 @@ lemma IsAlgClosed.of_ringEquiv' {k K : Type*} [Field k] [Field K] [IsAlgClosed k
   exact hz
 
 namespace Units.ModPow
+
+/-- The map on units modulo `n`-th powers induced by a homomorphism that is surjective on units
+is surjective. -/
+theorem surjective_map {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α →* β}
+    (hφ : Function.Surjective (Units.map φ)) (n : ℕ) : Function.Surjective (map φ n) :=
+  .of_comp (g := ((↑) : αˣ → ModPow α n)) (QuotientGroup.mk_surjective.comp hφ)
+
+theorem injective_map_iff {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α →* β} {n : ℕ} :
+    Function.Injective (map φ n) ↔
+      ∀ u : αˣ, (∃ w : βˣ, Units.map φ u = w ^ n) → ∃ v : αˣ, u = v ^ n := by
+  simp [map, QuotientGroup.map_injective_iff, IsMemLE.le_iff_mem_imp_mem, eq_comm (b := _ ^ n)]
+
+/-- The map on units modulo `n`-th powers induced by a homomorphism that is surjective on units
+is injective when every unit in the kernel is an `n`-th power. -/
+theorem injective_map {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α →* β}
+    {n : ℕ} (hφ : Function.Surjective (Units.map φ))
+    (h : ∀ u : αˣ, Units.map φ u = 1 → ∃ w : αˣ, u = w ^ n) : Function.Injective (map φ n) := by
+  refine injective_map_iff.mpr fun u ⟨w, hw⟩ ↦ ?_
+  obtain ⟨c, rfl⟩ := hφ w
+  obtain ⟨v, hv⟩ := h (u * (c ^ n)⁻¹) (by simp [hw])
+  exact ⟨v * c, by rw [mul_pow, ← hv, _root_.inv_mul_cancel_right]⟩
 
 /-- Over an algebraically closed field, the group of `n`-th power classes of units is trivial
 (for `n ≠ 0`). -/
@@ -228,9 +297,32 @@ theorem Submodule.finrank_eq_card_of_linearIndependent {R M ι : Type*} [Ring R]
 
 end LinearAlgebra
 
+namespace WithZero
+
+/-- A `k`-th power in `Mᵐ⁰` equal to `exp n` has `(k : M) ∣ n`: taking `WithZero.log` turns
+`b ^ k = exp n` into `k • log b = n`. -/
+lemma natCast_dvd_of_pow_eq_exp {M : Type*} [Semiring M] {b : Mᵐ⁰} {k : ℕ} {n : M}
+    (h : b ^ k = exp n) :
+    (k : M) ∣ n :=
+  ⟨_, by simpa [nsmul_eq_mul] using congr(log $h).symm⟩
+
+end WithZero
+
 section Valuation
 
 open Polynomial
+
+/-- At an argument `t` with `v t > 1`, the leading term dominates the value of a monic quadratic
+with integral coefficients. -/
+theorem Valuation.map_sq_add_mul_add_of_one_lt {R Γ₀ : Type*} [Ring R]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {t a b : R} (ha : v a ≤ 1)
+    (hb : v b ≤ 1) (ht : 1 < v t) :
+    v (t ^ 2 + a * t + b) = v t ^ 2 := by
+  have hat : v (a * t) < v (t ^ 2) := by
+    rw [map_mul, map_pow]
+    exact (mul_le_of_le_one_left' ha).trans_lt (lt_self_pow₀ ht one_lt_two)
+  have h2 : v (t ^ 2 + a * t) = v t ^ 2 := by rw [v.map_add_eq_of_lt_left hat, map_pow]
+  rw [v.map_add_eq_of_lt_left (h2 ▸ hb.trans_lt (one_lt_pow₀ ht two_ne_zero)), h2]
 
 variable {L Γ : Type*} [CommRing L] [LinearOrderedCommGroupWithZero Γ] (v : Valuation L Γ)
   {t a b : L}
@@ -324,6 +416,14 @@ lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_iff (v : HeightOne
     v.valuationOfNeZero u = m ↔ v.valuation K (u : K) = (m : WithZero (Multiplicative ℤ)) := by
   rw [← WithZero.coe_inj, valuationOfNeZero_eq]
 
+variable (K) in
+lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective (v : HeightOneSpectrum R) :
+    Function.Surjective (v.valuationOfNeZero (K := K)) := by
+  intro m
+  obtain ⟨x, hx⟩ := v.valuation_surjective K m
+  refine ⟨Units.mk0 x fun h ↦ ?_, by rwa [valuationOfNeZero_eq_iff]⟩
+  simp [h] at hx
+
 /-- If the valuation of a unit `u` is the `n`-th power of the valuation of a unit `z`, then the
 `v`-adic order of `u` is divisible by `n`. -/
 lemma IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero (v : HeightOneSpectrum R)
@@ -402,6 +502,15 @@ variable {A}
 lemma _root_.IsDedekindDomain.HeightOneSpectrum.eq_maximalIdeal (P : HeightOneSpectrum A) :
     P = maximalIdeal A :=
   HeightOneSpectrum.ext (IsLocalRing.eq_maximalIdeal P.isMaximal)
+
+theorem exists_unitsMap_eq_of_valuationOfNeZero_eq_one {L : Type*} [Field L] [Algebra A L]
+    [IsFractionRing A L] {x : Lˣ} (hx : (maximalIdeal A).valuationOfNeZero x = 1) :
+    ∃ b : Aˣ, Units.map (algebraMap A L : A →* L) b = x := by
+  have hmem : (x : L) ∈ MonoidHom.mker ((maximalIdeal A).valuation L) := by
+    rw [MonoidHom.mem_mker, ← HeightOneSpectrum.valuationOfNeZero_eq, hx, WithZero.coe_one]
+  rw [mker_valuation_eq_isUnitSubmonoid] at hmem
+  obtain ⟨b, hb, hbx⟩ := hmem
+  exact ⟨hb.unit, Units.ext hbx⟩
 
 end IsDiscreteValuationRing
 

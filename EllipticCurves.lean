@@ -6,7 +6,6 @@ import EllipticCurves.Mathlib.AdicFormalGroupLog
 import EllipticCurves.Mathlib.AdicValuation
 import EllipticCurves.Mathlib.Basic
 import EllipticCurves.Mathlib.Chabauty.AdicTopology
-import EllipticCurves.Mathlib.Chabauty.ExpConverge
 import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw
 import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Basic
 import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
@@ -16,7 +15,6 @@ import EllipticCurves.Mathlib.Chabauty.LocalRing
 import EllipticCurves.Mathlib.Chabauty.MvPSeries
 import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesComp
 import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
-import EllipticCurves.Mathlib.Chabauty.PadicValNat
 import EllipticCurves.Mathlib.EllipticCurvePoint
 import EllipticCurves.Mathlib.Finsupp
 import EllipticCurves.Mathlib.FormalGroup
@@ -27,6 +25,7 @@ import EllipticCurves.Mathlib.Polynomial
 import EllipticCurves.Mathlib.RealEtale
 import EllipticCurves.Mathlib.SIntegers
 import EllipticCurves.Mathlib.SelmerGroup
+import EllipticCurves.Mathlib.Topology
 import EllipticCurves.MordellWeil
 import EllipticCurves.RankExample
 import EllipticCurves.ReductionAtPrime

@@ -23,14 +23,17 @@ one-dimensional with points valued in power series rings; here arbitrary finite
 dimension and topological `𝔪`-points are needed.)
 
 The development is split across the files re-exported here:
-* `Chabauty.Series.FormalGroupLaw.Basic` — the structure, the differential (Jacobian) matrix at the
-  origin, and base change along a ring homomorphism;
-* `Chabauty.Series.FormalGroupLaw.Invariance` — closedness of the invariant differential
-  (`pderiv_diffMatrixInv_symm`), the technical heart of the logarithm construction;
-* `Chabauty.Series.FormalGroupLaw.Points` — the commutative monoid of `𝔪`-points, each monoid axiom
-  being the corresponding formal axiom of `F` evaluated via `MvPSeries.eval_subst`;
-* `Chabauty.Series.FormalGroupLaw.Log` — the formal logarithm `log` (radial antiderivative of the
-  invariant differential) and exponential `exp`, with their `p`-adic denominator estimates.
+* `EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Basic` — the structure, the differential
+  (Jacobian) matrix at the origin, and base change along a ring homomorphism;
+* `EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance` — closedness of the invariant
+  differential (`ChabautyColeman.FormalGroupLaw.pderiv_diffMatrixInv_symm`), the technical heart
+  of the logarithm construction;
+* `EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Points` — the commutative monoid of
+  `𝔪`-points, each monoid axiom being the corresponding formal axiom of `F` evaluated via
+  `ChabautyColeman.MvPSeries.eval_subst`;
+* `EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Log` — the formal logarithm
+  `ChabautyColeman.FormalGroupLaw.log` (radial antiderivative of the invariant differential),
+  with the bound for the `p`-power denominators of its coefficients.
 
 Blueprint nodes: `def:fgl`, `def:fgl-diff`, `def:fgl-log`.
 -/

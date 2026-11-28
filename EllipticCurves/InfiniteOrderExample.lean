@@ -70,7 +70,7 @@ namespace InfiniteOrderExample
 
 open WeierstrassCurve.Affine IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
 
-instance : Fact (Nat.Prime 5) := ⟨by norm_num⟩
+instance fact_prime_five : Fact (Nat.Prime 5) := ⟨by norm_num⟩
 
 /-! ### Reduction modulo `3`: `7 • (1, 1) = 0` -/
 
@@ -149,9 +149,11 @@ lemma isElliptic_redCurve (h : ¬ (p : ℤ) ∣ W₀.Δ) : (redCurve (intPrime p
   rwa [Ne, map_Δ, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem,
     intPrime_asIdeal, Ideal.mem_span_singleton]
 
-instance : (redCurve (intPrime 3) W₀).IsElliptic := isElliptic_redCurve (by norm_num [Δ_W₀])
+instance isElliptic_redCurve_three : (redCurve (intPrime 3) W₀).IsElliptic :=
+  isElliptic_redCurve (by norm_num [Δ_W₀])
 
-instance : (redCurve (intPrime 5) W₀).IsElliptic := isElliptic_redCurve (by norm_num [Δ_W₀])
+instance isElliptic_redCurve_five : (redCurve (intPrime 5) W₀).IsElliptic :=
+  isElliptic_redCurve (by norm_num [Δ_W₀])
 
 /-! ### Transport of the torsion facts from `ZMod p` -/
 

@@ -8,31 +8,29 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
-public import Mathlib.NumberTheory.Padics.PadicVal.Defs
 
-public import Mathlib.NumberTheory.Padics.PadicVal.Basic
-public import EllipticCurves.Mathlib.Chabauty.PadicValNat
-public import EllipticCurves.Mathlib.Chabauty.LocalRing
+import EllipticCurves.Mathlib.Chabauty.LocalRing
 
 /-!
 # The formal logarithm of a formal group law
 
 Over a field `K`, the formal logarithm `ChabautyColeman.FormalGroupLaw.log` is the radial
 (Euler) antiderivative `ChabautyColeman.eulerAntideriv` of the row `∑_j (M⁻¹)_{ij} X_j` of the
-invariant differential; `ChabautyColeman.FormalGroupLaw.exp` is its compositional inverse. That
-`log`'s differential is the invariant differential (`pderiv_log`) uses the closedness proved in
+invariant differential. That `log`'s differential is the invariant differential
+(`ChabautyColeman.FormalGroupLaw.pderiv_log`) uses the closedness proved in
 `EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance` together with `CharZero`. Over a
-`p`-adic base, `coeff_log_map_padic`/`coeff_log_map_scale` bound the `p`-power denominators and
-`exists_integral_scaled_log` produces the `p`-scaled integral form.
+local base ring of residue characteristic `p`, `ChabautyColeman.FormalGroupLaw.coeff_log_map_padic`
+bounds the `p`-power denominators of the coefficients.
 
 ## Main definitions
 * `ChabautyColeman.eulerAntideriv`: the radial antiderivative (divide the degree-`k` part by `k`).
-* `ChabautyColeman.FormalGroupLaw.log`, `ChabautyColeman.FormalGroupLaw.exp`.
+* `ChabautyColeman.FormalGroupLaw.log`: the formal logarithm.
 
 ## Main statements
-* `ChabautyColeman.FormalGroupLaw.log_comp_exp`, `.exp_comp_log`: `log` and `exp` are inverse.
-* `ChabautyColeman.FormalGroupLaw.pderiv_log`, `.log_subst_F`: the differential of `log`.
-* `ChabautyColeman.FormalGroupLaw.exists_integral_scaled_log`: the `p`-scaled integral logarithm.
+* `ChabautyColeman.FormalGroupLaw.pderiv_log`, `ChabautyColeman.FormalGroupLaw.log_subst_F`:
+  the differential of `log`, and the additivity `Λ(F(X,Y)) = Λ(X) + Λ(Y)`.
+* `ChabautyColeman.FormalGroupLaw.coeff_log_map_padic`: multiplying the degree-`d` coefficient
+  by `p ^ v_p(deg d)` makes it integral.
 
 Blueprint nodes: `def:fgl-log`, `lem:fgl-log`.
 -/
@@ -40,8 +38,7 @@ Blueprint nodes: `def:fgl-log`, `lem:fgl-log`.
 @[expose] public section
 
 
-open MvPowerSeries IsLocalRing Filter Topology
-open scoped MvPowerSeries.WithPiTopology
+open MvPowerSeries IsLocalRing
 
 namespace ChabautyColeman
 /-! ### The radial (Euler) antiderivative -/
@@ -70,7 +67,7 @@ end euler
 
 namespace FormalGroupLaw
 
-/-! ### The formal logarithm and exponential -/
+/-! ### The formal logarithm -/
 
 section log
 
@@ -93,40 +90,6 @@ theorem coeff_single_log (i j : ι) :
     MvPowerSeries.coeff (Finsupp.single j 1) (Φ.log i) = if i = j then 1 else 0 := by
   simpa [log, coeff_eulerAntideriv, coeff_single_mul_X, Finsupp.degree_single] using
     Φ.constantCoeff_diffMatrixInv_apply i j
-
-/-- The logarithm has zero constant term and identity linear part, so `Φ.log i - X i` has
-order at least `2`. -/
-theorem two_le_order_log_sub_X (i : ι) : 2 ≤ (Φ.log i - X i).order := by
-  refine nat_le_order fun e he ↦ ?_
-  rw [map_sub]
-  obtain h | h := Nat.le_one_iff_eq_zero_or_eq_one.mp (Nat.le_of_lt_succ he)
-  · simp [(Finsupp.degree_eq_zero_iff e).mp h]
-  · obtain ⟨j, rfl⟩ := Finsupp.range_single_one.symm.subset h
-    rw [Φ.coeff_single_log, coeff_X]
-    simp [Finsupp.single_left_inj one_ne_zero, eq_comm]
-
-/-- The formal exponential of a formal group law: the compositional inverse of the
-logarithm. -/
-noncomputable def exp (i : ι) : MvPowerSeries ι K := invSubst Φ.log i
-
-/-- The exponential satisfies the recursion `Exp = X - (Λ - X) ∘ Exp`. -/
-theorem exp_eq_sub (i : ι) : Φ.exp i = X i - subst Φ.exp (Φ.log i - X i) :=
-  invSubst_eq_sub Φ.two_le_order_log_sub_X i
-
-@[simp]
-theorem constantCoeff_exp (i : ι) : constantCoeff (Φ.exp i) = 0 :=
-  constantCoeff_invSubst Φ.two_le_order_log_sub_X i
-
-theorem hasSubst_exp : HasSubst Φ.exp :=
-  hasSubst_invSubst Φ.two_le_order_log_sub_X
-
-/-- `Λ ∘ Exp = X`: the logarithm composed with the exponential is the identity. -/
-theorem log_comp_exp (i : ι) : subst Φ.exp (Φ.log i) = X i :=
-  subst_invSubst (two_le_order_log_sub_X Φ) i
-
-/-- `Exp ∘ Λ = X`: the exponential composed with the logarithm is the identity. -/
-theorem exp_comp_log (i : ι) : subst Φ.log (Φ.exp i) = X i :=
-  subst_a_invSubst (two_le_order_log_sub_X Φ) i
 
 -- `∂_k` of the invariant differential row, rewritten with closedness
 private lemma pderiv_log_row (i k : ι) :
@@ -261,53 +224,7 @@ theorem coeff_log_map_padic (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
   rw [← map_natCast f, hu, map_mul, map_mul, map_pow, map_units_inv]
   field
 
-/-- The `p`-scaled logarithm has integral coefficients, with the growing `p`-power made
-explicit: `p^(deg d) · coeff_d Λ = f(p^(deg d - v_p(deg d)) · c)`. Substituting
-`X_j ↦ p·U_j` therefore lands the logarithm in `O⟦U⟧`, and the exponent
-`deg d - v_p(deg d) → ∞` drives convergence on `(pO)^n`. -/
-theorem coeff_log_map_scale (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
-    (f : O →+* K) (i : ι) (d : ι →₀ ℕ) :
-    ∃ c : O, f (p : O) ^ d.degree * MvPowerSeries.coeff d ((Φ.map f).log i)
-      = f ((p : O) ^ (d.degree - multiplicity p d.degree) * c) := by
-  obtain ⟨c, hc⟩ := Φ.coeff_log_map_padic hp hpmem f i d
-  refine ⟨c, ?_⟩
-  have hvle : multiplicity p d.degree ≤ d.degree :=
-    (multiplicity_le_nat_log d.degree).trans (Nat.log_le_self p d.degree)
-  rw [map_mul, map_pow, ← hc, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hvle]
-
 end logBaseChange
-
-/-! ### The p-scaled integral logarithm -/
-
-section logConvergence
-
-variable {O K : Type*} [CommRing O] [IsLocalRing O] [UniformSpace O]
-  [Fact (IsAdic (maximalIdeal O))] [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
-  (Φ : FormalGroupLaw O ι) {p : ℕ}
-
-/-- Convergence of the logarithm on `(pO)^n`: after scaling the variables by `p`, the
-logarithm of the base change `f_*Φ` descends to a power series `H` with coefficients in
-`O` that tend to `0`. Concretely `H` is the integral form of `Λ(pU)`: its base change is
-the `p`-scaled logarithm (`f (coeff_d H) = f(p)^{deg d} · coeff_d Λ`) and its coefficients
-lie in growing powers of `𝔪`, so `H` — hence `Λ` on `(pO)^n` via `evalT` — converges. -/
-theorem exists_integral_scaled_log (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
-    (f : O →+* K) (i : ι) :
-    ∃ H : MvPowerSeries ι O,
-      (∀ d, f (coeff d H) = f (p : O) ^ d.degree * coeff d ((Φ.map f).log i)) ∧
-      Tendsto (fun d ↦ coeff d H) cofinite (𝓝 0) := by
-  have hb (d : ι →₀ ℕ) : ∃ b : O,
-      f b = f (p : O) ^ d.degree * coeff d ((Φ.map f).log i)
-        ∧ b ∈ maximalIdeal O ^ (d.degree - multiplicity p d.degree) := by
-    obtain ⟨c, hc⟩ := Φ.coeff_log_map_scale hp hpmem f i d
-    exact ⟨(p : O) ^ (d.degree - multiplicity p d.degree) * c, hc.symm,
-      Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hpmem _)⟩
-  choose b hb1 hb2 using hb
-  refine ⟨b, fun d ↦ hb1 d, ?_⟩
-  exact MvPSeries.tendsto_coeff_zero_of_mem_pow (h := b)
-    (e := fun d ↦ d.degree - multiplicity p d.degree) (fun d ↦ hb2 d)
-    ((tendsto_sub_multiplicity_atTop hp.one_lt).comp Finsupp.tendsto_degree_cofinite)
-
-end logConvergence
 
 end FormalGroupLaw
 

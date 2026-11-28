@@ -9,6 +9,7 @@ public import EllipticCurves.WeierstrassFormalGroup.Foundations
 public import EllipticCurves.VariableChange
 import all EllipticCurves.WeierstrassFormalGroup.Foundations
 import EllipticCurves.Mathlib.EllipticCurvePoint
+import EllipticCurves.Mathlib.Topology
 
 /-!
 # The formal point, the filtration, and the structure of `E(K_v)`
@@ -25,33 +26,6 @@ structure theorem: `E(K_v)` has a finite-index subgroup isomorphic to `(𝒪_v, 
 
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
-
-/-- An element of finite order is trivial if the monoid has no element of prime order. -/
-@[to_additive
-/-- An element of finite order is zero if the monoid has no element of prime order. -/]
-theorem IsOfFinOrder.eq_one_of_forall_prime_pow_eq_one {G : Type*} [Monoid G] {x : G}
-    (hx : IsOfFinOrder x) (h : ∀ p : ℕ, p.Prime → ∀ y : G, y ^ p = 1 → y = 1) : x = 1 := by
-  by_contra hx1
-  obtain ⟨q, hq, hqx⟩ := (orderOf x).exists_prime_and_dvd (mt orderOf_eq_one_iff.mp hx1)
-  have hord := orderOf_pow_orderOf_div hx.orderOf_pos.ne' hqx
-  have hpow := pow_orderOf_eq_one (x ^ (orderOf x / q))
-  rw [hord] at hpow
-  rw [h q hq _ hpow, orderOf_one] at hord
-  exact hq.one_lt.ne hord
-
-open Topology in
-/-- If every point `x` of a compact set `s` has a witness `a` for which `r y a` holds for all `y`
-of `s` near `x`, then finitely many witnesses serve all points of `s`. -/
-theorem IsCompact.exists_finite_forall_exists_of_eventually {X α : Type*}
-    [TopologicalSpace X] {s : Set X} (hs : IsCompact s) {r : X → α → Prop}
-    (h : ∀ x ∈ s, ∃ a, ∀ᶠ y in 𝓝[s] x, r y a) :
-    ∃ P : Set α, P.Finite ∧ ∀ x ∈ s, ∃ a ∈ P, r x a := by
-  refine hs.induction_on (p := fun t ↦ ∃ P : Set α, P.Finite ∧ ∀ x ∈ t, ∃ a ∈ P, r x a)
-    ⟨∅, by simp⟩ (fun _ _ hst ↦ .imp fun _ hP ↦ ⟨hP.1, fun x hx ↦ hP.2 x (hst hx)⟩)
-    (fun _ _ ⟨P, hP, hPs⟩ ⟨Q, hQ, hQt⟩ ↦ ⟨P ∪ Q, hP.union hQ, ?_⟩) fun x hx ↦ ?_
-  · grind
-  · obtain ⟨a, ha⟩ := h x hx
-    exact ⟨_, ha, {a}, Set.finite_singleton a, fun _ hy ↦ ⟨a, rfl, hy⟩⟩
 
 namespace WeierstrassCurve.Affine
 
@@ -409,6 +383,17 @@ theorem filtration_anti {m n : ℕ} (hmn : m ≤ n) : filtration hW n ≤ filtra
     refine le_trans (exp_le_exp.mpr ?_) hP
     lia
 
+/-- If the chord slope of two points with integral `x`-coordinates has valuation at least
+`exp 1`, their sum lies in the kernel of reduction. -/
+lemma add_mem_filtration_of_slope {x₁ y₁ x₂ y₂ : v.adicCompletion K}
+    (h₁ : W.Nonsingular x₁ y₁) (h₂ : W.Nonsingular x₂ y₂) (hxy : ¬(x₁ = x₂ ∧ y₁ = W.negY x₂ y₂))
+    (hx₁ : Valued.v x₁ ≤ 1) (hx₂ : Valued.v x₂ ≤ 1)
+    (hs : exp (1 : ℤ) ≤ Valued.v (W.slope x₁ x₂ y₁ y₂)) :
+    (.some x₁ y₁ h₁ : W.Point) + .some x₂ y₂ h₂ ∈ filtration hW 0 := by
+  rw [Point.add_some hxy, some_mem_filtration, valuation_addX_of_one_lt (valued_a₁ hW)
+    (valued_a₂ hW) hx₁ hx₂ ((one_lt_exp_iff.mpr one_pos).trans_le hs)]
+  simpa [← exp_nsmul] using pow_le_pow_left' hs 2
+
 /-- If the chord slope towards the negative of the base point has valuation at least
 `exp 1`, the difference of two points with integral `x`-coordinates lies in the kernel of
 reduction. -/
@@ -417,10 +402,8 @@ private lemma sub_mem_filtration_of_slope {x₀ y₀ x y : v.adicCompletion K}
     (hx₀ : Valued.v x₀ ≤ 1) (hxI : Valued.v x ≤ 1)
     (hs : exp (1 : ℤ) ≤ Valued.v ((y - W.negY x₀ y₀) / (x - x₀))) :
     (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  rw [sub_eq_add_neg, Point.neg_some, Point.add_some (fun hc ↦ hxx hc.1), some_mem_filtration,
-    slope_of_X_ne hxx, valuation_addX_of_one_lt (valued_a₁ hW) (valued_a₂ hW) hxI hx₀
-      ((one_lt_exp_iff.mpr one_pos).trans_le hs)]
-  simpa [← exp_nsmul] using pow_le_pow_left' hs 2
+  rw [sub_eq_add_neg, Point.neg_some]
+  exact add_mem_filtration_of_slope h _ (fun hc ↦ hxx hc.1) hxI hx₀ (by rwa [slope_of_X_ne hxx])
 
 /-- The congruence level around a `2`-torsion base point: the chord slope is estimated
 through the finite-difference identity, whose second factor is congruent to the partial
@@ -584,7 +567,6 @@ private lemma isFiniteRelIndex_filtration_succ (k : ℕ) :
   have hparam (P : filtration hW k) : (par P () : v.adicCompletionIntegers K) ∈
       maximalIdeal (v.adicCompletionIntegers K) ^ (k + 1) :=
     (hθ _ k).mpr (hθpar P ▸ P.prop)
-  have := finite_quotient_pow (K := K) (v := v) (k + 2)
   let f : filtration hW k →+ v.adicCompletionIntegers K ⧸
       maximalIdeal (v.adicCompletionIntegers K) ^ (k + 2) :=
     AddMonoidHom.mk' (fun P ↦ Ideal.Quotient.mk _ (par P ())) fun P Q ↦ by

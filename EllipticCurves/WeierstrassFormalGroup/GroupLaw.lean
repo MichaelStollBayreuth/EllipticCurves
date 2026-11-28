@@ -7,7 +7,6 @@ module
 
 public import EllipticCurves.WeierstrassFormalGroup.ThirdPoint
 import all EllipticCurves.WeierstrassFormalGroup.ThirdPoint
-import all EllipticCurves.WeierstrassFormalGroup.Chord
 
 /-!
 # The formal group law of a Weierstrass curve
@@ -20,24 +19,6 @@ curve, together with the inverse property `subst_inverseSeries_addSeries`.
 -/
 
 @[expose] public section
-
-namespace MvPowerSeries
-
-variable {σ R : Type*}
-
-theorem X_ne_zero [Semiring R] [Nontrivial R] (s : σ) : (X s : MvPowerSeries σ R) ≠ 0 :=
-  fun h ↦ by simpa using congr(coeff (Finsupp.single s 1) $h)
-
-variable [CommRing R]
-
-theorem subst_subst_eq_zero {τ υ : Type*} {a : σ → MvPowerSeries τ R}
-    {b : τ → MvPowerSeries υ R} (ha : HasSubst a) (hb : HasSubst b)
-    (hab : ∀ s, subst b (a s) = 0) {f : MvPowerSeries σ R} (hf : constantCoeff f = 0) :
-    subst b (subst a f) = 0 := by
-  rw [subst_comp_subst_apply ha hb, funext hab]
-  exact subst_zero_of_constantCoeff_zero hf
-
-end MvPowerSeries
 
 open ChabautyColeman PowerSeries IsDedekindDomain
 
@@ -120,8 +101,10 @@ theorem subst_thirdRootSeries_wSeries :
       W.constantCoeff_wSeries) (by simp)
     (W.subst_wSeries_fix W.constantCoeff_thirdRootSeries) W.line_at_thirdRoot
 
+variable {σ' : Type*}
+
 /-- The on-line identity, along a parameter pair. -/
-private lemma pair_online {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
+private lemma pair_online {q₁ q₂ : MvPowerSeries σ' O}
     (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
     PowerSeries.subst (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
         W.thirdRootSeries) W.wSeries =
@@ -132,10 +115,8 @@ private lemma pair_online {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
     W.subst_thirdRootSeries_wSeries
   simp only [map_add, map_mul] at h
   simp only [MvPowerSeries.coe_substAlgHom (hasSubst_pair h₁ h₂)] at h
-  rwa [PowerSeries.subst_def, MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries
+  rwa [PowerSeries.subst_def, MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries.const
     (hasSubst_pair h₁ h₂)] at h
-
-variable {σ' : Type*}
 
 /-- `w` composed with a nonzero parameter is nonzero (over a domain). -/
 private lemma subst_wSeries_ne_zero {q : MvPowerSeries σ' O}
@@ -198,8 +179,9 @@ private lemma pair_X_inverse_addSeries_eq_zero (hne : W.inverseSeries ≠ PowerS
     (h2 : (2 : O) ≠ 0) :
     MvPowerSeries.subst (Sum.elim (fun _ ↦ PowerSeries.X) fun _ ↦ W.inverseSeries)
       W.addSeries = 0 := by
-  rw [W.pair_F_eq PowerSeries.constantCoeff_X W.constantCoeff_inverseSeries,
-    W.pair_X_inverse_thirdRoot_eq_zero hne h2, zero_mul, neg_zero]
+  rw [W.pair_F_comp PowerSeries.constantCoeff_X W.constantCoeff_inverseSeries,
+    W.pair_X_inverse_thirdRoot_eq_zero hne h2,
+    PowerSeries.subst_zero_of_constantCoeff_zero W.constantCoeff_inverseSeries]
 
 end Domain
 
@@ -304,10 +286,12 @@ private lemma thetaPoint_addSeries_eq_some (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
           (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
             W.wSeries))) :
     W.thetaPoint hΔ hF hF0 = Affine.Point.some _ _ h₃ := by
-  have hu := congr(algebraMap _ KK $(W.pair_u_mul h₁ h₂))
-  have hueq := congr(algebraMap _ KK $(W.pair_u_eq h₁ h₂))
+  have hT := W.pair_thirdRoot_constantCoeff h₁ h₂
+  have hu := congr(algebraMap _ KK $(W.single_u_mul hT))
+  have hueq := congr(algebraMap _ KK $(W.single_u_eq hT))
   simp only [map_mul, map_one, map_sub] at hu hueq
-  rw [thetaPoint, Affine.Point.some.injEq, W.pair_wF h₁ h₂, W.pair_F_eq h₁ h₂]
+  rw [thetaPoint, Affine.Point.some.injEq, W.pair_F_comp h₁ h₂, W.single_wIota hT,
+    W.single_iota_eq hT]
   simp only [map_neg, map_mul, fracCurve, map_a₁, map_a₃, RingHom.comp_apply]
   rw [← hueq, eq_inv_of_mul_eq_one_right hu]
   have hu0 := left_ne_zero_of_mul_eq_one hu
@@ -470,7 +454,7 @@ noncomputable def universal : WeierstrassCurve (MvPolynomial (Fin 5) ℤ) :=
   ⟨MvPolynomial.X 0, MvPolynomial.X 1, MvPolynomial.X 2, MvPolynomial.X 3, MvPolynomial.X 4⟩
 
 /-- Every Weierstrass curve is a base change of the universal one. -/
-theorem exists_map_universal (W : WeierstrassCurve O) :
+theorem exists_map_universal :
     ∃ φ : MvPolynomial (Fin 5) ℤ →+* O, universal.map φ = W := by
   refine ⟨(MvPolynomial.aeval ![W.a₁, W.a₂, W.a₃, W.a₄, W.a₆]).toRingHom, ?_⟩
   ext <;> simp [universal, WeierstrassCurve.map]
@@ -503,16 +487,14 @@ theorem assoc_addSeries_universal :
 
 /-- Associativity of the addition series, for any Weierstrass curve, by reduction to the
 universal one. -/
-theorem assoc_addSeries (W : WeierstrassCurve O) :
+theorem assoc_addSeries :
     MvPowerSeries.subst (assocLeftFam (fun _ : Unit ↦ W.addSeries)) W.addSeries =
       MvPowerSeries.subst (assocRightFam (fun _ : Unit ↦ W.addSeries)) W.addSeries := by
   obtain ⟨φ, rfl⟩ := exists_map_universal W
-  have h := congrArg (MvPowerSeries.map φ) assoc_addSeries_universal
-  rw [MvPowerSeries.map_subst universal.hasSubst_assocLeftFam_addSeries,
-    MvPowerSeries.map_subst universal.hasSubst_assocRightFam_addSeries,
-    universal.map_assocLeftFam_addSeries φ, universal.map_assocRightFam_addSeries φ,
-    universal.map_addSeries φ] at h
-  exact h
+  have hc (_ : Unit) := universal.constantCoeff_addSeries
+  simpa [MvPowerSeries.map_subst (hasSubst_assocLeftFam hc),
+    MvPowerSeries.map_subst (hasSubst_assocRightFam hc), map_assocLeftFam, map_assocRightFam,
+    universal.map_addSeries φ] using congr(MvPowerSeries.map φ $assoc_addSeries_universal)
 
 private lemma universal_inverseSeries_ne_X : universal.inverseSeries ≠ PowerSeries.X := by
   intro h
@@ -528,7 +510,7 @@ private lemma universal_inverseSeries_ne_X : universal.inverseSeries ≠ PowerSe
 pair `(t, ι(t))`, for any Weierstrass curve — proved for the universal curve via the chord
 geometry (the chord through a point and its inverse has intercept `0`, so its third root
 is `0` by Vieta) and transported by naturality. -/
-theorem subst_inverseSeries_addSeries (W : WeierstrassCurve O) :
+theorem subst_inverseSeries_addSeries :
     MvPowerSeries.subst (Sum.elim (fun _ ↦ PowerSeries.X) fun _ ↦ W.inverseSeries) W.addSeries =
       0 := by
   obtain ⟨φ, rfl⟩ := exists_map_universal W
@@ -551,7 +533,7 @@ end Universal
 `(t, w(t))`, via the chord construction (Silverman, IV.1.1). One-dimensional, so the index
 type is `Unit`. Associativity is proved via the group law of the universal curve over the
 fraction field of `ℤ[A₁, …, A₆]⟦t₁, t₂, t₃⟧`. -/
-noncomputable def formalGroupLaw (W : WeierstrassCurve O) : FormalGroupLaw O Unit where
+noncomputable def formalGroupLaw : FormalGroupLaw O Unit where
   F := fun _ ↦ W.addSeries
   zero_constantCoeff := fun _ ↦ W.constantCoeff_addSeries
   add_zero' := fun _ ↦ W.subst_unitR_addSeries

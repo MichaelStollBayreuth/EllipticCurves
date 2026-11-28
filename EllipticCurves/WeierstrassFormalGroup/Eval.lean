@@ -7,6 +7,8 @@ module
 
 public import EllipticCurves.WeierstrassFormalGroup.GroupLaw
 
+import EllipticCurves.Mathlib.Chabauty.LocalRing
+
 /-!
 # Evaluation of the formal group series of a Weierstrass curve
 
@@ -23,54 +25,6 @@ fixed-point equation in `𝔪`, the evaluated chord data (`W.slopeEval`, `W.inte
 
 open ChabautyColeman IsLocalRing MvPowerSeries
 open scoped MvPowerSeries.WithPiTopology
-
-/-- A monomial evaluated at a point whose coordinates lie in `I` lies in `I ^ d.degree`. -/
-theorem Ideal.finsuppProd_pow_mem_pow_degree {R σ : Type*} [CommSemiring R]
-    {I : Ideal R} {x : σ → R} (hx : ∀ i, x i ∈ I) (d : σ →₀ ℕ) :
-    d.prod (x · ^ ·) ∈ I ^ d.degree := by
-  rw [Finsupp.prod, Finsupp.degree_apply, ← Finset.prod_pow_eq_pow_sum]
-  exact Ideal.prod_mem_prod fun s _ ↦ Ideal.pow_mem_pow (hx s) _
-
-namespace ChabautyColeman.MvPSeries
-
-variable {σ O : Type*} [CommRing O] [UniformSpace O] [IsLocalRing O]
-  [Fact (IsAdic (maximalIdeal O))] [IsUniformAddGroup O] [CompleteSpace O] [T2Space O]
-  [IsTopologicalRing O] {z₀ : σ → O} (hz₀ : HasEval z₀)
-
-include hz₀
-
-/-- The value at points of `𝔪^k` of a series whose constant coefficient lies in `𝔪^k`
-lies in `𝔪^k`. -/
-theorem eval_mem_maximalIdeal_pow {k : ℕ} (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ k)
-    (h : MvPowerSeries σ O) (hcc : constantCoeff h ∈ maximalIdeal O ^ k) :
-    eval z₀ h ∈ maximalIdeal O ^ k := by
-  rw [← (hasSum_eval hz₀ h).tsum_eq]
-  refine tsum_mem (IsAdic.isClosed_pow Fact.out k) fun d ↦ ?_
-  rcases eq_or_ne d 0 with rfl | hd
-  · simpa using hcc
-  · exact Ideal.mul_mem_left _ _ (Ideal.finsuppProd_pow_mem hmem hd)
-
-/-- The value at points of `𝔪^j` of a series whose coefficients lie in `𝔪^a` and vanish
-below total degree `c` lies in `𝔪^(a + c·j)`. -/
-theorem eval_mem_maximalIdeal_pow_add_mul {j a c : ℕ} (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ j)
-    (h : MvPowerSeries σ O) (hcoeff : ∀ d : σ →₀ ℕ, coeff d h ∈ maximalIdeal O ^ a)
-    (hlow : ∀ d : σ →₀ ℕ, d.degree < c → coeff d h = 0) :
-    eval z₀ h ∈ maximalIdeal O ^ (a + c * j) := by
-  refine (hasSum_eval hz₀ h).tsum_eq ▸ tsum_mem (IsAdic.isClosed_pow Fact.out _) fun d ↦ ?_
-  rcases lt_or_ge d.degree c with hlt | hge
-  · simp [hlow d hlt]
-  rw [pow_add]
-  refine Ideal.mul_mem_mul (hcoeff d) (Ideal.pow_le_pow_right (Nat.mul_le_mul_right j hge) ?_)
-  simpa [← pow_mul'] using Ideal.finsuppProd_pow_mem_pow_degree hmem d
-
-/-- The value at points of `𝔪^j` of a series whose coefficients vanish below total degree
-`c` lies in `𝔪^(c·j)`. -/
-theorem eval_mem_maximalIdeal_pow_mul {j c : ℕ} (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ j)
-    (h : MvPowerSeries σ O) (hcoeff : ∀ d : σ →₀ ℕ, d.degree < c → coeff d h = 0) :
-    eval z₀ h ∈ maximalIdeal O ^ (c * j) := by
-  simpa using eval_mem_maximalIdeal_pow_add_mul hz₀ (a := 0) hmem h (by simp) hcoeff
-
-end ChabautyColeman.MvPSeries
 
 namespace WeierstrassCurve
 
@@ -90,14 +44,7 @@ theorem map_wPoly {B : Type*} [CommRing B] (φ : O →+* B) (t r : O) :
 
 end wPoly
 
-variable {O : Type*} [CommRing O] [IsLocalRing O]
-
-/-- An element of `1 + 𝔪` in a local ring is a unit. -/
-theorem _root_.IsLocalRing.isUnit_of_sub_one_mem_maximalIdeal {u : O}
-    (h : u - 1 ∈ maximalIdeal O) : IsUnit u :=
-  sub_sub_cancel 1 u ▸ isUnit_one_sub_self_of_mem_nonunits _ (by simpa using neg_mem h)
-
-variable (W : WeierstrassCurve O)
+variable {O : Type*} [CommRing O] [IsLocalRing O] (W : WeierstrassCurve O)
 
 /-- Solutions in `𝔪` of the Weierstrass fixed-point equation at a parameter `t ∈ 𝔪` are
 unique: the difference of two solutions is contracted by a factor in `𝔪`. -/
@@ -413,11 +360,8 @@ theorem wEval_thirdRootEval [IsDomain O] :
   exact h
 
 /-- The evaluated addition series is the formal inverse of the evaluated third root. -/
-theorem addEval_eq : W.addEval t₁ t₂ = W.iotaEval (W.thirdRootEval t₁ t₂) := by
-  have h := congrArg (MvPSeries.evalRingHom (hasEval_pairElim h₁ h₂))
-    (show W.addSeries = PowerSeries.subst W.thirdRootSeries W.inverseSeries from rfl)
-  simp only [MvPSeries.evalRingHom_apply] at h
-  rwa [eval_pair_subst_single h₁ h₂ W.constantCoeff_thirdRootSeries] at h
+theorem addEval_eq : W.addEval t₁ t₂ = W.iotaEval (W.thirdRootEval t₁ t₂) :=
+  eval_pair_subst_single h₁ h₂ W.constantCoeff_thirdRootSeries _
 
 /-- The symmetric evaluated intercept identity: `ν̂ = w(t₂) - λ̂·t₂`. -/
 theorem interceptEval_eq' :
