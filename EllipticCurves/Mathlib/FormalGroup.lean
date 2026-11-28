@@ -57,16 +57,20 @@ theorem surjective_map {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α 
     (hφ : Function.Surjective (Units.map φ)) (n : ℕ) : Function.Surjective (map φ n) :=
   .of_comp (g := ((↑) : αˣ → ModPow α n)) (QuotientGroup.mk_surjective.comp hφ)
 
+theorem injective_map_iff {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α →* β} {n : ℕ} :
+    Function.Injective (map φ n) ↔
+      ∀ u : αˣ, (∃ w : βˣ, Units.map φ u = w ^ n) → ∃ v : αˣ, u = v ^ n := by
+  simp [map, QuotientGroup.map_injective_iff, IsMemLE.le_iff_mem_imp_mem, eq_comm]
+
 /-- The map on units modulo `n`-th powers induced by a homomorphism that is surjective on units
 is injective when every unit in the kernel is an `n`-th power. -/
 theorem injective_map {α β : Type*} [CommMonoid α] [CommMonoid β] {φ : α →* β}
     {n : ℕ} (hφ : Function.Surjective (Units.map φ))
     (h : ∀ u : αˣ, Units.map φ u = 1 → ∃ w : αˣ, u = w ^ n) : Function.Injective (map φ n) := by
-  refine (injective_iff_map_eq_one _).mpr fun x ↦ QuotientGroup.induction_on x fun u hu ↦ ?_
-  obtain ⟨w, hw⟩ := mk_eq_one_iff.mp ((map_mk φ n u).symm.trans hu)
+  refine injective_map_iff.mpr fun u ⟨w, hw⟩ ↦ ?_
   obtain ⟨c, rfl⟩ := hφ w
   obtain ⟨v, hv⟩ := h (u * (c ^ n)⁻¹) (by simp [hw])
-  exact mk_eq_one_iff.mpr ⟨v * c, by rw [mul_pow, ← hv, _root_.inv_mul_cancel_right]⟩
+  exact ⟨v * c, by rw [mul_pow, ← hv, _root_.inv_mul_cancel_right]⟩
 
 end Units.ModPow
 
