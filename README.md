@@ -139,8 +139,9 @@ full (in the Heights project these statements were `sorry`ed).
   ([`Foundations.lean`](EllipticCurves/WeierstrassFormalGroup/Foundations.lean),
   [`Eval.lean`](EllipticCurves/WeierstrassFormalGroup/Eval.lean)), the formal point, the
   filtration `E_{n+1}(K_v)` and the structure theorem — `E(K_v)` has a finite-index subgroup
-  isomorphic to `(𝒪_v, +)`, on an integral model from Mathlib's `WeierstrassCurve.exists_isIntegral`,
-  and `E₁(K_v)` is torsion-free under the standard ramification condition
+  isomorphic to `(𝒪_v, +)`, on an integral model from Mathlib's
+  `WeierstrassCurve.exists_isIntegral`, and `E₁(K_v)` is torsion-free under the standard
+  ramification condition
   ([`Filtration.lean`](EllipticCurves/WeierstrassFormalGroup/Filtration.lean)) — and the
   point-level reduction homomorphism `redHom : E(K_v) → Ẽ(k_v)`, injective on torsion and
   order-preserving there
