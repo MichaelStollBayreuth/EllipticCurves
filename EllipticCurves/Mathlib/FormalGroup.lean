@@ -110,9 +110,8 @@ theorem IsLocalRing.exists_eq_sq_of_residue_eq_one {A : Type*} [CommRing A]
   rwa [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, sub_eq_zero]
 
 /-- The group of square classes of a finite field of odd characteristic has order `2`. -/
-theorem Nat.card_units_quotient_squares {k : Type*} [Field k] [Finite k]
-    (h2 : ringChar k ≠ 2) :
-    Nat.card (kˣ ⧸ (powMonoidHom 2 : kˣ →* kˣ).range) = 2 := by
+theorem FiniteField.card_modPow_two {k : Type*} [Field k] [Finite k] (h2 : ringChar k ≠ 2) :
+    Nat.card (Units.ModPow k 2) = 2 := by
   have : Fintype k := Fintype.ofFinite k
   have hodd : Fintype.card k % 2 = 1 := FiniteField.odd_card_of_char_ne_two h2
   rw [← Subgroup.index, IsCyclic.index_powMonoidHom_range, Nat.card_units,
@@ -122,16 +121,15 @@ theorem Nat.card_units_quotient_squares {k : Type*} [Field k] [Finite k]
 /-- The group of square classes of the units of a Henselian local ring with finite residue
 field in which `2` is a unit has order `2`: reduction to the residue field is a bijection on
 square classes, since the principal units are squares by Hensel's lemma. -/
-theorem Nat.card_units_quotient_squares_of_henselian {A : Type*} [CommRing A]
-    [HenselianLocalRing A] [Finite (ResidueField A)] (h2 : IsUnit (2 : A)) :
-    Nat.card (Aˣ ⧸ (powMonoidHom 2 : Aˣ →* Aˣ).range) = 2 := by
+theorem HenselianLocalRing.card_modPow_two {A : Type*} [CommRing A] [HenselianLocalRing A]
+    [Finite (ResidueField A)] (h2 : IsUnit (2 : A)) : Nat.card (Units.ModPow A 2) = 2 := by
   have hφ := surjective_units_map_of_local_ringHom _ (residue_surjective (R := A)) inferInstance
   have h2' : ringChar (ResidueField A) ≠ 2 :=
     ringChar_ne_two_of_two_ne_zero <| map_ofNat (residue A) 2 ▸ (h2.map (residue A)).ne_zero
   have hinj := Units.ModPow.injective_map hφ fun _ hu ↦
     exists_eq_sq_of_residue_eq_one h2 congr(Units.val $hu)
   exact (Nat.card_congr (.ofBijective _ ⟨hinj, Units.ModPow.surjective_map hφ 2⟩)).trans
-    (Nat.card_units_quotient_squares h2')
+    (FiniteField.card_modPow_two h2')
 
 end Henselian
 
@@ -385,7 +383,7 @@ theorem card_selmerGroup_integralClosure (hv2 : (2 : R) ∉ v.asIdeal) :
     ⟨_root_.IsDedekindDomain.selmerGroup.fromUnitLift_injective,
       _root_.IsDedekindDomain.selmerGroup.fromUnitLift_surjective⟩
   rw [← Nat.card_congr (Equiv.ofBijective _ hbij)]
-  exact Nat.card_units_quotient_squares_of_henselian (v.isUnit_two_integralClosure L hv2)
+  exact HenselianLocalRing.card_modPow_two (v.isUnit_two_integralClosure L hv2)
 
 end IsDedekindDomain.HeightOneSpectrum
 
