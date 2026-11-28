@@ -158,12 +158,6 @@ private lemma res_a₂ : IsLocalRing.residue _ ⟨W.a₂, valued_a₂ hW⟩ = (a
   exact (W₀.map_a₂ (IsLocalRing.residue (v.adicCompletionIntegers K))).symm
 
 include hW in
-private lemma res_a₃ : IsLocalRing.residue _ ⟨W.a₃, valued_a₃ hW⟩ = (adicRedCurve W₀).a₃ := by
-  rw [show (⟨W.a₃, valued_a₃ hW⟩ : v.adicCompletionIntegers K) = W₀.a₃ from
-    Subtype.ext (coe_a₃ hW).symm]
-  exact (W₀.map_a₃ (IsLocalRing.residue (v.adicCompletionIntegers K))).symm
-
-include hW in
 private lemma res_a₄ : IsLocalRing.residue _ ⟨W.a₄, valued_a₄ hW⟩ = (adicRedCurve W₀).a₄ := by
   rw [show (⟨W.a₄, valued_a₄ hW⟩ : v.adicCompletionIntegers K) = W₀.a₄ from
     Subtype.ext (coe_a₄ hW).symm]

@@ -186,25 +186,6 @@ discharged with `classical` in the proofs of the public ones. -/
 
 section Transport
 
-/-- `𝒪_v ⧸ 𝔪_v` as an algebra over `R`, via `𝒪_v`; a local instance of this section. -/
-noncomputable local instance algebraResidueField :
-    Algebra R (ResidueField (v.adicCompletionIntegers K)) :=
-  ((IsLocalRing.residue (v.adicCompletionIntegers K)).comp
-    (algebraMap R (v.adicCompletionIntegers K))).toAlgebra
-
-/-- `𝒪_v ⧸ 𝔪_v` as an algebra over `R ⧸ v.asIdeal`, via the residue field isomorphism
-`IsDedekindDomain.HeightOneSpectrum.residueFieldEquivAdicCompletionIntegers`; a local instance of
-this section. -/
-noncomputable local instance algebraQuotientResidueField :
-    Algebra (R ⧸ v.asIdeal) (ResidueField (v.adicCompletionIntegers K)) :=
-  (v.residueFieldEquivAdicCompletionIntegers (K := K)).toRingHom.toAlgebra
-
-local instance : IsScalarTower R (R ⧸ v.asIdeal) (ResidueField (v.adicCompletionIntegers K)) :=
-  IsScalarTower.of_algebraMap_eq fun r ↦ (v.residueFieldEquivAdicCompletionIntegers_mk r).symm
-
-local instance : IsScalarTower R R (ResidueField (v.adicCompletionIntegers K)) :=
-  IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-
 /-- The residue field isomorphism as an `R`-algebra homomorphism. -/
 private noncomputable def residueFieldAlgHom :
     (R ⧸ v.asIdeal) →ₐ[R] ResidueField (v.adicCompletionIntegers K) :=
@@ -286,10 +267,6 @@ private local instance isElliptic_map_adicCompletionIntegers :
   refine (residue_ne_zero_iff_isUnit _).mp fun h0 ↦ ?_
   exact hΔ ((v.residueFieldEquivAdicCompletionIntegers (K := K)).injective
     (by rw [v.residueFieldEquivAdicCompletionIntegers_mk, h0, map_zero]; rfl))
-
-private lemma isElliptic_baseChange_adicCompletion [E.IsElliptic] :
-    (((E⁄(v.adicCompletion K)) : WeierstrassCurve _).toAffine).IsElliptic :=
-  inferInstanceAs ((E.map (algebraMap K (v.adicCompletion K))).IsElliptic)
 
 variable [DecidableEq K]
 
