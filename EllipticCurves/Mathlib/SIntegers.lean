@@ -80,8 +80,8 @@ variable {R : Type*} [CommRing R] (K : Type*) [CommRing K] [Algebra R K]
 abbrev IsDedekindDomain.SInteger.denomIdeal (x : K) : Ideal R := (1 : Submodule R K).colon {x}
 
 lemma IsDedekindDomain.SInteger.mem_denomIdeal_iff {x : K} {r : R} :
-    r ∈ denomIdeal K x ↔ ∃ s : R, algebraMap R K r * x = algebraMap R K s := by
-  rw [Submodule.mem_colon_singleton, Algebra.smul_def, Submodule.mem_one]
+    r ∈ denomIdeal K x ↔ ∃ s : R, x * algebraMap R K r = algebraMap R K s := by
+  rw [Submodule.mem_colon_singleton, Algebra.smul_def, Submodule.mem_one, mul_comm]
   exact exists_congr fun s ↦ eq_comm
 
 end DenomIdeal
@@ -176,15 +176,13 @@ prime `x` is integral, so it has a denominator away from the prime. -/
 lemma denomIdeal_not_le {x : K} (hx : x ∈ S.integer K) {w : HeightOneSpectrum R} (hw : w ∉ S) :
     ¬ denomIdeal K x ≤ w.asIdeal := by
   obtain ⟨n, d, hnd⟩ := HeightOneSpectrum.exists_primeCompl_mul_eq_of_integer w x (hx w hw)
-  refine fun hle ↦ d.property (hle ?_)
-  rw [mem_denomIdeal_iff]
-  exact ⟨n, by rw [mul_comm]; exact hnd⟩
+  exact fun hle ↦ d.property (hle ((mem_denomIdeal_iff K).mpr ⟨n, hnd⟩))
 
 /-- The denominator ideal of any `x : K` is nonzero: a common denominator lies in it. -/
 lemma denomIdeal_ne_bot (x : K) : denomIdeal K x ≠ (⊥ : Ideal R) := by
   obtain ⟨⟨a, b, hb⟩, hab⟩ := IsLocalization.surj R⁰ x
   refine fun h0 ↦ nonZeroDivisors.ne_zero hb ?_
-  have : b ∈ denomIdeal K x := by rw [mem_denomIdeal_iff]; exact ⟨a, by rw [mul_comm]; exact hab⟩
+  have : b ∈ denomIdeal K x := (mem_denomIdeal_iff K).mpr ⟨a, hab⟩
   simpa [h0] using this
 
 /-- The denominator ideal of an `S`-integer extends to the unit ideal of `𝒪_S`: all its prime
@@ -213,7 +211,7 @@ theorem map_comap_eq (I : Ideal (S.integer K)) :
   -- for a denominator `d` of `x`, the product `f d * x` is extended from `R` and lies in `I`
   have key (d : R) (hd : d ∈ denomIdeal K (x : K)) : f d * x ∈ J := by
     obtain ⟨s, hs⟩ := (mem_denomIdeal_iff K).mp hd
-    have hfx : f d * x = f s := Subtype.ext (by simpa [f] using hs)
+    have hfx : f d * x = f s := Subtype.ext (by simpa [f, mul_comm] using hs)
     exact hfx ▸ Ideal.mem_map_of_mem f (show f s ∈ I from hfx ▸ I.mul_mem_left _ hx)
   -- hence the colon ideal `(J : x)` contains the extension of the denominator ideal, which is `⊤`
   have hsub : Ideal.map f (denomIdeal K (x : K)) ≤ J.colon {x} :=
