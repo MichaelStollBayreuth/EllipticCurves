@@ -251,10 +251,15 @@ variable {K Γ : Type*} [CommRing K] [LinearOrderedCommGroupWithZero Γ]
 /-- A Weierstrass curve over `K` is *integral at* a valuation `v` of `K` if all its
 coefficients are `v`-integral. -/
 structure IsIntegralAt (W : WeierstrassCurve K) (v : Valuation K Γ) : Prop where
+  /-- The coefficient `a₁` is `v`-integral. -/
   a₁ : v W.a₁ ≤ 1
+  /-- The coefficient `a₂` is `v`-integral. -/
   a₂ : v W.a₂ ≤ 1
+  /-- The coefficient `a₃` is `v`-integral. -/
   a₃ : v W.a₃ ≤ 1
+  /-- The coefficient `a₄` is `v`-integral. -/
   a₄ : v W.a₄ ≤ 1
+  /-- The coefficient `a₆` is `v`-integral. -/
   a₆ : v W.a₆ ≤ 1
 
 /-- For a curve in the normal form `a₁ = a₃ = 0`, integrality at `v` is integrality of the
