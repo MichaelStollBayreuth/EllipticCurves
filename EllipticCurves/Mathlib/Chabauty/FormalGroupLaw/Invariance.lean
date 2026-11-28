@@ -40,16 +40,6 @@ namespace FormalGroupLaw
 
 variable {O : Type*} [CommRing O] {ι : Type*} (Φ : FormalGroupLaw O ι)
 
-private lemma eq_zero_of_transpose_mul_mul {R : Type*} [CommRing R] [Fintype ι]
-    [DecidableEq ι] {M B : Matrix ι ι R} (hM : IsUnit M.det) (h : M.transpose * B * M = 0) :
-    B = 0 := by
-  calc B = M.transpose⁻¹ * M.transpose * B * (M * M⁻¹) := by
-        rw [Matrix.nonsing_inv_mul _ (Matrix.isUnit_det_transpose _ hM),
-          Matrix.mul_nonsing_inv _ hM, one_mul, mul_one]
-    _ = M.transpose⁻¹ * (M.transpose * B * M) * M⁻¹ := by
-        simp only [Matrix.mul_assoc]
-    _ = 0 := by rw [h, mul_zero, zero_mul]
-
 section invariance
 
 open MvPowerSeries
@@ -429,7 +419,7 @@ theorem diffMatrixInv_subst_F (i k : ι) :
         * pderiv (Sum.inr k) (Φ.F a)
       = MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
           (Φ.diffMatrix⁻¹ i k) := by
-  have hdet := (Matrix.isUnit_iff_isUnit_det _).mp Φ.isUnit_diffMatrix
+  have hdet := Φ.isUnit_det_diffMatrix
   set SF := (substAlgHom (R := O) (hasSubst_F Φ)).mapMatrix (m := ι)
   set SY := (substAlgHom (R := O) (hasSubst_Yemb (O := O) (ι := ι))).mapMatrix (m := ι)
   set D : Matrix ι ι (MvPowerSeries (ι ⊕ ι) O) := .of fun i j ↦ pderiv (Sum.inr j) (Φ.F i)
@@ -498,7 +488,7 @@ private lemma constantCoeff_pderiv_diffMatrixInv (i k l : ι) :
     constantCoeff (pderiv l (Φ.diffMatrix⁻¹ i k))
       = - constantCoeff (pderiv l (Φ.diffMatrix i k)) := by
   have hNM : Φ.diffMatrix⁻¹ * Φ.diffMatrix = 1 :=
-    Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp Φ.isUnit_diffMatrix)
+    Matrix.nonsing_inv_mul _ Φ.isUnit_det_diffMatrix
   have hik := congrFun (congrFun hNM i) k
   rw [Matrix.mul_apply, Matrix.one_apply] at hik
   have h := congrArg (fun g ↦ constantCoeff (pderiv l g)) hik
@@ -543,8 +533,11 @@ theorem pderiv_diffMatrixInv_symm (i k l : ι) :
       _ = 0 := by
           simp only [hA, Matrix.of_apply]
           exact closedness_sum_eq_zero Φ i k l
-  have h := congrFun (congrFun (eq_zero_of_transpose_mul_mul
-    ((Matrix.isUnit_iff_isUnit_det _).mp Φ.isUnit_diffMatrix) hMAM) k) l
+  have hdet := Φ.isUnit_det_diffMatrix
+  rw [IsUnit.mul_left_eq_zero ((Matrix.isUnit_iff_isUnit_det _).mpr hdet),
+    IsUnit.mul_right_eq_zero ((Matrix.isUnit_iff_isUnit_det _).mpr
+      (Matrix.isUnit_det_transpose _ hdet))] at hMAM
+  have h := congr($hMAM k l)
   simp only [hA, Matrix.of_apply, Matrix.zero_apply] at h
   exact sub_eq_zero.mp (by simpa using h)
 

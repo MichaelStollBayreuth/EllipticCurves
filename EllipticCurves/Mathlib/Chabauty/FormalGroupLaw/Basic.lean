@@ -29,7 +29,7 @@ origin, and base change along a ring homomorphism.
 * `ChabautyColeman.FormalGroupLaw.map`: base change of a formal group law along `f : O →+* O'`.
 
 ## Main statements
-* `ChabautyColeman.FormalGroupLaw.isUnit_diffMatrix`: the differential matrix is invertible.
+* `ChabautyColeman.FormalGroupLaw.isUnit_det_diffMatrix`: the differential matrix is invertible.
 * `ChabautyColeman.FormalGroupLaw.diffMatrix_map`: base change commutes with `diffMatrix`.
 
 Blueprint nodes: `def:fgl`, `def:fgl-diff`.
@@ -209,20 +209,17 @@ theorem diffMatrix_map_constantCoeff [Finite ι] :
     constantCoeff_subst_of_constantCoeff_zero hasSubst_unitR, constantCoeff_pderiv_subst] using
     congr(constantCoeff (pderiv j $(Φ.zero_add' i)))
 
-/-- The Jacobian matrix of a formal group law is invertible. -/
-theorem isUnit_diffMatrix [Fintype ι] : IsUnit Φ.diffMatrix := by
-  rw [Matrix.isUnit_iff_isUnit_det]
-  have hdet : constantCoeff Φ.diffMatrix.det = 1 := by
-    rw [RingHom.map_det, RingHom.mapMatrix_apply, Φ.diffMatrix_map_constantCoeff,
-      Matrix.det_one]
-  rw [MvPowerSeries.isUnit_iff_constantCoeff, hdet]
+/-- The Jacobian matrix of a formal group law is invertible: its determinant is a unit. -/
+theorem isUnit_det_diffMatrix [Fintype ι] : IsUnit Φ.diffMatrix.det := by
+  rw [MvPowerSeries.isUnit_iff_constantCoeff, RingHom.map_det, RingHom.mapMatrix_apply,
+    Φ.diffMatrix_map_constantCoeff, Matrix.det_one]
   exact isUnit_one
 
 /-- The constant term of the inverse Jacobian matrix is the identity. -/
 theorem diffMatrixInv_map_constantCoeff [Fintype ι] :
     Φ.diffMatrix⁻¹.map (constantCoeff (R := O)) = 1 := by
   have hNM : Φ.diffMatrix⁻¹ * Φ.diffMatrix = 1 :=
-    Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp Φ.isUnit_diffMatrix)
+    Matrix.nonsing_inv_mul _ Φ.isUnit_det_diffMatrix
   have hmap := congrArg
     (fun A : Matrix ι ι (MvPowerSeries ι O) ↦ A.map (constantCoeff (R := O))) hNM
   simp only [Matrix.map_mul, Matrix.map_one (constantCoeff (R := O)) (map_zero _)
@@ -300,10 +297,9 @@ of an invertible differential matrix stays invertible. This is the integrality s
 for the invariant differential — the entries of `M⁻¹` are already defined over `O`. -/
 theorem diffMatrixInv_map (f : O →+* O') :
     (Φ.map f).diffMatrix⁻¹ = Φ.diffMatrix⁻¹.map (MvPowerSeries.map f) := by
-  have hunit := (Matrix.isUnit_iff_isUnit_det _).mp Φ.isUnit_diffMatrix
   refine Matrix.inv_eq_left_inv ?_
   rw [diffMatrix_map, ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← map_mul,
-    Matrix.nonsing_inv_mul _ hunit, map_one]
+    Matrix.nonsing_inv_mul _ Φ.isUnit_det_diffMatrix, map_one]
 
 end baseChange
 
