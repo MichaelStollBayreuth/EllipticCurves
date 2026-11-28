@@ -240,16 +240,6 @@ theorem coeff_log_map (f : O →+* K) (i : ι) (d : ι →₀ ℕ) :
 
 variable [IsLocalRing O] {p : ℕ}
 
-/-- In a local ring whose maximal ideal contains the prime `p`, a nonzero natural number `n` is
-`p ^ v_p(n)` times a unit. -/
-theorem _root_.IsLocalRing.exists_natCast_eq_pow_multiplicity_mul_unit (hp : p.Prime)
-    (hpmem : (p : O) ∈ maximalIdeal O) {n : ℕ} (hn : n ≠ 0) :
-    ∃ u : Oˣ, (n : O) = p ^ multiplicity p n * u := by
-  obtain ⟨m, hm, hpm⟩ :=
-    (Nat.finiteMultiplicity_iff.mpr ⟨hp.ne_one, hn.bot_lt⟩).exists_eq_pow_mul_and_not_dvd
-  obtain ⟨u, hu⟩ := isUnit_natCast_of_not_dvd hp hpmem hpm
-  exact ⟨u, by rw [hu, ← Nat.cast_pow, ← Nat.cast_mul, ← hm]⟩
-
 /-- The `p`-power denominator bound for the logarithm of a base-changed formal group law
 over a local ring of residue characteristic `p`: multiplying the degree-`d` coefficient by
 `f(p)^(v_p(deg d))` clears the denominator, landing in the image of `f`. So the only
@@ -261,7 +251,7 @@ theorem coeff_log_map_padic (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
   rw [Φ.coeff_log_map f]
   rcases eq_or_ne d.degree 0 with h | h
   · exact ⟨0, by simp [h]⟩
-  obtain ⟨u, hu⟩ := IsLocalRing.exists_natCast_eq_pow_multiplicity_mul_unit hp hpmem h
+  obtain ⟨u, hu⟩ := exists_natCast_eq_pow_multiplicity_mul_unit hp hpmem h
   refine ⟨↑u⁻¹ * MvPowerSeries.coeff d (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j), ?_⟩
   rw [← map_natCast f, hu, map_mul, map_mul, map_pow, map_units_inv]
   field
