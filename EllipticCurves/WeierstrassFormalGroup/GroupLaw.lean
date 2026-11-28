@@ -86,9 +86,8 @@ private lemma line_at_thirdRoot :
     W.slopeSeries * W.thirdRootSeries + W.interceptSeries =
       W.mvWStepAt W.thirdRootSeries
         (W.slopeSeries * W.thirdRootSeries + W.interceptSeries) :=
-  chord_third_root (W.map MvPowerSeries.C) X_inl_ne_X_inr
-    (W.line_left ▸ W.wsAt_rename (fun _ ↦ Sum.inl ()))
-    (W.line_right ▸ W.wsAt_rename (fun _ ↦ Sum.inr ()))
+  chord_third_root (W.map MvPowerSeries.C) (MvPowerSeries.X_inj.not.mpr Sum.inl_ne_inr)
+    (W.line_left ▸ W.wsAt_rename _) (W.line_right ▸ W.wsAt_rename _)
     (MvPowerSeries.mul_invOfUnit _ 1 (by simp)) rfl
 
 /-- The third intersection point lies on the chord:
@@ -182,6 +181,7 @@ theorem coeff_three_wSeries_mul (f : PowerSeries O) :
 
 -- lint: allow omit: helper inside a section that includes h
 omit [IsDomain O] in
+/-- The formal inverse `WeierstrassCurve.inverseSeries` is `-t + O(t²)`. -/
 theorem X_sq_dvd_X_add_inverseSeries :
     (PowerSeries.X : PowerSeries O) ^ 2 ∣ PowerSeries.X + W.inverseSeries := by
   obtain ⟨c, hc⟩ := PowerSeries.X_dvd_iff.mpr
@@ -238,7 +238,7 @@ private lemma pair_X_inverse_thirdRoot_eq_zero
   have hfix := W.subst_wSeries_fix hT
   have hw : MvPowerSeries.subst (fun _ : Unit ↦ W.inverseSeries) W.wSeries =
       -(W.wSeries * PowerSeries.invOfUnit W.uSeries 1) := W.subst_inverseSeries_wSeries
-  rw [hw, congrFun MvPowerSeries.subst_self] at hslope
+  rw [hw, MvPowerSeries.subst_self, id_eq] at hslope
   simp only [W.pair_X_inverse_intercept_eq_zero hne, mul_zero, add_zero] at hOL hrel
   rw [hOL, mvWStepAt] at hfix
   refine (mul_eq_zero.mp ?_).resolve_right
@@ -311,8 +311,8 @@ private lemma pair_thirdRoot_ne_zero {q₁ q₂ : MvPowerSeries σ' O}
     MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries ≠ 0 := by
   intro h
   have honline := W.pair_online h₁ h₂
-  rw [h, show (fun _ : Unit ↦ (0 : MvPowerSeries σ' O)) = 0 from rfl,
-    MvPowerSeries.subst_zero_of_constantCoeff_zero W.constantCoeff_wSeries] at honline
+  rw [h, ← Pi.zero_def, MvPowerSeries.subst_zero_of_constantCoeff_zero W.constantCoeff_wSeries]
+    at honline
   exact hN (by linear_combination -honline)
 
 /-- The parametrized point of `F(q₁, q₂)` is `(T / w(T), (1 - a₁ T - a₃ w(T)) / w(T))`, where
@@ -336,8 +336,8 @@ private lemma thetaPoint_addSeries_eq_some (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
         algebraMap (MvPowerSeries σ' O) KK (MvPowerSeries.subst (fun _ : Unit ↦
           MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries) W.wSeries))) :
     W.thetaPoint hΔ hF hF0 = Affine.Point.some _ _ h₃ := by
-  have hu := congrArg (algebraMap (MvPowerSeries σ' O) KK) (W.pair_u_mul h₁ h₂)
-  have hueq := congrArg (algebraMap (MvPowerSeries σ' O) KK) (W.pair_u_eq h₁ h₂)
+  have hu := congr(algebraMap _ KK $(W.pair_u_mul h₁ h₂))
+  have hueq := congr(algebraMap _ KK $(W.pair_u_eq h₁ h₂))
   simp only [map_mul, map_one, map_sub] at hu hueq
   rw [thetaPoint, Affine.Point.some.injEq, W.pair_wF h₁ h₂, W.pair_F_eq h₁ h₂]
   simp only [map_neg, map_mul, fracCurve, map_a₁, map_a₃, RingHom.comp_apply]
@@ -359,11 +359,11 @@ private lemma thetaPoint_add (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
   set ρ := algebraMap (MvPowerSeries σ' O) KK
   have hρ0 {x : MvPowerSeries σ' O} (hx : x ≠ 0) : ρ x ≠ 0 :=
     IsFractionRing.to_map_eq_zero_iff.not.mpr hx
-  have hs := congrArg ρ (W.pair_slope_identity h₁ h₂)
-  have hn := congrArg ρ (W.pair_intercept_identity₁ h₁ h₂)
-  have ht := congrArg ρ (W.pair_T₃_relation h₁ h₂)
-  have hw := congrArg ρ (W.pair_online h₁ h₂)
-  have hA := congrArg ρ (W.pair_A_mul h₁ h₂)
+  have hs := congr(ρ $(W.pair_slope_identity h₁ h₂))
+  have hn := congr(ρ $(W.pair_intercept_identity₁ h₁ h₂))
+  have ht := congr(ρ $(W.pair_T₃_relation h₁ h₂))
+  have hw := congr(ρ $(W.pair_online h₁ h₂))
+  have hA := congr(ρ $(W.pair_A_mul h₁ h₂))
   simp only [map_add, map_sub, map_mul, map_neg, map_pow, map_one, map_ofNat] at hs hn ht hw hA
   have hw₁ := hρ0 (W.subst_wSeries_ne_zero h₁ hq₁0)
   have hw₂ := hρ0 (W.subst_wSeries_ne_zero h₂ hq₂0)
@@ -376,8 +376,6 @@ private lemma thetaPoint_add (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
     (chord_point_nonsingular _ (W.rho_weierstrass h₁) hw₁ hΔ)
     (chord_point_nonsingular _ (W.rho_weierstrass h₂) hw₂ hΔ)
   exact hadd.trans (W.thetaPoint_addSeries_eq_some hΔ h₁ h₂ hF hF0 h₃).symm
-
-
 
 /-- The point `(q / w, -1 / w)` changes sign when `(q, w)` is replaced by `(-q s, -w s)`, where
 `s` is the inverse of `1 - a₁ q - a₃ w`: this is the inverse of the formal group in the
@@ -402,8 +400,7 @@ private lemma thetaPoint_neg (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
       (MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries) = 0)
     (hi0 : MvPowerSeries.subst (fun _ : Unit ↦ q) W.inverseSeries ≠ 0) :
     W.thetaPoint hΔ hi hi0 = -W.thetaPoint hΔ hq hq0 := by
-  have hu := W.single_u_mul hq
-  rw [W.single_u_eq hq] at hu
+  have hu := W.single_u_eq hq ▸ W.single_u_mul hq
   exact chord_point_neg (by simpa [fracCurve] using congr(algebraMap _ KK $hu))
     ((map_ne_zero_iff _ (IsFractionRing.injective _ KK)).mpr (W.subst_wSeries_ne_zero hq hq0))
     (by simpa using congr(algebraMap _ KK $(W.single_iota_eq hq)))
@@ -471,9 +468,9 @@ private lemma pair_intercept_ne_zero_of_ne (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
   have hi := MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_single h₂) (fun _ ↦ h₂)
     W.constantCoeff_inverseSeries
   have hi0 := W.subst_inverseSeries_ne_zero h₂ hq₂0
-  refine (W.thetaPoint_eq_or_eq_neg_of_intercept_eq_zero hΔ h₁ h₂ hq₁0 hq₂0 h0).elim
-    (fun hc ↦ hne₁ (W.thetaPoint_inj hΔ h₁ h₂ hq₁0 hq₂0 hc)) fun hc ↦ hne₂ ?_
-  exact W.thetaPoint_inj hΔ h₁ hi hq₁0 hi0 (hc.trans (W.thetaPoint_neg hΔ h₂ hq₂0 hi hi0).symm)
+  exact (W.thetaPoint_eq_or_eq_neg_of_intercept_eq_zero hΔ h₁ h₂ hq₁0 hq₂0 h0).elim
+    (fun hc ↦ hne₁ (W.thetaPoint_inj hΔ h₁ h₂ hq₁0 hq₂0 hc)) fun hc ↦ hne₂ <|
+      W.thetaPoint_inj hΔ h₁ hi hq₁0 hi0 (hc.trans (W.thetaPoint_neg hΔ h₂ hq₂0 hi hi0).symm)
 
 end Assembly
 
@@ -505,7 +502,7 @@ private lemma X_ne_zero' {σ'' : Type*} {O' : Type*} [CommRing O'] [Nontrivial O
 
 private lemma fracCurve_Δ_ne_zero (σ' KK : Type*) [Field KK] [Algebra (MvPowerSeries σ' O) KK]
     [IsFractionRing (MvPowerSeries σ' O) KK] (hΔ : W.Δ ≠ 0) : (fracCurve W σ' KK).Δ ≠ 0 := by
-  rw [fracCurve, WeierstrassCurve.map_Δ]
+  rw [fracCurve, map_Δ]
   exact (map_ne_zero_iff ((algebraMap (MvPowerSeries σ' O) KK).comp MvPowerSeries.C)
     ((IsFractionRing.injective _ KK).comp MvPowerSeries.C_injective)).mpr hΔ
 
@@ -685,8 +682,6 @@ noncomputable def formalGroupLaw (W : WeierstrassCurve O) : FormalGroupLaw O Uni
     rw [show (fun s : Unit ⊕ Unit ↦ (MvPowerSeries.X s.swap : MvPowerSeries (Unit ⊕ Unit) O))
         = (MvPowerSeries.X ∘ Sum.swap) from rfl, ← MvPowerSeries.rename_eq_subst]
     exact W.rename_swap_addSeries
-
-
 
 end wSeries
 

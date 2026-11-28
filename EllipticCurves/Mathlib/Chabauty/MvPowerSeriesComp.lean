@@ -87,7 +87,7 @@ theorem AgreeBelow.prod {b b' : σ → MvPowerSeries σ R}
   induction m using Finsupp.induction with
   | zero => intro d _; simp
   | single_add s n m' hs hn ih =>
-    rw [prod_pow_single_add, prod_pow_single_add]
+    simp only [prod_pow_single_add]
     exact ((hbb s).pow n).mul ih
 
 theorem constantCoeff_prod_pow_eq_zero {b : σ → MvPowerSeries σ R}
@@ -127,7 +127,7 @@ theorem coeff_prod_pow_agree_boost {b b' : σ → MvPowerSeries σ R}
   obtain ⟨m', rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr
     (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hs)))
   have hm' : m' ≠ 0 := by rintro rfl; simp at hm2
-  rw [prod_pow_single_add, prod_pow_single_add, pow_one, pow_one]
+  simp only [prod_pow_single_add, pow_one]
   exact (hbb s).mul_of_constantCoeff_eq_zero (AgreeBelow.prod hbb m') (hb0 s) (hb'0 s)
     (constantCoeff_prod_pow_eq_zero hb0 hm') (constantCoeff_prod_pow_eq_zero hb'0 hm') d (by lia)
 
@@ -177,23 +177,10 @@ theorem coeff_subst_low {b : σ → MvPowerSeries σ R} (hb : HasSubst b)
     (hb0 : ∀ s, constantCoeff (b s) = 0) {g : MvPowerSeries σ R}
     (hg : ∀ e' : σ →₀ ℕ, e'.degree ≤ 1 → coeff e' g = 0) {e : σ →₀ ℕ} (he : e.degree ≤ 1) :
     coeff e (subst b g) = 0 := by
-  rw [coeff_subst hb, finsum_eq_zero_of_forall_eq_zero]
-  intro m
-  rcases eq_or_ne (coeff m g) 0 with h0 | h0
-  · rw [h0, zero_smul]
-  · have hm2 : 2 ≤ m.degree := by by_contra h; exact h0 (hg m (by lia))
-    have horder : (m.degree : ℕ∞) ≤ (m.prod fun s e ↦ b s ^ e).order := by
-      rw [Finsupp.prod]
-      calc (m.degree : ℕ∞) = ∑ s ∈ m.support, (m s : ℕ∞) := by
-            rw [Finsupp.degree_apply, Nat.cast_sum]
-        _ ≤ ∑ s ∈ m.support, (b s ^ m s).order :=
-            Finset.sum_le_sum fun s _ ↦ le_order_pow_of_constantCoeff_eq_zero _ (hb0 s)
-        _ ≤ (∏ s ∈ m.support, b s ^ m s).order := le_order_prod _ _
-    have hlt : (e.degree : ℕ∞) < (m.prod fun s e ↦ b s ^ e).order :=
-      calc (e.degree : ℕ∞) ≤ 1 := mod_cast he
-        _ < (m.degree : ℕ∞) := mod_cast (show 1 < m.degree by lia)
-        _ ≤ _ := horder
-    rw [coeff_of_lt_order hlt, smul_zero]
+  refine coeff_of_lt_order (lt_of_lt_of_le ?_ (le_order_subst hb g))
+  calc (e.degree : ℕ∞) < 1 * 2 := mod_cast Nat.lt_add_one_of_le he
+    _ ≤ _ := mul_le_mul' (le_iInf fun s ↦ one_le_order_iff_constCoeff_eq_zero.mpr (hb0 s))
+      (nat_le_order fun d hd ↦ hg d (by lia))
 
 variable [Finite σ] {a : σ → MvPowerSeries σ R}
   (ha : ∀ i, ∀ e : σ →₀ ℕ, e.degree ≤ 1 → coeff e (a i - X i) = 0)

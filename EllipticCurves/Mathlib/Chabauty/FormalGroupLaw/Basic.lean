@@ -167,12 +167,13 @@ theorem _root_.MvPowerSeries.constantCoeff_pderiv_subst {σ τ R : Type*} [CommR
   simp [pderiv_subst (hasSubst_of_constantCoeff_zero ha),
     constantCoeff_subst_of_constantCoeff_zero (hasSubst_of_constantCoeff_zero ha) ha]
 
-/-- `M(0)` is the identity matrix. -/
+/-- The constant term of `ChabautyColeman.FormalGroupLaw.diffMatrix` is the identity matrix,
+`(∂Fᵢ/∂Yⱼ)(0, 0) = δᵢⱼ`, by differentiation of the axiom `F(0, Y) = Y`. -/
 theorem diffMatrix_map_constantCoeff [Finite ι] :
     Φ.diffMatrix.map (constantCoeff (R := O)) = 1 := by
   cases nonempty_fintype ι
   ext i j
-  simpa [diffMatrix, Matrix.one_apply, pderiv_X, Pi.single_apply, eq_comm,
+  simpa [diffMatrix, Matrix.one_apply, pderiv_X, Pi.single_apply,
     constantCoeff_subst_of_constantCoeff_zero hasSubst_unitR, constantCoeff_pderiv_subst] using
     congr(constantCoeff (pderiv j $(Φ.zero_add' i)))
 
@@ -208,20 +209,20 @@ variable {O' : Type*} [CommRing O'] [Finite ι]
 theorem _root_.ChabautyColeman.map_assocLeftFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) :
     (fun s ↦ MvPowerSeries.map f (assocLeftFam F s))
       = assocLeftFam (fun j ↦ MvPowerSeries.map f (F j)) := by
-  ext1 (j | j)
+  ext (j | j) : 1
   · rw [assocLeftFam, Sum.elim_inl, map_subst (hasSubst_emb12 (O := O) (ι := ι))]
-    congr
-    ext1 (a | b) <;> simp
+    congr 1
+    ext (a | b) : 1 <;> simp
   · simp [assocLeftFam]
 
 theorem _root_.ChabautyColeman.map_assocRightFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) :
     (fun s ↦ MvPowerSeries.map f (assocRightFam F s))
       = assocRightFam (fun j ↦ MvPowerSeries.map f (F j)) := by
-  ext1 (j | j)
+  ext (j | j) : 1
   · simp [assocRightFam]
   · rw [assocRightFam, Sum.elim_inr, map_subst (hasSubst_emb23 (O := O) (ι := ι))]
-    congr
-    ext1 (a | b) <;> simp
+    congr 1
+    ext (a | b) : 1 <;> simp
 
 /-- Base change of a formal group law along a ring homomorphism `f : O →+* O'`: apply
 `MvPowerSeries.map f` to each defining power series. -/
@@ -230,12 +231,12 @@ noncomputable def map (f : O →+* O') (Φ : FormalGroupLaw O ι) : FormalGroupL
   zero_constantCoeff i := by simp [Φ.zero_constantCoeff i]
   add_zero' i := by
     rw [← map_X f, ← Φ.add_zero' i, map_subst hasSubst_unitR]
-    congr
-    ext1 (j | j) <;> simp
+    congr 1
+    ext (j | j) : 1 <;> simp
   zero_add' i := by
     rw [← map_X f, ← Φ.zero_add' i, map_subst hasSubst_unitL]
-    congr
-    ext1 (j | j) <;> simp
+    congr 1
+    ext (j | j) : 1 <;> simp
   comm' i := by
     simpa [map_subst hasSubst_swap] using congr(MvPowerSeries.map f $(Φ.comm' i))
   assoc' i := by

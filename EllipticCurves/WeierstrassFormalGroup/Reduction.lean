@@ -260,7 +260,7 @@ private lemma not_eq_and_eq_negY {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hx�
       res ⟨y₁, hy₁⟩ = (adicRedCurve W₀).negY (res ⟨x₂, hx₂⟩) (res ⟨y₂, hy₂⟩))) :
     ¬ (x₁ = x₂ ∧ y₁ = W.negY x₂ y₂) := by
   intro ⟨ex, ey⟩
-  refine hne ⟨congrArg (IsLocalRing.residue _) (Subtype.ext ex), ?_⟩
+  refine hne ⟨res_congr hx₁ ex, ?_⟩
   rw [show (⟨y₁, hy₁⟩ : v.adicCompletionIntegers K)
       = ⟨W.negY x₂ y₂, valued_negY_le hW hx₂ hy₂⟩ from Subtype.ext ey,
     redCoord_negY hW hx₂ hy₂ _]
@@ -297,7 +297,7 @@ lemma valued_slope_le {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hx₁ : Valued
     rw [slope_eq_div hc₁ hc₂ (ne_zero_of_residue_ne _ hDu), map_div₀,
       valued_coe_isUnit ((residue_ne_zero_iff_isUnit _).mp hDu), div_one]
     exact valued_ficoNum_le hW hx₁ hx₂ hy₁
-  · have hxx : x₁ ≠ x₂ := fun h ↦ hXeq (congrArg (IsLocalRing.residue _) (Subtype.ext h))
+  · have hxx : x₁ ≠ x₂ := fun h ↦ hXeq (res_congr hx₁ h)
     have hdenu : res (⟨x₁ - x₂, valued_sub_le hx₁ hx₂⟩ : v.adicCompletionIntegers K) ≠ 0 := by
       rw [res_sub hx₁ hx₂ _]; exact sub_ne_zero.mpr hXeq
     rw [W.slope_of_X_ne hxx, map_div₀,
@@ -307,14 +307,15 @@ lemma valued_slope_le {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hx₁ : Valued
 variable [DecidableEq (IsLocalRing.ResidueField (v.adicCompletionIntegers K))]
 
 /-- Reduction commutes with the secant slope when the `x`-coordinates have distinct residues:
-then `x₁ - x₂` is a unit of the valuation ring. -/
+then `x₁ - x₂` is a unit of the valuation ring. The secant slope does not involve the coefficients
+of the curve, so no relation between `W` and `W₀` is assumed. -/
 lemma red_slope_of_X_ne {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hx₁ : Valued.v x₁ ≤ 1)
     (hx₂ : Valued.v x₂ ≤ 1) (hy₁ : Valued.v y₁ ≤ 1) (hy₂ : Valued.v y₂ ≤ 1)
     (hℓ : Valued.v (W.slope x₁ x₂ y₁ y₂) ≤ 1)
     (hx : res (⟨x₁, hx₁⟩ : v.adicCompletionIntegers K) ≠ res ⟨x₂, hx₂⟩) :
     res (⟨W.slope x₁ x₂ y₁ y₂, hℓ⟩ : v.adicCompletionIntegers K) = (adicRedCurve W₀).slope
       (res ⟨x₁, hx₁⟩) (res ⟨x₂, hx₂⟩) (res ⟨y₁, hy₁⟩) (res ⟨y₂, hy₂⟩) := by
-  have hxx : x₁ ≠ x₂ := fun h ↦ hx (by subst h; rfl)
+  have hxx : x₁ ≠ x₂ := fun h ↦ hx (res_congr hx₁ h)
   have hden : Valued.v (x₁ - x₂) ≤ 1 := valued_sub_le hx₁ hx₂
   have hnum : Valued.v (y₁ - y₂) ≤ 1 := valued_sub_le hy₁ hy₂
   have hdenu : res (⟨x₁ - x₂, hden⟩ : v.adicCompletionIntegers K) ≠ 0 := by
@@ -372,10 +373,9 @@ theorem valuation_addX_of_one_lt {R Γ₀ : Type*} [CommRing R] [LinearOrderedCo
     (v : Valuation R Γ₀) {W : Affine R} {x₁ x₂ ℓ : R} (ha₁ : v W.a₁ ≤ 1) (ha₂ : v W.a₂ ≤ 1)
     (hx₁ : v x₁ ≤ 1) (hx₂ : v x₂ ≤ 1) (hℓ : 1 < v ℓ) :
     v (W.addX x₁ x₂ ℓ) = v ℓ ^ 2 := by
-  rw [addX, add_sub_assoc, add_sub_assoc, add_sub_assoc, v.map_add_eq_of_lt_left, map_pow]
-  refine (v.map_sub_le (v.map_sub_le (v.map_sub_le ?_ (ha₂.trans hℓ.le)) (hx₁.trans hℓ.le))
-    (hx₂.trans hℓ.le)).trans_lt (map_pow v ℓ 2 ▸ lt_self_pow₀ hℓ one_lt_two)
-  simpa using mul_le_of_le_one_left' ha₁
+  rw [addX, sub_sub, sub_sub, sub_eq_add_neg]
+  exact v.map_sq_add_mul_add_of_one_lt hℓ ha₁ <|
+    (v.map_neg _).trans_le (v.map_add_le ha₂ (v.map_add_le hx₁ hx₂))
 
 include hW in
 /-- If the tangent slope at an integral point whose reduction is `2`-torsion is large
@@ -468,7 +468,7 @@ private lemma valued_evalEval_map_eq_one {p : (v.adicCompletionIntegers K)[X][Y]
     {x y : v.adicCompletion K} (hx : Valued.v x ≤ 1) (hy : Valued.v y ≤ 1)
     (h : res (p.evalEval ⟨x, hx⟩ ⟨y, hy⟩) ≠ 0) :
     Valued.v ((p.map (mapRingHom (algebraMap _ (v.adicCompletion K)))).evalEval x y) = 1 :=
-  (congrArg Valued.v (map_mapRingHom_evalEval (algebraMap _ _) p ⟨x, hx⟩ ⟨y, hy⟩)).trans
+  congr(Valued.v $(map_mapRingHom_evalEval (algebraMap _ _) p ⟨x, hx⟩ ⟨y, hy⟩)).trans
     (valued_coe_isUnit ((residue_ne_zero_iff_isUnit _).mp h))
 
 include hW in
@@ -536,11 +536,11 @@ private lemma sub_mem_filtration_of_close_of_X_ne {x₀ y₀ : v.adicCompletion 
     have hnum : Valued.v (y - W.negY x₀ y₀) = 1 := by
       rw [← sub_add_sub_cancel y y₀, Valuation.map_add_eq_of_lt_right, hψ1]
       exact hy.trans_lt (by rw [hψ1, ← exp_zero, exp_lt_exp]; lia)
-    rw [map_div₀, hnum, le_div_iff₀ (pos_iff_ne_zero.mpr (by simpa using sub_ne_zero.mpr hxx))]
+    rw [map_div₀, hnum, le_div_iff₀ (Valued.v.pos_iff.mpr (sub_ne_zero.mpr hxx))]
     calc exp 1 * Valued.v (x - x₀) ≤ exp 1 * exp (-1) := by gcongr
       _ = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
   · -- `φ` a unit: use the finite-difference identity for the numerator
-    have hval := congrArg Valued.v (sub_negY_mul_sub h.left h₀.left)
+    have hval := congr(Valued.v $(sub_negY_mul_sub h.left h₀.left))
     rw [map_mul, map_mul, valued_num_of_two_torsion hW hx₀ (hφ1.trans exp_zero.symm)
       (by norm_num) hx hy] at hval
     exact exp_one_le_valued_slope hxx (by norm_num) hy hval
@@ -673,7 +673,7 @@ private lemma adicRed_add_of_mem_left {P : W.Point} (hP : P ∈ filtration hW 0)
   · have hPQ : P + Q ∉ filtration hW 0 := fun h ↦ hQ (by simpa using AddSubgroup.sub_mem _ h hP)
     have hnQ : -Q ∉ filtration hW 0 := fun h ↦ hQ (by simpa using neg_mem h)
     have key := adicRed_add_of_not_mem hW hPQ hnQ
-    rwa [show P + Q + -Q = P by abel, adicRed_neg, (adicRed_eq_zero_iff hW).mpr hP, eq_comm,
+    rwa [add_neg_cancel_right, adicRed_neg, (adicRed_eq_zero_iff hW).mpr hP, eq_comm,
       add_neg_eq_zero] at key
 
 variable [DecidableEq (IsLocalRing.ResidueField (v.adicCompletionIntegers K))]

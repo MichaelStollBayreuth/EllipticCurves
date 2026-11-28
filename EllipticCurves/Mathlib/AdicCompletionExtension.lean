@@ -87,8 +87,8 @@ theorem valuation_maximalIdeal_adicCompletionIntegers (x : v.adicCompletion K) :
     (IsDiscreteValuationRing.maximalIdeal (v.adicCompletionIntegers K)).valuation
       (v.adicCompletion K) x = Valued.v x := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers K)
-  exact DFunLike.congr_fun ((Valuation.valuationSubring.integers _).maximalIdeal_valuation_eq hπ
-    (v.valued_irreducible_adicCompletionIntegers hπ)) x
+  exact congr($((Valuation.valuationSubring.integers _).maximalIdeal_valuation_eq hπ
+    (v.valued_irreducible_adicCompletionIntegers hπ)) x)
 
 /-- An element of the ring of integers of a completion of valuation `exp (-e)` generates the
 `e`-th power of the maximal ideal. -/
@@ -196,8 +196,8 @@ theorem _root_.IsIntegrallyClosed.isSquare_algebraMap_iff {A L : Type*} [CommRin
     [CommRing L] [Algebra A L] [IsFractionRing A L] [IsIntegrallyClosed A] {x : A} :
     IsSquare (algebraMap A L x) ↔ IsSquare x := by
   refine ⟨fun ⟨d, hd⟩ ↦ ?_, (·.map _)⟩
-  obtain ⟨y, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp <|
-    IsIntegral.of_pow two_pos <| (sq d).trans hd.symm ▸ isIntegral_algebraMap
+  obtain ⟨y, rfl⟩ := IsIntegrallyClosed.exists_algebraMap_eq_of_isIntegral_pow two_pos <|
+    (sq d).trans hd.symm ▸ isIntegral_algebraMap
   exact ⟨y, IsFractionRing.injective A L <| by rw [hd, map_mul]⟩
 
 open IsLocalRing in

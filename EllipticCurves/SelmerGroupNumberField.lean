@@ -22,33 +22,38 @@ group by the local conditions at finitely many places, so that it is finite and 
 
 ## Main statements
 
-* `selmerGroup₂_le_selmerGroupA_inf_ker` and `selmerGroup₂_eq_badPrimes₂`: the 2-Selmer group is
-  contained in the finite group `A(S,2) ⊓ ker N` for `S` the set
+* `WeierstrassCurve.Affine.selmerGroup₂_le_selmerGroupA_inf_ker`: the 2-Selmer group is
+  contained in the finite group `A(S,2) ⊓ ker N`, for `S` the set
   `WeierstrassCurve.Affine.discBadPrimes` of the places where `disc f` vanishes to order at least
-  `2` or a coefficient has a pole, and is cut out of it by the local conditions at the places of
-  `WeierstrassCurve.Affine.badPrimes₂` (`discBadPrimes` plus all even places: an
-  even place with tame `disc f` imposes no unramifiedness constraint, but its local condition
-  remains — the local image there exceeds the unramified classes with trivial norm by the factor
-  `(#𝔽_v)^(v(2))` of the counting formula) and at the infinite places. In particular the
-  2-Selmer group is finite (`finite_selmerGroup₂`). Both directions of the semilocal comparison
-  (`localRes_mem_selmerGroupA`, `mem_selmerGroupA_of_forall_localRes`) are proved, via
-  contraction of primes along the embeddings of the field factors and their completions; the
-  local statement that at an effectively good place (odd residue characteristic, integral
-  coefficients, `v(disc f) ≥ exp (-1)`) the image of `μ_v` is exactly the group of unramified
-  classes with trivial norm (`selmerGroupA_inf_ker_normM_eq_range_μ`) is proved by counting.
-* `range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr`: at a finite place with integral
-  coefficients and `v(disc f) ≥ exp (-1)`, the local descent image consists of unramified
-  classes — with no condition at `2`. Such places are "effectively good" for the 2-Selmer
-  group: their local conditions beyond unramifiedness are subsumed (up to the norm and
+  `2` or a coefficient has a pole.
+* `WeierstrassCurve.Affine.selmerGroup₂_eq_badPrimes₂`: the 2-Selmer group is cut out of
+  `A(S,2) ⊓ ker N` by the local conditions at the places of `WeierstrassCurve.Affine.badPrimes₂`
+  (the places of `S` together with all even places) and at the infinite places. An even place
+  with tame `disc f` imposes no unramifiedness constraint, but its local condition remains: the
+  local image there exceeds the unramified classes with trivial norm by the factor
+  `(#𝔽_v)^(v(2))` of the counting formula.
+* `WeierstrassCurve.Affine.finite_selmerGroup₂`: the 2-Selmer group is finite.
+* `WeierstrassCurve.Affine.range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr`: at a finite
+  place with integral coefficients and `v(disc f) ≥ exp (-1)`, the local descent image consists
+  of unramified classes — with no condition at `2`. Such places are "effectively good" for the
+  2-Selmer group: their local conditions beyond unramifiedness are subsumed (up to the norm and
   counting steps) by those of good places.
-* `card_range_μ_adicCompletion`: the size of the local image at a finite place is
-  `#E(F_v)[2] · (#𝔽_v)^(v(2))`, so `#E(F_v)[2]` when the residue characteristic is odd. It rests
-  on the formal-group structure theorem: a finite-index subgroup of `E(F_v)` is isomorphic to
-  `(𝒪_v, +)`, by `EllipticCurves.WeierstrassFormalGroup.Filtration`.
-* `two_mul_card_selmerGroup₂_le`: if `WeierstrassCurve.Affine.discBadPrimes` is empty, the
-  class groups of the field factors of `A` are trivial and `-1` is not a square in `F`, then
-  twice the order of the 2-Selmer group is at most the product of `2 ^ (rank + 1)` over the
-  factors.
+* `WeierstrassCurve.Affine.selmerGroupA_inf_ker_normM_eq_range_μ`: at such a place of odd residue
+  characteristic, the image of `μ_v` is exactly the group of unramified classes with trivial
+  norm; this is proved by counting.
+* `WeierstrassCurve.Affine.card_range_μ_adicCompletion`: the size of the local image at a finite
+  place is `#E(F_v)[2] · (#𝔽_v)^(v(2))`, so `#E(F_v)[2]` when the residue characteristic is odd.
+  It rests on the formal-group structure theorem: a finite-index subgroup of `E(F_v)` is
+  isomorphic to `(𝒪_v, +)`, by `EllipticCurves.WeierstrassFormalGroup.Filtration`.
+* `WeierstrassCurve.Affine.two_mul_card_selmerGroup₂_le`: if
+  `WeierstrassCurve.Affine.discBadPrimes` is empty, the class groups of the field factors of `A`
+  are trivial and `-1` is not a square in `F`, then twice the order of the 2-Selmer group is at
+  most the product of `2 ^ (rank + 1)` over the factors.
+
+Both directions of the semilocal comparison of global and local unramifiedness
+(`WeierstrassCurve.Affine.localRes_mem_selmerGroupA`,
+`WeierstrassCurve.Affine.mem_selmerGroupA_of_forall_localRes`) are proved, via contraction of
+primes along the embeddings of the field factors and their completions.
 -/
 
 @[expose] public section
@@ -96,13 +101,9 @@ private lemma sum_mul_log_eq {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} (h
 theorem _root_.Finset.exists_eq_one_of_sum_eq_one {ι : Type*} {s : Finset ι} {f : ι → ℤ}
     (hf : ∀ i ∈ s, 0 ≤ f i) (h : ∑ i ∈ s, f i = 1) :
     ∃ i ∈ s, f i = 1 ∧ ∀ j ∈ s, j ≠ i → f j = 0 := by
-  classical
   obtain ⟨i, hi, hfi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h ▸ one_ne_zero)
   refine ⟨i, hi, by lia [Finset.single_le_sum hf hi, hf i hi], fun j hj hji ↦ ?_⟩
-  have := Finset.sum_le_sum_of_subset_of_nonneg (Finset.insert_subset hi
-    (Finset.singleton_subset_iff.mpr hj)) fun k hk _ ↦ hf k hk
-  rw [Finset.sum_pair hji.symm] at this
-  lia [hf j hj, hf i hi]
+  lia [Finset.add_le_sum hf hi hj hji.symm, hf j hj, hf i hi]
 
 private lemma exists_unique_neg_one_of_sum {ι : Type*} [Fintype ι] {e : ι → ℕ} {l : ι → ℤ}
     (hl : ∀ q, l q ≤ 0) (he : ∀ q, 1 ≤ e q) (hsum : ∑ q, (e q : ℤ) * l q = -1) :
@@ -113,7 +114,7 @@ private lemma exists_unique_neg_one_of_sum {ι : Type*} [Fintype ι] {e : ι →
   have he₀ : (e q₀ : ℤ) = 1 := Int.eq_one_of_mul_eq_one_right (Int.natCast_nonneg _) h₀
   rw [he₀, one_mul] at h₀
   exact ⟨q₀, mod_cast he₀, by lia, fun q hq ↦ by
-    simpa [Nat.pos_iff_ne_zero.mp (he q)] using h q (Finset.mem_univ q) hq⟩
+    simpa [Nat.one_le_iff_ne_zero.mp (he q)] using h q (Finset.mem_univ q) hq⟩
 
 private lemma even_log_of_prod_eq_sq {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} {e : ι → ℕ}
     {s : ℤᵐ⁰} (ht : ∀ q, t q ≠ 0) {q₀ : ι} (he : e q₀ = 1)
@@ -235,12 +236,11 @@ private lemma isIntegral_mapOfDvd {p : W.f.Factors} {q : 𝕎[v].f.Factors}
     _root_.IsIntegral 𝒪_[v] (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq (x : 𝕃 p)) := by
   obtain ⟨P, hPm, hPe⟩ := x.prop
   refine ⟨P.map (algebraMap (𝓞 F) 𝒪_[v]), hPm.map _, ?_⟩
-  have h2 := congrArg (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq) hPe
+  have h2 := congr(AdjoinRoot.map (algebraMap F F_[v]) _ _ hq $hPe)
   rw [map_zero, Polynomial.hom_eval₂] at h2
   rw [Polynomial.eval₂_map]
-  exact (congrArg (fun φ ↦ Polynomial.eval₂ φ
-    (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq (x : 𝕃 p)) P)
-    (map_comp_algebraMap v hq)).symm.trans h2
+  exact congr(Polynomial.eval₂ $(map_comp_algebraMap v hq)
+    (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq (x : 𝕃 p)) P).symm.trans h2
 
 -- The base-change map on the rings of integers of the field factors: the restriction of
 -- `AdjoinRoot.map` to the integral closures.
@@ -329,9 +329,8 @@ private lemma aeval_root_adicCompletion (p : W.f.Factors)
       algebraMap (𝕃 p) (w.adicCompletion (𝕃 p)) (AdjoinRoot.mk (p : F[X]) g) := by
   rw [Polynomial.aeval_def, Polynomial.eval₂_map, ← aeval_eq, Polynomial.aeval_def,
     Polynomial.hom_eval₂]
-  exact congrArg (fun φ ↦ Polynomial.eval₂ φ
+  exact congr(Polynomial.eval₂ $(W.algebraMap_adicCompletion_comp v p w)
     (algebraMap (𝕃 p) (w.adicCompletion (𝕃 p)) (root (p : F[X]))) g)
-    (W.algebraMap_adicCompletion_comp v p w)
 
 -- The image of the root in the completion is integral over `F_v`.
 private lemma isIntegral_root_adicCompletion (p : W.f.Factors)
@@ -398,13 +397,12 @@ private lemma localFactorEmb_mem_adicCompletionIntegers (p : W.f.Factors)
     W.localFactorEmb v p w (x : AdjoinRoot (W.localFactor v p w : F_[v][X])) ∈
       w.adicCompletionIntegers (𝕃 p) := by
   obtain ⟨P, hPm, hPe⟩ := x.prop
-  have h2 := congrArg (W.localFactorEmb v p w) hPe
+  have h2 := congr(W.localFactorEmb v p w $hPe)
   rw [map_zero, Polynomial.hom_eval₂, W.localFactorEmb_comp_algebraMap v p w] at h2
   have hint2 : _root_.IsIntegral (w.adicCompletionIntegers (𝕃 p))
       (W.localFactorEmb v p w (x : AdjoinRoot (W.localFactor v p w : F_[v][X]))) := by
     refine ⟨P.map (adicCompletionIntegersExtension F (𝕃 p) v w), hPm.map _, ?_⟩
-    rw [Polynomial.eval₂_map]
-    exact h2
+    rwa [Polynomial.eval₂_map]
   obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint2
   rw [← hy]
   exact y.prop
@@ -489,9 +487,7 @@ private lemma dvd_toAdd_valuationOfNeZero_of_localFactor (p : W.f.Factors)
       Units.map (algebraMap (𝕃 p) (w.adicCompletion (𝕃 p))).toMonoidHom
         (Units.map (projFactor W.f_ne_zero W.squarefree_f p).toMonoidHom a) :=
     Units.ext (W.localFactorEmb_projFactor v p w (a : W.A))
-  rw [hunits,
-    HeightOneSpectrum.valuationOfNeZero_maximalIdeal_adicCompletionIntegers] at hkey
-  exact hkey
+  rwa [hunits, HeightOneSpectrum.valuationOfNeZero_maximalIdeal_adicCompletionIntegers] at hkey
 
 -- The base-change maps of the field factors are compatible with the CRT projections.
 private lemma map_projFactor {p : W.f.Factors} {q : 𝕎[v].f.Factors}
@@ -545,7 +541,7 @@ private lemma normM_scalarClass (v : HeightOneSpectrum (𝓞 F)) (c : 𝒪_[v]ˣ
     rw [Units.val_pow_eq_pow_val]
     exact (Algebra.norm_algebraMap _).trans (by rw [𝕎[v].finrank_A])
   rw [ha]
-  refine (QuotientGroup.eq).mpr ⟨(Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)⁻¹, ?_⟩
+  refine QuotientGroup.eq.mpr ⟨(Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)⁻¹, ?_⟩
   change (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)⁻¹ ^ 2 = _
   group
 
@@ -686,12 +682,12 @@ private lemma prod_valuation_deriv :
         exact v.valuedAdicCompletion_eq_valuation' _
 
 /-- In `ℤᵐ⁰`, if a product `∏ i, t i ^ e i` of elements `t i ≤ 1` with exponents `e i ≥ 1`
-equals `exp (-1)`, then exactly one factor is not `1`, and its exponent is `1`. -/
+equals `exp (-1)`, then all factors but one are `1`, and the exponent of that one is `1`. -/
 theorem _root_.WithZero.exists_eq_one_and_forall_ne_eq_one_of_prod_pow_eq_exp_neg_one
     {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} {e : ι → ℕ} (ht : ∀ i, t i ≤ 1) (he : ∀ i, 1 ≤ e i)
     (hprod : ∏ i, t i ^ e i = exp (-1)) : ∃ i₀, e i₀ = 1 ∧ ∀ i ≠ i₀, t i = 1 := by
   have ht0 (i : ι) : t i ≠ 0 :=
-    ne_zero_pow (Nat.pos_iff_ne_zero.mp (he i))
+    ne_zero_pow (Nat.one_le_iff_ne_zero.mp (he i))
       (Finset.prod_ne_zero_iff.mp (hprod ▸ exp_ne_zero) i (Finset.mem_univ i))
   have hl (i : ι) : log (t i) ≤ 0 := by
     simpa using (log_le_log (ht0 i) one_ne_zero).mpr (ht i)
@@ -739,7 +735,9 @@ private lemma prod_valuation_sub_root {x y : F_[v]} (h : 𝕎[v].toAffine.Equati
         rw [𝕎[v].norm_mk_C_sub_X x, (equation_iff_eval_f_eq_sq 𝕎[v].toAffine x y).mp h,
           map_pow]
 
--- At a factor where `f' θ` is a unit, the valuation of `x - θ` is even (generic argument).
+-- At a factor where `f' θ` is a unit, the valuation of `x - θ` is even: this is
+-- `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`, in the `log ∘ valuation` form that
+-- `even_log_of_prod_eq_sq` consumes.
 private lemma even_log_valuation_projFactor (hW : W.IsIntegralAt (v.valuation F))
     {x y : F_[v]} (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0)
     {q : 𝕎[v].f.Factors}
@@ -756,7 +754,7 @@ private lemma even_log_valuation_projFactor (hW : W.IsIntegralAt (v.valuation F)
 
 /- At the critical factor, evenness of `w(x - θ)` follows from norm parity: the weighted
 product of the valuations over all factors is the square `v(y)²`, the non-critical components
-are even by the generic argument, and the critical weight is `1`. -/
+are even by `even_log_valuation_projFactor`, and the critical weight is `1`. -/
 private lemma even_valuationOfNeZero_critical (hW : W.IsIntegralAt (v.valuation F))
     {x y : F_[v]} (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0)
     {q₀ : 𝕎[v].f.Factors} (he : (W.factorPrime v q₀).asIdeal.inertiaDeg 𝒪_[v] = 1)
@@ -769,10 +767,11 @@ private lemma even_valuationOfNeZero_critical (hW : W.IsIntegralAt (v.valuation 
     (w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q₀)) :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
   obtain rfl := W.eq_factorPrime v w (W.factorPrime v q₀)
-  have hdvd := even_log_of_prod_eq_sq (fun q ↦ ((W.factorPrime v q).valuation _).ne_zero_iff.mpr
+  have hdvd := even_log_of_prod_eq_sq
+    (fun q ↦ ((W.factorPrime v q).valuation _).ne_zero_iff.mpr
       ((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
-        (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).ne_zero) he
-    (fun q hq ↦ W.even_log_valuation_projFactor v hW h hx (hother q hq _))
+        (projFactor 𝕎[v].f_ne_zero 𝕎[v].squarefree_f q)).ne_zero)
+    he (fun q hq ↦ W.even_log_valuation_projFactor v hW h hx (hother q hq _))
     (W.prod_valuation_sub_root v h hx)
   rwa [← hu, ← valuationOfNeZero_eq] at hdvd
 
@@ -816,7 +815,7 @@ private lemma mem_selmerGroupFactor_empty_of_eval_f_ne_zero (hW : W.IsIntegralAt
       (IsUnit.unit_spec _) w
   · refine 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h hx _ ?_ w
       (W.isIntegralAt_adicCompletion v hW _)
-      (by rw [← 𝕎[v].mk_derivative_f (q : F_[v][X])]; exact hother q hq w)
+      (𝕎[v].mk_derivative_f (q : F_[v][X]) ▸ hother q hq w)
     exact (IsUnit.unit_spec _).trans (𝕎[v].projFactor_mk_C_sub_X x q)
 
 /-- **Local image at a place with `v(disc f) ≥ exp (-1)`**: if the coefficients of `W` are
@@ -945,8 +944,8 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.span_singleton_algebraMap_eq_m
   refine v.span_singleton_eq_maximalIdeal_pow ((v.valuedAdicCompletion_eq_valuation r).trans ?_)
   rw [v.valuation_of_algebraMap, v.intValuation_if_neg hr]
 
--- `#(𝒪_v/2𝒪_v) = (#𝔽_v)^(v(2))`: reduce to `cardQuot` of the corresponding power of the
--- maximal ideal via the valuation of `2`, and compare the residue fields.
+-- `#(𝒪_v/2𝒪_v) = (#𝔽_v)^(v(2))`: the ideal `(2)` of `𝒪_v` is the `v(2)`-th power of its
+-- maximal ideal.
 private lemma index_range_nsmul_two (v : HeightOneSpectrum (𝓞 F)) :
     (nsmulAddMonoidHom (α := 𝒪_[v]) 2).range.index =
       Nat.card (𝓞 F ⧸ v.asIdeal) ^
@@ -1132,7 +1131,7 @@ private lemma card_inf_ker_le_card_range_μ {v : HeightOneSpectrum (𝓞 F)}
     _ = Nat.card {x : F_[v] // 𝕎[v].f.eval x = 0} + 1 := by
         rw [Nat.card_congr Polynomial.Factors.linearEquivRoots]
     _ = Nat.card (nsmulAddMonoidHom (α := 𝕎[v].Point) 2).ker :=
-        (𝕎[v].card_ker_nsmul_two).symm
+        𝕎[v].card_ker_nsmul_two.symm
     _ = Nat.card (μ (W := 𝕎[v])).range :=
         (W.card_range_μ_adicCompletion_of_two_notMem h2).symm
 
@@ -1199,7 +1198,7 @@ open scoped Classical in
 group consists of the classes in `A(S,2) ∩ ker N` for `S = W.discBadPrimes (𝓞 F)` (a finite
 group computable from the class groups and unit groups of the field factors, via
 `EllipticCurves.Mathlib.SelmerGroup`) that satisfy the local conditions at the places in
-`W.badPrimes₂ (𝓞 F)` — the places of `discBadPrimes` together with all even places — and at
+`W.badPrimes₂ (𝓞 F)` — the places of `S` together with all even places — and at
 the infinite places. An even place with `exp (-1) ≤ v(disc f)` contributes nothing to the
 unramifiedness bound, but its local condition cannot be dropped: the local image there is
 larger than the unramified classes with trivial norm, by the factor `(#𝔽_v)^(v(2))` of the
@@ -1245,15 +1244,15 @@ theorem card_selmerGroupFactor_empty_le (R : Type*) [CommRing R] [IsDedekindDoma
     Nat.card (W.selmerGroupFactor R ∅ p) ≤
       2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor R p)ˣ) + 1) := by
   have : CharZero (𝕃 p) := charZero_of_injective_algebraMap (algebraMap F (𝕃 p)).injective
-  rw [selmerGroupFactor, selmerGroupAbove_empty,
-    ← Units.card_modPow_two _ (by simp)]
+  rw [selmerGroupFactor, selmerGroupAbove_empty, ← Units.card_modPow_two _ (by simp)]
   exact card_selmerGroup_empty_le (𝕃 p) 2
 
 open Module in
 open scoped Classical in
-/-- **The Selmer group bound from trivial class groups**: if `discBadPrimes` is empty (e.g. an
-integral model with squarefree `disc f`, `discBadPrimes_eq_empty`), the class group of the ring
-of integers of each field factor of the étale algebra is trivial, and `-1` is not a square in
+/-- **The Selmer group bound from trivial class groups**: if
+`WeierstrassCurve.Affine.discBadPrimes` is empty (e.g. an integral model with squarefree
+`disc f`, `WeierstrassCurve.Affine.discBadPrimes_eq_empty`), the class group of the ring of
+integers of each field factor of the étale algebra is trivial, and `-1` is not a square in
 `F`, then twice the order of the 2-Selmer group is bounded by `∏ 2 ^ (rank + 1)` over the
 factors, where `rank` is the unit rank of the factor's ring of integers.
 

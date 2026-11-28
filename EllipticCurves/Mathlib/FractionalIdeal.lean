@@ -23,11 +23,14 @@ this file does.
   `(FractionalIdeal R⁰ K)ˣ ≃* Multiplicative (HeightOneSpectrum R →₀ ℤ)`, sending a fractional
   ideal to its tuple of valuations.
 * `FractionalIdeal.exists_pow_eq`: **`n`-th roots** — a fractional ideal all of whose valuations
-  are divisible by `n` is an `n`-th power. This is the key input to the fundamental exact sequence
-  of the Selmer group.
+  are divisible by `n` is an `n`-th power; `FractionalIdeal.nthRootHom` is this root as a
+  homomorphism on the subgroup of such ideals.
 * `FractionalIdeal.count_injective`: a nonzero fractional ideal is determined by its valuations
   (it is the product of `v ^ (count v)` over the primes, Mathlib's
   `FractionalIdeal.finprod_heightOneSpectrum_factorization'`).
+* `FractionalIdeal.nthRootClass_eq_one_iff`: the class of the `n`-th root of the principal ideal
+  `(u)` is trivial exactly when `u` is a unit of `R` times an `n`-th power. This is the exactness
+  of the fundamental sequence of the Selmer group at the middle spot.
 
 This is general material, candidate for upstreaming to Mathlib.
 -/
@@ -319,8 +322,7 @@ lemma count_nthRootFun (n : ℕ) (I : (FractionalIdeal R⁰ K)ˣ) (v : HeightOne
 /-- The `n`-th root as a group homomorphism on the `n`-divisible subgroup. -/
 noncomputable def nthRootHom (n : ℕ) : nDivisible R K n →* (FractionalIdeal R⁰ K)ˣ where
   toFun I := nthRootFun R K n (I : (FractionalIdeal R⁰ K)ˣ)
-  map_one' := count_injective fun v ↦ by
-    simp only [count_nthRootFun, Subgroup.coe_one, Units.val_one, count_one, Int.zero_ediv]
+  map_one' := count_injective fun v ↦ by simp [count_nthRootFun, count_one]
   map_mul' I J := count_injective fun v ↦ by
     rw [count_nthRootFun, Units.val_mul, count_mul K v (Units.ne_zero _) (Units.ne_zero _),
       count_nthRootFun, count_nthRootFun, Subgroup.coe_mul, Units.val_mul,
@@ -332,14 +334,13 @@ variable {R K} in
 
 /-- The `n`-th root homomorphism is a genuine `n`-th root. -/
 lemma nthRootHom_pow (n : ℕ) (I : nDivisible R K n) :
-    (nthRootHom R K n I) ^ n = (I : (FractionalIdeal R⁰ K)ˣ) := by
-  apply count_injective
-  intro v
-  rw [Units.val_pow_eq_pow_val, count_pow, nthRootHom_apply,
-    count_nthRootFun, Int.mul_ediv_cancel' (I.prop v)]
+    (nthRootHom R K n I) ^ n = (I : (FractionalIdeal R⁰ K)ˣ) :=
+  count_injective fun v ↦ by
+    rw [Units.val_pow_eq_pow_val, count_pow, nthRootHom_apply, count_nthRootFun,
+      Int.mul_ediv_cancel' (I.prop v)]
 
 /-- **`n`-th roots of fractional ideals**: if every valuation of `I` is divisible by `n`, then
-`I` is an `n`-th power; the root is unique for `n ≠ 0` by `pow_left_injective`. -/
+`I` is an `n`-th power; the root is unique for `n ≠ 0` by `FractionalIdeal.nthRootHom_eq_iff`. -/
 lemma exists_pow_eq (n : ℕ) {I : (FractionalIdeal R⁰ K)ˣ}
     (h : ∀ v, (n : ℤ) ∣ count K v (I : FractionalIdeal R⁰ K)) :
     ∃ J : (FractionalIdeal R⁰ K)ˣ, J ^ n = I :=
@@ -358,7 +359,6 @@ taken.
 -/
 
 section NthRootClass
-
 
 variable (R K)
 
@@ -393,8 +393,8 @@ lemma nthRootClass_apply (n : ℕ) (u : unitsNDivisible R K n) :
   rfl
 
 variable {R K} in
-/-- Two units of `K` generate the same fractional ideal exactly when they differ by a unit of
-`R`. -/
+/-- The form of `FractionalIdeal.spanSingleton_eq_spanSingleton` for `toPrincipalIdeal`, with
+the unit of `R` acting through `Units.map` instead of `•`. -/
 lemma toPrincipalIdeal_eq_toPrincipalIdeal_iff {x y : Kˣ} :
     toPrincipalIdeal R K x = toPrincipalIdeal R K y ↔
       ∃ a : Rˣ, y = Units.map (algebraMap R K : R →* K) a * x := by

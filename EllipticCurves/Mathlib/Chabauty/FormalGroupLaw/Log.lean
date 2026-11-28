@@ -21,8 +21,8 @@ Over a field `K`, the formal logarithm `ChabautyColeman.FormalGroupLaw.log` is t
 (Euler) antiderivative `ChabautyColeman.eulerAntideriv` of the row `∑_j (M⁻¹)_{ij} X_j` of the
 invariant differential; `ChabautyColeman.FormalGroupLaw.exp` is its compositional inverse. That
 `log`'s differential is the invariant differential (`pderiv_log`) uses the closedness proved in
-`Chabauty.Series.FormalGroupLaw.Invariance` together with `CharZero`. Over a `p`-adic base,
-`coeff_log_map_padic`/`coeff_log_map_scale` bound the `p`-power denominators and
+`EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance` together with `CharZero`. Over a
+`p`-adic base, `coeff_log_map_padic`/`coeff_log_map_scale` bound the `p`-power denominators and
 `exists_integral_scaled_log` produces the `p`-scaled integral form.
 
 ## Main definitions
@@ -102,8 +102,8 @@ theorem coeff_single_log (i j : ι) :
   simpa [log, coeff_eulerAntideriv, coeff_single_mul_X, Finsupp.degree_single,
     Matrix.one_apply] using congr($Φ.diffMatrixInv_map_constantCoeff i j)
 
-/-- The logarithm has zero constant term and identity linear part, so `Λ i - X i` has
-order `≥ 2`. -/
+/-- The logarithm has zero constant term and identity linear part, so `Φ.log i - X i` has no
+terms of total degree at most one. -/
 theorem log_sub_X_order (i : ι) (e : ι →₀ ℕ) (he : e.degree ≤ 1) :
     coeff e (Φ.log i - X i) = 0 := by
   rw [map_sub]
@@ -263,8 +263,8 @@ theorem coeff_log_map_padic (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
   · exact ⟨0, by simp [h]⟩
   obtain ⟨u, hu⟩ := IsLocalRing.exists_natCast_eq_pow_multiplicity_mul_unit hp hpmem h
   refine ⟨↑u⁻¹ * MvPowerSeries.coeff d (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j), ?_⟩
-  rw [← map_natCast f, hu, map_mul, map_pow, mul_inv, ← mul_assoc, ← mul_assoc,
-    mul_inv_cancel₀ (pow_ne_zero _ hfp), one_mul, map_mul, map_units_inv]
+  rw [← map_natCast f, hu, map_mul, map_mul, map_pow, map_units_inv]
+  field
 
 /-- The `p`-scaled logarithm has integral coefficients, with the growing `p`-power made
 explicit: `p^(deg d) · coeff_d Λ = f(p^(deg d - v_p(deg d)) · c)`. Substituting

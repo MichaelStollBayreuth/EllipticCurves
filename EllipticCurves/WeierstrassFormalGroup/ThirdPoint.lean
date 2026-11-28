@@ -98,8 +98,8 @@ lemma chord_sum_x_mul_eq [NoZeroDivisors O] {q₁ q₂ w₁ w₂ Λ N T₃ wT : 
     (hA : (1 + W.a₂ * Λ + W.a₄ * Λ ^ 2 + W.a₆ * Λ ^ 3) ≠ 0) (hq : q₁ ≠ q₂) :
     N ^ 2 * (T₃ * w₁ * w₂ + q₁ * w₂ * wT + q₂ * w₁ * wT) =
       (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2) * w₁ * w₂ * wT := by
-  obtain ⟨hc, hd⟩ := vieta_formula_cubic (W.chord_cubic_eq_zero hw₁ hl₁)
-    (W.chord_cubic_eq_zero hw₂ hl₂) hq (z := T₃) (by linear_combination hT₃)
+  obtain ⟨hc, hd⟩ := vieta_formula_cubic (z := T₃) (W.chord_cubic_eq_zero hw₁ hl₁)
+    (W.chord_cubic_eq_zero hw₂ hl₂) hq (by linear_combination hT₃)
   subst hl₁ hl₂ hwT
   refine mul_left_cancel₀ hA ?_
   linear_combination Λ ^ 2 * (3 * N ^ 2 - Λ * (Λ ^ 2 + W.a₁ * Λ * N - W.a₂ * N ^ 2)) * hd +
@@ -532,9 +532,8 @@ private lemma pair_T₃_relation (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
   have h := congr(MvPowerSeries.substAlgHom (hasSubst_pair h₁ h₂)
     $(W.mul_thirdRootSeries_add_X_add_X))
   simp only [map_mul, map_add, map_neg, map_pow, map_ofNat, map_one] at h
-  simpa only [MvPowerSeries.coe_substAlgHom (hasSubst_pair h₁ h₂),
-    MvPowerSeries.subst_X (hasSubst_pair h₁ h₂), MvPowerSeries.subst_C, Sum.elim_inl,
-    Sum.elim_inr] using h
+  simpa [MvPowerSeries.coe_substAlgHom (hasSubst_pair h₁ h₂),
+    MvPowerSeries.subst_X (hasSubst_pair h₁ h₂)] using h
 
 end Pair
 
@@ -645,7 +644,6 @@ private lemma subst_pair_X_eq_rename {σ' : Type*} (s₁ s₂ : σ')
   congr 1
   funext s
   rcases s with u | u <;> rfl
-
 
 end OnLine
 

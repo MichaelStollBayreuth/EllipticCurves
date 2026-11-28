@@ -103,7 +103,7 @@ lemma MonoidHom.coe_ofMapMulMulEqOne {f : G → H} (hf₁ : f 1 = 1)
 lemma Subgroup.finite_comap_of_injective {f : G →* H} (hf : Function.Injective f)
     (S : Subgroup H) [Finite S] : Finite (S.comap f) :=
   .of_injective (fun x ↦ (⟨f x, x.prop⟩ : S)) fun _ _ h ↦
-    Subtype.ext <| hf <| congrArg Subtype.val h
+    Subtype.ext <| hf <| congr(Subtype.val $h)
 
 /-- A product of finitely many finite subgroups is finite. -/
 @[to_additive]
@@ -111,7 +111,7 @@ instance Subgroup.instFinitePi {ι : Type*} [Finite ι] {G : ι → Type*} [(i :
     {S : (i : ι) → Subgroup (G i)} [(i : ι) → Finite (S i)] :
     Finite (Subgroup.pi Set.univ S) :=
   .of_injective (fun x i ↦ (⟨x.val i, x.prop i (Set.mem_univ i)⟩ : S i)) fun _ _ h ↦
-    Subtype.ext <| funext fun i ↦ congrArg Subtype.val (congrFun h i)
+    Subtype.ext <| funext fun i ↦ congr(Subtype.val ($h i))
 
 end Group
 
@@ -184,22 +184,14 @@ theorem Matrix.det_blockDiagonal' {ι : Type*} [Fintype ι] [DecidableEq ι] {η
     (M : (i : ι) → Matrix (η i) (η i) R) :
     (Matrix.blockDiagonal' M).det = ∏ i, (M i).det := by
   let : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
-  have hbt : (blockDiagonal' M).BlockTriangular Sigma.fst := by
-    intro x y h
-    obtain ⟨k, i⟩ := x
-    obtain ⟨k', j⟩ := y
-    exact blockDiagonal'_apply_ne _ _ _ h.ne'
+  have hbt : (blockDiagonal' M).BlockTriangular Sigma.fst := fun _ _ h ↦
+    blockDiagonal'_apply_ne _ _ _ h.ne'
   rw [hbt.det_fintype]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  let e : {x : Σ i, η i // x.fst = k} ≃ η k :=
-    { toFun := fun x ↦ x.prop ▸ x.val.2
-      invFun := fun j ↦ ⟨⟨k, j⟩, rfl⟩
-      left_inv := fun ⟨⟨k', j⟩, h⟩ ↦ by subst h; rfl
-      right_inv := fun j ↦ rfl }
-  rw [← Matrix.det_reindex_self e]
+  rw [← Matrix.det_reindex_self (Equiv.sigmaSubtype k)]
   congr 1
-  ext j j'
-  simp [e]
+  ext
+  exact blockDiagonal'_apply_eq ..
 
 /-- The determinant of a component-wise endomorphism of a finite product of finite free modules
 is the product of the determinants of the components. Dependent version of `LinearMap.det_pi`. -/
@@ -379,8 +371,7 @@ lemma IsDedekindDomain.HeightOneSpectrum.exp_neg_one_le_valuation_algebraMap
   have h2 : ¬ v.intValuation r ≤ exp (-((2 : ℕ) : ℤ)) := fun hc ↦
     hr ((intValuation_le_pow_iff_mem v r 2).mp hc)
   rw [intValuation_le_exp_iff_le_emultiplicity, not_le] at h2
-  rw [show (-1 : ℤ) = -((1 : ℕ) : ℤ) by norm_num,
-    exp_le_intValuation_iff_emultiplicity_le]
+  rw [← Nat.cast_one (R := ℤ), exp_le_intValuation_iff_emultiplicity_le]
   exact Order.le_of_lt_succ (mod_cast h2)
 
 /-- In a principal ideal domain, a squarefree element lies in no square of a maximal ideal. -/
@@ -440,18 +431,18 @@ theorem exists_valuationOfNeZero_map_eq (φ : L →+* N) (ψ : B →+* C)
     (w : HeightOneSpectrum C) (hne : w.asIdeal.comap ψ ≠ ⊥) :
     ∃ e : ℕ, ∀ u : Lˣ, w.valuationOfNeZero (Units.map (φ : L →* N) u) =
       (comapOfNeBot ψ w hne).valuationOfNeZero u ^ e := by
-  let _ : Algebra B C := ψ.toAlgebra
-  let _ : Algebra L N := φ.toAlgebra
-  let _ : Algebra B N := (φ.comp (algebraMap B L)).toAlgebra
+  let : Algebra B C := ψ.toAlgebra
+  let : Algebra L N := φ.toAlgebra
+  let : Algebra B N := (φ.comp (algebraMap B L)).toAlgebra
   have hψ : Function.Injective ψ := by
     have h : Function.Injective ((algebraMap C N).comp ψ) := by
       rw [hcomp]
       exact φ.injective.comp (IsFractionRing.injective B L)
     exact fun x y hxy ↦ h (by simp only [RingHom.comp_apply, hxy])
-  have ht1 : IsScalarTower B L N := .of_algebraMap_eq' rfl
-  have ht2 : IsScalarTower B C N := .of_algebraMap_eq fun x ↦ (RingHom.congr_fun hcomp x).symm
-  have htf : Module.IsTorsionFree B C := Module.isTorsionFree_iff_algebraMap_injective.mpr hψ
-  have hlie : w.asIdeal.LiesOver (comapOfNeBot ψ w hne).asIdeal := ⟨rfl⟩
+  have : IsScalarTower B L N := .of_algebraMap_eq' rfl
+  have : IsScalarTower B C N := .of_algebraMap_eq fun x ↦ (RingHom.congr_fun hcomp x).symm
+  have : Module.IsTorsionFree B C := Module.isTorsionFree_iff_algebraMap_injective.mpr hψ
+  have : w.asIdeal.LiesOver (comapOfNeBot ψ w hne).asIdeal := ⟨rfl⟩
   refine ⟨w.asIdeal.ramificationIdx B, fun u ↦ ?_⟩
   rw [valuationOfNeZero_eq_iff, WithZero.coe_pow, valuationOfNeZero_eq, Units.coe_map,
     MonoidHom.coe_ofClass]
@@ -748,8 +739,8 @@ lemma mulModByMonic_apply_coe (hg : g.Monic) (p : R[X])
 
 -- lint: allow omit: helper inside a section whose `variable` line includes `[Nontrivial R]`
 omit [Nontrivial R] in
-/-- Division with remainder by a monic polynomial is unique: `g * v + u = g * v' + u'` with `u` and
-`u'` of degree less than `g` holds exactly when `v = v'` and `u = u'`. -/
+/-- Uniqueness of division with remainder by a monic polynomial `g`, for two decompositions;
+`Polynomial.div_modByMonic_unique` compares one decomposition with `/ₘ g` and `%ₘ g`. -/
 lemma Monic.mul_add_eq_mul_add_iff (hg : g.Monic) {u u' v v' : R[X]} (hu : u.degree < g.degree)
     (hu' : u'.degree < g.degree) : g * v + u = g * v' + u' ↔ v = v' ∧ u = u' := by
   refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ h₁ ▸ h₂ ▸ rfl⟩
@@ -763,7 +754,7 @@ equivalence `R[X]_(g.natDegree) × R[X]_n ≃ₗ R[X]_(g.natDegree + n)`. Its in
 noncomputable def sylvesterEquivOne (hg : g.Monic) (n : ℕ) :
     (degreeLT R g.natDegree × degreeLT R n) ≃ₗ[R] degreeLT R (g.natDegree + n) :=
   ofBijective (sylvesterMap g 1 le_rfl (by simp)) <| by
-    refine ⟨fun ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ ⟨⟨u', hu'⟩, ⟨v', hv'⟩⟩ h ↦ ?_, fun ⟨q, hq⟩ ↦ ?_⟩
+    refine ⟨fun ⟨⟨u, hu⟩, v, _⟩ ⟨⟨u', hu'⟩, v', _⟩ h ↦ ?_, fun ⟨q, hq⟩ ↦ ?_⟩
     · rw [mem_degreeLT_natDegree_iff hg.ne_zero] at hu hu'
       obtain ⟨rfl, rfl⟩ := (hg.mul_add_eq_mul_add_iff hu hu').mp <| by
         simpa using congr(Subtype.val $h)
@@ -777,7 +768,7 @@ lemma coe_sylvesterEquivOne (hg : g.Monic) (n : ℕ) :
     (sylvesterEquivOne hg n).toLinearMap = sylvesterMap g 1 le_rfl (by simp) :=
   rfl
 
-/-- The inverse of `Ψ` is division with remainder by `g`. -/
+/-- The inverse of `Polynomial.sylvesterEquivOne hg n` is division with remainder by `g`. -/
 lemma coe_sylvesterEquivOne_symm (hg : g.Monic) (n : ℕ)
     (q : degreeLT R (g.natDegree + n)) :
     ((((sylvesterEquivOne hg n).symm q).1 : R[X]) = (q : R[X]) %ₘ g) ∧
@@ -793,19 +784,19 @@ lemma coe_sylvesterEquivOne_symm (hg : g.Monic) (n : ℕ)
   · rw [hg.modByMonic_mul_add, (modByMonic_eq_self_iff hg).mpr h]
   · rw [hg.divByMonic_mul_add, (divByMonic_eq_zero_iff hg).mpr h, add_zero]
 
-/-- The block-triangular endomorphism `B = Ψ⁻¹ ∘ₗ S` of `R[X]_(g.natDegree) × R[X]_n`. -/
+/-- The endomorphism `(u, v) ↦ ((p * u) %ₘ g, v + (p * u) /ₘ g)` of
+`R[X]_(g.natDegree) × R[X]_n`: the Sylvester map of `g` and `p`, followed by the inverse of
+`Polynomial.sylvesterEquivOne hg n`. -/
 noncomputable def sylvesterBlock (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n) :
     degreeLT R g.natDegree × degreeLT R n →ₗ[R] degreeLT R g.natDegree × degreeLT R n :=
   (sylvesterEquivOne hg n).symm.toLinearMap ∘ₗ sylvesterMap g p le_rfl hp
 
-/-- The first coordinate of `B (u, v)` is `(p * u) %ₘ g`. -/
 lemma coe_sylvesterBlock_apply_fst (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n)
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).1 : R[X]) = p * (u : R[X]) %ₘ g := by
   rw [sylvesterBlock, comp_apply, LinearEquiv.coe_toLinearMap,
     (coe_sylvesterEquivOne_symm hg n _).1, sylvesterMap_apply_coe, hg.modByMonic_mul_add]
 
-/-- The second coordinate of `B (u, v)` is `v + (p * u) /ₘ g`. -/
 lemma coe_sylvesterBlock_apply_snd (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n)
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).2 : R[X]) = (v : R[X]) + p * (u : R[X]) /ₘ g := by
@@ -813,7 +804,8 @@ lemma coe_sylvesterBlock_apply_snd (hg : g.Monic) (p : R[X]) (hp : p.natDegree �
     (coe_sylvesterEquivOne_symm hg n _).2, sylvesterMap_apply_coe, hg.divByMonic_mul_add]
 
 open Matrix in
-/-- The determinant of the block-triangular map `B` is the determinant of its upper-left block. -/
+/-- `Polynomial.sylvesterBlock hg p hp` is block lower triangular, with diagonal blocks
+`Polynomial.mulModByMonic hg p` and the identity. -/
 lemma det_sylvesterBlock (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n) :
     LinearMap.det (sylvesterBlock hg p hp) = LinearMap.det (mulModByMonic hg p) := by
   set bm := degreeLT.basis R g.natDegree
@@ -1232,10 +1224,8 @@ factors. -/
 lemma modPowEquivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ)
     (u : (AdjoinRoot f)ˣ) (p : f.Factors) :
     modPowEquivPiFactors hf hsq n (QuotientGroup.mk u) p =
-      QuotientGroup.mk (Units.map (projFactor hf hsq p).toMonoidHom u) := by
-  simp only [modPowEquivPiFactors, MulEquiv.trans_apply, Units.ModPow.congr_mk,
-    Units.ModPow.piEquiv_mk]
-  exact congrArg _ (Units.ext rfl)
+      QuotientGroup.mk (Units.map (projFactor hf hsq p).toMonoidHom u) :=
+  rfl
 
 /-- `AdjoinRoot.modPowEquivPiFactors_mk` for the class of `ha.unit`, where `ha : IsUnit a`. -/
 lemma modPowEquivPiFactors_unit (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ) {a : AdjoinRoot f}
@@ -1295,12 +1285,9 @@ instance Rat.instIsPrincipalIdealRingRingOfIntegers : IsPrincipalIdealRing (𝓞
 /-- The integral closure of `𝓞 K` in an extension `L` of `K` is the integral closure of `ℤ`
 in `L`. -/
 theorem isIntegralClosure_int_integralClosure :
-    IsIntegralClosure (integralClosure (𝓞 K) L) ℤ L := by
-  refine ⟨Subtype.val_injective, fun {x} ↦ ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩⟩
-  · exact ⟨⟨x, IsIntegral.tower_top (A := 𝓞 K) hx⟩, rfl⟩
-  · have hyint : IsIntegral (𝓞 K) (y : L) := y.prop
-    have := isIntegral_trans (R := ℤ) (y : L) hyint
-    rwa [show (y : L) = x from hy] at this
+    IsIntegralClosure (integralClosure (𝓞 K) L) ℤ L :=
+  ⟨Subtype.val_injective, fun {x} ↦ ⟨fun hx ↦ ⟨⟨x, IsIntegral.tower_top (A := 𝓞 K) hx⟩, rfl⟩,
+    fun ⟨y, hy⟩ ↦ hy ▸ isIntegral_trans (R := ℤ) _ y.prop⟩⟩
 
 variable [NumberField K] [FiniteDimensional K L]
 

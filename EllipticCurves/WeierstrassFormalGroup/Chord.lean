@@ -45,7 +45,7 @@ private lemma wStepAt_contract {q u v : PowerSeries O} (hq : X ∣ q) (hu : X �
     {k : ℕ} (h : X ^ k ∣ u - v) : X ^ (k + 1) ∣ W.wStepAt q u - W.wStepAt q v := by
   have : W.wStepAt q u - W.wStepAt q v = (u - v) * (C W.a₁ * q + C W.a₂ * q ^ 2 +
       C W.a₃ * (u + v) + C W.a₄ * q * (u + v) + C W.a₆ * (u ^ 2 + u * v + v ^ 2)) := by
-    rw [wStepAt, wStepAt]
+    simp only [wStepAt]
     ring
   rw [this, pow_succ]
   rw [X_dvd_iff] at hq hu hv
@@ -207,18 +207,8 @@ private lemma coeff_rename_single {τ : Type*} [DecidableEq τ] (s : τ) (w : Po
     (d : τ →₀ ℕ) :
     MvPowerSeries.coeff d (MvPowerSeries.rename (fun _ : Unit ↦ s) w) =
       if d = Finsupp.single s (d s) then PowerSeries.coeff (d s) w else 0 := by
-  split_ifs with h
-  · have hd : d = Finsupp.embDomain (⟨fun _ ↦ s, fun _ _ _ ↦ rfl⟩ : Unit ↪ τ)
-        (Finsupp.single () (d s)) := by
-      rw [Finsupp.embDomain_single]
-      exact h
-    have h1 := coeff_embDomain_rename (⟨fun _ ↦ s, fun _ _ _ ↦ rfl⟩ : Unit ↪ τ) w
-      (Finsupp.single () (d s))
-    rw [← hd] at h1
-    exact h1
-  · refine coeff_rename_eq_zero _ _ fun ⟨y, hy⟩ ↦ h ?_
-    rw [← hy, Finsupp.unique_single y, Finsupp.mapDomain_single]
-    simp
+  rw [rename_eq_subst]
+  exact PowerSeries.coeff_subst_single s w d
 
 variable (W : WeierstrassCurve O)
 
@@ -266,9 +256,8 @@ theorem slopeSeries_mul_sub :
   ext d
   rw [mul_sub, map_sub, map_sub, X_def, X_def, coeff_mul_monomial, coeff_mul_monomial,
     coeff_rename_single, coeff_rename_single]
-  simp only [mul_one, eq_single_iff, eq_single_iff', Finsupp.single_le_iff, coeff_slopeSeries,
-    Finsupp.tsub_apply, Finsupp.single_apply]
-  grind
+  grind [eq_single_iff, eq_single_iff', Finsupp.single_le_iff, coeff_slopeSeries,
+    Finsupp.tsub_apply]
 
 /-- The intercept series `ν(t₁, t₂) = w(t₁) - λ(t₁, t₂)·t₁` of the chord through the
 points with parameters `t₁`, `t₂` on the curve `(t, w(t))`. -/
@@ -581,10 +570,10 @@ theorem subst_unitR_thirdRootSeries :
     MvPowerSeries.subst (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
       W.thirdRootSeries = W.inverseSeries := by
   have hu := W.mul_invOfUnit_uSeries
-  have hD := congrArg (MvPowerSeries.substAlgHom (hasSubst_unitR (O := O)))
-    (MvPowerSeries.mul_invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
+  have hD := congr(MvPowerSeries.substAlgHom (hasSubst_unitR (O := O))
+    $(MvPowerSeries.mul_invOfUnit (1 + MvPowerSeries.C W.a₂ * W.slopeSeries +
       MvPowerSeries.C W.a₄ * W.slopeSeries ^ 2 + MvPowerSeries.C W.a₆ * W.slopeSeries ^ 3) 1
-      (by simp))
+      (by simp)))
   have hL := W.eq_of_X_mul_eq_wSeries W.X_mul_subst_unitR_slopeSeries
   refine W.isUnit_uSeries.mul_left_cancel ?_
   rw [← MvPowerSeries.coe_substAlgHom hasSubst_unitR, thirdRootSeries, inverseSeries]
@@ -637,8 +626,8 @@ theorem subst_unitL_addSeries :
   rw [h]
   exact W.subst_unitR_addSeries
 
-/-- If `a` sends `s₀` to `X t` and every other variable to `0`, the coefficient of `X t ^ n` in
-`d.prod fun s e ↦ a s ^ e` is `1` for `d = single s₀ n` and `0` otherwise. -/
+/-- For a substitution `a` sending `s₀` to `X t` and every other variable to `0`, only the term
+`d = single s₀ n` of `MvPowerSeries.coeff_subst` contributes to the coefficient of `X t ^ n`. -/
 theorem _root_.MvPowerSeries.coeff_single_prod_pow_of_eq_X {σ τ R : Type*} [CommSemiring R]
     [DecidableEq σ] {a : σ → MvPowerSeries τ R} {s₀ : σ} {t : τ} (ha₀ : a s₀ = X t)
     (ha : ∀ s ≠ s₀, a s = 0) (d : σ →₀ ℕ) (n : ℕ) :
@@ -797,8 +786,7 @@ theorem map_inverseSeries :
     rw [show (PowerSeries.map φ W.uSeries : PowerSeries O') = (W.map φ).uSeries
       from W.map_uSeries φ]
     exact (W.map φ).constantCoeff_uSeries
-  have h := ringHom_invOfUnit (PowerSeries.map φ) (σ' := Unit) (τ' := Unit) (D := W.uSeries)
-    W.constantCoeff_uSeries hD'
+  have h := ringHom_invOfUnit (PowerSeries.map φ) W.constantCoeff_uSeries hD'
   rw [map_neg, map_mul, PowerSeries.map_X, h, W.map_uSeries φ]
 
 theorem map_addSeries :

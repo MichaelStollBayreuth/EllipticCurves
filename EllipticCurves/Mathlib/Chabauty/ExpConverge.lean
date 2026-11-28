@@ -253,7 +253,7 @@ theorem _root_.Finsupp.prod_pow_eq_prod_sigma {α M : Type*} [CommMonoid M] (m :
     (m.prod fun a e ↦ g a ^ e) = ∏ x ∈ m.support.sigma fun a ↦ range (m a), g x.1 := by
   simp [Finset.prod_sigma, Finsupp.prod]
 
-/-- The index set of `Finsupp.prod_pow_eq_prod_sigma` has `m.degree` elements. -/
+/-- The pairs `⟨a, i⟩` with `i < m a`, i.e. `m` read as a multiset, are `m.degree` many. -/
 theorem _root_.Finsupp.card_sigma_range_eq_degree {α : Type*} (m : α →₀ ℕ) :
     #(m.support.sigma fun a ↦ range (m a)) = m.degree := by
   simp [Finset.card_sigma, Finsupp.degree_apply]
@@ -268,7 +268,6 @@ private theorem prod_bound (hp2 : 2 ≤ p) {b : ι → MvPowerSeries ι K}
     IntLevel f p (coeff d (m.prod fun s e ↦ b s ^ e)) (Dexp p N - Dexp p m.degree) := by
   classical
   rw [Finsupp.prod_pow_eq_prod_sigma, coeff_prod, ← m.card_sigma_range_eq_degree]
-  rw [← m.card_sigma_range_eq_degree] at hm2
   set T := m.support.sigma fun a ↦ range (m a)
   refine IntLevel.sum fun l hl ↦ ?_
   by_cases hzero : ∃ x ∈ T, l x = 0
@@ -281,11 +280,10 @@ private theorem prod_bound (hp2 : 2 ≤ p) {b : ι → MvPowerSeries ι K}
   have hsum : ∑ x ∈ T, (l x).degree = N := by
     rw [← map_sum, (mem_finsuppAntidiag.mp hl).1, hd]
   refine (IntLevel.prod fun x hx ↦ hbN x.1 (l x) ?_).mono ?_
-  · obtain ⟨y, hy, hyx⟩ := T.exists_mem_ne (by lia) x
+  · obtain ⟨y, hy, hyx⟩ := T.exists_mem_ne (by lia [m.card_sigma_range_eq_degree]) x
     rw [← hsum]
     exact single_lt_sum (f := fun x ↦ (l x).degree) hyx hx hy (hdeg1 y hy) fun _ _ _ ↦ zero_le
-  · have := Dexp_card_add_sum_le hp2 T _ hdeg1
-    lia
+  · lia [Dexp_card_add_sum_le hp2 T _ hdeg1]
 
 variable [IsLocalRing O] [Fintype ι] [DecidableEq ι]
 
@@ -309,22 +307,22 @@ theorem exp_bounded (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O) (hfp : f
     IntLevel f p (coeff d ((Φ.map f).exp i)) (Dexp p d.degree) := by
   induction hN : d.degree using Nat.strong_induction_on generalizing i d with
   | _ N ih =>
-  subst hN
-  have ha := (Φ.map f).log_sub_X_order
-  have hsubst := hasSubst_invSubst ha
-  rw [exp, invSubst_eq_sub ha, map_sub, coeff_subst hsubst]
-  refine (IntLevel.coeff_X ..).sub (.finsum (coeff_subst_finite hsubst _ d) fun m ↦ ?_)
-  rcases lt_or_ge m.degree 2 with hm | hm2
-  · rw [ha i m (by lia), zero_smul]
-    exact .zero _
-  rcases lt_or_ge d.degree m.degree with hmd | hmd
-  · rw [coeff_prod_pow_eq_zero_of_lt (constantCoeff_invSubst ha) hmd, smul_zero]
-    exact .zero _
-  rw [smul_eq_mul, map_sub]
-  refine (((log_coeff_level hp hpmem hfp Φ i m (by lia)).sub (.coeff_X ..)).mul
-    (prod_bound hp.two_le (constantCoeff_invSubst ha) (fun s e he ↦ ih _ he s e rfl) m hm2
-      rfl)).mono ?_
-  lia [Dexp_mono (p := p) hmd]
+    subst hN
+    have ha := (Φ.map f).log_sub_X_order
+    have hsubst := hasSubst_invSubst ha
+    rw [exp, invSubst_eq_sub ha, map_sub, coeff_subst hsubst]
+    refine (IntLevel.coeff_X ..).sub (.finsum (coeff_subst_finite hsubst _ d) fun m ↦ ?_)
+    rcases lt_or_ge m.degree 2 with hm | hm2
+    · rw [ha i m (by lia), zero_smul]
+      exact .zero _
+    rcases lt_or_ge d.degree m.degree with hmd | hmd
+    · rw [coeff_prod_pow_eq_zero_of_lt (constantCoeff_invSubst ha) hmd, smul_zero]
+      exact .zero _
+    rw [smul_eq_mul, map_sub]
+    refine (((log_coeff_level hp hpmem hfp Φ i m (by lia)).sub (.coeff_X ..)).mul
+      (prod_bound hp.two_le (constantCoeff_invSubst ha) (fun s e he ↦ ih _ he s e rfl) m hm2
+        rfl)).mono ?_
+    lia [Dexp_mono (p := p) hmd]
 
 variable [UniformSpace O] [Fact (IsAdic (maximalIdeal O))]
 

@@ -88,9 +88,7 @@ private lemma valued_algebraMap (x : K) :
 private lemma not_exp_two_le {x : K} (hx : v.valuation K x ≤ 1) :
     ¬ exp (2 : ℤ) ≤ Valued.v (algebraMap K (v.adicCompletion K) x) := by
   rw [valued_algebraMap v]
-  intro hc
-  exact absurd (hx.trans_lt (lt_of_lt_of_le (by rw [← exp_zero]; exact exp_lt_exp.mpr (by lia))
-    hc)) (lt_irrefl _)
+  exact (hx.trans_lt (one_lt_exp_iff.mpr two_pos)).not_ge
 
 /-- The ramification hypotheses on the residue characteristic transfer to the completion. -/
 private lemma natCast_mem_maximalIdeal_pow_iff {p k : ℕ} :
@@ -111,12 +109,9 @@ include hE in
 `v`-integral. -/
 lemma valuation_le_one_of_equation {x y : K} (hxy : E.Equation x y)
     (hx : v.valuation K x ≤ 1) : v.valuation K y ≤ 1 := by
-  have hW := map_baseChange_adicCompletionIntegers v hE
-  have hEq : (((E⁄(v.adicCompletion K)) : WeierstrassCurve _).toAffine).Equation
-      (algebraMap K (v.adicCompletion K) x) (algebraMap K (v.adicCompletion K) y) :=
-    Equation.map (algebraMap K (v.adicCompletion K)) hxy
-  have h := (integral_of_not_mem hW hEq (not_exp_two_le v hx)).2
-  rwa [valued_algebraMap v] at h
+  rw [← valued_algebraMap v]
+  exact (integral_of_not_mem (map_baseChange_adicCompletionIntegers v hE) (hxy.map _)
+    (not_exp_two_le v hx)).2
 
 lemma _root_.IsDedekindDomain.HeightOneSpectrum.residueHom_comp_algebraMap :
     (residueHom v).comp (algebraMap R (v.valuation K).integer) = algebraMap R (R ⧸ v.asIdeal) :=
@@ -318,9 +313,9 @@ private lemma adicRed_pointMap [DecidableEq (R ⧸ v.asIdeal)] [DecidableEq (v.a
       (residueFieldAlgHom_residueHom v _ _).symm⟩
   · -- pole: both maps give the point at infinity
     rw [red_some_of_not_le v hE hx, map_zero, adicRed_some_of_mem]
-    refine not_not.mp fun h2 ↦ hx ?_
+    contrapose hx
     rw [← valued_algebraMap v]
-    exact (integral_of_not_mem (map_baseChange_adicCompletionIntegers v hE) (h.left.map _) h2).1
+    exact (integral_of_not_mem (map_baseChange_adicCompletionIntegers v hE) (h.left.map _) hx).1
 
 /-! ### The reduction homomorphism and its behaviour on torsion -/
 
@@ -335,7 +330,6 @@ lemma eq_zero_of_isOfFinAddOrder_of_red_eq_zero {p : ℕ} (hp : p.Prime)
     (hpmem : (p : R) ∈ v.asIdeal) (hpram : (p : R) ∉ v.asIdeal ^ (p - 1)) {P : E.Point}
     (hP : IsOfFinAddOrder P) (h0 : red v hE P = 0) : P = 0 := by
   classical
-  have := isElliptic_baseChange_adicCompletion v (E := E)
   have h0' : adicRed (map_baseChange_adicCompletionIntegers v hE)
       (E.pointMap (v.adicCompletion K) P) = 0 := by
     rw [adicRed_pointMap v hE, h0, map_zero]
@@ -354,7 +348,6 @@ include hE in
 /-- **The reduction map is additive.** -/
 lemma red_add (P Q : E.Point) : red v hE (P + Q) = red v hE P + red v hE Q := by
   classical
-  have := isElliptic_baseChange_adicCompletion v (E := E)
   apply resPointHom_injective (K := K) v
   rw [map_add, ← adicRed_pointMap v hE, ← adicRed_pointMap v hE, ← adicRed_pointMap v hE,
     map_add, adicRed_add]
@@ -384,7 +377,6 @@ lemma addOrderOf_red {p : ℕ} (hp : p.Prime) (hpmem : (p : R) ∈ v.asIdeal)
     (hpram : (p : R) ∉ v.asIdeal ^ (p - 1)) {P : E.Point} (hP : IsOfFinAddOrder P) :
     addOrderOf (red v hE P) = addOrderOf P := by
   classical
-  have := isElliptic_baseChange_adicCompletion v (E := E)
   have hmem := natCast_mem_maximalIdeal (K := K) v hpmem
   calc addOrderOf (red v hE P)
       = addOrderOf (resPointHom v (red v hE P)) :=

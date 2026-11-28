@@ -84,6 +84,10 @@ theorem _root_.MvPowerSeries.rescale_X {σ R : Type*} [CommSemiring R] (a : σ �
   simp only [coeff_rescale, coeff_C_mul, coeff_X]
   split_ifs with h <;> simp [h]
 
+/-- Descent of a composition identity `subst Lg E = X i` over `K` along the injective `f`:
+if the base changes of `HL = p • Hh` and of `HE i` are the `p`-rescalings of `Lg` and `E`, then
+`subst Hh (HE i) = p • X i` over `O`. With `Lg = Λ` and `E = Exp` this is the integral form of
+`Exp ∘ Λ = id` behind `ChabautyColeman.FormalGroupLaw.log_injective`. -/
 theorem subst_descent [Finite ι] {K : Type*} [Field K] {f : O →+* K} {p : ℕ}
     (hf : Function.Injective f)
     {HL HE Hh : ι → MvPowerSeries ι O} {Lg : ι → MvPowerSeries ι K} {E : MvPowerSeries ι K} {i : ι}
@@ -165,7 +169,8 @@ theorem constantCoeff_eq_zero_of_scaled_log {R L σ : Type*} [CommRing R] [Field
   hf (by simpa [coeff_zero_eq_constantCoeff_apply, (Φ.map f).constantCoeff_log] using hH 0)
 
 /-- The integral form `H` of the `p`-scaled logarithm (`f (coeff_d H) = f(p)^{deg d} · coeff_d Λ`)
-has all its coefficients divisible by `p`, so `H = p • G` with `G` integral. -/
+has all its coefficients divisible by `p`: the `p`-part of the denominator of `coeff_d Λ` divides
+`p^{v_p(deg d)}`, and `v_p(deg d) < deg d` for `d ≠ 0`. -/
 theorem natCast_dvd_coeff_of_scaled_log {R L σ : Type*} [CommRing R] [IsLocalRing R] [Field L]
     [Fintype σ] [DecidableEq σ] {Φ : FormalGroupLaw R σ} {f : R →+* L} {p : ℕ} (hp : p.Prime)
     (hpmem : (p : R) ∈ maximalIdeal R) (hf : Function.Injective f) (hfp : f (p : R) ≠ 0)
@@ -224,7 +229,7 @@ theorem log_injective (hp : p.Prime) (hp2 : p ≠ 2)
         ((Φ.map f).exp_comp_log i)
   intro y y' hyy
   refine hinj (funext fun i ↦ mul_left_cancel₀ hp0 ?_)
-  simpa [← hHh i, evalT_natCast_smul _ p (hHh_decay i)] using congrFun hyy i
+  simpa [← hHh i, evalT_natCast_smul _ p (hHh_decay i)] using congr($hyy i)
 
 /-! ### The p-scaled formal group law -/
 
@@ -279,12 +284,8 @@ private lemma subst_smulX_subst_X_comp (e : ι → ι ⊕ ι) (L : MvPowerSeries
           (fun s : ι ↦ (p : K) • (X (e s) : MvPowerSeries (ι ⊕ ι) K)) L := by
   have he : HasSubst fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K) :=
     hasSubst_of_constantCoeff_zero fun s ↦ by simp
-  have hpX2 : HasSubst fun t : ι ⊕ ι ↦ (p : K) • (X t : MvPowerSeries (ι ⊕ ι) K) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by simp
-  rw [subst_comp_subst_apply he hpX2]
-  congr 1
-  funext s
-  rw [subst_X hpX2]
+  rw [← rescale_const_eq_subst, rescale_subst he]
+  simp [rescale_X, smul_eq_C_mul]
 
 private lemma map_subst_X_comp (e : ι → ι ⊕ ι) {H : MvPowerSeries ι O} {L : MvPowerSeries ι K}
     (hH : MvPowerSeries.map f H = rescale (fun _ ↦ (p : K)) L) :
@@ -296,15 +297,10 @@ private lemma map_subst_X_comp (e : ι → ι ⊕ ι) {H : MvPowerSeries ι O} {
     hasSubst_of_constantCoeff_zero fun s ↦ by simp
   have heK : HasSubst fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K) :=
     hasSubst_of_constantCoeff_zero fun s ↦ by simp
-  have hpX : HasSubst fun j : ι ↦ (p : K) • (X j : MvPowerSeries ι K) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by simp
   have hXe : (fun s : ι ↦ MvPowerSeries.map f (X (e s) : MvPowerSeries (ι ⊕ ι) O))
       = fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K) :=
     funext fun s ↦ MvPowerSeries.map_X f (e s)
-  rw [map_subst heO, hXe, hH, rescale_const_eq_subst, subst_comp_subst_apply hpX heK]
-  congr 1
-  funext s
-  rw [subst_smul heK, subst_X heK]
+  rw [map_subst heO, hXe, hH, subst_rescale heK]
 
 /-- The `p`-scaled formal group law is the `p`-rescaling of `F`, over the fraction
 field. -/
@@ -392,8 +388,6 @@ theorem log_addHom (hp : p.Prime)
   have hfp : f (p : O) ≠ 0 := by simpa using hp.ne_zero
   choose HL hHL_scale hHL_decay using fun i ↦ Φ.exists_integral_scaled_log hp hpmem f hfp i
   refine ⟨HL, hHL_scale, fun y z i ↦ ?_⟩
-  have := tendstoCofinite_of_injective (Sum.inl_injective (α := ι) (β := ι))
-  have := tendstoCofinite_of_injective (Sum.inr_injective (α := ι) (β := ι))
   rw [← evalT_subst (Sum.elim y z) (Φ.hasSubst_scaledF p) (hHL_decay i) (Φ.decay_scaledF hpm),
     Φ.subst_scaledF_descent hf (fun j ↦ map_eq_rescale (hHL_scale j)) i,
     ← Function.comp_def X Sum.inl, ← Function.comp_def X Sum.inr, ← rename_eq_subst,
@@ -446,8 +440,7 @@ theorem evalT_scaledLog_injective [IsDomain O] (hp : p.Prime) (hp2 : p ≠ 2)
   obtain ⟨HL, hsc, hinj⟩ := Φ.log_injective hp hp2 hpm hf
   have hEq : Φ.scaledLog hp hpmem f hfp = HL :=
     Φ.scaled_log_unique hf (fun i d ↦ Φ.coeff_scaledLog_map hp hpmem hfp i d) hsc
-  rw [hEq]
-  exact hinj
+  rwa [hEq]
 
 /-- **Additivity of the formal logarithm**, for the canonical scaled log. -/
 theorem evalT_scaledLog_add (hp : p.Prime)
@@ -492,7 +485,6 @@ theorem natCast_mul_coeff_scaledF {R : Type*} [CommRing R] {κ : Type*}
 theorem natCast_mul_evalT_scaledF {p : ℕ}
     (hpm : maximalIdeal O = Ideal.span {(p : O)}) (y : ι ⊕ ι → O) (j : ι) :
     (p : O) * evalT y (Φ.scaledF p j) = evalT (fun s ↦ (p : O) * y s) (Φ.F j) := by
-  have := Fintype.ofFinite ι
   rw [← smul_eq_mul, ← evalT_natCast_smul y p (Φ.decay_scaledF hpm j), evalT_eq_tsum,
     evalT_eq_tsum]
   refine tsum_congr fun d ↦ ?_

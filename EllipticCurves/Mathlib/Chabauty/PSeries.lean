@@ -266,7 +266,8 @@ private lemma sum_choose_mul_pow_mul_pow_mem_pow {R : Type*} [CommSemiring R] {I
     (Ideal.mul_mem_mul (Ideal.pow_mem_pow hx j) (Ideal.pow_mem_pow hy (n - 2 - j)))
 
 include hz₀ in
-/-- The value of the formal derivative is the termwise derivative of the defining series. -/
+/-- The value at `z₀` of the formal derivative of `h = ∑ aₖ Xᵏ` is the sum of the termwise
+derivative of the series `∑ aₖ z₀ᵏ` that defines `ChabautyColeman.PSeries.eval`. -/
 theorem hasSum_eval_derivative (h : O⟦X⟧) :
     HasSum (fun n ↦ n * coeff n h * z₀ ^ (n - 1)) (eval z₀ (PowerSeries.derivative h)) := by
   rw [← hasSum_nat_add_iff' 1]

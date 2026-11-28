@@ -30,17 +30,17 @@ conditions.
 
 ## Main statements
 
-* `range_μ_le_selmerGroup₂`: the image of `μ` is contained in the 2-Selmer group; since
-  `ker μ = 2E(K)`, this bounds `E(K)/2E(K)` by the Selmer group.
-* `card_range_μ`: `#(im μ) = 2 ^ rank E(K) · #E(K)[2]` for finitely generated `E(K)`, so
-  together with the previous item the 2-Selmer group bounds the rank
-  (`pow_rank_le_card_of_range_μ_le`).
-* `card_range_μ_completion_isReal`, `card_range_μ_completion_isComplex`: the size of the local
-  image is `#E(K_v)[2] / 2` at a real place and `1` at a complex place, that is,
-  `#E(K_v)[2] · ‖2‖_v⁻¹` as at the finite places
-  (`WeierstrassCurve.Affine.card_range_μ_adicCompletion`). These formulas certify that a
-  computed local image is the full one. The real case is a sign analysis over `ℝ`, transported
-  along `v.Completion ≃+* ℝ`.
+* `WeierstrassCurve.Affine.range_μ_le_selmerGroup₂`: the image of `μ` is contained in the
+  2-Selmer group; since `ker μ = 2E(K)`, this bounds `E(K)/2E(K)` by the Selmer group.
+* `WeierstrassCurve.Affine.card_range_μ`: `#(im μ) = 2 ^ rank E(K) · #E(K)[2]` for finitely
+  generated `E(K)`, so together with the previous item the 2-Selmer group bounds the rank
+  (`WeierstrassCurve.Affine.pow_rank_le_card_of_range_μ_le`).
+* `WeierstrassCurve.Affine.card_range_μ_completion_isReal`,
+  `WeierstrassCurve.Affine.card_range_μ_completion_isComplex`: the size of the local image is
+  `#E(K_v)[2] / 2` at a real place and `1` at a complex place, that is, `#E(K_v)[2] · ‖2‖_v⁻¹`
+  as at the finite places (`WeierstrassCurve.Affine.card_range_μ_adicCompletion`). These
+  formulas certify that a computed local image is the full one. The real case is a sign analysis
+  over `ℝ`, transported along `v.Completion ≃+* ℝ`.
 
 ## Towards explicit computations
 
@@ -145,12 +145,9 @@ lemma two_nsmul_some_eq_zero {x : K} (hx : W.f.eval x = 0) :
 lemma y_eq_zero_of_two_nsmul_eq_zero {x y : K} (h : W.Nonsingular x y)
     (h2 : (2 : ℕ) • (Point.some _ _ h : W.Point) = 0) :
     y = 0 := by
-  have h20 : (2 : K) ≠ 0 := W.two_ne_zero
   rw [two_nsmul, add_eq_zero_iff_eq_neg, Point.neg_some, Point.some.injEq] at h2
   have hy : 2 * y = 0 := by linear_combination h2.2.trans (negY_of_isCharNeTwoNF ..)
-  rcases mul_eq_zero.mp hy with h' | h'
-  · exact absurd h' h20
-  · exact h'
+  exact (mul_eq_zero.mp hy).resolve_left W.two_ne_zero
 
 lemma two_nsmul_eq_zero_iff {P : W.Point} :
     (2 : ℕ) • P = 0 ↔ P = 0 ∨ ∃ (x : K) (hx : W.f.eval x = 0),
@@ -176,9 +173,8 @@ theorem card_ker_nsmul_two :
     ⟨fun a b h ↦ Subtype.ext (Point.some.inj h).1, fun ⟨x, hx⟩ ↦ Point.some_ne_zero _ hx⟩
   have hker : ((nsmulAddMonoidHom (α := W.Point) 2).ker : Set W.Point) = Set.range g := by
     ext P
-    simp [two_nsmul_eq_zero_iff, Option.exists, g, eq_comm]
-  rw [← Finite.card_option, ← Nat.card_range_of_injective hg, ← hker]
-  rfl
+    simp [two_nsmul_eq_zero_iff, Option.exists, g, eq_comm (b := P)]
+  exact congr(Nat.card ↥$hker).trans <| (Nat.card_range_of_injective hg).trans Finite.card_option
 
 /-!
 ### Step 5: show that `im μ` is contained in the kernel of the norm map.
@@ -193,9 +189,9 @@ Writing `f = (X - θ₁) * (X - θ₂) * (X - θ₃)` over a splitting field, th
 
 Both are instances of `AdjoinRoot.norm_mk_eq_resultant`: the norm of `AdjoinRoot.mk g p` for monic
 `g` is the resultant of `g` and `p`. `WeierstrassCurve.Affine.norm_mk_C_sub_X` and
-`WeierstrassCurve.Affine.norm_mk_C_sub_X_add_fCofactor` (Step 1) deduce them from it by resultant
-algebra; in the second case the factorization `f = fCofactor x * (X - C x)` splits the resultant
-into two factors, each equal to `(W.fCofactor x).eval x = f' x`.
+`WeierstrassCurve.Affine.norm_mk_C_sub_X_add_fCofactor` deduce them from it by resultant algebra;
+in the second case the factorization `f = fCofactor x * (X - C x)` splits the resultant into two
+factors, each equal to `(W.fCofactor x).eval x = f' x` (`AdjoinRoot.norm_mk_C_sub_X_add`).
 
 `AdjoinRoot.norm_mk_eq_resultant` is proved in `EllipticCurves.Mathlib.Basic`; it is a general fact
 about `AdjoinRoot g` for monic `g` and looks worth upstreaming.
@@ -418,7 +414,7 @@ theorem card_selmerGroupA_le_prod [Fintype W.f.Factors] (hS : S.Finite) :
       (W.mem_selmerGroupA_iff R S m.val).mp m.prop p⟩) fun m m' h ↦ ?_
   refine Subtype.ext
     ((AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2).injective (funext fun p ↦ ?_))
-  exact Subtype.ext_iff.mp (congrFun h p)
+  exact congr(Subtype.val ($h p))
 
 end SelmerGroupA
 
@@ -788,7 +784,7 @@ private lemma modPowEtaleEquiv_μ₀_smallest_eq_one {e₀ : 𝓡} (hmin : ∀ e
     modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f (W'.μ₀ P) e₀ = 1 := by
   set Φ := modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f with hΦ
   rcases P with _ | ⟨x, y, h⟩
-  · change Φ (1 : W'.M) e₀ = 1; rw [map_one]; rfl
+  · exact congr($(map_one Φ) e₀)
   have hprod : (∏ e, Φ (W'.μ₀ (.some x y h)) e) = 1 :=
     W'.prod_modPowEtaleEquiv_μ_eq_one ⟨.ofAdd (.some x y h), rfl⟩
   rw [Nat.card_eq_fintype_card] at hodd
@@ -850,9 +846,7 @@ private lemma two_le_card_range_μ (hc : Nat.card 𝓡 = 3) :
     rw [μX_of_eval_f_eq_zero e₀.prop]
     refine W'.unit_class_ne_one_of_evalRoot_neg _ e.prop ?_
     rw [W'.eval_projFactor_torsion_ne e₀.prop e.prop (fun heq ↦ hne (Subtype.ext heq))]
-    have h1 : (e₀ : ℝ) ≤ e := hmin e
-    have h2 : (e₀ : ℝ) ≠ e := fun heq ↦ hne (Subtype.ext heq.symm)
-    linarith [lt_of_le_of_ne h1 h2]
+    exact sub_neg.mpr ((hmin e).lt_of_ne fun heq ↦ hne (Subtype.ext heq.symm))
   exact Finite.one_lt_card_iff_nontrivial.mpr
     ⟨⟨_, hmem⟩, 1, fun heq ↦ hne1 (congrArg Subtype.val heq)⟩
 
@@ -891,15 +885,15 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF]
 /-- The size of the local image at a real place: `#(im μ_v) = #E(ℝ)[2] / 2` (that is, `2` if
 the cubic has three real roots, and `1` otherwise).
 
-Proof by transport of the sign analysis over `ℝ` (`two_mul_card_range_μ_real`) along the
-isomorphism `v.Completion ≃+* ℝ`: base change is along an isomorphism, so both the image of
-the descent map (`card_range_μ_of_bijective_algebraMap`) and the `2`-torsion of the group of
-points (`card_ker_nsmul_two_baseChange`) keep their size. -/
+Proof by transport of the sign analysis over `ℝ`
+(`WeierstrassCurve.Affine.two_mul_card_range_μ_real`) along the isomorphism
+`v.Completion ≃+* ℝ`: base change is along an isomorphism, so both the image of the descent map
+(`WeierstrassCurve.Affine.card_range_μ_of_bijective_algebraMap`) and the `2`-torsion of the
+group of points (`WeierstrassCurve.Affine.card_ker_nsmul_two_baseChange`) keep their size. -/
 theorem card_range_μ_completion_isReal {v : InfinitePlace K} [DecidableEq v.Completion]
     (hv : v.IsReal) :
     2 * Nat.card (μ (W := (W⁄v.Completion).toAffine)).range =
       Nat.card (nsmulAddMonoidHom (α := (W⁄v.Completion).toAffine.Point) 2).ker := by
-  classical
   set W' := (W⁄v.Completion).toAffine
   let e := InfinitePlace.Completion.ringEquivRealOfIsReal hv
   let : Algebra v.Completion ℝ := (e : v.Completion →+* ℝ).toAlgebra
@@ -913,7 +907,7 @@ unit of the étale algebra is a square, so the whole group of square classes is 
 theorem card_range_μ_completion_isComplex {v : InfinitePlace K} [DecidableEq v.Completion]
     (hv : v.IsComplex) :
     Nat.card (μ (W := (W⁄v.Completion).toAffine)).range = 1 := by
-  have halg : IsAlgClosed v.Completion :=
+  have : IsAlgClosed v.Completion :=
     .of_ringEquiv' (InfinitePlace.Completion.ringEquivComplexOfIsComplex hv).symm
   exact W.card_range_μ_of_isAlgClosed v.Completion
 

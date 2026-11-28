@@ -31,7 +31,6 @@ Blueprint node: `lem:fgl-invariance`.
 
 @[expose] public section
 
-
 open MvPowerSeries IsLocalRing Filter Topology
 open scoped MvPowerSeries.WithPiTopology
 
@@ -40,6 +39,7 @@ namespace ChabautyColeman
 namespace FormalGroupLaw
 
 variable {O : Type*} [CommRing O] {ι : Type*} (Φ : FormalGroupLaw O ι)
+
 private lemma eq_zero_of_transpose_mul_mul {R : Type*} [CommRing R] [Fintype ι]
     [DecidableEq ι] {M B : Matrix ι ι R} (hM : IsUnit M.det) (h : M.transpose * B * M = 0) :
     B = 0 := by
@@ -108,24 +108,11 @@ private lemma subst_C0_assocLeft (h : MvPowerSeries (ι ⊕ ι) O) :
       = MvPowerSeries.subst (Sum.elim (fun j : ι ↦ Φ.F j) fun _ ↦ 0) h := by
   rw [subst_comp_subst_apply (hasSubst_assocLeft Φ) hasSubst_C0]
   congr 1
-  funext t
-  rcases t with j | j
-  · change MvPowerSeries.subst _ (MvPowerSeries.subst _ (Φ.F j)) = _
-    rw [subst_comp_subst_apply hasSubst_emb12 hasSubst_C0]
-    have hfam : (fun s : ι ⊕ ι ↦ MvPowerSeries.subst
-          (Sum.elim (fun a : ι ↦ X (Sum.inl a))
-            (Sum.elim (fun b : ι ↦ X (Sum.inr b)) fun _ ↦ 0))
-          ((Sum.elim (fun a : ι ↦ X (Sum.inl a)) fun b : ι ↦ X (Sum.inr (Sum.inl b))
-            : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) s))
-        = fun s : ι ⊕ ι ↦ (X s : MvPowerSeries (ι ⊕ ι) O) := by
-      funext s
-      rcases s with a | b <;>
-        simp [MvPowerSeries.subst_X hasSubst_C0]
-    rw [hfam, subst_self]
-    rfl
-  · change MvPowerSeries.subst _ (X (Sum.inr (Sum.inr j)) : MvPowerSeries (ι ⊕ ι ⊕ ι) O) = _
-    rw [MvPowerSeries.subst_X hasSubst_C0]
-    rfl
+  ext (j | j) : 1
+  · rw [assocLeftFam, Sum.elim_inl, Sum.elim_inl, subst_comp_subst_apply hasSubst_emb12 hasSubst_C0]
+    convert (congr($subst_self (Φ.F j)) : _ = Φ.F j) using 2
+    ext (a | b) : 1 <;> simp [MvPowerSeries.subst_X hasSubst_C0]
+  · simp [assocLeftFam, MvPowerSeries.subst_X hasSubst_C0]
 
 -- the substituted differential matrix, in terms of the `(F, 0)` specialization
 private lemma subst_F_diffMatrix (i k : ι) :
@@ -169,14 +156,12 @@ private lemma subst_C0_assocRight (h : MvPowerSeries (ι ⊕ ι) O) :
         (MvPowerSeries.subst (assocRightFam Φ.F) h)
       = h := by
   rw [subst_comp_subst_apply (hasSubst_assocRight Φ) hasSubst_C0]
-  convert (congr_fun subst_self h).trans (id_eq h) using 2
-  funext t
-  rcases t with j | j
+  convert (congr($subst_self h) : _ = h) using 2
+  ext (j | j) : 1
   · simp [assocRightFam, MvPowerSeries.subst_X hasSubst_C0]
   · rw [assocRightFam, Sum.elim_inr, subst_comp_subst_apply hasSubst_emb23 hasSubst_C0]
     convert subst_F_Yzero Φ j using 2
-    funext s
-    rcases s with a | b <;> simp [MvPowerSeries.subst_X hasSubst_C0]
+    ext (a | b) : 1 <;> simp [MvPowerSeries.subst_X hasSubst_C0]
 
 -- the differential matrix in the `Y`-block, via the `C = 0` specialization
 private lemma subst_C0_emb23_pderiv (j k : ι) :
@@ -436,8 +421,6 @@ theorem diffMatrix_subst_F (i k : ι) :
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [map_mul, coe_substAlgHom hasSubst_C0, subst_C0_assocRight, subst_C0_emb23_pderiv]
 
-
-
 variable [DecidableEq ι]
 
 /-- The invariance identity for the inverse Jacobian matrix `N = M⁻¹` of a formal group
@@ -533,8 +516,6 @@ private lemma constantCoeff_pderiv_diffMatrixInv (i k l : ι) :
     one_mul, zero_mul, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true] at h
   linear_combination h
-
-
 
 -- the double sum in the specialized identity vanishes
 private lemma closedness_sum_eq_zero (i k l : ι) :

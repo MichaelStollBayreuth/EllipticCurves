@@ -12,12 +12,14 @@ public import Mathlib
 
 Let `R` be a Dedekind domain with fraction field `K` and let `v` be a height-one prime of `R`.
 An element of `K` of `v`-adic valuation at most `1` is congruent to an element of `R` modulo
-elements of valuation `< 1` (`exists_valuation_sub_lt_of_integer`), and the class in
+elements of valuation `< 1`
+(`IsDedekindDomain.HeightOneSpectrum.exists_valuation_sub_lt_of_integer`), and the class in
 `R ⧸ v.asIdeal` of such an approximant does not depend on its choice.  This file packages the
 resulting *residue map* as a ring homomorphism
 `residueHom : (v.valuation K).integer →+* R ⧸ v.asIdeal`
 on the subring of `v`-integral elements of `K`, extending `Ideal.Quotient.mk v.asIdeal`
-(`residueHom_algebraMap`); an unfolding requires only *some* approximant (`residueHom_eq`).
+(`IsDedekindDomain.HeightOneSpectrum.residueHom_algebraMap`); an unfolding requires only *some*
+approximant (`IsDedekindDomain.HeightOneSpectrum.residueHom_eq`).
 
 It also provides the `R`-algebra structure on `(v.valuation K).integer` and the `Field`
 instance on `R ⧸ v.asIdeal` (the ideal is maximal).
@@ -49,8 +51,9 @@ instance : IsScalarTower R (v.valuation K).integer K :=
       = algebraMap R K r := rfl
 
 /-- The distinguished `R`-approximant of a `v`-integral element of `K` (an element of `R`
-congruent to it modulo valuation `< 1`).  Implementation detail of `residueHom`; use that (and
-`residueHom_eq`) instead. -/
+congruent to it modulo valuation `< 1`).  Implementation detail of
+`IsDedekindDomain.HeightOneSpectrum.residueHom`; use that (and
+`IsDedekindDomain.HeightOneSpectrum.residueHom_eq`) instead. -/
 noncomputable def residueAux (x : (v.valuation K).integer) : R :=
   (v.exists_valuation_sub_lt_of_integer x.prop 1).choose
 
@@ -65,20 +68,13 @@ private lemma mk_eq_mk_of_close {x : (v.valuation K).integer} {a b : R}
     Ideal.Quotient.mk v.asIdeal a = Ideal.Quotient.mk v.asIdeal b := by
   rw [Ideal.Quotient.eq, ← intValuation_lt_one_iff_mem, ← valuation_of_algebraMap (K := K),
     Algebra.cast, map_sub (algebraMap R K)]
-  calc v.valuation K (algebraMap R K a - algebraMap R K b)
-      = v.valuation K ((algebraMap R K a - x) - (algebraMap R K b - x)) := by ring_nf
-    _ ≤ max (v.valuation K (algebraMap R K a - x)) (v.valuation K (algebraMap R K b - x)) :=
-        Valuation.map_sub _ _ _
-    _ < 1 := max_lt ha hb
+  simpa using (v.valuation K).map_sub_lt ha hb
 
 /-- An approximant of a `v`-integral element is itself `v`-integral in `K`. -/
 private lemma valuation_le_one_of_close {x : (v.valuation K).integer} {a : R}
     (ha : v.valuation K (algebraMap R K a - x) < 1) :
     v.valuation K (algebraMap R K a) ≤ 1 := by
-  calc v.valuation K (algebraMap R K a)
-      = v.valuation K ((algebraMap R K a - x) + x) := by ring_nf
-    _ ≤ max (v.valuation K (algebraMap R K a - x)) (v.valuation K x) := Valuation.map_add _ _ _
-    _ ≤ 1 := max_le ha.le x.prop
+  simpa using (v.valuation K).map_add_le ha.le x.prop
 
 /-- If `a` and `b` approximate `x` and `y` within `g`, and `a` and `y` are integral, then `a * b`
 approximates `x * y` within `g`. -/
@@ -92,7 +88,7 @@ theorem _root_.Valuation.map_mul_sub_mul_lt {R Γ₀ : Type*} [CommRing R]
 
 /-- The **residue map** on the `v`-integral elements of `K`, with values in the residue field
 `R ⧸ v.asIdeal`: the class of any `R`-approximant within valuation `< 1`.  It extends
-`Ideal.Quotient.mk v.asIdeal` (`residueHom_algebraMap`). -/
+`Ideal.Quotient.mk v.asIdeal` (`IsDedekindDomain.HeightOneSpectrum.residueHom_algebraMap`). -/
 noncomputable def residueHom : (v.valuation K).integer →+* R ⧸ v.asIdeal where
   toFun x := Ideal.Quotient.mk v.asIdeal (residueAux v x)
   map_one' := by
@@ -113,8 +109,8 @@ noncomputable def residueHom : (v.valuation K).integer →+* R ⧸ v.asIdeal whe
     exact Valuation.map_add_lt _ (valuation_sub_residueAux_lt v x)
       (valuation_sub_residueAux_lt v y)
 
-/-- Unfolding lemma for `residueHom`: the residue of `x` is the class of *any* `R`-approximant
-of `x` within valuation `< 1`. -/
+/-- Unfolding lemma for `IsDedekindDomain.HeightOneSpectrum.residueHom`: the residue of `x` is the
+class of *any* `R`-approximant of `x` within valuation `< 1`. -/
 lemma residueHom_eq {x : (v.valuation K).integer} {a : R}
     (h : v.valuation K (algebraMap R K a - x) < 1) :
     residueHom v x = Ideal.Quotient.mk v.asIdeal a :=

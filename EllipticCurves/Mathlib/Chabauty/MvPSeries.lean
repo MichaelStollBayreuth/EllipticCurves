@@ -19,7 +19,8 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 
 Evaluation of a multivariate power series `h ∈ O⟦z_s : s ∈ σ⟧` at a family of points of
 the maximal ideal (`ChabautyColeman.MvPSeries.eval`), as a thin layer over Mathlib's
-`MvPowerSeries.eval₂`, in the standing setting of the `p`-adic kit (`Chabauty.Series.PSeries`).
+`MvPowerSeries.eval₂`, in the standing setting of the `p`-adic kit
+(`EllipticCurves.Mathlib.Chabauty.PSeries`).
 For a finite index type, any family in the maximal ideal is a legitimate evaluation
 point (`ChabautyColeman.MvPSeries.hasEval_of_mem`); evaluation is a ring homomorphism
 (`ChabautyColeman.MvPSeries.evalRingHom`) computed by a convergent sum
@@ -295,8 +296,10 @@ theorem evalT_prod (z : σ → O) {ι : Type*} {b : ι → MvPowerSeries σ O}
 
 variable {τ : Type*}
 
-/-- In a ring whose topology is linear on both sides, if `f` tends to zero along `cofinite`
-and so does each `g a`, then `(a, b) ↦ f a * g a b` tends to zero along `cofinite`. -/
+/-- Unlike `tendsto_mul_cofinite_nhds_zero`, the second factor may depend on the first index,
+and no continuity of the multiplication is needed. Both linearity conditions are used: for an
+open two-sided ideal `I`, the product lies in `I` because `f a ∈ I` for all but finitely many
+`a`, and for each remaining `a` because `g a b ∈ I` for all but finitely many `b`. -/
 theorem _root_.IsLinearTopology.tendsto_mul_cofinite_nhds_zero {α β R : Type*} [Ring R]
     [TopologicalSpace R] [IsLinearTopology R R] [IsLinearTopology Rᵐᵒᵖ R] {f : α → R}
     {g : α → β → R} (hf : Tendsto f cofinite (𝓝 0)) (hg : ∀ a, Tendsto (g a) cofinite (𝓝 0)) :
@@ -309,9 +312,8 @@ theorem _root_.IsLinearTopology.tendsto_mul_cofinite_nhds_zero {α β R : Type*}
   simp only [Set.mem_iUnion, Set.mem_image, Set.mem_ofPred_eq, Prod.mk.injEq]
   exact ⟨a, fun ha ↦ h (I.mul_mem_right _ _ ha), b, fun hb ↦ h (I.mul_mem_left _ _ hb), rfl, rfl⟩
 
-/-- Joint summability of the substitution terms `coeff_m g · coeff_e(∏ aᵐ) · zᵉ` over
-`(m, e)`, by a two-regime argument: for each `𝔪ᵏ`, the `m` with `coeff_m g ∉ 𝔪ᵏ` are finite
-(`g` decays), and for each such `m` the `e` with the term `∉ 𝔪ᵏ` are finite (`∏ aᵐ` decays). -/
+/-- Joint summability of the terms `coeff_m g · coeff_e(∏ aᵐ) · zᵉ` over `(m, e)`: the double
+series behind `ChabautyColeman.MvPSeries.evalT_subst`. -/
 private theorem summable_subst_terms (z : τ → O) {a : σ → MvPowerSeries τ O}
     {g : MvPowerSeries σ O} (hg : Tendsto (fun d ↦ coeff d g) cofinite (𝓝 0))
     (ha : ∀ s, Tendsto (fun d ↦ coeff d (a s)) cofinite (𝓝 0)) :
@@ -322,8 +324,8 @@ private theorem summable_subst_terms (z : τ → O) {a : σ → MvPowerSeries τ
       PSeries.tendsto_mul_zero_of_tendsto_zero (g := fun e ↦ e.prod fun s e ↦ z s ^ e)
         (decay_prod ha m)
 
-/-- The coefficients of a substitution as a sum (with finite support) over the coefficients of
-the substituted series, in any topology on the coefficient ring. -/
+/-- The `HasSum` form of `MvPowerSeries.coeff_subst`: the sum has finite support, so it holds
+for any topology on `S`. -/
 theorem _root_.MvPowerSeries.hasSum_coeff_subst {R S : Type*} [CommRing R] [CommRing S]
     [Algebra R S] [TopologicalSpace S] {a : σ → MvPowerSeries τ S} (ha : HasSubst a)
     (f : MvPowerSeries σ R) (e : τ →₀ ℕ) :
@@ -343,7 +345,7 @@ theorem evalT_subst (z : τ → O) {a : σ → MvPowerSeries τ O} (ha_subst : M
     simpa [mul_assoc] using (hasSum_coeff_subst ha_subst g e).mul_right (e.prod fun s n ↦ z s ^ n)
   refine hbye.tsum_eq.trans ((hsum.prod_fiberwise fun m ↦
     (hasSum_evalT z (decay_prod ha m)).mul_left (coeff m g)).unique ?_)
-  exact (hasSum_evalT _ hg).congr_fun fun m ↦ by rw [evalT_prod z ha m]
+  exact (hasSum_evalT _ hg).congr_fun fun m ↦ congr(coeff m g * $(evalT_prod z ha m))
 
 variable {z₀ : σ → O} (hz₀ : MvPowerSeries.HasEval z₀)
 
@@ -397,6 +399,8 @@ theorem eval_sub (h₁ h₂ : MvPowerSeries σ O) :
 
 -- lint: allow omit: helper inside a section that includes hz₀
 omit hz₀ in
+/-- A nonconstant monomial evaluated at a point whose coordinates lie in an ideal `I` lies
+in `I`. -/
 theorem _root_.Ideal.finsuppProd_pow_mem {R : Type*} [CommSemiring R] {I : Ideal R} {z : σ → R}
     (hz : ∀ i, z i ∈ I) {d : σ →₀ ℕ} (hd : d ≠ 0) :
     (d.prod fun s e ↦ z s ^ e) ∈ I := by
@@ -412,7 +416,7 @@ theorem eval_sub_constantCoeff_mem (hmem : ∀ i, z₀ i ∈ maximalIdeal O)
     eval z₀ h - constantCoeff h ∈ maximalIdeal O := by
   classical
   have hval (d : σ →₀ ℕ) : Function.update
-      (fun d : σ →₀ ℕ ↦ coeff d h * d.prod fun s e ↦ z₀ s ^ e) 0 0 d ∈ maximalIdeal O := by
+      (fun d ↦ coeff d h * d.prod fun s e ↦ z₀ s ^ e) 0 0 d ∈ maximalIdeal O := by
     rcases eq_or_ne d 0 with rfl | hd
     · simp
     · rw [Function.update_of_ne hd]

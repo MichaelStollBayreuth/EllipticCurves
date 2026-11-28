@@ -205,7 +205,7 @@ private lemma valued_lhs_le {x y : v.adicCompletion K} {C : ℤᵐ⁰} (hxC : Va
 
 -- lint: allow omit: helper inside a section that includes hW
 omit hW in
-/-- In `Mᵐ⁰`, a `k`-th power is `exp n` only for a multiple `n` of `k`. -/
+/-- Taking `WithZero.log` turns `b ^ k = exp n` into `k • log b = n`. -/
 lemma _root_.WithZero.pow_ne_exp_of_not_dvd {M : Type*} [Semiring M] {b : Mᵐ⁰} {k : ℕ} {n : M}
     (h : ¬ (k : M) ∣ n) : b ^ k ≠ exp n :=
   fun hb ↦ h ⟨_, by simpa [nsmul_eq_mul] using congr(log $hb).symm⟩
@@ -235,8 +235,8 @@ private lemma valued_sq_eq_pow_three {x y : v.adicCompletion K} (hxy : W.Equatio
     (pow_lt_pow_right₀ hx (by lia)).not_ge (hRHS ▸ hval ▸ valued_lhs_le hW le_rfl hle hx.le)
   rw [← valued_lhs_eq hW hlt (hx.trans hlt), hval, hRHS]
 
-/-- On an affine point of the kernel of reduction, `v(y)² = v(x)³`; in particular `y ≠ 0`,
-and the parameter `-x/y` and the value `-1/y` lie in the maximal ideal. -/
+/-- On an affine point of the kernel of reduction, `y ≠ 0`, and the parameter `-x/y` and the
+value `-1/y` lie in the maximal ideal, because `v(y)² = v(x)³`. -/
 private lemma valued_of_mem {x y : v.adicCompletion K} (hxy : W.Equation x y)
     (hx : exp (2 : ℤ) ≤ Valued.v x) :
     y ≠ 0 ∧ Valued.v (-x / y) ≤ exp (-1 : ℤ) ∧ Valued.v (-1 / y) ≤ exp (-1 : ℤ) := by
@@ -384,14 +384,13 @@ private lemma ne_iotaEval_self {s : v.adicCompletionIntegers K}
       Valued.v ((2 : v.adicCompletionIntegers K) : v.adicCompletion K)) :
     s ≠ W₀.iotaEval s := by
   intro h
-  have hw : s ∣ W₀.wEval s :=
-    W₀.wEval_eq_cube_mul hsm ▸ dvd_mul_of_dvd_left (dvd_pow_self s three_ne_zero) _
-  have hs2 : s ∣ 2 := W₀.eq_two_of_iotaEval_self hsm hs0 h ▸
-    dvd_add (dvd_mul_left s _) (dvd_mul_of_dvd_right hw _)
+  have hw : s ∣ W₀.wEval s := W₀.wEval_eq_cube_mul hsm ▸ (dvd_pow_self s three_ne_zero).mul_right _
+  have hs2 : s ∣ 2 :=
+    W₀.eq_two_of_iotaEval_self hsm hs0 h ▸ dvd_add (dvd_mul_left s _) (hw.mul_left _)
   exact ((Valuation.integer.integers Valued.v).le_of_dvd hs2).not_gt h2
 
 /-- An auxiliary parameter in `𝔪` avoiding a given nonzero parameter, its formal inverse,
-and its own formal inverse: any high enough power of a uniformizer works. -/
+and its own formal inverse; for instance `2 * t ^ 2` works. -/
 private lemma exists_aux_param [CharZero K] {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) (h0 : t ≠ 0) :
     ∃ s : v.adicCompletionIntegers K, s ∈ maximalIdeal (v.adicCompletionIntegers K) ∧
@@ -436,9 +435,9 @@ private lemma exists_aux_point [CharZero K] {z : W₀.formalGroupLaw.Points}
   · rw [W₀.negPoint_apply_coe]
     exact hsιt
   · rw [W₀.negPoint_apply_coe]
-    exact fun h ↦ hsιt ((W₀.iotaEval_iotaEval hsm).symm.trans (congrArg _ h))
+    exact fun h ↦ hsιt ((W₀.iotaEval_iotaEval hsm).symm.trans congr(W₀.iotaEval $h))
   · rw [W₀.negPoint_apply_coe, W₀.negPoint_apply_coe]
-    exact fun h ↦ hst (((W₀.iotaEval_iotaEval hsm).symm.trans (congrArg _ h)).trans
+    exact fun h ↦ hst (((W₀.iotaEval_iotaEval hsm).symm.trans congr(W₀.iotaEval $h)).trans
       (W₀.iotaEval_iotaEval (z ()).prop))
 
 /-- The valuation of the `x`-coordinate `t/w(t)` is `v(t)⁻²`. -/
@@ -497,8 +496,7 @@ private lemma points_eq_zero_of_nsmul_prime_ne {p q : ℕ} (hp : p.Prime) (hq : 
     (hpmem : (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K))
     (hqp : q ≠ p) {z : W₀.formalGroupLaw.Points} (hz : q • z = 0) : z = 0 := by
   by_contra hz0
-  obtain ⟨k, hk1, hkv⟩ := ChabautyColeman.exists_valued_eq_exp_neg (z ()).prop
-    (points_ne_zero_param hz0)
+  obtain ⟨k, hk1, hkv⟩ := exists_valued_eq_exp_neg (z ()).prop (points_ne_zero_param hz0)
   have htk : (z () : v.adicCompletionIntegers K) ∈
       maximalIdeal (v.adicCompletionIntegers K) ^ k :=
     (v.mem_maximalIdeal_pow_iff (K := K)).mpr hkv.le
@@ -544,9 +542,8 @@ private lemma exists_eq_C_mul_X_add_add {O : Type*} [CommRing O] {f : MvPowerSer
   rw [ite_eq_left ⟨Nat.not_dvd_of_pos_of_lt (by lia) hd, hn1⟩]
   ring
 
-/-- The multiplication-by-`p` series splits as `p·X + A + B` with `A` supported in
-degrees `≥ 2` prime to `p` with coefficients divisible by `p`, and `B` supported in
-degrees divisible by `p`. -/
+/-- The multiplication-by-`p` series splits as `p·X + A + B`, where `A` has coefficients
+divisible by `p` and no terms of degree `< 2`, and `B` has no terms of degree `< p`. -/
 private lemma exists_mulSeries_split [CharZero K] {p : ℕ} (hp : p.Prime)
     (hpmem : (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K)) :
     ∃ A B : MvPowerSeries Unit (v.adicCompletionIntegers K),
@@ -576,17 +573,16 @@ private lemma exists_ramificationBound [CharZero K] {p : ℕ} (hp : p.Prime)
         v.adicCompletion K) = exp (-(e : ℤ)) ∧
       (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K) ^ e := by
   have hp0 : (p : v.adicCompletionIntegers K) ≠ 0 := fun h ↦ hp.ne_zero (by
-    have hchar : CharZero (v.adicCompletion K) :=
+    have : CharZero (v.adicCompletion K) :=
       charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
     have h' := congrArg (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) h
     rw [map_natCast, map_zero] at h'
     exact_mod_cast h')
-  obtain ⟨e, he1, hev⟩ := ChabautyColeman.exists_valued_eq_exp_neg hpmem hp0
+  obtain ⟨e, he1, hev⟩ := exists_valued_eq_exp_neg hpmem hp0
   refine ⟨e, he1, ?_, hev, (v.mem_maximalIdeal_pow_iff (K := K)).mpr hev.le⟩
   by_contra hlt
   exact hpram ((v.mem_maximalIdeal_pow_iff (K := K)).mpr (by
     rw [hev, exp_le_exp]
-    have := hp.two_le
     lia))
 
 /-- If `p • z = 0` for a prime `p` in the maximal ideal, with `p ∈ 𝔪^e` for some `e ≤ p - 2`
@@ -703,17 +699,16 @@ theorem _root_.totallyBounded_univ_of_forall_mem_nhds_one {G : Type*} [Group G]
     [UniformSpace G] [IsUniformGroup G]
     (h : ∀ U ∈ 𝓝 (1 : G), ∃ H : Subgroup G, H.FiniteIndex ∧ (H : Set G) ⊆ U) :
     TotallyBounded (Set.univ : Set G) := by
-  rw [totallyBounded_iff_subset_finite_iUnion_nhds_one]
-  intro U hU
+  refine totallyBounded_iff_subset_finite_iUnion_nhds_one.mpr fun U hU ↦ ?_
   obtain ⟨H, _, hHU⟩ := h U hU
   refine ⟨Set.range fun q : G ⧸ H ↦ q.out, Set.finite_range _, fun x _ ↦ ?_⟩
   obtain ⟨y, hy⟩ := QuotientGroup.mk_out_eq_mul H x
   refine Set.mem_iUnion₂.mpr ⟨_, Set.mem_range_self (x : G ⧸ H), ?_⟩
-  rw [hy]
-  exact Set.mem_smul_set.mpr ⟨y⁻¹, hHU (inv_mem y.prop), by simp⟩
+  exact hy ▸ Set.mem_smul_set.mpr ⟨y⁻¹, hHU (inv_mem y.prop), by simp⟩
 
 /-- A ring with the `I`-adic topology is totally bounded when all quotients `A ⧸ I ^ n` are
-finite. -/
+finite: the ideals `I ^ n` are a basis of neighbourhoods of `0` consisting of subgroups of finite
+index. -/
 theorem _root_.IsAdic.totallyBounded_univ {A : Type*} [CommRing A] [UniformSpace A]
     [IsUniformAddGroup A] {I : Ideal A} (hI : IsAdic I) (hfin : ∀ n, Finite (A ⧸ I ^ n)) :
     TotallyBounded (Set.univ : Set A) := by
@@ -728,7 +723,7 @@ private lemma isCompact_integerSet [Finite (R ⧸ v.asIdeal)] :
     IsCompact {a : v.adicCompletion K | Valued.v a ≤ 1} := by
   rw [isCompact_iff_totallyBounded_isComplete]
   refine ⟨?_, (Valued.isClosed_valuationSubring _).isComplete⟩
-  have h := ((Fact.out : IsAdic (maximalIdeal (v.adicCompletionIntegers K))).totallyBounded_univ
+  have h := ((v.isAdic_maximalIdeal_adicCompletionIntegers (K := K)).totallyBounded_univ
     finite_quotient_pow).image uniformContinuous_subtypeVal
   rwa [Set.image_univ, Subtype.range_coe] at h
 

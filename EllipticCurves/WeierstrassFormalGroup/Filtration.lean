@@ -139,7 +139,7 @@ include hW in
 /-- The parametrization intertwines the formal inverse with negation of points. -/
 theorem formalPoint_negPoint (z : W₀.formalGroupLaw.Points) :
     formalPoint hW (W₀.negPoint z) = -formalPoint hW z := by
-  rcases eq_or_ne ((z ()) : v.adicCompletionIntegers K) 0 with h0 | h0
+  rcases eq_or_ne (z () : v.adicCompletionIntegers K) 0 with h0 | h0
   · rw [formalPoint_of_param_eq_zero hW h0, formalPoint_of_param_eq_zero hW
       (by rw [W₀.negPoint_apply_coe, h0, W₀.iotaEval_zero]), neg_zero]
   · have hm := (z ()).prop
@@ -251,14 +251,8 @@ private lemma eq_or_eq_negPoint_of_x_cond {z z' : W₀.formalGroupLaw.Points}
   classical
   have hw0 := coe_wEval_ne_zero (W₀ := W₀) (z ()).prop h0
   have hw0' := coe_wEval_ne_zero (W₀ := W₀) (z' ()).prop h0'
-  have hxeq : ((z' () : v.adicCompletionIntegers K) : v.adicCompletion K) /
-      ((W₀.wEval (z' ()) : v.adicCompletionIntegers K) : v.adicCompletion K) =
-      ((z () : v.adicCompletionIntegers K) : v.adicCompletion K) /
-        ((W₀.wEval (z ()) : v.adicCompletionIntegers K) : v.adicCompletion K) := by
-    rw [div_eq_div_iff hw0' hw0]
-    linear_combination -hx
   have h := (Point.X_eq_iff (h₁ := formalPoint_nonsingular hW (z' ()).prop h0')
-    (h₂ := formalPoint_nonsingular hW (z ()).prop h0)).mp hxeq
+    (h₂ := formalPoint_nonsingular hW (z ()).prop h0)).mp ((div_eq_div_iff hw0' hw0).mpr hx.symm)
   rw [← formalPoint_of_param_ne_zero hW h0', ← formalPoint_of_param_ne_zero hW h0,
     ← formalPoint_negPoint hW] at h
   exact h.imp (formalPoint_injective hW ·) (formalPoint_injective hW ·)
@@ -301,12 +295,10 @@ private lemma formalPoint_add_self {z : W₀.formalGroupLaw.Points}
     (h2t : (z () : v.adicCompletionIntegers K) ≠ W₀.iotaEval (z ())) :
     formalPoint hW (z + z) = formalPoint hW z + formalPoint hW z := by
   obtain ⟨u, hu0, hune, hunneg, hnune, hnunneg, huιu⟩ := exists_aux_point h0
-  have hnu0 : ((W₀.negPoint u) () : v.adicCompletionIntegers K) ≠ 0 :=
-    W₀.iotaEval_ne_zero (u ()).prop hu0
   have hnuu : W₀.negPoint u ≠ u := ne_of_coe_ne huιu.symm
   have hnzz : W₀.negPoint z ≠ z := ne_of_coe_ne h2t.symm
   have c1 := formalPoint_add_of_ne hW h0 hu0 hune hunneg
-  have c2 := formalPoint_add_of_ne hW h0 hnu0 hnune hnunneg
+  have c2 := formalPoint_add_of_ne hW h0 (W₀.iotaEval_ne_zero (u ()).prop hu0) hnune hnunneg
   have c3 := formalPoint_add_of_ne hW (add_param_ne_zero hW c1 hunneg)
     (add_param_ne_zero hW c2 hnunneg) (fun h ↦ hnuu ?_) fun h ↦ hnzz ?_
   · rw [add_add_add_comm, W₀.add_negPoint, add_zero, c1, c2, formalPoint_negPoint hW] at c3
@@ -315,7 +307,7 @@ private lemma formalPoint_add_self {z : W₀.formalGroupLaw.Points}
   · refine formalPoint_injective hW (add_left_cancel (a := formalPoint hW z) ?_)
     rw [← c1, ← c2, h]
   · refine formalPoint_injective hW ?_
-    simpa [c1, c2, formalPoint_negPoint hW, add_comm] using (congrArg (formalPoint hW) h).symm
+    simpa [c1, c2, formalPoint_negPoint hW, add_comm] using congr(formalPoint hW $h).symm
 
 include hW in
 /-- The parametrization of the kernel of reduction is additive. -/
@@ -421,20 +413,15 @@ theorem exists_points_equiv_filtration :
         ((z () : v.adicCompletionIntegers K) ∈
             maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) ↔
           ((θ z : filtration hW 0) : W.Point) ∈ filtration hW n) := by
-  have hmap : ∀ z : W₀.formalGroupLaw.Points, formalPoint hW z ∈ filtration hW 0 :=
-    fun z ↦ (mem_pow_iff_formalPoint_mem_filtration z 0).mp (by
-      rw [pow_one]
-      exact (z ()).prop)
+  have hmap (z : W₀.formalGroupLaw.Points) : formalPoint hW z ∈ filtration hW 0 :=
+    (mem_pow_iff_formalPoint_mem_filtration z 0).mp (by simp)
   let f : W₀.formalGroupLaw.Points →+ filtration hW 0 :=
     { toFun := fun z ↦ ⟨formalPoint hW z, hmap z⟩
       map_zero' := Subtype.ext (formalPoint_of_param_eq_zero hW (z := 0) (by simp))
       map_add' := fun z z' ↦ Subtype.ext (formalPoint_add hW z z') }
-  refine ⟨AddEquiv.ofBijective f
-    ⟨fun z z' h ↦ formalPoint_injective hW (congrArg Subtype.val h), fun P ↦ ?_⟩,
-    fun z n ↦ ?_⟩
-  · obtain ⟨z, hz⟩ := formalPoint_surjective P.prop
-    exact ⟨z, Subtype.ext hz⟩
-  · exact mem_pow_iff_formalPoint_mem_filtration z n
+  exact ⟨AddEquiv.ofBijective f ⟨fun z z' h ↦ formalPoint_injective hW congr(Subtype.val $h),
+    fun P ↦ (formalPoint_surjective P.prop).imp fun _ ↦ Subtype.ext⟩,
+    mem_pow_iff_formalPoint_mem_filtration⟩
 
 /-- The filtration is decreasing. -/
 theorem filtration_anti {m n : ℕ} (hmn : m ≤ n) : filtration hW n ≤ filtration hW m := by
@@ -457,15 +444,16 @@ theorem _root_.Valuation.map_sq_add_mul_add_of_one_lt {R Γ₀ : Type*} [Ring R]
   rw [v.map_add_eq_of_lt_left (h2 ▸ hb.trans_lt (one_lt_pow₀ hL two_ne_zero)), h2]
 
 /-- If the chord slope towards the negative of the base point has valuation at least
-`exp 1`, the difference of the two (integral) points lies in the kernel of reduction. -/
+`exp 1`, the difference of two points with integral `x`-coordinates lies in the kernel of
+reduction. -/
 private lemma sub_mem_filtration_of_slope {x₀ y₀ x y : v.adicCompletion K}
     (h₀ : W.Nonsingular x₀ y₀) (h : W.Nonsingular x y) (hxx : x ≠ x₀)
     (hx₀ : Valued.v x₀ ≤ 1) (hxI : Valued.v x ≤ 1)
     (hs : exp (1 : ℤ) ≤ Valued.v ((y - W.negY x₀ y₀) / (x - x₀))) :
     (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  have hb : Valued.v (-(W.a₂ + (x + x₀))) ≤ 1 := by
-    rw [Valuation.map_neg]
-    exact Valuation.map_add_le _ (valued_a₂ hW) (Valuation.map_add_le _ hxI hx₀)
+  have hb : Valued.v (-(W.a₂ + (x + x₀))) ≤ 1 :=
+    (Valuation.map_neg _ _).trans_le <| Valuation.map_add_le _ (valued_a₂ hW) <|
+      Valuation.map_add_le _ hxI hx₀
   rw [sub_eq_add_neg, Point.neg_some, Point.add_some (fun hc ↦ hxx hc.1), some_mem_filtration,
     slope_of_X_ne hxx, addX, sub_sub, sub_sub, sub_eq_add_neg,
     Valuation.map_sq_add_mul_add_of_one_lt _ ((one_lt_exp_iff.mpr one_pos).trans_le hs)
@@ -509,7 +497,7 @@ private lemma exists_level_sub_mem_of_two_torsion {x₀ y₀ : v.adicCompletion 
   rcases eq_or_ne x x₀ with rfl | hxx
   · obtain rfl : y = y₀ := (W.Y_eq_of_X_eq h.left h₀.left rfl).elim id (·.trans hψ.symm)
     simp
-  · have hval := congrArg Valued.v (sub_negY_mul_sub h.left h₀.left)
+  · have hval := congr(Valued.v $(sub_negY_mul_sub h.left h₀.left))
     rw [map_mul, map_mul, valued_num_of_two_torsion hW hx₀ hc hsc hx hy] at hval
     exact sub_mem_filtration_of_slope h₀ h hxx hx₀ (valued_le_one_of_sub hx hx₀)
       (exp_one_le_valued_slope hxx hsc hy hval)
@@ -531,8 +519,7 @@ private lemma exists_level_sub_mem_of_ne_negY {x₀ y₀ : v.adicCompletion K}
   · obtain rfl : y = y₀ := (W.Y_eq_of_X_eq h.left h₀.left rfl).resolve_right fun hy' ↦ by
       rw [hy', ← neg_sub, Valuation.map_neg] at hlt
       exact hlt.false
-    rw [sub_self]
-    exact zero_mem _
+    simp
   refine sub_mem_filtration_of_slope h₀ h hxx hx₀ (valued_le_one_of_sub hx hx₀) ?_
   rw [map_div₀, ← sub_add_sub_cancel y y₀, Valuation.map_add_eq_of_lt_right _ hlt, hc,
     le_div_iff₀ ((Valuation.pos_iff _).mpr (sub_ne_zero.mpr hxx))]
@@ -615,7 +602,8 @@ private lemma exists_sfun_eval_eq {n : ℕ} {π : v.adicCompletionIntegers K} (h
     pow_succ (maximalIdeal (v.adicCompletionIntegers K)) n ▸
       Ideal.mul_mem_mul (Ideal.pow_mem_pow (hmax ▸ Ideal.mem_span_singleton_self π) n) hsw
   have hsfun : sfun ⟨θ z, (hθ z n).mp hz⟩ = MvPSeries.eval (fun _ : Unit ↦ w) ehat :=
-    mul_left_cancel₀ (pow_ne_zero n hπ0) <| (hseq _).symm.trans congr(↑($(θ.symm_apply_apply z) ()))
+    mul_left_cancel₀ (pow_ne_zero n hπ0) <|
+      (hseq _).symm.trans congr(↑($(θ.symm_apply_apply z) ()))
   exact ⟨_, hsfun ▸ eval_eval_of_subst_eq_X hw he0 hle⟩
 
 @[to_additive]
@@ -642,13 +630,12 @@ theorem eq_zero_of_isOfFinAddOrder_of_mem_filtration {p : ℕ} (hp : p.Prime)
     {P : W.Point} (hP : P ∈ filtration hW 0) (hord : IsOfFinAddOrder P) : P = 0 := by
   obtain ⟨θ, -⟩ := exists_points_equiv_filtration (hW := hW)
   have hfin : IsOfFinAddOrder (θ.symm ⟨P, hP⟩) :=
-    ((Subtype.val_injective.comp θ.injective).isOfFinAddOrder_iff
-      (f := (filtration hW 0).subtype.comp θ.toAddMonoidHom)).mp (by simpa)
+    θ.symm.toAddMonoidHom.isOfFinAddOrder (AddSubmonoid.isOfFinAddOrder_coe.mp hord)
   have hz : θ.symm ⟨P, hP⟩ = 0 := hfin.eq_zero_of_forall_prime_nsmul_eq_zero fun q hq z hqz ↦ by
     rcases eq_or_ne q p with rfl | hqp
     · exact points_eq_zero_of_nsmul_residueChar hp hpmem hpram hqz
     · exact points_eq_zero_of_nsmul_prime_ne hp hq hpmem hqp hqz
-  simpa using congr(((θ $hz : filtration hW 0) : W.Point))
+  simpa using congr((θ $hz : W.Point))
 
 /-- Torsion points of `E(K_v)` with the same image modulo the kernel of reduction agree:
 the reduction map is injective on torsion under the ramification condition. -/
@@ -767,6 +754,7 @@ theorem exists_filtration_equiv (hW : W₀.map (algebraMap (v.adicCompletionInte
   obtain ⟨n, π, lhat, ehat, -, hπ0, hmax, hl0, he0, hle, hel, hadd⟩ :=
     exists_scaledLog (v := v) (K := K) W₀.formalGroupLaw
   obtain ⟨θ, hθ⟩ := exists_points_equiv_filtration (hW := hW)
+  -- the scaled parameter `s_P` of a point `P` of the `n`-th filtration step
   choose sfun hsmem hseq using fun P : filtration hW n ↦ exists_pi_pow_factor hmax
     ((hθ (θ.symm (AddSubgroup.inclusion (filtration_anti n.zero_le) P)) n).mpr (by simp))
   obtain ⟨E2⟩ := maximalIdeal_addEquiv hπ0 hmax

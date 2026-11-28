@@ -89,21 +89,13 @@ theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow
     (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ k) (h : MvPowerSeries σ O)
     (hcc : MvPowerSeries.constantCoeff h ∈ maximalIdeal O ^ k) :
     MvPSeries.eval z₀ h ∈ maximalIdeal O ^ k := by
-  classical
-  have htot := MvPSeries.hasSum_eval hz₀ h
-  have hval : ∀ d : σ →₀ ℕ,
-      MvPowerSeries.coeff d h * d.prod (fun s e ↦ z₀ s ^ e) ∈ maximalIdeal O ^ k := by
-    intro d
-    rcases eq_or_ne d 0 with rfl | hd
-    · simpa using hcc
-    · obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hd
-      rw [Finsupp.prod, ← Finset.prod_erase_mul _ _ hi]
-      exact Ideal.mul_mem_left _ _ (Ideal.mul_mem_left _ _
-        (Ideal.pow_mem_of_mem _ (hmem i) _
-          (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi))))
-  have hsum := tsum_mem (IsAdic.isClosed_pow (I := maximalIdeal O) Fact.out k) hval
-  rwa [htot.tsum_eq] at hsum
+  rw [← (MvPSeries.hasSum_eval hz₀ h).tsum_eq]
+  refine tsum_mem (IsAdic.isClosed_pow Fact.out k) fun d ↦ ?_
+  rcases eq_or_ne d 0 with rfl | hd
+  · simpa using hcc
+  · exact Ideal.mul_mem_left _ _ (Ideal.finsuppProd_pow_mem hmem hd)
 
+/-- A monomial evaluated at a point whose coordinates lie in `I` lies in `I ^ d.degree`. -/
 theorem _root_.Ideal.finsuppProd_pow_mem_pow_degree {R σ : Type*} [CommSemiring R]
     {I : Ideal R} {x : σ → R} (hx : ∀ i, x i ∈ I) (d : σ →₀ ℕ) :
     d.prod (x · ^ ·) ∈ I ^ d.degree := by
@@ -145,8 +137,8 @@ theorem _root_.ChabautyColeman.MvPSeries.eval_mem_maximalIdeal_pow_add_mul
   rcases lt_or_ge d.degree c with hlt | hge
   · simp [hlow d hlt]
   rw [pow_add]
-  exact Ideal.mul_mem_mul (hcoeff d)
-    (Ideal.pow_le_pow_right (by gcongr) (d.prod_pow_mem_pow_degree_mul hmem))
+  refine Ideal.mul_mem_mul (hcoeff d) (Ideal.pow_le_pow_right (Nat.mul_le_mul_right j hge) ?_)
+  simpa [← pow_mul'] using Ideal.finsuppProd_pow_mem_pow_degree hmem d
 
 /-- The value of the fixed-point series `w` at a parameter `t`. -/
 noncomputable def wEval (t : O) : O := MvPSeries.eval (fun _ : Unit ↦ t) W.wSeries
@@ -418,7 +410,7 @@ theorem thirdRootEval_relation :
   simpa only [map_neg, map_add, map_mul, map_pow, map_one, map_ofNat,
     MvPSeries.evalRingHom_apply, MvPSeries.eval_X, MvPSeries.eval_C, Sum.elim_inl, Sum.elim_inr,
     slopeEval, interceptEval, thirdRootEval]
-    using congr(MvPSeries.evalRingHom (hasEval_pairElim h₁ h₂) $W.thirdRootSeries_relation)
+    using congr(MvPSeries.evalRingHom (hasEval_pairElim h₁ h₂) $W.mul_thirdRootSeries_add_X_add_X)
 
 /-- The evaluated on-line identity: `w(t̂₃) = λ̂·t̂₃ + ν̂`. -/
 theorem wEval_thirdRootEval [IsDomain O] :
@@ -522,7 +514,7 @@ theorem nsmul_apply_coe_eq_eval (z : W.formalGroupLaw.Points) (m : ℕ) :
     rw [zero_smul, FormalGroupLaw.mulSeries_zero, MvPSeries.eval_zero,
       FormalGroupLaw.zero_apply_coe]
   | succ m ih =>
-    have hE : MvPowerSeries.HasEval (fun _ : Unit ↦ (z () : O)) :=
+    have hE : MvPowerSeries.HasEval fun _ : Unit ↦ (z () : O) :=
       MvPSeries.hasEval_of_mem fun _ ↦ (z ()).prop
     rw [succ_nsmul', add_apply_coe_eq_addEval, ih, FormalGroupLaw.mulSeries_succ,
       MvPSeries.eval_subst hE (W.formalGroupLaw.hasSubst_mulSeries_pair m), addEval]
@@ -551,11 +543,10 @@ theorem nsmul_apply_coe_mem_and_sub_mem {z : W.formalGroupLaw.Points} {k : ℕ} 
 
 /-- The formal inverse is a right inverse for the addition of `𝔪`-points. -/
 theorem add_negPoint (z : W.formalGroupLaw.Points) : z + W.negPoint z = 0 := by
-  funext i
+  funext ⟨⟩
   refine Subtype.ext ?_
-  rw [show ((z + W.negPoint z) i : O) = W.addEval (z ()) (W.iotaEval (z ())) from rfl,
-    W.addEval_iotaEval (z ()).prop]
-  rfl
+  rw [add_apply_coe_eq_addEval, negPoint_apply_coe, W.addEval_iotaEval (z ()).prop,
+    FormalGroupLaw.zero_apply_coe]
 
 end WeierstrassCurve
 

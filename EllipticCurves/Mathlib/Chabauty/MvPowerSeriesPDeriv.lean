@@ -39,6 +39,8 @@ section subst
 
 variable {σ R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
 
+/-- The finiteness of `MvPowerSeries.coeff_subst_finite`, uniformly in the series substituted
+into. -/
 theorem HasSubst.hasFiniteSupport_coeff_prod_pow {τ S : Type*} [CommRing S]
     {a : τ → MvPowerSeries σ S} (ha : HasSubst a) (e : σ →₀ ℕ) :
     (fun d : τ →₀ ℕ ↦ coeff e (d.prod fun s i ↦ a s ^ i)).HasFiniteSupport := by
@@ -90,8 +92,7 @@ theorem continuous_pderiv [TopologicalSpace R] [IsTopologicalSemiring R] (s : σ
   simp only [coeff_pderiv]
   exact (WithPiTopology.continuous_coeff R _).mul continuous_const
 
-/-- The chain rule for an algebra map out of a power series ring, at a polynomial:
-`∂ₛ (φ p) = ∑ₜ φ (∂ₜ p) * ∂ₛ (φ Xₜ)`. -/
+/-- The chain rule for an `R`-algebra map out of a power series ring, at a polynomial. -/
 theorem pderiv_algHom_coe {τ : Type*} [Fintype τ]
     (φ : MvPowerSeries τ R →ₐ[R] MvPowerSeries σ R) (s : σ) (p : MvPolynomial τ R) :
     pderiv s (φ p) = ∑ t : τ, φ (pderiv t (p : MvPowerSeries τ R)) * pderiv s (φ (X t)) := by
@@ -103,8 +104,8 @@ theorem pderiv_algHom_coe {τ : Type*} [Fintype τ]
     simp [Derivation.leibniz, ih, pderiv_X, Pi.single_apply, apply_ite φ, add_mul, ite_mul,
       Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
 
--- The chain rule at a polynomial. The general case follows by density (`pderiv_subst`);
--- the induction is on the polynomial, so it cannot be run on a power series directly.
+-- The chain rule at a polynomial: the case `φ := substAlgHom ha` of `pderiv_algHom_coe`.
+-- The general case `pderiv_subst` follows by density.
 private theorem pderiv_subst_coe {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}
     (ha : HasSubst a) (s : σ) (p : MvPolynomial τ R) :
     pderiv s (subst a (p : MvPowerSeries τ R))

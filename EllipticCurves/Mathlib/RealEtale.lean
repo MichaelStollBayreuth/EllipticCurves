@@ -202,14 +202,12 @@ lemma aeval_etaleTuple_snd (q : ℝ[X]) (p : {p : f.Factors // (p : ℝ[X]).natD
   rfl
 
 lemma aeval_etaleTuple : aeval (etaleTuple f) f = 0 := by
-  have h1 : (aeval (etaleTuple f) f).1 = 0 := by
-    funext x; rw [Pi.zero_apply, aeval_etaleTuple_fst]; exact x.prop
-  have h2 : (aeval (etaleTuple f) f).2 = 0 := by
-    funext p
-    rw [Pi.zero_apply, aeval_etaleTuple_snd]
-    exact (p.val.irreducible.dvd_iff_aeval_eq_zero (aeval_upperRoot p.val.irreducible)).mpr
-      p.val.dvd
-  exact Prod.ext h1 h2
+  refine Prod.ext ?_ ?_
+  · funext x
+    exact (aeval_etaleTuple_fst f x).trans x.prop
+  · funext p
+    exact (aeval_etaleTuple_snd f p).trans <|
+      (p.val.irreducible.dvd_iff_aeval_eq_zero (aeval_upperRoot _)).mpr p.val.dvd
 
 /-- Evaluation as an `ℝ`-algebra hom `ℝ[X]/f → (real roots → ℝ) × (degree-2 factors → ℂ)`. -/
 def etaleEvalHom (f : ℝ[X]) :
@@ -231,13 +229,11 @@ lemma etaleEvalHom_mk (q : ℝ[X]) : etaleEvalHom f (AdjoinRoot.mk f q) = aeval 
 
 lemma Factors.dvd_iff_forall_dvd {K : Type*} [Field K] {f q : K[X]} (hf : f ≠ 0)
     (hsq : Squarefree f) : f ∣ q ↔ ∀ p : f.Factors, (p : K[X]) ∣ q := by
-  simp_rw [← Ideal.mem_span_singleton, Factors.span_eq_iInf_span hf hsq, Ideal.mem_iInf]
+  simp_rw [← Ideal.mem_span_singleton, span_eq_iInf_span hf hsq, Ideal.mem_iInf]
 
 lemma _root_.Irreducible.natDegree_eq_one_or_eq_two {p : ℝ[X]} (hp : Irreducible p) :
     p.natDegree = 1 ∨ p.natDegree = 2 := by
-  have := hp.natDegree_pos
-  have := hp.natDegree_le_two
-  lia
+  lia [hp.natDegree_pos, hp.natDegree_le_two]
 
 -- Each irreducible factor of `f` divides any `q` that vanishes at all the evaluation points.
 lemma etaleEvalHom_injective (hf : f ≠ 0) (hsq : Squarefree f) :
@@ -267,14 +263,10 @@ lemma card_realRoots_add_card_deg2 [Fintype {x : ℝ // f.eval x = 0}]
   have := Fintype.ofFinite f.Factors
   have hsum : ∑ p : f.Factors, (p : ℝ[X]).natDegree
       = ∑ p : f.Factors, if (p : ℝ[X]).natDegree = 1 then (1 : ℕ) else 2 :=
-    Finset.sum_congr rfl fun p _ ↦ by
-      have h0 := p.irreducible.natDegree_pos; have h2 := p.irreducible.natDegree_le_two
-      split_ifs with h <;> lia
+    Finset.sum_congr rfl fun p _ ↦ by split_ifs <;> lia [p.irreducible.natDegree_eq_one_or_eq_two]
   have hfilter : Finset.univ.filter (fun p : f.Factors ↦ ¬ (p : ℝ[X]).natDegree = 1)
       = Finset.univ.filter (fun p : f.Factors ↦ (p : ℝ[X]).natDegree = 2) :=
-    filter_congr fun p _ ↦ by
-      have h0 := p.irreducible.natDegree_pos; have h2 := p.irreducible.natDegree_le_two
-      lia
+    filter_congr fun p _ ↦ by lia [p.irreducible.natDegree_eq_one_or_eq_two]
   rw [Fintype.card_congr Factors.linearEquivRoots.symm, Fintype.card_subtype,
     Fintype.card_subtype, ← sum_natDegree_factors hf hsq, hsum, Finset.sum_ite, hfilter,
     Finset.sum_const, Finset.sum_const, smul_eq_mul, smul_eq_mul, mul_one]
@@ -478,9 +470,9 @@ lemma norm_etale [Fintype {x : ℝ // f.eval x = 0}]
 
 /-! ### The norm as a product of signs -/
 
-/-- Under the sign decomposition, the norm map on square classes corresponds to the
-product of the entries: `realEquiv (normM (mk a)) = ∏_x modPowEtaleEquiv (mk a) x`. The complex
-factors contribute the (positive) `normSq`, so only the real-root signs survive. -/
+/-- The sign of the norm of a unit `a` of `ℝ[X]/f`, read through
+`Units.ModPow.realEquivOfEven`, is the product of the sign entries of its square class under
+`Polynomial.modPowEtaleEquiv`: the degree-2 factors contribute the positive `Complex.normSq`. -/
 lemma normM_eq_prod_modPowEtale [Fintype {x : ℝ // f.eval x = 0}] (hf : f ≠ 0)
     (hsq : Squarefree f) {a : AdjoinRoot f} (ha : IsUnit a) :
     Units.ModPow.realEquivOfEven two_ne_zero even_two
@@ -498,16 +490,17 @@ lemma normM_eq_prod_modPowEtale [Fintype {x : ℝ // f.eval x = 0}] (hf : f ≠ 
   rw [IsUnit.unit_spec, Units.coe_prod]
   simp only [Units.coe_map, MonoidHom.comp_apply, Pi.evalMonoidHom_apply, MonoidHom.coe_fst,
     Units.coe_mapEquiv, IsUnit.unit_spec]
-  have hpos : (0:ℝ) < ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2},
+  have hpos : 0 < ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2},
       ((etaleEquiv hf hsq a).2 p).normSq := by
     refine Finset.prod_pos fun p _ ↦ Complex.normSq_pos.mpr ?_
     exact ((Prod.isUnit_iff.mp (ha.map (etaleEquiv hf hsq))).2.map (Pi.evalMonoidHom _ p)).ne_zero
   change 0 < Algebra.norm ℝ a ↔ 0 < ∏ x : {x : ℝ // f.eval x = 0}, (etaleEquiv hf hsq a).1 x
   rw [norm_etale hf hsq a, mul_pos_iff_of_pos_right hpos]
 
-/-- For an arbitrary square class `g` (not just `mk a`), the product of the sign
-entries of `g` is the sign of its norm. Obtained from `normM_eq_prod_modPowEtale` by
-`QuotientGroup.induction_on`. -/
+/-- The product of the sign entries of a square class `g` of units of `ℝ[X]/f` under
+`Polynomial.modPowEtaleEquiv` is the sign of its norm, read through
+`Units.ModPow.realEquivOfEven`; on the class of a unit this is
+`Polynomial.normM_eq_prod_modPowEtale`. -/
 lemma prod_modPowEtaleEquiv [Fintype {x : ℝ // f.eval x = 0}] (hf : f ≠ 0) (hsq : Squarefree f)
     (g : Units.ModPow (AdjoinRoot f) 2) :
     (∏ x : {x : ℝ // f.eval x = 0}, modPowEtaleEquiv hf hsq g x)
@@ -516,7 +509,7 @@ lemma prod_modPowEtaleEquiv [Fintype {x : ℝ // f.eval x = 0}] (hf : f ≠ 0) (
   induction g using QuotientGroup.induction_on with
   | H u =>
     have hb := normM_eq_prod_modPowEtale hf hsq u.isUnit
-    rw [show u.isUnit.unit = u from Units.ext (IsUnit.unit_spec _)] at hb
+    rw [IsUnit.unit_of_val_units] at hb
     exact hb.symm
 
 /-- If the norm class of a unit `a` of `ℝ[X]/f` is trivial, then the product of its values at the

@@ -137,8 +137,10 @@ theorem IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one {
   exact ⟨hb.unit, Units.ext hbx⟩
 
 open IsDiscreteValuationRing in
-/-- Over a discrete valuation ring, every Selmer class comes from a unit: strip the even
-power of a uniformizer off a representative. -/
+/-- Over a discrete valuation ring, every class in `L(∅, n)` comes from a unit: a representative
+of valuation `n * k`, divided by the `n`-th power of an element of valuation `k`, is a unit.
+Together with Mathlib's `IsDedekindDomain.selmerGroup.fromUnitLift_injective`, this makes
+`IsDedekindDomain.selmerGroup.fromUnitLift` bijective. -/
 theorem IsDedekindDomain.selmerGroup.fromUnitLift_surjective {B : Type*} [CommRing B]
     [IsDedekindDomain B] [IsDiscreteValuationRing B] {L : Type*} [Field L]
     [Algebra B L] [IsFractionRing B L] {n : ℕ} [Fact (0 < n)] :
