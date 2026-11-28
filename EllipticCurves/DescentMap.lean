@@ -27,7 +27,9 @@ with kernel `2E(K)`. These are Steps 1–4 of the proof of the weak Mordell-Weil
   `WeierstrassCurve.Affine.A`: the étale algebra `K[X]/⟨f⟩`.
 * `WeierstrassCurve.Affine.M`: the group `Aˣ/(Aˣ)²` of square classes, and
   `WeierstrassCurve.Affine.μ : Multiplicative E(K) →* M`, the `x - T` map: `μ (x, y)` is the
-  class of `x - T` if `f x ≠ 0` and the class of `f' T` otherwise (the underlying plain map is
+  class of `x - T` if `f x ≠ 0`, and otherwise the class of `x - T + g(T)`, where
+  `g = WeierstrassCurve.Affine.fCofactor x` is the quotient of `f` by `X - x`; its components in
+  `A ≅ K × K[T]/⟨g⟩` are `f'(x)` and `x - T` (the underlying plain map is
   `WeierstrassCurve.Affine.μ₀`).
 
 ## Main statements
