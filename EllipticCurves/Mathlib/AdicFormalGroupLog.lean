@@ -11,13 +11,12 @@ public import EllipticCurves.Mathlib.AdicCompletionExtension
 /-!
 # The scaled formal logarithm of a formal group law
 
-This file generalizes the `p`-scaling machinery of the vendored kit file
-`EllipticCurves.Mathlib.Chabauty.LogIso` from the natural number `p` to an arbitrary ring
-element `c` (for the application: a power `π^e` of a uniformizer of `𝒪_v`, where `e` is
-the absolute ramification index).  The `c`-scaled formal group law
-`ChabautyColeman.FormalGroupLaw.scaledFC` is `F(cX, cY)/c`; the additivity identity of the
-formal logarithm descends along an injective base-change map `f : O →+* K` to the
-`c`-scaled integral logarithm (`ChabautyColeman.FormalGroupLaw.subst_scaledFC_descent`).
+This file scales a formal group law and its logarithm by a ring element `c` (for the
+application: a power `π^e` of a uniformizer of `𝒪_v`, where `e` is the absolute ramification
+index). The `c`-scaled formal group law `ChabautyColeman.FormalGroupLaw.scaledFC` is
+`F(cX, cY)/c`; the additivity identity of the formal logarithm descends along an injective
+base-change map `f : O →+* K` to the `c`-scaled integral logarithm
+(`ChabautyColeman.FormalGroupLaw.subst_scaledFC_descent`).
 
 The second part specializes to the valuation ring `𝒪_v` of the completion of a global
 field at a finite place: for `c = π^e` the scaled logarithm has integral coefficients
@@ -49,8 +48,8 @@ section Helpers
 
 variable {O : Type*} [CommRing O] {ι : Type*} {K : Type*} [CommRing K] {f : O →+* K} {c : O}
 
-/-- General-scale version of `ChabautyColeman.FormalGroupLaw.map_eq_rescale`: scaling by an
-arbitrary ring element `c` instead of a natural number `p`. -/
+/-- The scaling relation `f (coeff d H) = f c ^ d.degree * coeff d L` of the coefficients says
+that the base change of `H` along `f` is the rescaling of `L` by `f c`. -/
 theorem map_eq_rescale_of_forall_coeff {H : MvPowerSeries ι O} {L : MvPowerSeries ι K}
     (hH : ∀ d, f (coeff d H) = f c ^ d.degree * coeff d L) :
     MvPowerSeries.map f H = rescale (fun _ ↦ f c) L := by
