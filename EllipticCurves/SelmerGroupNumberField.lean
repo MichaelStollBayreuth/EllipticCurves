@@ -947,11 +947,9 @@ theorem card_range_μ_adicCompletion_of_two_notMem {v : HeightOneSpectrum (𝓞 
     Nat.card (μ (W := 𝕎[v])).range =
       Nat.card (nsmulAddMonoidHom (α := 𝕎[v].Point) 2).ker := by
   have h0 : (Associates.mk v.asIdeal).count
-      (Associates.mk (Ideal.span {(2 : 𝓞 F)})).factors = 0 := by
-    by_contra h
-    have h1 := (v.le_count_iff two_ne_zero 1).mp (Nat.one_le_iff_ne_zero.mpr h)
-    rw [pow_one] at h1
-    exact hv h1
+      (Associates.mk (Ideal.span {(2 : 𝓞 F)})).factors = 0 :=
+    not_ne_iff.mp fun h ↦ hv <| Ideal.dvd_span_singleton.mp <|
+      (Associates.count_ne_zero_iff_dvd (by simp) v.irreducible).mp h
   rw [W.card_range_μ_adicCompletion v, h0, pow_zero, mul_one]
 
 section LocalCount
