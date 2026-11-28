@@ -246,15 +246,10 @@ private lemma mk_sq_ne_mk_C_sub_X {g : K[X]} (hg : g.Monic) (hg2 : 2 ≤ g.natDe
   rw [natDegree_pow, hx] at this
   lia
 
-lemma fCofactor_eq_of_f_eq {xP xQ xR : K} (hf : W.f = (X - C xP) * (X - C xQ) * (X - C xR)) :
-    W.fCofactor xP = (X - C xQ) * (X - C xR) ∧ W.fCofactor xQ = (X - C xP) * (X - C xR) ∧
-      W.fCofactor xR = (X - C xP) * (X - C xQ) := by
-  have key {u v w : K} (h : W.f = (X - C u) * ((X - C v) * (X - C w))) :
-      W.fCofactor u = (X - C v) * (X - C w) := by
-    have h₀ : W.f.eval u = 0 := by rw [h]; simp
-    refine mul_left_cancel₀ (X_sub_C_ne_zero u) ?_
-    rw [← h, W.f_eq_mul_of_eval_eq_zero h₀]
-  exact ⟨key <| by rw [hf]; ring, key <| by rw [hf]; ring, key <| by rw [hf]; ring⟩
+lemma fCofactor_eq_of_f_eq_mul {x : K} {q : K[X]} (h : W.f = (X - C x) * q) :
+    W.fCofactor x = q :=
+  mul_left_cancel₀ (X_sub_C_ne_zero x) <|
+    (W.f_eq_mul_of_eval_eq_zero (by rw [h]; simp)).symm.trans h
 
 /-- `f'` does not vanish at a root of `f`: evaluating the Bézout identity
 `WeierstrassCurve.Affine.aeval_f_mul_add_aeval_derivative_f_mul_eq_discr` there leaves
@@ -521,10 +516,11 @@ private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_eval_f_eq_zero (h₁ : W.f
     W.μX xP * W.μX xQ * W.μX xR = 1 := by
   have hf := f_eq_prod_of_eval_f_eq_zero hP hQ hR hPQR h₁ h₂
   have h₃ : W.f.eval xR = 0 := by rw [hf]; simp
-  obtain ⟨hfcP, hfcQ, hfcR⟩ := W.fCofactor_eq_of_f_eq hf
   rw [μX_of_eval_f_eq_zero h₁, μX_of_eval_f_eq_zero h₂, μX_of_eval_f_eq_zero h₃,
     unit_mul_unit_mul_unit_eq_one_iff]
-  simp only [hfcP, hfcQ, hfcR,
+  simp only [W.fCofactor_eq_of_f_eq_mul (hf.trans (mul_assoc ..)),
+    W.fCofactor_eq_of_f_eq_mul (x := xQ) (q := (X - C xP) * (X - C xR)) (by rw [hf]; ring),
+    W.fCofactor_eq_of_f_eq_mul (x := xR) (q := (X - C xP) * (X - C xQ)) (by rw [hf]; ring),
     show ∀ (a b c : K), C a - X + (X - C b) * (X - C c) =
       (X - C b) * (X - C c) - (X - C a) by intro a b c; ring]
   rw [map_sub, map_sub _ _ (X - C xQ), map_sub _ _ (X - C xR)]
