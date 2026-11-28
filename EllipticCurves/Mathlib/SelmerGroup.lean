@@ -590,33 +590,22 @@ lemma range_sUnitModPowToSelmer :
   exact ⟨by rintro ⟨y, rfl⟩; induction y using QuotientGroup.induction_on with
     | H y => exact ⟨y, rfl⟩, fun ⟨y, hy⟩ ↦ ⟨QuotientGroup.mk y, hy⟩⟩
 
-/-- Transport of the integer-valued valuation along the spectrum correspondence between the
-primes of `R` off `S` and the primes of `𝒪_S`. -/
-lemma SInteger.valuationOfNeZero_heightOneSpectrumEquiv (v : {v : HeightOneSpectrum R // v ∉ S})
-    (u : Kˣ) : (SInteger.heightOneSpectrumEquiv K S v).valuationOfNeZero u =
-      (v : HeightOneSpectrum R).valuationOfNeZero u := by
-  rw [← WithZero.coe_inj,
-    show ((_ : Multiplicative ℤ) : WithZero (Multiplicative ℤ)) = _ from
-      HeightOneSpectrum.valuationOfNeZero_eq _ u, HeightOneSpectrum.valuationOfNeZero_eq,
-    SInteger.valuation_heightOneSpectrumEquiv K S v (u : K)]
-
 /-- The class of `u` lies in the Selmer group `K(S,n)` exactly when
 the principal fractional ideal `(u)` of the `S`-integers is `n`-divisible. -/
-lemma mem_selmerGroup_iff_unitsNDivisible (u : Kˣ) :
-    (QuotientGroup.mk u : Units.ModPow K n) ∈ selmerGroup (R := R) (K := K) (S := S) (n := n) ↔
+lemma mem_selmerGroup_iff_unitsNDivisible {u : Kˣ} :
+    (u : Units.ModPow K n) ∈ selmerGroup (R := R) (K := K) (S := S) (n := n) ↔
       u ∈ unitsNDivisible (S.integer K) K n := by
-  rw [mem_unitsNDivisible, ← (SInteger.heightOneSpectrumEquiv K S).forall_congr_right,
-    Subtype.forall]
-  exact forall₂_congr fun v hv ↦ by
-    rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff,
-      ← SInteger.valuationOfNeZero_heightOneSpectrumEquiv K S ⟨v, hv⟩,
-      toAdd_valuationOfNeZero, Int.dvd_neg]
+  rw [mk_mem_selmerGroup_iff, mem_unitsNDivisible,
+    ← (SInteger.heightOneSpectrumEquiv K S).forall_congr_right, Subtype.forall]
+  refine forall₂_congr fun v hv ↦ ?_
+  rw [toAdd_valuationOfNeZero_eq_log, ← SInteger.valuation_heightOneSpectrumEquiv K S ⟨v, hv⟩,
+    valuation_eq_exp_neg_count _ u.ne_zero, WithZero.log_exp, Int.dvd_neg]
 
 /-- The surjection from the `n`-divisible units onto the Selmer group. -/
 noncomputable def selmerGroupFromUnits :
     unitsNDivisible (S.integer K) K n →* selmerGroup (R := R) (K := K) (S := S) (n := n) :=
   (QuotientGroup.mk' (powMonoidHom n : Kˣ →* Kˣ).range).restrict
-    fun u hu ↦ (mem_selmerGroup_iff_unitsNDivisible K S n u).mpr hu
+    fun _ hu ↦ (mem_selmerGroup_iff_unitsNDivisible K S n).mpr hu
 
 @[simp] lemma coe_selmerGroupFromUnits (u : unitsNDivisible (S.integer K) K n) :
     (selmerGroupFromUnits K S n u : Units.ModPow K n) = QuotientGroup.mk (u : Kˣ) := rfl
@@ -626,7 +615,7 @@ lemma selmerGroupFromUnits_surjective :
   intro ⟨c, hc⟩
   induction c using QuotientGroup.induction_on with
   | H u =>
-    exact ⟨⟨u, (mem_selmerGroup_iff_unitsNDivisible K S n u).mp hc⟩, rfl⟩
+    exact ⟨⟨u, (mem_selmerGroup_iff_unitsNDivisible K S n).mp hc⟩, rfl⟩
 
 /-- The kernel of `IsDedekindDomain.selmerGroupFromUnits` is contained in that of the `n`-th-root
 class map: an `n`-th power has principal `n`-th root. -/
