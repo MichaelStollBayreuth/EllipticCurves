@@ -54,7 +54,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 local notation:max "res " x:max => IsLocalRing.residue (v.adicCompletionIntegers K) x
 
 /-- The reduction `Ẽ` of the integral model `W₀` modulo the maximal ideal, a Weierstrass curve over
-the residue field `k_v`; under good reduction (`[W₀.IsElliptic]`, assumed for all results below
+the residue field `k_v`; under good reduction (`[W₀.IsElliptic]`, the hypothesis of the results
 about `WeierstrassCurve.Affine.adicRed`) it is again elliptic. -/
 noncomputable abbrev adicRedCurve (W₀ : WeierstrassCurve (v.adicCompletionIntegers K)) :
     Affine (ResidueField (v.adicCompletionIntegers K)) :=

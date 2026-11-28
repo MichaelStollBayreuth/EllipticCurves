@@ -230,7 +230,8 @@ theorem two_le_order_invSubst_sub_X (i : σ) : 2 ≤ (invSubst a i - X i).order 
   exact (le_min (le_order_invSubst_sub_iterInv ha 2 i)
     (two_le_order_iterInv_sub_X ha 2 i)).trans min_order_le_add
 
-/-- **Two-sided**: `invSubst a` is also a left inverse of `a` (`invSubst a ∘ a = X`). -/
+/-- **Two-sided**: `invSubst a` is a left inverse of `a` (`invSubst a ∘ a = X`) as well as a right
+inverse (`MvPowerSeries.subst_invSubst`). -/
 theorem subst_a_invSubst (i : σ) : subst a (invSubst a i) = X i := by
   have h1 : invSubst (invSubst a) = a :=
     leftInv_eq_rightInv (hasSubst_invSubst (two_le_order_invSubst_sub_X ha))

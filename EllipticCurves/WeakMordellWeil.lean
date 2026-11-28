@@ -582,7 +582,8 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF]
 
 include h hx hu hW
 
-/-- Non-integral case: `x` has a pole at the prime of `R` below `w`.
+/-- The non-integral case of `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: `x` has a
+pole at the prime of `R` below `w`.
 
 The coefficients `a₂`, `a₄`, `a₆` and the root `θ` are `w`-integral, so `1 < w x` makes the
 leading term of the cubic dominate: `w (f x) = w x ^ 3`, hence `w y ^ 2 = w x ^ 3`. Also
@@ -603,7 +604,8 @@ lemma even_valuationOfNeZero_sub_root_of_one_lt
   simpa using w.dvd_toAdd_valuationOfNeZero hkey
 
 include hderiv in
-/-- Integral case: `x` is integral at the prime of `R` below `w`.
+/-- The integral case of `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: `x` is integral
+at the prime of `R` below `w`.
 
 Over `L` the Weierstrass equation factors as `y ^ 2 = (x - θ) * c` with cofactor
 `c = x ^ 2 + θ x + θ ^ 2 + a₂ (x + θ) + a₄`. If `x - θ` is a `w`-unit there is nothing to do.
@@ -725,8 +727,8 @@ lemma mem_selmerGroupA_unit_iff (a : W.Aˣ) :
 variable (hS : ∀ v ∉ S, W.IsIntegralAt (v.valuation K)) (hSd : ∀ v ∉ S, v.valuation K W.f.discr = 1)
 
 include hS hSd in
-/-- Generic case of the arithmetic input: `f x ≠ 0`, so the `p`-component of `μX x` is the class
-of `x - θ`. -/
+/-- The generic case `f x ≠ 0` of `WeierstrassCurve.Affine.μX_component_mem_selmerGroupFactor`: the
+`p`-component of `μX x` is the class of `x - θ`. -/
 lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
     (hx : W.f.eval x ≠ 0) (p : W.f.Factors) :
     (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (AdjoinRoot.projFactor W.squarefree_f p)).unit :
@@ -739,7 +741,7 @@ lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
   exact W.projFactor_mk_C_sub_X x p
 
 include hS hSd in
-/-- `2`-torsion case of the arithmetic input: `f x = 0`.
+/-- The `2`-torsion case `f x = 0` of `WeierstrassCurve.Affine.μX_component_mem_selmerGroupFactor`.
 
 By `WeierstrassCurve.Affine.projFactor_mk_C_sub_X_add_fCofactor` the `p`-component of `μX x` is
 `x - θ + fCofactor x`, which by `WeierstrassCurve.Affine.valuation_projFactor_torsion_eq_one` is a
