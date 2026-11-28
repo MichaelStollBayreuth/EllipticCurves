@@ -441,20 +441,12 @@ instance instIsTorsionFreeRingOfIntegersFactor (p : W.f.Factors) :
     exact (ι p).injective.comp (IsFractionRing.injective R K)
   exact fun a b hab ↦ hinj (congrArg Subtype.val hab)
 
-/-- The `w`-adic valuation of an element of `K` is the `v`-adic valuation of the prime `v`
-below `w`, raised to the ramification index. -/
-lemma valuation_algebraMap_eq [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors)
-    (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)) (z : K) :
-    (w.under R).valuation K z ^ w.asIdeal.ramificationIdx R =
-      w.valuation (𝕃 p) (ι p z) :=
-  HeightOneSpectrum.valuation_liesOver _ _ _ z
-
 /-- If `z` is integral at the prime below `w`, then it is integral at `w`. -/
 lemma valuation_algebraMap_le_one [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors)
     (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)) {z : K}
     (hz : (w.under R).valuation K z ≤ 1) :
     w.valuation (𝕃 p) (ι p z) ≤ 1 := by
-  rw [← W.valuation_algebraMap_eq R p w z]
+  rw [← (w.under R).valuation_liesOver _ w z]
   simpa using pow_le_pow_left' hz _
 
 /-- A prime `w` of the ring of integers of a field factor that does not lie above `S` lies
@@ -512,7 +504,7 @@ lemma valuation_root_le_one : w.valuation (𝕃 p) (θ p) ≤ 1 :=
 at `w`. -/
 lemma valuation_algebraMap_eq_one {z : K} (hz : (w.under R).valuation K z = 1) :
     w.valuation (𝕃 p) (ι p z) = 1 := by
-  rw [← W.valuation_algebraMap_eq R p w z, hz, one_pow]
+  rw [← (w.under R).valuation_liesOver _ w z, hz, one_pow]
 
 include hW in
 /-- If the coefficients of the cubic are integral at the prime below `w`, then `f' θ` is
