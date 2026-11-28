@@ -188,8 +188,8 @@ counts `#E(𝔽₃) = 7` and `#E(𝔽₅) = 8` are coprime). The torsion facts `
 `decide`s using the `Fintype` instance on point groups from
 [`Mathlib/EllipticCurvePoint.lean`](EllipticCurves/Mathlib/EllipticCurvePoint.lean), which
 enumerates `ZMod p × ZMod p` and decides the curve equation pointwise. By the Mordell-Weil
-theorem, `E(ℚ)` is therefore free abelian of positive rank; the 2-descent rank bound `≤ 1` (in
-progress, see above) will pin down `E(ℚ) ≅ ℤ`.
+theorem, `E(ℚ)` is therefore free abelian of positive rank; the 2-descent rank bound `≤ 1` of
+[`RankExample.lean`](EllipticCurves/RankExample.lean) then gives `E(ℚ) ≅ ℤ` (see above).
 
 ## Supporting theory intended for Mathlib
 
