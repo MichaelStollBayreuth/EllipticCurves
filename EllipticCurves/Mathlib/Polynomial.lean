@@ -643,11 +643,10 @@ variable {K : Type*} [Field K] {f : K[X]}
 
 instance instFactIrreducible (p : f.Factors) : Fact (Irreducible (p : K[X])) := ⟨p.irreducible⟩
 
-instance instFiniteDimensional (p : f.Factors) : FiniteDimensional K (AdjoinRoot (p : K[X])) :=
-  (powerBasis p.irreducible.ne_zero).finite
+instance instFiniteDimensional [Fact (Irreducible f)] : FiniteDimensional K (AdjoinRoot f) :=
+  (powerBasis (Fact.out : Irreducible f).ne_zero).finite
 
-instance instNumberField [NumberField K] (p : f.Factors) :
-    NumberField (AdjoinRoot (p : K[X])) :=
+instance instNumberField [NumberField K] [Fact (Irreducible f)] : NumberField (AdjoinRoot f) :=
   .of_module_finite K _
 
 /-- The dimension of `K[X]/(f)` over `K` is the degree of `f`. -/
