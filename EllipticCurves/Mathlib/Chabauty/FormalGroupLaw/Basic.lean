@@ -143,6 +143,7 @@ variable (O : Type*) [CommRing O] (ι : Type*)
 /-- An `ι`-dimensional commutative formal group law over `O`: a family of power series
 `F i` in two blocks of `ι` variables (the blocks being the two summands of `ι ⊕ ι`),
 with `F(X,0) = X`, `F(0,Y) = Y`, `F(X,Y) = F(Y,X)` and `F(F(X,Y),Z) = F(X,F(Y,Z))`. -/
+@[ext]
 structure FormalGroupLaw where
   /-- The underlying family of power series in the variables `X = inl`, `Y = inr`. -/
   F : ι → MvPowerSeries (ι ⊕ ι) O
@@ -260,6 +261,17 @@ noncomputable def map (f : O →+* O') (Φ : FormalGroupLaw O ι) : FormalGroupL
 @[simp]
 theorem F_map (f : O →+* O') (i : ι) :
     (Φ.map f).F i = MvPowerSeries.map f (Φ.F i) := rfl
+
+@[simp]
+theorem map_id : Φ.map (RingHom.id O) = Φ := by
+  ext i : 2
+  simp
+
+@[simp]
+theorem map_map {O'' : Type*} [CommRing O''] (f : O →+* O') (g : O' →+* O'') :
+    (Φ.map f).map g = Φ.map (g.comp f) := by
+  ext i : 2
+  simp
 
 /-- The differential matrix commutes with base change. -/
 theorem diffMatrix_map (f : O →+* O') :
