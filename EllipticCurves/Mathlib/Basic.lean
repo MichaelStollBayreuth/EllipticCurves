@@ -417,16 +417,13 @@ lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective (v : Heigh
   refine ⟨Units.mk0 x fun h ↦ ?_, by rwa [valuationOfNeZero_eq_iff]⟩
   simp [h] at hx
 
-/-- If the valuation of a unit `u` is the `n`-th power of the valuation of a unit `z`, then the
-`v`-adic order of `u` is divisible by `n`. -/
+/-- If the valuation of a unit `u` is the `n`-th power of the valuation of an element `z`, then
+the `v`-adic order of `u` is divisible by `n`. -/
 lemma IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero (v : HeightOneSpectrum R)
-    {n : ℕ} {u z : Kˣ} (h : v.valuation K (u : K) = v.valuation K (z : K) ^ n) :
+    {n : ℕ} {u : Kˣ} {z : K} (h : v.valuation K (u : K) = v.valuation K z ^ n) :
     (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
-  have hu : v.valuationOfNeZero u = v.valuationOfNeZero z ^ n := by
-    rw [valuationOfNeZero_eq_iff]
-    push_cast
-    rw [valuationOfNeZero_eq, h]
-  exact ⟨Multiplicative.toAdd (v.valuationOfNeZero z), by rw [hu]; simp [toAdd_pow]⟩
+  rw [toAdd_valuationOfNeZero_eq_log, h, WithZero.log_pow, nsmul_eq_mul]
+  exact dvd_mul_right _ _
 
 /-- The image of the class of a unit `u` under the `v`-adic valuation mod `n` is the class in
 `ZMod n` of the `v`-adic order of `u`. This is the computation rule that

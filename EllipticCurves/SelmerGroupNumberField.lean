@@ -788,7 +788,7 @@ private lemma mem_selmerGroupFactor_empty_of_eval_f_eq_zero (hW : W.IsIntegralAt
       (W.isIntegralAt_adicCompletion v hW _) hx
       (𝕎[v].valuation_deriv_eval_eq_one hx
         (W.isIntegralAt_adicCompletion v hW _) hdisc)
-  simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (z := 1) (by simp [hval])
+  simp [toAdd_valuationOfNeZero_eq_log, hval]
 
 -- The generic case at `v(disc f) = exp (-1)`: split into the critical factor (norm parity)
 -- and the others (generic argument with `f' θ` a unit).
@@ -993,12 +993,8 @@ private lemma scalarClass_mem_selmerGroupA (c : 𝒪_[v]ˣ) :
     W.scalarClass v c ∈ 𝕎[v].selmerGroupA 𝒪_[v] ∅ := by
   rw [scalarClass, mem_selmerGroupA_unit_iff]
   intro q w _
-  have hdvd := w.dvd_toAdd_valuationOfNeZero (n := 2) (z := 1)
-    (u := Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
-      (Units.map (algebraMap F_[v] 𝕎[v].A).toMonoidHom
-        (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)))
-    (by rw [W.valuation_projFactor_scalar v q w c]; simp)
-  simpa using hdvd
+  rw [toAdd_valuationOfNeZero_eq_log, W.valuation_projFactor_scalar v q w c]
+  simp
 
 -- The cardinality of `A(∅, 2)` is the product of the factor contributions.
 private lemma card_selmerGroupA_eq_prod :

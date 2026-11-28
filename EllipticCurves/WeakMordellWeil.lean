@@ -614,9 +614,9 @@ lemma even_valuationOfNeZero_sub_root_of_le_one
     linear_combination -W.root_cubic_eq_zero p - heq
   rcases Valuation.map_sub_eq_one_or_eq_map_sq _ (W.valuation_algebraMap_le_one R p w hW.a₂)
     (W.valuation_root_le_one R p hW) hx' hderiv hfac with h1 | h1
-  · simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (z := 1)
-      (by rw [Units.val_one, map_one, one_pow, hu, h1])
-  · simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (z := Units.mk0 _ hy0)
+  · rw [HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, hu, h1]
+    simp
+  · simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (z := (Units.mk0 _ hy0 : 𝕃 p))
       (by simpa [hu] using h1)
 
 include hderiv in
@@ -755,7 +755,7 @@ lemma mem_selmerGroupFactor_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0)
     rw [hudef, IsUnit.unit_spec, W.projFactor_mk_C_sub_X_add_fCofactor x p]
     exact W.valuation_projFactor_torsion_eq_one R p (hS _ hv) hx
       (W.valuation_deriv_eval_eq_one hx (hS _ hv) hd1)
-  simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (z := 1) (by simp [hval])
+  simp [HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, hval]
 
 section
 
