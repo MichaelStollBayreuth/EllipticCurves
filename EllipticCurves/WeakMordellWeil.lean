@@ -681,15 +681,13 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF]
 
 /-- The image of the generic `x - T` representative in the field factor `K[X]/(p)` is `x - θ`. -/
 lemma projFactor_mk_C_sub_X (x : K) (p : W.f.Factors) :
-    AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p (AdjoinRoot.mk W.f (C x - X)) =
-      ι p x - θ p := by
+    AdjoinRoot.projFactor W.squarefree_f p (AdjoinRoot.mk W.f (C x - X)) = ι p x - θ p := by
   rw [AdjoinRoot.projFactor_mk, map_sub, AdjoinRoot.mk_X, AdjoinRoot.mk_C,
     AdjoinRoot.algebraMap_eq]
 
 /-- The image of the `2`-torsion `x - T` representative in the field factor `K[X]/(p)`. -/
 lemma projFactor_mk_C_sub_X_add_fCofactor (x : K) (p : W.f.Factors) :
-    AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p
-        (AdjoinRoot.mk W.f (C x - X + W.fCofactor x)) =
+    AdjoinRoot.projFactor W.squarefree_f p (AdjoinRoot.mk W.f (C x - X + W.fCofactor x)) =
       ι p x - θ p + AdjoinRoot.mk (p : K[X]) (W.fCofactor x) := by
   rw [AdjoinRoot.projFactor_mk, map_add, map_sub, AdjoinRoot.mk_X, AdjoinRoot.mk_C,
     AdjoinRoot.algebraMap_eq]
@@ -710,12 +708,11 @@ that `im μ ≤ A(S,2)` for `S` the bad primes. -/
 noncomputable def selmerGroupA : Subgroup W.M :=
   selmerGroupOfEquiv (fun p : W.f.Factors ↦ 𝕃 p) (W.ringOfIntegersFactor R)
     (fun p ↦ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S) 2
-    (AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2)
+    (AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2)
 
 lemma mem_selmerGroupA_iff (m : W.M) :
     m ∈ W.selmerGroupA R S ↔ ∀ p : W.f.Factors,
-      AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2 m p ∈
-        W.selmerGroupFactor R S p :=
+      AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 m p ∈ W.selmerGroupFactor R S p :=
   mem_selmerGroupOfEquiv_iff ..
 
 /-!
@@ -754,7 +751,7 @@ lemma mem_selmerGroupA_unit_iff (a : W.Aˣ) :
       ∀ (p : W.f.Factors) (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)),
         w ∉ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S →
           (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero
-            (Units.map (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p).toMonoidHom a)) := by
+            (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom a)) := by
   rw [mem_selmerGroupA_iff]
   refine forall_congr' fun p ↦ ?_
   rw [AdjoinRoot.modPowEquivPiFactors_mk, mem_selmerGroupFactor_unit_iff]
@@ -766,8 +763,7 @@ include hS hSd in
 of `x - θ`. -/
 lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
     (hx : W.f.eval x ≠ 0) (p : W.f.Factors) :
-    (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map
-      (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p)).unit :
+    (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (AdjoinRoot.projFactor W.squarefree_f p)).unit :
         Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
   rw [W.mem_selmerGroupFactor_unit_iff R S p]
   intro w hw
@@ -785,13 +781,13 @@ unit at every prime `w` not lying above `S`. Its valuation is therefore `0`, in 
 lemma mem_selmerGroupFactor_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0)
     (p : W.f.Factors) :
     (((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-      (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p)).unit :
+      (AdjoinRoot.projFactor W.squarefree_f p)).unit :
         Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
   rw [W.mem_selmerGroupFactor_unit_iff R S p]
   intro w hw
   have hv := W.under_notMem_of_notMem_primesAbove R p hw
   set u := ((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-    (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p)).unit with hudef
+    (AdjoinRoot.projFactor W.squarefree_f p)).unit with hudef
   have hd1 : WithZero.exp (-1 : ℤ) ≤ (w.under R).valuation K W.f.discr := by
     rw [hSd _ hv]
     exact (WithZero.exp_le_exp.mpr (by lia)).trans_eq WithZero.exp_zero
@@ -809,8 +805,7 @@ include hS hSd in
 /-- The heart of Step 6: for a point `(x, y)` of `W` and a field factor `K[X]/(p)` of `W.A`,
 the square class of the image of the `x - T` map lies in the `2`-Selmer group of that factor. -/
 lemma μX_component_mem_selmerGroupFactor {x y : K} (h : W.Equation x y) (p : W.f.Factors) :
-    AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2 (W.μX x) p ∈
-      W.selmerGroupFactor R S p := by
+    AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 (W.μX x) p ∈ W.selmerGroupFactor R S p := by
   rcases eq_or_ne (W.f.eval x) 0 with hx | hx
   · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
     exact W.mem_selmerGroupFactor_of_eval_f_eq_zero R S hS hSd hx p

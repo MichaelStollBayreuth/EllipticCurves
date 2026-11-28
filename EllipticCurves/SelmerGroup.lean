@@ -384,8 +384,7 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF] (R : Type*) [CommRing R] [IsDedekindDo
 lemma neg_one_mem_selmerGroupA : (QuotientGroup.mk (-1 : W.Aˣ) : W.M) ∈ W.selmerGroupA R S := by
   rw [mem_selmerGroupA_unit_iff]
   intro p w hw
-  set u := Units.map (AdjoinRoot.projFactor W.f_ne_zero W.squarefree_f p).toMonoidHom
-    (-1 : W.Aˣ) with hu
+  set u := Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom (-1 : W.Aˣ) with hu
   have hsq : u ^ 2 = 1 := by rw [hu, ← map_pow]; simp
   have h1 : w.valuationOfNeZero u = 1 := by
     have h := congrArg w.valuationOfNeZero hsq
@@ -405,10 +404,10 @@ theorem card_selmerGroupA_le_prod [Fintype W.f.Factors] (hS : S.Finite) :
     W.finite_selmerGroupFactor R S hS p
   rw [← Nat.card_pi]
   refine Nat.card_le_card_of_injective
-    (fun m p ↦ ⟨AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2 m.val p,
+    (fun m p ↦ ⟨AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 m.val p,
       (W.mem_selmerGroupA_iff R S m.val).mp m.prop p⟩) fun m m' h ↦ ?_
   refine Subtype.ext
-    ((AdjoinRoot.modPowEquivPiFactors W.f_ne_zero W.squarefree_f 2).injective (funext fun p ↦ ?_))
+    ((AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2).injective (funext fun p ↦ ?_))
   exact congr(Subtype.val ($h p))
 
 end SelmerGroupA
@@ -592,8 +591,7 @@ theorem card_range_μ_of_isAlgClosed [IsAlgClosed L] :
     Units.ModPow.subsingleton_of_isAlgClosed_of_isIntegral L _ two_ne_zero
   -- hence the ambient group of square classes, and with it the image of `μ`, is trivial
   have hsub : Subsingleton (Units.ModPow (W⁄L).toAffine.A 2) :=
-    (AdjoinRoot.modPowEquivPiFactors (W⁄L).toAffine.f_ne_zero
-      (W⁄L).toAffine.squarefree_f 2).toEquiv.subsingleton
+    (AdjoinRoot.modPowEquivPiFactors (W⁄L).toAffine.squarefree_f 2).toEquiv.subsingleton
   exact Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, ⟨1⟩⟩
 
 variable [DecidableEq K]
@@ -698,7 +696,7 @@ carry it out over `ℝ` directly and transport it to a real completion by the is
 
 section RealPlace
 
-/- The square-class sign layer lives in `EllipticCurves.Mathlib.RealEtale`: for a nonzero squarefree
+/- The square-class sign layer lives in `EllipticCurves.Mathlib.RealEtale`: for a squarefree
 real polynomial `f`, the square class of a unit of `ℝ[X]/(f)` is trivial exactly when its value
 at every real root of `f` is nonnegative (`Polynomial.mk_eq_one_iff_forall_eval_nonneg`, from the
 sign decomposition `Polynomial.modPowEtaleEquiv`). The descent map below is one consumer. -/
@@ -746,13 +744,12 @@ private lemma exists_min_root (hpos : 0 < Nat.card 𝓡) :
 
 variable [W'.IsElliptic] [W'.IsCharNeTwoNF]
 
-instance : Finite W'.M :=
-  Finite.of_equiv _ (modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f).symm.toEquiv
+instance : Finite W'.M := Finite.of_equiv _ (modPowEtaleEquiv W'.squarefree_f).symm.toEquiv
 
 -- A real cubic has one or three real roots (`#roots + 2·#(quadratic factors) = 3`).
 private lemma card_roots_eq_one_or_three :
     Nat.card 𝓡 = 1 ∨ Nat.card 𝓡 = 3 := by
-  have h := Polynomial.card_realRoots_add_card_deg2 W'.f_ne_zero W'.squarefree_f
+  have h := Polynomial.card_realRoots_add_card_deg2 W'.squarefree_f
   rw [W'.natDegree_f, ← Nat.card_eq_fintype_card] at h
   lia
 
@@ -760,12 +757,11 @@ private lemma card_roots_eq_one_or_three :
 private lemma unit_class_ne_one_of_evalRoot_neg {a : W'.A} (ha : IsUnit a) {e : ℝ}
     (he : W'.f.eval e = 0) (hlt : (etaleEvalHom W'.f a).1 ⟨e, he⟩ < 0) :
     (QuotientGroup.mk ha.unit : W'.M) ≠ 1 := fun hone ↦
-  absurd ((mk_eq_one_iff_forall_eval_nonneg W'.f_ne_zero W'.squarefree_f ha).mp hone ⟨e, he⟩)
-    (not_le.mpr hlt)
+  absurd ((mk_eq_one_iff_forall_eval_nonneg W'.squarefree_f ha).mp hone ⟨e, he⟩) (not_le.mpr hlt)
 
 -- Norm kernel: the product of the sign entries of any element of the descent image is trivial.
 private lemma prod_modPowEtaleEquiv_μ_eq_one {t : W'.M} (ht : t ∈ (μ (W := W')).range) :
-    (∏ e, modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f t e) = 1 := by
+    (∏ e, modPowEtaleEquiv W'.squarefree_f t e) = 1 := by
   rw [Polynomial.prod_modPowEtaleEquiv]
   exact (congrArg (Units.ModPow.realEquivOfEven two_ne_zero even_two)
     (MonoidHom.mem_ker.mp (range_μ_le_ker_normM ht))).trans (map_one _)
@@ -776,8 +772,8 @@ private lemma prod_modPowEtaleEquiv_μ_eq_one {t : W'.M} (ht : t ∈ (μ (W := W
 -- trivial product over an odd number of roots.
 private lemma modPowEtaleEquiv_μ₀_smallest_eq_one {e₀ : 𝓡} (hmin : ∀ e : 𝓡, (e₀ : ℝ) ≤ e)
     (hodd : Odd (Nat.card 𝓡)) (P : W'.Point) :
-    modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f (W'.μ₀ P) e₀ = 1 := by
-  set Φ := modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f with hΦ
+    modPowEtaleEquiv W'.squarefree_f (W'.μ₀ P) e₀ = 1 := by
+  set Φ := modPowEtaleEquiv W'.squarefree_f with hΦ
   rcases P with _ | ⟨x, y, h⟩
   · exact congr($(map_one Φ) e₀)
   have hprod : (∏ e, Φ (W'.μ₀ (.some x y h)) e) = 1 :=
@@ -801,8 +797,8 @@ private lemma modPowEtaleEquiv_μ₀_smallest_eq_one {e₀ : 𝓡} (hmin : ∀ e
 -- trivial at the smallest root — the intersection of the two kernels.
 private lemma mem_kernels_of_mem_range {e₀ : 𝓡} (hmin : ∀ e : 𝓡, (e₀ : ℝ) ≤ e)
     (hodd : Odd (Nat.card 𝓡)) {t : W'.M} (ht : t ∈ (μ (W := W')).range) :
-    (∏ e, modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f t e) = 1 ∧
-      modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f t e₀ = 1 := by
+    (∏ e, modPowEtaleEquiv W'.squarefree_f t e) = 1 ∧
+      modPowEtaleEquiv W'.squarefree_f t e₀ = 1 := by
   refine ⟨W'.prod_modPowEtaleEquiv_μ_eq_one ht, ?_⟩
   obtain ⟨g, rfl⟩ := MonoidHom.mem_range.mp ht
   exact W'.modPowEtaleEquiv_μ₀_smallest_eq_one hmin hodd g.toAdd
@@ -812,7 +808,7 @@ private lemma card_range_μ_le_card_patterns {e₀ : 𝓡} (hmin : ∀ e : 𝓡,
     (hodd : Odd (Nat.card 𝓡)) :
     Nat.card (μ (W := W')).range ≤
       Nat.card {s : 𝓡 → Multiplicative (ZMod 2) // (∏ e, s e) = 1 ∧ s e₀ = 1} := by
-  set Φ := modPowEtaleEquiv W'.f_ne_zero W'.squarefree_f
+  set Φ := modPowEtaleEquiv W'.squarefree_f
   set S : Subgroup (𝓡 → Multiplicative (ZMod 2)) :=
     (μ (W := W')).range.map (Φ : W'.M →* _) with hS
   set T : Set (𝓡 → Multiplicative (ZMod 2)) :=

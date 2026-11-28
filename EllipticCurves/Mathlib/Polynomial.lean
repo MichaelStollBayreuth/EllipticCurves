@@ -25,8 +25,8 @@ descent maps of elliptic curves, that look like candidates for Mathlib.
   the square of the evaluation, `((X - C x) * g).discr = g.discr * g.eval x ^ 2`.
 * `AdjoinRoot.discr_powerBasis_eq_discr`: the discriminant of the power basis of `K[X]/(f)` is
   `f.discr`.
-* `AdjoinRoot.equivPiFactors`: for nonzero squarefree `f`, `K[X]/(f)` is the product of the
-  fields `K[X]/(p)` over the monic irreducible factors `p` of `f`, and the induced
+* `AdjoinRoot.equivPiFactors`: for squarefree `f`, `K[X]/(f)` is the product of the fields
+  `K[X]/(p)` over the monic irreducible factors `p` of `f`, and the induced
   `AdjoinRoot.modPowEquivPiFactors` on `n`-th power classes of units.
 * `Algebra.norm_prod`, `Algebra.norm_pi`: norms on (dependent) products decompose as products;
   together with `AdjoinRoot.norm_eq_prod_norm_projFactor`, the norm on `K[X]/(f)` as the product
@@ -479,7 +479,7 @@ section EtaleDecomposition
 /-!
 ### Decomposition of `K[X]/(f)` into a product of fields
 
-For a nonzero squarefree `f` over a field `K`, the étale algebra `AdjoinRoot f` is the product
+For a squarefree `f` over a field `K`, the étale algebra `AdjoinRoot f` is the product
 of the fields `AdjoinRoot p`, where `p` runs over the distinct irreducible factors of `f`.
 This is what lets one talk about the primes, and hence the Selmer group, of `AdjoinRoot f`:
 they are those of the factors.
@@ -577,9 +577,10 @@ lemma isCoprime_span {p q : f.Factors} (hne : p ≠ q) :
     IsCoprime (Ideal.span {(p : K[X])}) (Ideal.span {(q : K[X])}) :=
   (Ideal.isCoprime_span_singleton_iff _ _).mpr (isCoprime hne)
 
-lemma associated_prod [Fintype f.Factors] (hf : f ≠ 0) (hsq : Squarefree f) :
+lemma associated_prod [Fintype f.Factors] (hsq : Squarefree f) :
     Associated (∏ p : f.Factors, (p : K[X])) f := by
   classical
+  have hf := hsq.ne_zero
   -- identify `f.Factors` with the subtype of the `Finset` of normalized factors
   have hprod : ∏ p : f.Factors, (p : K[X]) =
       ∏ p : {p : K[X] // p ∈ (normalizedFactors f).toFinset}, (p : K[X]) :=
@@ -602,11 +603,11 @@ lemma sum_natDegree_le [Fintype f.Factors] (hf : f ≠ 0) :
   exact natDegree_le_of_dvd
     (Fintype.prod_dvd_of_coprime (fun p q hpq ↦ isCoprime hpq) fun p ↦ p.dvd) hf
 
-lemma span_eq_iInf_span (hf : f ≠ 0) (hsq : Squarefree f) :
+lemma span_eq_iInf_span (hsq : Squarefree f) :
     Ideal.span {f} = ⨅ p : f.Factors, Ideal.span {(p : K[X])} := by
-  have : Fintype f.Factors := @Fintype.ofFinite _ (finite hf)
+  have : Fintype f.Factors := @Fintype.ofFinite _ (finite hsq.ne_zero)
   rw [Ideal.iInf_span_singleton fun _ _ hpq ↦ isCoprime hpq]
-  exact (Ideal.span_singleton_eq_span_singleton.mpr (associated_prod hf hsq)).symm
+  exact (Ideal.span_singleton_eq_span_singleton.mpr (associated_prod hsq)).symm
 
 /-- An irreducible factor of the image of `f` under a field embedding divides the image of
 one of the irreducible factors of `f`. -/
@@ -670,63 +671,59 @@ lemma isSeparable_of_separable (hf : f.Separable) (p : f.Factors) :
   rw [htop] at h
   exact (isSeparable_top (F := K) (E := AdjoinRoot (p : K[X]))).mp h
 
-/-- **Chinese Remainder Theorem** for `AdjoinRoot`: for `f` nonzero and squarefree,
-`K[X]/(f)` is the product of the fields `K[X]/(p)` over the monic irreducible factors `p`
-of `f`. -/
-noncomputable def equivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) :
+/-- **Chinese Remainder Theorem** for `AdjoinRoot`: for `f` squarefree, `K[X]/(f)` is the product
+of the fields `K[X]/(p)` over the monic irreducible factors `p` of `f`. -/
+noncomputable def equivPiFactors (hsq : Squarefree f) :
     AdjoinRoot f ≃ₐ[K] ((p : f.Factors) → AdjoinRoot (p : K[X])) :=
-  have : Finite f.Factors := Factors.finite hf
+  have : Finite f.Factors := Factors.finite hsq.ne_zero
   AlgEquiv.ofCommutes
-    ((Ideal.quotEquivOfEq (Factors.span_eq_iInf_span hf hsq)).trans <|
+    ((Ideal.quotEquivOfEq (Factors.span_eq_iInf_span hsq)).trans <|
       Ideal.quotientInfRingEquivPiQuotient _ fun _ _ hpq ↦ Factors.isCoprime_span hpq)
     fun _ ↦ rfl
 
 @[simp]
-lemma equivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
-    equivPiFactors hf hsq (mk f q) p = mk (p : K[X]) q :=
+lemma equivPiFactors_mk (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
+    equivPiFactors hsq (mk f q) p = mk (p : K[X]) q :=
   rfl
 
 /-- The projection of `K[X]/(f)` onto the field factor `K[X]/(p)`. -/
-noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors) :
+noncomputable def projFactor (hsq : Squarefree f) (p : f.Factors) :
     AdjoinRoot f →+* AdjoinRoot (p : K[X]) :=
-  (Pi.evalRingHom _ p).comp (equivPiFactors hf hsq).toRingEquiv.toRingHom
+  (Pi.evalRingHom _ p).comp (equivPiFactors hsq).toRingEquiv.toRingHom
 
 @[simp]
-lemma projFactor_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
-    projFactor hf hsq p (mk f q) = mk (p : K[X]) q :=
+lemma projFactor_mk (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
+    projFactor hsq p (mk f q) = mk (p : K[X]) q :=
   rfl
 
 /-- The `n`-th power classes of units of `K[X]/(f)` are the product of those of its
 field factors. -/
-noncomputable def modPowEquivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ) :
+noncomputable def modPowEquivPiFactors (hsq : Squarefree f) (n : ℕ) :
     Units.ModPow (AdjoinRoot f) n ≃*
       ((p : f.Factors) → Units.ModPow (AdjoinRoot (p : K[X])) n) :=
-  (Units.ModPow.congr (equivPiFactors hf hsq).toMulEquiv n).trans <|
+  (Units.ModPow.congr (equivPiFactors hsq).toMulEquiv n).trans <|
     Units.ModPow.piEquiv (fun p : f.Factors ↦ AdjoinRoot (p : K[X])) n
 
 /-- On the class of a unit, `AdjoinRoot.modPowEquivPiFactors` is componentwise projection to the
 factors. -/
 @[simp]
-lemma modPowEquivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ)
-    (u : (AdjoinRoot f)ˣ) (p : f.Factors) :
-    modPowEquivPiFactors hf hsq n (QuotientGroup.mk u) p =
-      QuotientGroup.mk (Units.map (projFactor hf hsq p).toMonoidHom u) :=
+lemma modPowEquivPiFactors_mk (hsq : Squarefree f) (n : ℕ) (u : (AdjoinRoot f)ˣ) (p : f.Factors) :
+    modPowEquivPiFactors hsq n (QuotientGroup.mk u) p =
+      QuotientGroup.mk (Units.map (projFactor hsq p).toMonoidHom u) :=
   rfl
 
 /-- `AdjoinRoot.modPowEquivPiFactors_mk` for the class of `ha.unit`, where `ha : IsUnit a`. -/
-lemma modPowEquivPiFactors_unit (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ) {a : AdjoinRoot f}
-    (ha : IsUnit a) (p : f.Factors) :
-    modPowEquivPiFactors hf hsq n (ha.unit : Units.ModPow (AdjoinRoot f) n) p =
-      ((ha.map (projFactor hf hsq p)).unit :
-        Units.ModPow (AdjoinRoot (p : K[X])) n) :=
+lemma modPowEquivPiFactors_unit (hsq : Squarefree f) (n : ℕ) {a : AdjoinRoot f} (ha : IsUnit a)
+    (p : f.Factors) :
+    modPowEquivPiFactors hsq n (ha.unit : Units.ModPow (AdjoinRoot f) n) p =
+      ((ha.map (projFactor hsq p)).unit : Units.ModPow (AdjoinRoot (p : K[X])) n) :=
   (modPowEquivPiFactors_mk ..).trans (congrArg _ (Units.ext rfl))
 
 /-- The norm of an element of `K[X]/(f)` is the product of the norms of its components in the
 field factors. -/
-theorem norm_eq_prod_norm_projFactor [Fintype f.Factors] (hf : f ≠ 0) (hsq : Squarefree f)
-    (a : AdjoinRoot f) :
-    Algebra.norm K a = ∏ p : f.Factors, Algebra.norm K (projFactor hf hsq p a) := by
-  rw [← Algebra.norm_eq_of_algEquiv (equivPiFactors hf hsq) a, Algebra.norm_pi]
+theorem norm_eq_prod_norm_projFactor [Fintype f.Factors] (hsq : Squarefree f) (a : AdjoinRoot f) :
+    Algebra.norm K a = ∏ p : f.Factors, Algebra.norm K (projFactor hsq p a) := by
+  rw [← Algebra.norm_eq_of_algEquiv (equivPiFactors hsq) a, Algebra.norm_pi]
   rfl
 
 end AdjoinRoot
