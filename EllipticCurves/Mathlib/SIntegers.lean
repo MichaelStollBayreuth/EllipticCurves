@@ -26,8 +26,8 @@ This file develops its ring structure for every `R`. The goal is:
 These are the facts needed in `EllipticCurves.Mathlib.SelmerGroup` to construct the right-hand
 map of the fundamental exact sequence, and they reduce the whole exact sequence to the case
 `S = ∅`, where the map to the class group is simply `x ↦ [𝔞]` for the ideal with `𝔞 ^ n = (x)`.
-They are of independent interest. Mathlib has the Dedekind property only under the hypothesis on
-the class group, and none of the others.
+They are of independent interest. Apart from the fraction field, Mathlib has the Dedekind property
+only under the hypothesis on the class group, and none of the others.
 
 ## A warning
 
