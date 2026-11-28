@@ -88,11 +88,11 @@ lemma eval_assocLeftFam (z w u : Φ.Points) :
   have hp : MvPowerSeries.HasEval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) :=
     MvPSeries.hasEval_of_mem (Sum.forall.2 ⟨fun j ↦ (z j).prop, pairFam_mem Φ w u⟩)
   ext (j | j)
-  · simp only [assocLeftFam, Sum.elim_inl, MvPSeries.eval_subst hp hasSubst_emb12]
+  · simp only [assocLeftFam_inl, MvPSeries.eval_subst hp hasSubst_emb12]
     simp only [pairFam, Sum.elim_inl, add_apply_coe]
     congr 1
     ext (a | b) <;> simp
-  · simp [assocLeftFam, pairFam]
+  · simp [pairFam]
 
 /-- Evaluating the right associativity family `(X, F(Y, Z))` at `(z, w, u)` gives the pair
 `(z, w + u)`. -/
@@ -102,8 +102,8 @@ lemma eval_assocRightFam (z w u : Φ.Points) :
   have hp : MvPowerSeries.HasEval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) :=
     MvPSeries.hasEval_of_mem (Sum.forall.2 ⟨fun j ↦ (z j).prop, pairFam_mem Φ w u⟩)
   ext (j | j)
-  · simp [assocRightFam, pairFam]
-  · simp only [assocRightFam, Sum.elim_inr, MvPSeries.eval_subst hp hasSubst_emb23]
+  · simp [pairFam]
+  · simp only [assocRightFam_inr, MvPSeries.eval_subst hp hasSubst_emb23]
     simp only [pairFam, Sum.elim_inr, add_apply_coe]
     congr 1
     ext (a | b) <;> simp

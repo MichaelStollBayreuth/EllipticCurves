@@ -109,10 +109,10 @@ private lemma subst_C0_assocLeft (h : MvPowerSeries (ι ⊕ ι) O) :
   rw [subst_comp_subst_apply (hasSubst_assocLeft Φ) hasSubst_C0]
   congr 1
   ext (j | j) : 1
-  · rw [assocLeftFam, Sum.elim_inl, Sum.elim_inl, subst_comp_subst_apply hasSubst_emb12 hasSubst_C0]
+  · rw [assocLeftFam_inl, Sum.elim_inl, subst_comp_subst_apply hasSubst_emb12 hasSubst_C0]
     convert (congr($subst_self (Φ.F j)) : _ = Φ.F j) using 2
     ext (a | b) : 1 <;> simp [MvPowerSeries.subst_X hasSubst_C0]
-  · simp [assocLeftFam, MvPowerSeries.subst_X hasSubst_C0]
+  · simp [MvPowerSeries.subst_X hasSubst_C0]
 
 -- the substituted differential matrix, in terms of the `(F, 0)` specialization
 private lemma subst_F_diffMatrix (i k : ι) :
@@ -158,8 +158,8 @@ private lemma subst_C0_assocRight (h : MvPowerSeries (ι ⊕ ι) O) :
   rw [subst_comp_subst_apply (hasSubst_assocRight Φ) hasSubst_C0]
   convert (congr($subst_self h) : _ = h) using 2
   ext (j | j) : 1
-  · simp [assocRightFam, MvPowerSeries.subst_X hasSubst_C0]
-  · rw [assocRightFam, Sum.elim_inr, subst_comp_subst_apply hasSubst_emb23 hasSubst_C0]
+  · simp [MvPowerSeries.subst_X hasSubst_C0]
+  · rw [assocRightFam_inr, subst_comp_subst_apply hasSubst_emb23 hasSubst_C0]
     convert subst_F_Yzero Φ j using 2
     ext (a | b) : 1 <;> simp [MvPowerSeries.subst_X hasSubst_C0]
 
@@ -247,7 +247,6 @@ private lemma pderiv_substLeft (i : ι) (k : ι) :
     rintro (a | b) <;> simp
   have hinr (j : ι) : pderiv (Sum.inr (Sum.inr k)) (assocLeftFam Φ.F (Sum.inr j))
       = if j = k then 1 else 0 := by
-    change pderiv (Sum.inr (Sum.inr k)) (X (Sum.inr (Sum.inr j)) : MvPowerSeries (ι ⊕ ι ⊕ ι) O) = _
     simp [pderiv_X, Pi.single_apply]
   simp only [hinl, hinr, mul_zero, mul_ite, mul_one, Finset.sum_const_zero, zero_add]
   rw [Finset.sum_ite_eq' Finset.univ k
@@ -394,7 +393,6 @@ private lemma pderiv_substRight (i k : ι) :
   classical
   rw [pderiv_subst (hasSubst_assocRight Φ), Fintype.sum_sum_type]
   have hinl (j : ι) : pderiv (Sum.inr (Sum.inr k)) (assocRightFam Φ.F (Sum.inl j)) = 0 := by
-    change pderiv (Sum.inr (Sum.inr k)) (X (Sum.inl j) : MvPowerSeries (ι ⊕ ι ⊕ ι) O) = 0
     simp
   simp only [hinl, mul_zero, Finset.sum_const_zero, zero_add]
   refine Finset.sum_congr rfl fun j _ ↦ ?_

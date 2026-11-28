@@ -803,7 +803,7 @@ private lemma hasSubst_assocLeftFam_addSeries :
     MvPowerSeries.HasSubst (assocLeftFam (fun _ : Unit ↦ W.addSeries)) := by
   refine MvPowerSeries.hasSubst_of_constantCoeff_zero ?_
   rintro (j | j)
-  · exact MvPowerSeries.constantCoeff_subst_eq_zero (FormalGroupLaw.hasSubst_emb12 (O := O))
+  · exact MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_emb12 (O := O))
       (by rintro (j | j) <;> simp) W.constantCoeff_addSeries
   · simp [assocLeftFam]
 
@@ -812,7 +812,7 @@ private lemma hasSubst_assocRightFam_addSeries :
   refine MvPowerSeries.hasSubst_of_constantCoeff_zero ?_
   rintro (j | j)
   · simp [assocRightFam]
-  · exact MvPowerSeries.constantCoeff_subst_eq_zero (FormalGroupLaw.hasSubst_emb23 (O := O))
+  · exact MvPowerSeries.constantCoeff_subst_eq_zero (hasSubst_emb23 (O := O))
       (by rintro (j | j) <;> simp) W.constantCoeff_addSeries
 
 section Naturality
@@ -826,7 +826,7 @@ private lemma map_assocLeftFam_addSeries :
   match s with
   | .inl j =>
     simp only [assocLeftFam, Sum.elim_inl,
-      MvPowerSeries.map_subst (FormalGroupLaw.hasSubst_emb12 (O := O)), W.map_addSeries φ]
+      MvPowerSeries.map_subst (hasSubst_emb12 (O := O)), W.map_addSeries φ]
     congr 1
     funext t
     rcases t with t | t <;> simp [MvPowerSeries.map_X]
@@ -840,7 +840,7 @@ private lemma map_assocRightFam_addSeries :
   | .inl j => simp [assocRightFam, MvPowerSeries.map_X]
   | .inr j =>
     simp only [assocRightFam, Sum.elim_inr,
-      MvPowerSeries.map_subst (FormalGroupLaw.hasSubst_emb23 (O := O)), W.map_addSeries φ]
+      MvPowerSeries.map_subst (hasSubst_emb23 (O := O)), W.map_addSeries φ]
     congr 1
     funext t
     rcases t with t | t <;> simp [MvPowerSeries.map_X]

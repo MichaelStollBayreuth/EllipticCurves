@@ -66,6 +66,62 @@ noncomputable def assocRightFam (F : ι → MvPowerSeries (ι ⊕ ι) O) :
     fun j ↦ MvPowerSeries.subst
       (Sum.elim (fun a ↦ X (Sum.inr (Sum.inl a))) fun b ↦ X (Sum.inr (Sum.inr b))) (F j)
 
+@[simp]
+lemma assocLeftFam_inl (F : ι → MvPowerSeries (ι ⊕ ι) O) (j : ι) :
+    assocLeftFam F (.inl j) = MvPowerSeries.subst
+      (Sum.elim (fun a ↦ X (Sum.inl a)) fun b ↦ X (Sum.inr (Sum.inl b))) (F j) :=
+  rfl
+
+@[simp]
+lemma assocLeftFam_inr (F : ι → MvPowerSeries (ι ⊕ ι) O) (j : ι) :
+    assocLeftFam F (.inr j) = X (Sum.inr (Sum.inr j)) :=
+  rfl
+
+@[simp]
+lemma assocRightFam_inl (F : ι → MvPowerSeries (ι ⊕ ι) O) (j : ι) :
+    assocRightFam F (.inl j) = X (Sum.inl j) :=
+  rfl
+
+@[simp]
+lemma assocRightFam_inr (F : ι → MvPowerSeries (ι ⊕ ι) O) (j : ι) :
+    assocRightFam F (.inr j) = MvPowerSeries.subst
+      (Sum.elim (fun a ↦ X (Sum.inr (Sum.inl a))) fun b ↦ X (Sum.inr (Sum.inr b))) (F j) :=
+  rfl
+
+lemma hasSubst_emb12 :
+    MvPowerSeries.HasSubst
+      (Sum.elim (fun a : ι ↦ X (Sum.inl a)) (fun b : ι ↦ X (Sum.inr (Sum.inl b)))
+        : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) :=
+  (HasSubst.X.comp_injective Sum.inl_injective).sumElim
+    (HasSubst.X.comp_injective (Sum.inr_injective.comp Sum.inl_injective))
+
+lemma hasSubst_emb23 :
+    MvPowerSeries.HasSubst
+      (Sum.elim (fun a : ι ↦ X (Sum.inr (Sum.inl a))) (fun b : ι ↦ X (Sum.inr (Sum.inr b)))
+        : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) :=
+  (HasSubst.X.comp_injective (Sum.inr_injective.comp Sum.inl_injective)).sumElim
+    (HasSubst.X.comp_injective (Sum.inr_injective.comp Sum.inr_injective))
+
+variable {O' : Type*} [CommRing O']
+
+theorem map_assocLeftFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) (s : ι ⊕ ι) :
+    MvPowerSeries.map f (assocLeftFam F s) =
+      assocLeftFam (fun j ↦ MvPowerSeries.map f (F j)) s := by
+  rcases s with j | j
+  · rw [assocLeftFam_inl, assocLeftFam_inl, map_subst hasSubst_emb12]
+    congr 1
+    ext (a | b) : 1 <;> simp
+  · simp
+
+theorem map_assocRightFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) (s : ι ⊕ ι) :
+    MvPowerSeries.map f (assocRightFam F s) =
+      assocRightFam (fun j ↦ MvPowerSeries.map f (F j)) s := by
+  rcases s with j | j
+  · simp
+  · rw [assocRightFam_inr, assocRightFam_inr, map_subst hasSubst_emb23]
+    congr 1
+    ext (a | b) : 1 <;> simp
+
 end families
 
 variable (O : Type*) [CommRing O] (ι : Type*)
@@ -113,33 +169,20 @@ lemma hasSubst_swap :
       (fun s : ι ⊕ ι ↦ (MvPowerSeries.X s.swap : MvPowerSeries (ι ⊕ ι) O)) :=
   hasSubst_of_constantCoeff_zero fun s ↦ by simp
 
-lemma hasSubst_emb12 :
-    MvPowerSeries.HasSubst
-      (Sum.elim (fun a : ι ↦ X (Sum.inl a)) (fun b : ι ↦ X (Sum.inr (Sum.inl b)))
-        : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) :=
-  hasSubst_of_constantCoeff_zero (by rintro (j | j) <;> simp)
-
-lemma hasSubst_emb23 :
-    MvPowerSeries.HasSubst
-      (Sum.elim (fun a : ι ↦ X (Sum.inr (Sum.inl a)))
-        (fun b : ι ↦ X (Sum.inr (Sum.inr b)))
-        : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) :=
-  hasSubst_of_constantCoeff_zero (by rintro (j | j) <;> simp)
-
 lemma hasSubst_assocLeft :
     MvPowerSeries.HasSubst (assocLeftFam Φ.F) := by
   refine hasSubst_of_constantCoeff_zero ?_
   rintro (j | j)
-  · exact constantCoeff_subst_eq_zero (hasSubst_emb12 (O := O) (ι := ι))
+  · exact constantCoeff_subst_eq_zero hasSubst_emb12
       (by rintro (a | b) <;> simp) (Φ.zero_constantCoeff j)
-  · simp [assocLeftFam]
+  · simp
 
 lemma hasSubst_assocRight :
     MvPowerSeries.HasSubst (assocRightFam Φ.F) := by
   refine hasSubst_of_constantCoeff_zero ?_
   rintro (j | j)
-  · simp [assocRightFam]
-  · exact constantCoeff_subst_eq_zero (hasSubst_emb23 (O := O) (ι := ι))
+  · simp
+  · exact constantCoeff_subst_eq_zero hasSubst_emb23
       (by rintro (a | b) <;> simp) (Φ.zero_constantCoeff j)
 
 end hasSubst
@@ -195,24 +238,6 @@ end diffMatrix
 section baseChange
 
 variable {O' : Type*} [CommRing O'] [Finite ι]
-
-theorem _root_.ChabautyColeman.map_assocLeftFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) :
-    (fun s ↦ MvPowerSeries.map f (assocLeftFam F s))
-      = assocLeftFam (fun j ↦ MvPowerSeries.map f (F j)) := by
-  ext (j | j) : 1
-  · rw [assocLeftFam, Sum.elim_inl, map_subst (hasSubst_emb12 (O := O) (ι := ι))]
-    congr 1
-    ext (a | b) : 1 <;> simp
-  · simp [assocLeftFam]
-
-theorem _root_.ChabautyColeman.map_assocRightFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) :
-    (fun s ↦ MvPowerSeries.map f (assocRightFam F s))
-      = assocRightFam (fun j ↦ MvPowerSeries.map f (F j)) := by
-  ext (j | j) : 1
-  · simp [assocRightFam]
-  · rw [assocRightFam, Sum.elim_inr, map_subst (hasSubst_emb23 (O := O) (ι := ι))]
-    congr 1
-    ext (a | b) : 1 <;> simp
 
 /-- Base change of a formal group law along a ring homomorphism `f : O →+* O'`: apply
 `MvPowerSeries.map f` to each defining power series. -/
