@@ -102,18 +102,12 @@ open scoped nonZeroDivisors
 ### Quotients of finitely generated commutative groups
 -/
 
-/-- A commutative group that is finitely generated as a `ℤ`-module is finitely generated as a
-group; the other direction is the instance `AddMonoid.FG.to_moduleFinite_int`. -/
-theorem Group.fg_of_module_finite_int {G : Type*} [CommGroup G]
-    (h : Module.Finite ℤ (Additive G)) : IsMulFG G :=
-  isAddFG_additive_iff.mp (Module.Finite.iff_addGroup_fg.mp h)
-
 /-- A subgroup of a finitely generated commutative group is finitely generated, as `ℤ` is a
 Noetherian ring. (The proof passes through `Additive G`, so `to_additive` cannot translate it;
 an additive version would have to be stated by hand.) -/
 theorem Subgroup.fg_of_commGroup_fg {G : Type*} [CommGroup G] [IsMulFG G] (H : Subgroup G) :
     IsMulFG H :=
-  Group.fg_of_module_finite_int <| Module.Finite.iff_fg.mpr <|
+  isAddFG_additive_iff.mp <| Module.Finite.iff_addGroup_fg.mp <| Module.Finite.iff_fg.mpr <|
     IsNoetherian.noetherian (R := ℤ) (AddSubgroup.toIntSubmodule H.toAddSubgroup)
 
 /-- An extension of finitely generated groups is finitely generated: if the kernel and the range
