@@ -239,7 +239,7 @@ lemma etaleEvalHom_injective (hf : f ≠ 0) (hsq : Squarefree f) :
   obtain ⟨q, rfl⟩ := AdjoinRoot.mk_surjective a
   refine AdjoinRoot.mk_eq_zero.mpr <| (Factors.dvd_iff_forall_dvd hf hsq).mpr fun p ↦ ?_
   obtain h1 | h2 := p.irreducible.natDegree_eq_one_or_eq_two
-  · obtain ⟨x, hx⟩ := Factors.linearEquivRoots.symm.surjective ⟨p, h1⟩
+  · obtain ⟨x, hx⟩ := Factors.linearFactorsEquivRoots.symm.surjective ⟨p, h1⟩
     rw [← congr(($hx).val.val)]
     exact dvd_iff_isRoot.mpr (by simpa using congr($ha.1 x))
   · exact (p.irreducible.dvd_iff_aeval_eq_zero (aeval_upperRoot _)).mp
@@ -264,7 +264,7 @@ lemma card_realRoots_add_card_deg2 [Fintype {x : ℝ // f.eval x = 0}]
   have hfilter : Finset.univ.filter (fun p : f.Factors ↦ ¬ (p : ℝ[X]).natDegree = 1)
       = Finset.univ.filter (fun p : f.Factors ↦ (p : ℝ[X]).natDegree = 2) :=
     filter_congr fun p _ ↦ by lia [p.irreducible.natDegree_eq_one_or_eq_two]
-  rw [Fintype.card_congr Factors.linearEquivRoots.symm, Fintype.card_subtype,
+  rw [Fintype.card_congr Factors.linearFactorsEquivRoots.symm, Fintype.card_subtype,
     Fintype.card_subtype, ← sum_natDegree_factors hf hsq, hsum, Finset.sum_ite, hfilter,
     Finset.sum_const, Finset.sum_const, smul_eq_mul, smul_eq_mul, mul_one]
 

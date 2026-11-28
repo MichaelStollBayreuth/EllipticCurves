@@ -1129,7 +1129,7 @@ private lemma card_inf_ker_le_card_range_μ {v : HeightOneSpectrum (𝓞 F)}
     _ ≤ Nat.card {q : 𝕎[v].f.Factors // (q : F_[v][X]).natDegree = 1} + 1 :=
         𝕎[v].two_pow_le_card_linear_factors
     _ = Nat.card {x : F_[v] // 𝕎[v].f.eval x = 0} + 1 := by
-        rw [Nat.card_congr Polynomial.Factors.linearEquivRoots]
+        rw [Nat.card_congr Polynomial.Factors.linearFactorsEquivRoots]
     _ = Nat.card (nsmulAddMonoidHom (α := 𝕎[v].Point) 2).ker :=
         𝕎[v].card_ker_nsmul_two.symm
     _ = Nat.card (μ (W := 𝕎[v])).range :=

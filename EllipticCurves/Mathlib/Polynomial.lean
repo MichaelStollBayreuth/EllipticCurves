@@ -546,7 +546,7 @@ lemma nonempty (hu : ¬ IsUnit f) : Nonempty f.Factors :=
   ⟨⟨p, hp⟩⟩
 
 /-- The monic linear factors of `f` correspond to the roots of `f`. -/
-noncomputable def linearEquivRoots :
+noncomputable def linearFactorsEquivRoots :
     {p : f.Factors // (p : K[X]).natDegree = 1} ≃ {x : K // f.eval x = 0} where
   toFun p := ⟨-((p : f.Factors) : K[X]).coeff 0,
     eval_eq_zero_of_dvd_of_eval_eq_zero (p : f.Factors).dvd <| by
