@@ -72,8 +72,8 @@ include hE in
 base change of `E` to `K_v`. -/
 lemma map_baseChange_adicCompletionIntegers :
     (W₀.map (algebraMap R (v.adicCompletionIntegers K))).map
-        (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))
-      = ((E⁄(v.adicCompletion K)) : WeierstrassCurve _).toAffine := by
+        (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) =
+      ((E⁄(v.adicCompletion K)) : WeierstrassCurve _).toAffine := by
   rw [← hE]
   change _ = (W₀.map (algebraMap R K)).map (algebraMap K (v.adicCompletion K))
   rw [map_map, map_map, ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
@@ -94,8 +94,8 @@ private lemma not_exp_two_le {x : K} (hx : v.valuation K x ≤ 1) :
 private lemma natCast_mem_maximalIdeal_pow_iff {p k : ℕ} :
     (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K) ^ k ↔
       (p : R) ∈ v.asIdeal ^ k := by
-  rw [show ((p : ℕ) : v.adicCompletionIntegers K)
-      = algebraMap R (v.adicCompletionIntegers K) (p : R) from (map_natCast _ p).symm,
+  rw [show ((p : ℕ) : v.adicCompletionIntegers K) =
+      algebraMap R (v.adicCompletionIntegers K) (p : R) from (map_natCast _ p).symm,
     algebraMap_mem_maximalIdeal_pow_iff]
 
 private lemma natCast_mem_maximalIdeal {p : ℕ} (hpmem : (p : R) ∈ v.asIdeal) :
@@ -156,8 +156,8 @@ noncomputable def red : E.Point → (redCurve v W₀).Point
 include hE in
 /-- Unfolding lemma for `red` at a `v`-integral point. -/
 lemma red_some_of_le {x y : K} {h : E.Nonsingular x y} (hx : v.valuation K x ≤ 1) :
-    red v hE (.some x y h)
-      = .some (residueHom v ⟨x, hx⟩)
+    red v hE (.some x y h) =
+      .some (residueHom v ⟨x, hx⟩)
           (residueHom v ⟨y, valuation_le_one_of_equation v hE h.left hx⟩)
           (nonsingular_residueHom v hE h.left hx (valuation_le_one_of_equation v hE h.left hx)) :=
   dite_eq_left hx
@@ -191,10 +191,10 @@ private noncomputable def residueFieldAlgHom :
 /-- The reduced curve over `R ⧸ v.asIdeal`, base changed to `𝒪_v ⧸ 𝔪_v`, is the reduction of the
 base-changed integral model. -/
 private lemma baseChange_redCurve :
-    ((W₀.toAffine⁄(ResidueField (v.adicCompletionIntegers K))) : WeierstrassCurve _).toAffine
-      = adicRedCurve (W₀.map (algebraMap R (v.adicCompletionIntegers K))) := by
-  change W₀.map (algebraMap R (ResidueField (v.adicCompletionIntegers K)))
-    = (W₀.map (algebraMap R (v.adicCompletionIntegers K))).map
+    ((W₀.toAffine⁄(ResidueField (v.adicCompletionIntegers K))) : WeierstrassCurve _).toAffine =
+      adicRedCurve (W₀.map (algebraMap R (v.adicCompletionIntegers K))) := by
+  change W₀.map (algebraMap R (ResidueField (v.adicCompletionIntegers K))) =
+    (W₀.map (algebraMap R (v.adicCompletionIntegers K))).map
         (IsLocalRing.residue (v.adicCompletionIntegers K))
   rw [map_map]
   rfl
@@ -203,14 +203,14 @@ private lemma baseChange_redCurve :
 the residue map of `𝒪_v` on the image of a `v`-integral element in the completion. -/
 private lemma residueFieldAlgHom_residueHom {x : K} (hx : v.valuation K x ≤ 1)
     (hx' : Valued.v (algebraMap K (v.adicCompletion K) x) ≤ 1) :
-    residueFieldAlgHom v (residueHom v ⟨x, hx⟩)
-      = IsLocalRing.residue (v.adicCompletionIntegers K)
+    residueFieldAlgHom v (residueHom v ⟨x, hx⟩) =
+      IsLocalRing.residue (v.adicCompletionIntegers K)
           ⟨algebraMap K (v.adicCompletion K) x, hx'⟩ := by
   obtain ⟨a, ha⟩ := v.exists_valuation_sub_lt_of_integer hx 1
   have ha1 : v.valuation K (algebraMap R K a - x) < 1 := lt_of_lt_of_eq ha Units.val_one
   rw [residueHom_eq v ha1,
-    show residueFieldAlgHom v (Ideal.Quotient.mk v.asIdeal a)
-      = IsLocalRing.residue _ (algebraMap R (v.adicCompletionIntegers K) a) from
+    show residueFieldAlgHom v (Ideal.Quotient.mk v.asIdeal a) =
+      IsLocalRing.residue _ (algebraMap R (v.adicCompletionIntegers K) a) from
       v.residueFieldEquivAdicCompletionIntegers_mk a]
   refine Ideal.Quotient.eq.mpr ?_
   refine (Valuation.mem_maximalIdeal_iff
@@ -218,11 +218,11 @@ private lemma residueFieldAlgHom_residueHom {x : K} (hx : v.valuation K x ≤ 1)
   refine lt_of_eq_of_lt ?_ ha1
   calc Valued.v ((algebraMap R (v.adicCompletionIntegers K) a
         - (⟨algebraMap K (v.adicCompletion K) x, hx'⟩ : v.adicCompletionIntegers K) :
-        v.adicCompletionIntegers K) : v.adicCompletion K)
-      = Valued.v (algebraMap K (v.adicCompletion K) (algebraMap R K a - x)) := by
+        v.adicCompletionIntegers K) : v.adicCompletion K) =
+      Valued.v (algebraMap K (v.adicCompletion K) (algebraMap R K a - x)) := by
         congr 1
-        change algebraMap K (v.adicCompletion K) (algebraMap R K a)
-          - algebraMap K (v.adicCompletion K) x = _
+        change algebraMap K (v.adicCompletion K) (algebraMap R K a) -
+          algebraMap K (v.adicCompletion K) x = _
         rw [map_sub]
     _ = v.valuation K (algebraMap R K a - x) := v.valuedAdicCompletion_eq_valuation' _
 
@@ -242,8 +242,8 @@ private lemma resPointHom_injective
     [DecidableEq (ResidueField (v.adicCompletionIntegers K))] :
     Function.Injective (resPointHom (K := K) v (W₀ := W₀)) := fun a b h ↦ by
   have h' : (Point.congr (baseChange_redCurve v))
-        ((Point.map (W' := W₀.toAffine) (residueFieldAlgHom (K := K) v)) a)
-      = (Point.congr (baseChange_redCurve v))
+        ((Point.map (W' := W₀.toAffine) (residueFieldAlgHom (K := K) v)) a) =
+      (Point.congr (baseChange_redCurve v))
         ((Point.map (W' := W₀.toAffine) (residueFieldAlgHom (K := K) v)) b) := h
   exact Point.map_injective (residueFieldAlgHom (K := K) v)
     ((Point.congr (baseChange_redCurve v)).injective h')
@@ -272,8 +272,8 @@ residue field of `𝒪_v` is reduction over `K_v` after base change of the point
 private lemma adicRed_pointMap [DecidableEq (R ⧸ v.asIdeal)] [DecidableEq (v.adicCompletion K)]
     [DecidableEq (ResidueField (v.adicCompletionIntegers K))] (P : E.Point) :
     adicRed (map_baseChange_adicCompletionIntegers v hE)
-        (E.pointMap (v.adicCompletion K) P)
-      = resPointHom v (red v hE P) := by
+        (E.pointMap (v.adicCompletion K) P) =
+      resPointHom v (red v hE P) := by
   rcases P with _ | ⟨x, y, h⟩
   · rfl
   rw [pointMap_some]

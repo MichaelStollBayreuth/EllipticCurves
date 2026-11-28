@@ -229,11 +229,11 @@ lemma card_realRoots_add_card_deg2 [Fintype {x : ℝ // f.eval x = 0}]
       Fintype.card {p : f.Factors // (p : ℝ[X]).natDegree = 2} * 2 = f.natDegree := by
   have := Factors.finite hsq.ne_zero
   have := Fintype.ofFinite f.Factors
-  have hsum : ∑ p : f.Factors, (p : ℝ[X]).natDegree
-      = ∑ p : f.Factors, if (p : ℝ[X]).natDegree = 1 then (1 : ℕ) else 2 :=
+  have hsum : ∑ p : f.Factors, (p : ℝ[X]).natDegree =
+      ∑ p : f.Factors, if (p : ℝ[X]).natDegree = 1 then (1 : ℕ) else 2 :=
     Finset.sum_congr rfl fun p _ ↦ by split_ifs <;> lia [p.irreducible.natDegree_eq_one_or_eq_two]
-  have hfilter : Finset.univ.filter (fun p : f.Factors ↦ ¬ (p : ℝ[X]).natDegree = 1)
-      = Finset.univ.filter (fun p : f.Factors ↦ (p : ℝ[X]).natDegree = 2) :=
+  have hfilter : Finset.univ.filter (fun p : f.Factors ↦ ¬ (p : ℝ[X]).natDegree = 1) =
+      Finset.univ.filter (fun p : f.Factors ↦ (p : ℝ[X]).natDegree = 2) :=
     filter_congr fun p _ ↦ by lia [p.irreducible.natDegree_eq_one_or_eq_two]
   rw [Fintype.card_congr Factors.linearFactorsEquivRoots.symm, Fintype.card_subtype,
     Fintype.card_subtype, ← sum_natDegree_factors hsq, hsum, Finset.sum_ite, hfilter,
@@ -384,9 +384,9 @@ values at the real roots times the product of the `normSq` (nonnegative!) of its
 upper roots — the product of the component norms under `etaleEquiv`. -/
 lemma norm_etale [Fintype {x : ℝ // f.eval x = 0}]
     [Fintype {p : f.Factors // (p : ℝ[X]).natDegree = 2}] (hsq : Squarefree f) (a : AdjoinRoot f) :
-    Algebra.norm ℝ a
-      = (∏ x : {x : ℝ // f.eval x = 0}, (etaleEquiv hsq a).1 x)
-        * ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2}, ((etaleEquiv hsq a).2 p).normSq := by
+    Algebra.norm ℝ a =
+      (∏ x : {x : ℝ // f.eval x = 0}, (etaleEquiv hsq a).1 x) *
+        ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2}, ((etaleEquiv hsq a).2 p).normSq := by
   rw [← Algebra.norm_eq_of_algEquiv (etaleEquiv hsq) a, Algebra.norm_prod, Algebra.norm_pi,
     Algebra.norm_pi]
   congr 1
@@ -400,8 +400,8 @@ lemma norm_etale [Fintype {x : ℝ // f.eval x = 0}]
 `Units.ModPow.realEquivOfEven`: the degree-2 factors contribute the positive `Complex.normSq`. -/
 lemma prod_modPowEtaleEquiv [Fintype {x : ℝ // f.eval x = 0}] (hsq : Squarefree f)
     (g : Units.ModPow (AdjoinRoot f) 2) :
-    (∏ x : {x : ℝ // f.eval x = 0}, modPowEtaleEquiv hsq g x)
-      = Units.ModPow.realEquivOfEven two_ne_zero even_two
+    (∏ x : {x : ℝ // f.eval x = 0}, modPowEtaleEquiv hsq g x) =
+      Units.ModPow.realEquivOfEven two_ne_zero even_two
           (Units.ModPow.map (Algebra.norm ℝ) 2 g) := by
   have := Factors.finite hsq.ne_zero
   have := Fintype.ofFinite {p : f.Factors // (p : ℝ[X]).natDegree = 2}
@@ -428,8 +428,8 @@ end Polynomial
 and trivial value at a chosen index `e` equals the corresponding count for `Fin n`. -/
 lemma card_prodEvalKer_eq {ι : Type*} [Fintype ι] {n : ℕ} [NeZero n] (hn : Fintype.card ι = n)
     (e : ι) :
-    Nat.card {s : ι → Multiplicative (ZMod 2) // (∏ i, s i) = 1 ∧ s e = 1}
-      = Nat.card {t : Fin n → Multiplicative (ZMod 2) // (∏ i, t i) = 1 ∧ t 0 = 1} := by
+    Nat.card {s : ι → Multiplicative (ZMod 2) // (∏ i, s i) = 1 ∧ s e = 1} =
+      Nat.card {t : Fin n → Multiplicative (ZMod 2) // (∏ i, t i) = 1 ∧ t 0 = 1} := by
   classical
   let τ : ι ≃ Fin n :=
     (Fintype.equivFinOfCardEq hn).trans (Equiv.swap ((Fintype.equivFinOfCardEq hn) e) 0)

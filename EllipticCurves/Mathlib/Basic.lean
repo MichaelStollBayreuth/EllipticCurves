@@ -274,8 +274,8 @@ theorem LinearMap.det_pi' {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] {S 
   let b (i : ι) := Module.Free.chooseBasis R (S i)
   rw [← LinearMap.det_toMatrix (Pi.basis b)]
   have h : LinearMap.toMatrix (Pi.basis b) (Pi.basis b)
-        (LinearMap.pi fun i ↦ (f i).comp (LinearMap.proj i))
-      = Matrix.blockDiagonal' fun i ↦ LinearMap.toMatrix (b i) (b i) (f i) := by
+        (LinearMap.pi fun i ↦ (f i).comp (LinearMap.proj i)) =
+      Matrix.blockDiagonal' fun i ↦ LinearMap.toMatrix (b i) (b i) (f i) := by
     ext ⟨i₁, i₂⟩ ⟨j₁, j₂⟩
     rcases eq_or_ne i₁ j₁ with rfl | hne
     · simp [LinearMap.toMatrix_apply']

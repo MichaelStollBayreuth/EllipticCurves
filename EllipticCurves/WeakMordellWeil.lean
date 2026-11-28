@@ -145,16 +145,16 @@ private lemma Valuation.map_cubic_deriv_le_one (ha : v a ≤ 1) (hb : v b ≤ 1)
 
 private lemma Valuation.map_cubic_deriv_eq_one (ha : v a ≤ 1) (hb : v b ≤ 1) (hc : v c ≤ 1)
     (ht : v t ≤ 1) {δ : L} (hδ : v δ = 1)
-    (hmul : (3 * t ^ 2 + 2 * a * t + b) * ((2 * a ^ 2 - 6 * b) * t ^ 2
-      + (2 * a ^ 3 - 7 * a * b + 9 * c) * t + (a ^ 2 * b - 4 * b ^ 2 + 3 * a * c)) = δ) :
+    (hmul : (3 * t ^ 2 + 2 * a * t + b) * ((2 * a ^ 2 - 6 * b) * t ^ 2 +
+      (2 * a ^ 3 - 7 * a * b + 9 * c) * t + (a ^ 2 * b - 4 * b ^ 2 + 3 * a * c)) = δ) :
     v (3 * t ^ 2 + 2 * a * t + b) = 1 :=
   let t' : v.integer := ⟨t, ht⟩
   let a' : v.integer := ⟨a, ha⟩
   let b' : v.integer := ⟨b, hb⟩
   let c' : v.integer := ⟨c, hc⟩
   v.eq_one_of_mul_eq_one (v.map_cubic_deriv_le_one ha hb ht)
-    ((2 * a' ^ 2 - 6 * b') * t' ^ 2 + (2 * a' ^ 3 - 7 * a' * b' + 9 * c') * t'
-      + (a' ^ 2 * b' - 4 * b' ^ 2 + 3 * a' * c')).prop (hmul ▸ hδ)
+    ((2 * a' ^ 2 - 6 * b') * t' ^ 2 + (2 * a' ^ 3 - 7 * a' * b' + 9 * c') * t' +
+      (a' ^ 2 * b' - 4 * b' ^ 2 + 3 * a' * c')).prop (hmul ▸ hδ)
 
 private lemma Valuation.map_cofactor_eq_one (ha : v a ≤ 1) (ht : v t ≤ 1) (hs : v s ≤ 1)
     (hlt : v (s - t) < 1) (hderiv : v (3 * t ^ 2 + 2 * a * t + b) = 1) :
@@ -167,8 +167,8 @@ private lemma Valuation.map_cofactor_eq_one (ha : v a ≤ 1) (ht : v t ≤ 1) (h
   have hlt' : v ((s - t) * (s + 2 * t + a)) < v (3 * t ^ 2 + 2 * a * t + b) := by
     rw [hderiv, map_mul]
     exact (mul_le_of_le_one_right' h2t).trans_lt hlt
-  rw [show s ^ 2 + t * s + t ^ 2 + a * (s + t) + b
-      = (s - t) * (s + 2 * t + a) + (3 * t ^ 2 + 2 * a * t + b) by ring,
+  rw [show s ^ 2 + t * s + t ^ 2 + a * (s + t) + b =
+      (s - t) * (s + 2 * t + a) + (3 * t ^ 2 + 2 * a * t + b) by ring,
     v.map_add_eq_of_lt_right hlt', hderiv]
 
 private lemma Valuation.map_sub_eq_one_or_eq_map_sq (ha : v a ≤ 1) (ht : v t ≤ 1) {x y : L}
@@ -368,8 +368,8 @@ the valuation of `disc f` is `1` or `exp (-1)`: this is the arithmetic input for
 wherever they are. -/
 lemma valuation_discr_le_one {Γ : Type*} [LinearOrderedCommGroupWithZero Γ] {v : Valuation K Γ}
     (hW : W.IsIntegralAt v) : v W.f.discr ≤ 1 := by
-  have h : W.a₂ ^ 2 * W.a₄ ^ 2 - 4 * W.a₄ ^ 3 - 4 * W.a₂ ^ 3 * W.a₆ - 27 * W.a₆ ^ 2
-      + 18 * W.a₂ * W.a₄ * W.a₆ ∈ v.integer :=
+  have h : W.a₂ ^ 2 * W.a₄ ^ 2 - 4 * W.a₄ ^ 3 - 4 * W.a₂ ^ 3 * W.a₆ - 27 * W.a₆ ^ 2 +
+      18 * W.a₂ * W.a₄ * W.a₆ ∈ v.integer :=
     add_mem (sub_mem (sub_mem (sub_mem (mul_mem (pow_mem hW.a₂ 2) (pow_mem hW.a₄ 2))
       (mul_mem (ofNat_mem _ 4) (pow_mem hW.a₄ 3))) (mul_mem (mul_mem (ofNat_mem _ 4)
         (pow_mem hW.a₂ 3)) hW.a₆)) (mul_mem (ofNat_mem _ 27) (pow_mem hW.a₆ 2)))
@@ -477,10 +477,10 @@ evaluated at `θ`, where `f` vanishes: `f′(θ)` times an explicit quadratic in
 coefficients equals `disc f`. (The classical identity with `Δ` on the right is `16` times this
 one; this version stays useful at even places.) -/
 lemma deriv_root_mul_eq_discr_f (p : W.f.Factors) :
-    (3 * θ p ^ 2 + 2 * ι p W.a₂ * θ p + ι p W.a₄)
-        * ((2 * ι p W.a₂ ^ 2 - 6 * ι p W.a₄) * θ p ^ 2
-          + (2 * ι p W.a₂ ^ 3 - 7 * ι p W.a₂ * ι p W.a₄ + 9 * ι p W.a₆) * θ p
-          + (ι p W.a₂ ^ 2 * ι p W.a₄ - 4 * ι p W.a₄ ^ 2 + 3 * ι p W.a₂ * ι p W.a₆)) =
+    (3 * θ p ^ 2 + 2 * ι p W.a₂ * θ p + ι p W.a₄) *
+        ((2 * ι p W.a₂ ^ 2 - 6 * ι p W.a₄) * θ p ^ 2 +
+          (2 * ι p W.a₂ ^ 3 - 7 * ι p W.a₂ * ι p W.a₄ + 9 * ι p W.a₆) * θ p +
+          (ι p W.a₂ ^ 2 * ι p W.a₄ - 4 * ι p W.a₄ ^ 2 + 3 * ι p W.a₂ * ι p W.a₆)) =
       ι p W.f.discr := by
   have h := W.aeval_f_mul_add_aeval_derivative_f_mul_eq_discr (θ p)
   rw [AdjoinRoot.aeval_eq, AdjoinRoot.aeval_eq, AdjoinRoot.mk_eq_zero.mpr p.dvd, zero_mul,
@@ -576,9 +576,9 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF]
   -- (this is `w.valuation (𝕃 p) (3 * θ p ^ 2 + 2 * ι p W.a₂ * θ p + ι p W.a₄) = 1`;
   -- `variable` commands cannot use the local notation)
   (hderiv : w.valuation (AdjoinRoot (p : K[X]))
-    (3 * AdjoinRoot.root (p : K[X]) ^ 2
-      + 2 * algebraMap K (AdjoinRoot (p : K[X])) W.a₂ * AdjoinRoot.root (p : K[X])
-      + algebraMap K (AdjoinRoot (p : K[X])) W.a₄) = 1)
+    (3 * AdjoinRoot.root (p : K[X]) ^ 2 +
+      2 * algebraMap K (AdjoinRoot (p : K[X])) W.a₂ * AdjoinRoot.root (p : K[X]) +
+      algebraMap K (AdjoinRoot (p : K[X])) W.a₄) = 1)
 
 include h hx hu hW
 
@@ -615,8 +615,8 @@ lemma even_valuationOfNeZero_sub_root_of_le_one
   have hy0 : ι p y ≠ 0 := (_root_.map_ne_zero _).mpr (W.ne_zero_of_eval_f_ne_zero h hx)
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
     rw [← W.map_eval_f, (equation_iff_eval_f_eq_sq W x y).mp h, map_pow]
-  have hfac : (ι p x - θ p) * (ι p x ^ 2 + θ p * ι p x + θ p ^ 2 + ι p W.a₂ * (ι p x + θ p)
-      + ι p W.a₄) = ι p y ^ 2 := by
+  have hfac : (ι p x - θ p) * (ι p x ^ 2 + θ p * ι p x + θ p ^ 2 + ι p W.a₂ * (ι p x + θ p) +
+      ι p W.a₄) = ι p y ^ 2 := by
     linear_combination -W.root_cubic_eq_zero p - heq
   rcases Valuation.map_sub_eq_one_or_eq_map_sq _ (W.valuation_algebraMap_le_one R p w hW.a₂)
     (W.valuation_root_le_one R p hW) hx' hderiv hfac with h1 | h1

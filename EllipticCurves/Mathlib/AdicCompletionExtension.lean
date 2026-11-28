@@ -232,8 +232,8 @@ noncomputable def residueFieldEquivAdicCompletionIntegers :
 /-- `residueFieldEquivAdicCompletionIntegers` sends the class of `a : R` to the residue of the
 image of `a` in `𝒪_v`. -/
 @[simp] lemma residueFieldEquivAdicCompletionIntegers_mk (a : R) :
-    v.residueFieldEquivAdicCompletionIntegers (K := K) (Ideal.Quotient.mk v.asIdeal a)
-      = IsLocalRing.residue (v.adicCompletionIntegers K)
+    v.residueFieldEquivAdicCompletionIntegers (K := K) (Ideal.Quotient.mk v.asIdeal a) =
+      IsLocalRing.residue (v.adicCompletionIntegers K)
           (algebraMap R (v.adicCompletionIntegers K) a) := by
   change Ideal.quotientMap (IsLocalRing.maximalIdeal _)
     (algebraMap R (v.adicCompletionIntegers K))
@@ -300,8 +300,8 @@ theorem residue_eq_residue_iff_valued_sub_le {a b : v.adicCompletion K} (ha : Va
 /-- An element of `R` lies in `v ^ n` exactly when its image in `𝒪_v` lies in `𝔪 ^ n`:
 passing to the completion changes neither the valuation nor the `v`-adic filtration of `R`. -/
 theorem algebraMap_mem_maximalIdeal_pow_iff {r : R} {n : ℕ} :
-    algebraMap R (v.adicCompletionIntegers K) r
-        ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n ↔ r ∈ v.asIdeal ^ n := by
+    algebraMap R (v.adicCompletionIntegers K) r ∈
+        IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n ↔ r ∈ v.asIdeal ^ n := by
   rw [mem_maximalIdeal_pow_iff, algebraMap_adicCompletionIntegers_apply,
     valuedAdicCompletion_eq_valuation', valuation_of_algebraMap, intValuation_le_pow_iff_mem]
 
@@ -406,8 +406,8 @@ lemma adicCompletionExtension_coe (x : K) :
     adicCompletionExtension K L v w (x : v.adicCompletion K) =
       (algebraMap K L x : w.adicCompletion L) := by
   apply adicCompletion.ext
-  rw [toCompletion_adicCompletionExtension, show (↑x : v.adicCompletion K).toCompletion
-      = ((WithVal.equiv (v.valuation K)).symm x : (v.valuation K).Completion) from rfl,
+  rw [toCompletion_adicCompletionExtension, show (↑x : v.adicCompletion K).toCompletion =
+      ((WithVal.equiv (v.valuation K)).symm x : (v.valuation K).Completion) from rfl,
     UniformSpace.Completion.mapRingHom_coe]
   rfl
 
@@ -415,8 +415,8 @@ lemma adicCompletionExtension_coe' (a : WithVal (v.valuation K)) :
     adicCompletionExtension K L v w ↑a =
       ↑(algebraMap (WithVal (v.valuation K)) (WithVal (w.valuation L)) a) := by
   apply adicCompletion.ext
-  rw [toCompletion_adicCompletionExtension, show (↑a : v.adicCompletion K).toCompletion
-      = (a : (v.valuation K).Completion) from rfl, UniformSpace.Completion.mapRingHom_coe]
+  rw [toCompletion_adicCompletionExtension, show (↑a : v.adicCompletion K).toCompletion =
+      (a : (v.valuation K).Completion) from rfl, UniformSpace.Completion.mapRingHom_coe]
 
 open WithZeroTopology in
 /-- The valuation on `L_w` restricted along `K_v → L_w` is the valuation on `K_v` raised to

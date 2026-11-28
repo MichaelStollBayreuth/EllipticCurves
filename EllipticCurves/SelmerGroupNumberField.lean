@@ -671,13 +671,13 @@ private lemma mk_derivative_ne_zero (q : 𝕎[v].f.Factors) :
 -- inertia degrees, is the `v`-valuation of `disc f`.
 private lemma prod_valuation_deriv :
     ∏ q : 𝕎[v].f.Factors, (W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
-        (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f))
-        ^ (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v] =
+        (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f)) ^
+        (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v] =
       v.valuation F W.f.discr := by
   calc ∏ q : 𝕎[v].f.Factors, (W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
-        (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f))
-        ^ (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v]
-      = ∏ q : 𝕎[v].f.Factors, Valued.v (Algebra.norm F_[v] (projFactor 𝕎[v].squarefree_f q
+        (AdjoinRoot.mk (q : F_[v][X]) (derivative 𝕎[v].f)) ^
+        (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v] =
+      ∏ q : 𝕎[v].f.Factors, Valued.v (Algebra.norm F_[v] (projFactor 𝕎[v].squarefree_f q
           (AdjoinRoot.mk 𝕎[v].f (derivative 𝕎[v].f)))) := by
         refine Finset.prod_congr rfl fun q _ ↦ ?_
         rw [projFactor_mk,
@@ -711,13 +711,13 @@ private lemma exists_critical_factor (hW : W.IsIntegralAt (v.valuation F))
 private lemma prod_valuation_sub_root {x y : F_[v]} (h : 𝕎[v].toAffine.Equation x y)
     (hx : 𝕎[v].f.eval x ≠ 0) :
     ∏ q : 𝕎[v].f.Factors, (W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
-        (projFactor 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))
-        ^ (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v] =
+        (projFactor 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X))) ^
+        (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v] =
       Valued.v y ^ 2 := by
   calc ∏ q : 𝕎[v].f.Factors, (W.factorPrime v q).valuation (AdjoinRoot (q : F_[v][X]))
-        (projFactor 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))
-        ^ (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v]
-      = ∏ q : 𝕎[v].f.Factors, Valued.v (Algebra.norm F_[v] (projFactor 𝕎[v].squarefree_f q
+        (projFactor 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X))) ^
+        (W.factorPrime v q).asIdeal.inertiaDeg 𝒪_[v] =
+      ∏ q : 𝕎[v].f.Factors, Valued.v (Algebra.norm F_[v] (projFactor 𝕎[v].squarefree_f q
           (AdjoinRoot.mk 𝕎[v].f (C x - X)))) := by
         refine Finset.prod_congr rfl fun q _ ↦ ?_
         rw [W.valued_norm_projFactor v q (W.factorPrime v q)
@@ -1151,9 +1151,9 @@ larger than the unramified classes with trivial norm, by the factor `(#𝔽_v)^(
 counting formula (`card_range_μ_adicCompletion`). -/
 theorem selmerGroup₂_eq_badPrimes₂ :
     W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion) =
-      W.selmerGroupA (𝓞 F) (W.discBadPrimes (𝓞 F)) ⊓ (normM (W := W)).ker
-        ⊓ (⨅ v : W.badPrimes₂ (𝓞 F), W.localCondition F_[(v : HeightOneSpectrum (𝓞 F))])
-        ⊓ ⨅ v : InfinitePlace F, W.localCondition v.Completion := by
+      W.selmerGroupA (𝓞 F) (W.discBadPrimes (𝓞 F)) ⊓ (normM (W := W)).ker ⊓
+        (⨅ v : W.badPrimes₂ (𝓞 F), W.localCondition F_[(v : HeightOneSpectrum (𝓞 F))]) ⊓
+        ⨅ v : InfinitePlace F, W.localCondition v.Completion := by
   refine le_antisymm (le_inf (le_inf W.selmerGroup₂_le_selmerGroupA_inf_ker
     (le_iInf fun v m hm ↦ ((W.mem_selmerGroup₂_iff (𝓞 F) _).mp hm).2.1 v))
     (le_iInf fun v m hm ↦ ((W.mem_selmerGroup₂_iff (𝓞 F) _).mp hm).2.2 v)) fun m hm ↦ ?_

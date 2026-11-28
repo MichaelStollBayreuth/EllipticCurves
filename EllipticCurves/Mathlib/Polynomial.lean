@@ -483,8 +483,8 @@ theorem Algebra.norm_pi {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] {S : 
     [(i : ι) → Module.Free R (S i)] [(i : ι) → Module.Finite R (S i)]
     (g : (i : ι) → S i) :
     Algebra.norm R g = ∏ i, Algebra.norm R (g i) := by
-  have h : Algebra.lmul R ((i : ι) → S i) g
-      = LinearMap.pi fun i ↦ (Algebra.lmul R (S i) (g i)).comp (LinearMap.proj i) := by
+  have h : Algebra.lmul R ((i : ι) → S i) g =
+      LinearMap.pi fun i ↦ (Algebra.lmul R (S i) (g i)).comp (LinearMap.proj i) := by
     ext x j
     simp [Algebra.lmul]
   rw [Algebra.norm_apply, h, LinearMap.det_pi']

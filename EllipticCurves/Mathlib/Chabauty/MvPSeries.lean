@@ -226,8 +226,8 @@ theorem hasEval_eval_algHom :
   have hcont : Continuous ((MvPowerSeries.aeval hz₀).comp ψ) := by
     rw [AlgHom.coe_comp]
     exact (MvPowerSeries.continuous_aeval hz₀).comp hψ
-  have hXs : (fun s ↦ ((MvPowerSeries.aeval hz₀).comp ψ) (MvPowerSeries.X s))
-      = fun s ↦ eval z₀ (ψ (MvPowerSeries.X s)) := by
+  have hXs : (fun s ↦ ((MvPowerSeries.aeval hz₀).comp ψ) (MvPowerSeries.X s)) =
+      fun s ↦ eval z₀ (ψ (MvPowerSeries.X s)) := by
     funext s
     rw [AlgHom.comp_apply]
     exact congrFun (MvPowerSeries.coe_aeval hz₀) _
@@ -242,16 +242,16 @@ theorem eval_algHom (h : MvPowerSeries τ O) :
     rw [AlgHom.coe_comp]
     exact (MvPowerSeries.continuous_aeval hz₀).comp hψ
   have happ := congrFun (congrArg DFunLike.coe (MvPowerSeries.aeval_unique hcont)) h
-  have hXs : (fun s ↦ ((MvPowerSeries.aeval hz₀).comp ψ) (MvPowerSeries.X s))
-      = fun s ↦ eval z₀ (ψ (MvPowerSeries.X s)) := by
+  have hXs : (fun s ↦ ((MvPowerSeries.aeval hz₀).comp ψ) (MvPowerSeries.X s)) =
+      fun s ↦ eval z₀ (ψ (MvPowerSeries.X s)) := by
     funext s
     rw [AlgHom.comp_apply]
     exact congrFun (MvPowerSeries.coe_aeval hz₀) _
   have h1 : ((MvPowerSeries.aeval hz₀).comp ψ) h = eval z₀ (ψ h) := by
     rw [AlgHom.comp_apply]
     exact congrFun (MvPowerSeries.coe_aeval hz₀) _
-  have h2 : (MvPowerSeries.aeval (MvPowerSeries.HasEval.X.map hcont)) h
-      = eval (fun s ↦ eval z₀ (ψ (MvPowerSeries.X s))) h := by
+  have h2 : (MvPowerSeries.aeval (MvPowerSeries.HasEval.X.map hcont)) h =
+      eval (fun s ↦ eval z₀ (ψ (MvPowerSeries.X s))) h := by
     rw [← hXs]
     exact congrFun (MvPowerSeries.coe_aeval _) h
   rw [← h1, ← happ, h2]

@@ -54,8 +54,8 @@ noncomputable def eulerAntideriv (g : MvPowerSeries ι K) : MvPowerSeries ι K :
   fun d ↦ (d.degree : K)⁻¹ * MvPowerSeries.coeff d g
 
 theorem coeff_eulerAntideriv (g : MvPowerSeries ι K) (d : ι →₀ ℕ) :
-    MvPowerSeries.coeff d (eulerAntideriv g)
-      = (d.degree : K)⁻¹ * MvPowerSeries.coeff d g := rfl
+    MvPowerSeries.coeff d (eulerAntideriv g) =
+      (d.degree : K)⁻¹ * MvPowerSeries.coeff d g := rfl
 
 @[simp]
 theorem constantCoeff_eulerAntideriv (g : MvPowerSeries ι K) :
@@ -93,12 +93,12 @@ theorem coeff_single_log (i j : ι) :
 
 -- `∂_k` of the invariant differential row, rewritten with closedness
 private lemma pderiv_log_row (i k : ι) :
-    pderiv k (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j)
-      = (∑ j, MvPowerSeries.X j * pderiv j (Φ.diffMatrix⁻¹ i k)) + Φ.diffMatrix⁻¹ i k := by
+    pderiv k (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j) =
+      (∑ j, MvPowerSeries.X j * pderiv j (Φ.diffMatrix⁻¹ i k)) + Φ.diffMatrix⁻¹ i k := by
   rw [map_sum]
-  have hterm (j : ι) : pderiv k (Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j)
-      = MvPowerSeries.X j * pderiv j (Φ.diffMatrix⁻¹ i k)
-        + if j = k then Φ.diffMatrix⁻¹ i j else 0 := by
+  have hterm (j : ι) : pderiv k (Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j) =
+      MvPowerSeries.X j * pderiv j (Φ.diffMatrix⁻¹ i k) +
+        if j = k then Φ.diffMatrix⁻¹ i j else 0 := by
     rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, pderiv_X,
       Φ.pderiv_diffMatrixInv_symm i j k, add_comm]
     simp only [Pi.single_apply, mul_ite, mul_one, mul_zero]
@@ -119,21 +119,21 @@ theorem pderiv_log (i k : ι) : pderiv k (Φ.log i) = Φ.diffMatrix⁻¹ i k := 
   have hkey := congrArg (coeff (R := K) d) (pderiv_log_row Φ i k)
   rw [map_add, coeff_pderiv, coeff_sum_X_mul_pderiv] at hkey
   rw [coeff_pderiv, log, coeff_eulerAntideriv, hdeg, mul_assoc, hkey,
-    show ((d.degree : ℕ) : K) * coeff d (Φ.diffMatrix⁻¹ i k) + coeff d (Φ.diffMatrix⁻¹ i k)
-        = ((d.degree + 1 : ℕ) : K) * coeff d (Φ.diffMatrix⁻¹ i k) by push_cast; ring,
+    show ((d.degree : ℕ) : K) * coeff d (Φ.diffMatrix⁻¹ i k) + coeff d (Φ.diffMatrix⁻¹ i k) =
+        ((d.degree + 1 : ℕ) : K) * coeff d (Φ.diffMatrix⁻¹ i k) by push_cast; ring,
     inv_mul_cancel_left₀ hn]
 
 -- `∂/∂Y_k` of both sides of the additivity identity agree
 private lemma pderiv_inr_log_subst (i k : ι) :
-    pderiv (Sum.inr k) (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.log i))
-      = pderiv (Sum.inr k)
+    pderiv (Sum.inr k) (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.log i)) =
+      pderiv (Sum.inr k)
           (MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) K))
-              (Φ.log i)
-            + MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) K))
+              (Φ.log i) +
+            MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) K))
               (Φ.log i)) := by
-  have hsum : pderiv (Sum.inr k) (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.log i))
-      = ∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a)
-          * pderiv (Sum.inr k) (Φ.F a) := by
+  have hsum : pderiv (Sum.inr k) (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.log i)) =
+      ∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a) *
+          pderiv (Sum.inr k) (Φ.F a) := by
     rw [pderiv_subst (hasSubst_F Φ)]
     exact Finset.sum_congr rfl fun a _ ↦ by rw [Φ.pderiv_log i a]
   rw [map_add, hsum, diffMatrixInv_subst_F Φ i k, pderiv_Yemb, Φ.pderiv_log i k,
@@ -141,15 +141,15 @@ private lemma pderiv_inr_log_subst (i k : ι) :
 
 -- `∂/∂X_k` of both sides of the additivity identity agree
 private lemma pderiv_inl_log_subst (i k : ι) :
-    pderiv (Sum.inl k) (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.log i))
-      = pderiv (Sum.inl k)
+    pderiv (Sum.inl k) (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.log i)) =
+      pderiv (Sum.inl k)
           (MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) K))
-              (Φ.log i)
-            + MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) K))
+              (Φ.log i) +
+            MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) K))
               (Φ.log i)) := by
-  have hsum : pderiv (Sum.inl k) (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.log i))
-      = ∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a)
-          * pderiv (Sum.inl k) (Φ.F a) := by
+  have hsum : pderiv (Sum.inl k) (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.log i)) =
+      ∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a) *
+          pderiv (Sum.inl k) (Φ.F a) := by
     rw [pderiv_subst (hasSubst_F Φ)]
     exact Finset.sum_congr rfl fun a _ ↦ by rw [Φ.pderiv_log i a]
   rw [map_add, hsum, diffMatrixInv_subst_F_inl Φ i k, pderiv_Xemb, Φ.pderiv_log i k,
@@ -158,10 +158,10 @@ private lemma pderiv_inl_log_subst (i k : ι) :
 /-- The formal logarithm is additive on the formal group law:
 `Λ(F(X,Y)) = Λ(X) + Λ(Y)` as formal power series in the two blocks of variables. -/
 theorem log_subst_F (i : ι) :
-    MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.log i)
-      = MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) K))
-          (Φ.log i)
-        + MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) K))
+    MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.log i) =
+      MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) K))
+          (Φ.log i) +
+        MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) K))
           (Φ.log i) := by
   refine pderiv.ext (fun s ↦ ?_) ?_
   · rcases s with k | k
@@ -188,8 +188,8 @@ variable (Φ : FormalGroupLaw O ι)
 
 -- the integral row `∑_j (M⁻¹)_{ij} X_j` base-changes to the row over `K`
 private lemma map_log_row (f : O →+* K) (i : ι) :
-    MvPowerSeries.map f (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j)
-      = ∑ j, (Φ.map f).diffMatrix⁻¹ i j * MvPowerSeries.X j := by
+    MvPowerSeries.map f (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j) =
+      ∑ j, (Φ.map f).diffMatrix⁻¹ i j * MvPowerSeries.X j := by
   rw [map_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [map_mul, MvPowerSeries.map_X, Φ.diffMatrixInv_map f, Matrix.map_apply]
@@ -199,8 +199,8 @@ private lemma map_log_row (f : O →+* K) (i : ι) :
 denominator is the total degree `deg d`. This is the "denominator bookkeeping" behind
 convergence of the logarithm. -/
 theorem coeff_log_map (f : O →+* K) (i : ι) (d : ι →₀ ℕ) :
-    MvPowerSeries.coeff d ((Φ.map f).log i)
-      = (d.degree : K)⁻¹ * f (MvPowerSeries.coeff d (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j))
+    MvPowerSeries.coeff d ((Φ.map f).log i) =
+      (d.degree : K)⁻¹ * f (MvPowerSeries.coeff d (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j))
       := by
   rw [log, coeff_eulerAntideriv, ← Φ.map_log_row f, coeff_map]
 

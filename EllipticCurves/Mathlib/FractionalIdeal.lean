@@ -135,8 +135,8 @@ noncomputable def ofFinsupp (g : HeightOneSpectrum R →₀ ℤ) : (FractionalId
   g.prod (fun v e ↦ unitOfPrime v ^ e)
 
 lemma coe_ofFinsupp (g : HeightOneSpectrum R →₀ ℤ) :
-    ((ofFinsupp g : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K)
-      = g.prod (fun v e ↦ (v.asIdeal : FractionalIdeal R⁰ K) ^ e) := by
+    ((ofFinsupp g : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) =
+      g.prod (fun v e ↦ (v.asIdeal : FractionalIdeal R⁰ K) ^ e) := by
   rw [ofFinsupp, ← Units.coeHom_apply, map_finsuppProd]
   simp [Units.coeHom]
 
@@ -275,8 +275,7 @@ theorem valuation_eq_exp_neg_count (v : HeightOneSpectrum R) {x : K} (hx : x ≠
 /-- The `v`-adic order of a unit `x : Kˣ` is `- count v (x)`: the additive form of
 `FractionalIdeal.valuation_eq_exp_neg_count`. -/
 theorem toAdd_valuationOfNeZero (v : HeightOneSpectrum R) (x : Kˣ) :
-    Multiplicative.toAdd (v.valuationOfNeZero x) =
-      - count K v (spanSingleton R⁰ (x : K)) := by
+    Multiplicative.toAdd (v.valuationOfNeZero x) = -count K v (spanSingleton R⁰ (x : K)) := by
   have h : (v.valuationOfNeZero x : WithZero (Multiplicative ℤ)) =
       WithZero.exp (- count K v (spanSingleton R⁰ (x : K))) := by
     rw [HeightOneSpectrum.valuationOfNeZero_eq, valuation_eq_exp_neg_count v x.ne_zero]

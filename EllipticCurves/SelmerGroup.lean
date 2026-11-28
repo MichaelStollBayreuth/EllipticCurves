@@ -77,16 +77,16 @@ section Norm
 /-- If `x` is a root of `f`, then the norm of `x - θ + fCofactor x`, which is the element
 representing `f' θ` in this case, is the square `(f' x)²`. -/
 lemma norm_mk_C_sub_X_add_fCofactor {x : K} (hx : W.f.eval x = 0) :
-    Algebra.norm K (AdjoinRoot.mk W.f (C x - X + W.fCofactor x))
-      = (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) ^ 2 := by
+    Algebra.norm K (AdjoinRoot.mk W.f (C x - X + W.fCofactor x)) =
+      (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) ^ 2 := by
   rw [W.f_eq_mul_of_eval_eq_zero hx, AdjoinRoot.norm_mk_C_sub_X_add (W.monic_fCofactor x),
     eval_fCofactor_self]
 
 /-- The class of `f'` in `K[X]/⟨g⟩`, for any modulus `g` (e.g. `f` itself or one of its
 irreducible factors), is `3 θ² + 2 a₂ θ + a₄`, where `θ` is the image of `X`. -/
 lemma mk_derivative_f (g : K[X]) : AdjoinRoot.mk g (derivative W.f) =
-    3 * AdjoinRoot.root g ^ 2 + 2 * algebraMap K (AdjoinRoot g) W.a₂ * AdjoinRoot.root g
-      + algebraMap K (AdjoinRoot g) W.a₄ := by
+    3 * AdjoinRoot.root g ^ 2 + 2 * algebraMap K (AdjoinRoot g) W.a₂ * AdjoinRoot.root g +
+      algebraMap K (AdjoinRoot g) W.a₄ := by
   rw [derivative_f]
   simp [AdjoinRoot.mk_C, map_ofNat, ← AdjoinRoot.algebraMap_eq]
 
@@ -921,8 +921,8 @@ For a number field `F` (with `R = 𝓞 F` and `Loc` the family of completions at
 places), this is the classical 2-Selmer group of `W`, the group of everywhere locally solvable
 2-coverings of `W`. -/
 noncomputable def selmerGroup₂ : Subgroup W.M :=
-  (normM (W := W)).ker ⊓ (⨅ v : HeightOneSpectrum R, W.localCondition (v.adicCompletion K))
-    ⊓ ⨅ i, W.localCondition (Loc i)
+  (normM (W := W)).ker ⊓ (⨅ v : HeightOneSpectrum R, W.localCondition (v.adicCompletion K)) ⊓
+    ⨅ i, W.localCondition (Loc i)
 
 open scoped Classical in
 lemma mem_selmerGroup₂_iff {m : W.M} :

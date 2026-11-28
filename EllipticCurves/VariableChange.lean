@@ -45,8 +45,8 @@ Throughout, the change of variables carries a point `(x, y)` of `C • W` to the
 
 lemma variableChange_negY (x y : F) :
     W.toAffine.negY ((C.u : F) ^ 2 * x + C.r)
-        ((C.u : F) ^ 3 * y + (C.u : F) ^ 2 * C.s * x + C.t)
-      = (C.u : F) ^ 3 * (C • W).toAffine.negY x y + (C.u : F) ^ 2 * C.s * x + C.t := by
+        ((C.u : F) ^ 3 * y + (C.u : F) ^ 2 * C.s * x + C.t) =
+      (C.u : F) ^ 3 * (C • W).toAffine.negY x y + (C.u : F) ^ 2 * C.s * x + C.t := by
   simp [negY, variableChange_a₁, variableChange_a₃]
   field
 
@@ -65,24 +65,24 @@ lemma variableChange_negY_ne {x₁ x₂ y₁ y₂ : F}
   exact hxy ⟨rfl, mul_left_cancel₀ (pow_ne_zero 3 hu) (by linear_combination hY)⟩
 
 lemma variableChange_addX (x₁ x₂ ℓ : F) :
-    W.toAffine.addX ((C.u : F) ^ 2 * x₁ + C.r) ((C.u : F) ^ 2 * x₂ + C.r) ((C.u : F) * ℓ + C.s)
-      = (C.u : F) ^ 2 * (C • W).toAffine.addX x₁ x₂ ℓ + C.r := by
+    W.toAffine.addX ((C.u : F) ^ 2 * x₁ + C.r) ((C.u : F) ^ 2 * x₂ + C.r) ((C.u : F) * ℓ + C.s) =
+      (C.u : F) ^ 2 * (C • W).toAffine.addX x₁ x₂ ℓ + C.r := by
   simp [addX, variableChange_a₁, variableChange_a₂]
   field
 
 lemma variableChange_negAddY (x₁ x₂ y₁ ℓ : F) :
     W.toAffine.negAddY ((C.u : F) ^ 2 * x₁ + C.r) ((C.u : F) ^ 2 * x₂ + C.r)
-        ((C.u : F) ^ 3 * y₁ + (C.u : F) ^ 2 * C.s * x₁ + C.t) ((C.u : F) * ℓ + C.s)
-      = (C.u : F) ^ 3 * (C • W).toAffine.negAddY x₁ x₂ y₁ ℓ
-        + (C.u : F) ^ 2 * C.s * (C • W).toAffine.addX x₁ x₂ ℓ + C.t := by
+        ((C.u : F) ^ 3 * y₁ + (C.u : F) ^ 2 * C.s * x₁ + C.t) ((C.u : F) * ℓ + C.s) =
+      (C.u : F) ^ 3 * (C • W).toAffine.negAddY x₁ x₂ y₁ ℓ +
+        (C.u : F) ^ 2 * C.s * (C • W).toAffine.addX x₁ x₂ ℓ + C.t := by
   simp [negAddY, addX, variableChange_a₁, variableChange_a₂]
   field
 
 lemma variableChange_addY (x₁ x₂ y₁ ℓ : F) :
     W.toAffine.addY ((C.u : F) ^ 2 * x₁ + C.r) ((C.u : F) ^ 2 * x₂ + C.r)
-        ((C.u : F) ^ 3 * y₁ + (C.u : F) ^ 2 * C.s * x₁ + C.t) ((C.u : F) * ℓ + C.s)
-      = (C.u : F) ^ 3 * (C • W).toAffine.addY x₁ x₂ y₁ ℓ
-        + (C.u : F) ^ 2 * C.s * (C • W).toAffine.addX x₁ x₂ ℓ + C.t := by
+        ((C.u : F) ^ 3 * y₁ + (C.u : F) ^ 2 * C.s * x₁ + C.t) ((C.u : F) * ℓ + C.s) =
+      (C.u : F) ^ 3 * (C • W).toAffine.addY x₁ x₂ y₁ ℓ +
+        (C.u : F) ^ 2 * C.s * (C • W).toAffine.addX x₁ x₂ ℓ + C.t := by
   simp only [addY, variableChange_negAddY, variableChange_addX, variableChange_negY]
 
 lemma variableChange_slope [DecidableEq F] {x₁ x₂ y₁ y₂ : F}
@@ -90,14 +90,14 @@ lemma variableChange_slope [DecidableEq F] {x₁ x₂ y₁ y₂ : F}
     (hxy : ¬(x₁ = x₂ ∧ y₁ = (C • W).toAffine.negY x₂ y₂)) :
     W.toAffine.slope ((C.u : F) ^ 2 * x₁ + C.r) ((C.u : F) ^ 2 * x₂ + C.r)
         ((C.u : F) ^ 3 * y₁ + (C.u : F) ^ 2 * C.s * x₁ + C.t)
-        ((C.u : F) ^ 3 * y₂ + (C.u : F) ^ 2 * C.s * x₂ + C.t)
-      = (C.u : F) * (C • W).toAffine.slope x₁ x₂ y₁ y₂ + C.s := by
+        ((C.u : F) ^ 3 * y₂ + (C.u : F) ^ 2 * C.s * x₂ + C.t) =
+      (C.u : F) * (C • W).toAffine.slope x₁ x₂ y₁ y₂ + C.s := by
   have hu : (C.u : F) ≠ 0 := C.u.ne_zero
   rcases eq_or_ne x₁ x₂ with rfl | hx
   · have hy : y₁ ≠ (C • W).toAffine.negY x₁ y₂ := fun h ↦ hxy ⟨rfl, h⟩
     obtain rfl := Y_eq_of_Y_ne h₁ h₂ rfl hy
-    have hΦy : (C.u : F) ^ 3 * y₁ + (C.u : F) ^ 2 * C.s * x₁ + C.t
-        ≠ W.toAffine.negY ((C.u : F) ^ 2 * x₁ + C.r)
+    have hΦy : (C.u : F) ^ 3 * y₁ + (C.u : F) ^ 2 * C.s * x₁ + C.t ≠
+        W.toAffine.negY ((C.u : F) ^ 2 * x₁ + C.r)
             ((C.u : F) ^ 3 * y₁ + (C.u : F) ^ 2 * C.s * x₁ + C.t) := by
       rw [variableChange_negY]
       exact fun h ↦ hy (mul_left_cancel₀ (pow_ne_zero 3 hu) (by linear_combination h))
@@ -117,8 +117,8 @@ lemma variableChange_slope [DecidableEq F] {x₁ x₂ y₁ y₂ : F}
 change of variables scales the Weierstrass polynomial by `u⁶`. -/
 lemma variableChange_equation (x y : F) :
     W.toAffine.Equation ((C.u : F) ^ 2 * x + C.r)
-        ((C.u : F) ^ 3 * y + (C.u : F) ^ 2 * C.s * x + C.t)
-      ↔ (C • W).toAffine.Equation x y := by
+        ((C.u : F) ^ 3 * y + (C.u : F) ^ 2 * C.s * x + C.t) ↔
+      (C • W).toAffine.Equation x y := by
   have hu : (C.u : F) ≠ 0 := C.u.ne_zero
   simp only [equation_iff', variableChange_a₁, variableChange_a₂, variableChange_a₃,
     variableChange_a₄, variableChange_a₆, Units.val_inv_eq_inv_val, field]
@@ -142,8 +142,8 @@ def mapVariableChangeFun : (C • W).toAffine.Point → W.toAffine.Point
 @[simp] lemma mapVariableChangeFun_zero : mapVariableChangeFun W C 0 = 0 := rfl
 
 lemma mapVariableChangeFun_some {x y : F} (h : (C • W).toAffine.Nonsingular x y) :
-    mapVariableChangeFun W C (.some x y h)
-      = .some ((C.u : F) ^ 2 * x + C.r) ((C.u : F) ^ 3 * y + (C.u : F) ^ 2 * C.s * x + C.t)
+    mapVariableChangeFun W C (.some x y h) =
+      .some ((C.u : F) ^ 2 * x + C.r) ((C.u : F) ^ 3 * y + (C.u : F) ^ 2 * C.s * x + C.t)
           (equation_iff_nonsingular.mp
             ((variableChange_equation W C x y).mpr (equation_iff_nonsingular.mpr h))) := rfl
 
@@ -215,8 +215,8 @@ def equivVariableChange : (C • W).toAffine.Point ≃+ W.toAffine.Point :=
     map_add' := (mapVariableChange W C).map_add' }
 
 lemma equivVariableChange_some {x y : F} (h : (C • W).toAffine.Nonsingular x y) :
-    equivVariableChange W C (.some x y h)
-      = .some ((C.u : F) ^ 2 * x + C.r) ((C.u : F) ^ 3 * y + (C.u : F) ^ 2 * C.s * x + C.t)
+    equivVariableChange W C (.some x y h) =
+      .some ((C.u : F) ^ 2 * x + C.r) ((C.u : F) ^ 3 * y + (C.u : F) ^ 2 * C.s * x + C.t)
           (equation_iff_nonsingular.mp
             ((variableChange_equation W C x y).mpr (equation_iff_nonsingular.mpr h))) := rfl
 

@@ -148,14 +148,14 @@ structure FormalGroupLaw where
   F : ι → MvPowerSeries (ι ⊕ ι) O
   zero_constantCoeff : ∀ i, constantCoeff (F i) = 0
   add_zero' : ∀ i, MvPowerSeries.subst
-    (Sum.elim MvPowerSeries.X fun _ ↦ 0 : ι ⊕ ι → MvPowerSeries ι O) (F i)
-    = MvPowerSeries.X i
+    (Sum.elim MvPowerSeries.X fun _ ↦ 0 : ι ⊕ ι → MvPowerSeries ι O) (F i) =
+    MvPowerSeries.X i
   zero_add' : ∀ i, MvPowerSeries.subst
-    (Sum.elim (fun _ ↦ 0) MvPowerSeries.X : ι ⊕ ι → MvPowerSeries ι O) (F i)
-    = MvPowerSeries.X i
+    (Sum.elim (fun _ ↦ 0) MvPowerSeries.X : ι ⊕ ι → MvPowerSeries ι O) (F i) =
+    MvPowerSeries.X i
   comm' : ∀ i, MvPowerSeries.subst (fun s ↦ MvPowerSeries.X s.swap) (F i) = F i
-  assoc' : ∀ i, MvPowerSeries.subst (assocLeftFam F) (F i)
-    = MvPowerSeries.subst (assocRightFam F) (F i)
+  assoc' : ∀ i, MvPowerSeries.subst (assocLeftFam F) (F i) =
+    MvPowerSeries.subst (assocRightFam F) (F i)
 
 namespace FormalGroupLaw
 
@@ -287,8 +287,8 @@ theorem diffMatrix_map (f : O →+* O') :
   refine Matrix.ext fun i j ↦ ?_
   rw [Matrix.map_apply]
   have hfam : (fun s ↦ MvPowerSeries.map f ((Sum.elim MvPowerSeries.X (fun _ ↦ 0)
-        : ι ⊕ ι → MvPowerSeries ι O) s))
-      = (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O') := by
+        : ι ⊕ ι → MvPowerSeries ι O) s)) =
+      (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O') := by
     funext s; rcases s with a | a <;> simp
   calc (Φ.map f).diffMatrix i j
       = MvPowerSeries.subst (Sum.elim MvPowerSeries.X (fun _ ↦ 0)

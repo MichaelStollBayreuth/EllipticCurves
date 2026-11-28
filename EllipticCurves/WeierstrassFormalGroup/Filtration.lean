@@ -492,13 +492,13 @@ private lemma sfun_eval_injective {n : ℕ} {π : v.adicCompletionIntegers K}
     (hsmem : ∀ P, sfun P ∈ maximalIdeal (v.adicCompletionIntegers K))
     (hseq : ∀ P, (θ.symm (AddSubgroup.inclusion (filtration_anti (hW := hW) n.zero_le) P) () :
       v.adicCompletionIntegers K) = π ^ n * sfun P) {P Q : filtration hW n}
-    (h : MvPSeries.eval (fun _ : Unit ↦ sfun P) lhat
-      = MvPSeries.eval (fun _ : Unit ↦ sfun Q) lhat) : P = Q := by
+    (h : MvPSeries.eval (fun _ : Unit ↦ sfun P) lhat =
+      MvPSeries.eval (fun _ : Unit ↦ sfun Q) lhat) : P = Q := by
   have h1 := congrArg (fun x ↦ MvPSeries.eval (fun _ : Unit ↦ x) ehat) h
   rw [ChabautyColeman.eval_eval_of_subst_eq_X (hsmem P) hl0 hel,
     ChabautyColeman.eval_eval_of_subst_eq_X (hsmem Q) hl0 hel] at h1
-  have h2 : θ.symm (AddSubgroup.inclusion (filtration_anti (hW := hW) n.zero_le) P)
-      = θ.symm (AddSubgroup.inclusion (filtration_anti (hW := hW) n.zero_le) Q) := by
+  have h2 : θ.symm (AddSubgroup.inclusion (filtration_anti (hW := hW) n.zero_le) P) =
+      θ.symm (AddSubgroup.inclusion (filtration_anti (hW := hW) n.zero_le) Q) := by
     funext i
     cases i
     exact Subtype.ext (by rw [hseq P, hseq Q, h1])

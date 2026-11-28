@@ -251,8 +251,8 @@ theorem rename_pderiv {τ : Type*} (e : σ ≃ τ) (s : σ) (f : MvPowerSeries �
     rename (⇑e) (pderiv s f) = pderiv (e s) (rename (⇑e) f) := by
   ext d
   rw [coeff_pderiv, coeff_rename_equiv, coeff_rename_equiv, coeff_pderiv]
-  have h1 : Finsupp.equivMapDomain e.symm (d + Finsupp.single (e s) 1)
-      = Finsupp.equivMapDomain e.symm d + Finsupp.single s 1 := by
+  have h1 : Finsupp.equivMapDomain e.symm (d + Finsupp.single (e s) 1) =
+      Finsupp.equivMapDomain e.symm d + Finsupp.single s 1 := by
     ext t
     classical
     simp [Finsupp.single_apply, e.injective.eq_iff]

@@ -598,8 +598,8 @@ lemma range_sUnitModPowToSelmer :
 /-- Transport of the integer-valued valuation along the spectrum correspondence between the
 primes of `R` off `S` and the primes of `𝒪_S`. -/
 lemma SInteger.valuationOfNeZero_heightOneSpectrumEquiv (v : {v : HeightOneSpectrum R // v ∉ S})
-    (u : Kˣ) : (SInteger.heightOneSpectrumEquiv K S v).valuationOfNeZero u
-      = (v : HeightOneSpectrum R).valuationOfNeZero u := by
+    (u : Kˣ) : (SInteger.heightOneSpectrumEquiv K S v).valuationOfNeZero u =
+      (v : HeightOneSpectrum R).valuationOfNeZero u := by
   rw [← WithZero.coe_inj,
     show ((_ : Multiplicative ℤ) : WithZero (Multiplicative ℤ)) = _ from
       HeightOneSpectrum.valuationOfNeZero_eq _ u, HeightOneSpectrum.valuationOfNeZero_eq,

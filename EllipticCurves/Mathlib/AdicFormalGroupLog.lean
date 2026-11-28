@@ -107,8 +107,8 @@ variable {O : Type*} [CommRing O] {ι : Type*} [Finite ι] {K : Type*} [Field K]
 
 private lemma subst_smulX_subst_X_comp (e : ι → ι ⊕ ι) (L : MvPowerSeries ι K) :
     MvPowerSeries.subst (fun t : ι ⊕ ι ↦ f c • (X t : MvPowerSeries (ι ⊕ ι) K))
-        (MvPowerSeries.subst (fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K)) L)
-      = MvPowerSeries.subst
+        (MvPowerSeries.subst (fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K)) L) =
+      MvPowerSeries.subst
           (fun s : ι ↦ f c • (X (e s) : MvPowerSeries (ι ⊕ ι) K)) L := by
   rw [← Function.comp_def X e, ← rename_eq_subst,
     subst_rename e (hasSubst_of_constantCoeff_zero fun _ ↦ by simp)]
@@ -117,8 +117,8 @@ private lemma subst_smulX_subst_X_comp (e : ι → ι ⊕ ι) (L : MvPowerSeries
 private lemma map_subst_X_comp (e : ι → ι ⊕ ι) {H : MvPowerSeries ι O} {L : MvPowerSeries ι K}
     (hH : MvPowerSeries.map f H = rescale (fun _ ↦ f c) L) :
     MvPowerSeries.map f
-        (MvPowerSeries.subst (fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) O)) H)
-      = MvPowerSeries.subst
+        (MvPowerSeries.subst (fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) O)) H) =
+      MvPowerSeries.subst
           (fun s : ι ↦ f c • (X (e s) : MvPowerSeries (ι ⊕ ι) K)) L := by
   have heO : HasSubst fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) O) :=
     hasSubst_of_constantCoeff_zero fun s ↦ by simp
@@ -126,8 +126,8 @@ private lemma map_subst_X_comp (e : ι → ι ⊕ ι) {H : MvPowerSeries ι O} {
     hasSubst_of_constantCoeff_zero fun s ↦ by simp
   have hcX : HasSubst fun j : ι ↦ f c • (X j : MvPowerSeries ι K) :=
     hasSubst_of_constantCoeff_zero fun s ↦ by simp
-  have hXe : (fun s : ι ↦ MvPowerSeries.map f (X (e s) : MvPowerSeries (ι ⊕ ι) O))
-      = fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K) :=
+  have hXe : (fun s : ι ↦ MvPowerSeries.map f (X (e s) : MvPowerSeries (ι ⊕ ι) O)) =
+      fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K) :=
     funext fun s ↦ MvPowerSeries.map_X f (e s)
   rw [map_subst heO, hXe, hH, rescale_const_eq_subst, subst_comp_subst_apply hcX heK]
   congr 1
@@ -137,8 +137,8 @@ private lemma map_subst_X_comp (e : ι → ι ⊕ ι) {H : MvPowerSeries ι O} {
 /-- The `c`-scaled formal group law is the `c`-rescaling of `F`, over the fraction
 field. -/
 theorem map_scaledFC_smul (j : ι) :
-    f c • MvPowerSeries.map f (Φ.scaledFC c j)
-      = rescale (fun _ ↦ f c) ((Φ.map f).F j) := by
+    f c • MvPowerSeries.map f (Φ.scaledFC c j) =
+      rescale (fun _ ↦ f c) ((Φ.map f).F j) := by
   ext d
   simpa [coeff_rescale, map_finsuppProd] using congr(f (coeff d $(Φ.smul_scaledFC c j)))
 
@@ -148,12 +148,12 @@ variable [Fintype ι] [DecidableEq ι] [CharZero K]
 `c`-scaled formal group law, over `O`. -/
 theorem subst_scaledFC_descent (hf : Function.Injective f)
     {HL : ι → MvPowerSeries ι O}
-    (hHL : ∀ j, MvPowerSeries.map f (HL j)
-      = rescale (fun _ ↦ f c) ((Φ.map f).log j)) (i : ι) :
-    MvPowerSeries.subst (Φ.scaledFC c) (HL i)
-      = MvPowerSeries.subst
-          (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) (HL i)
-        + MvPowerSeries.subst
+    (hHL : ∀ j, MvPowerSeries.map f (HL j) =
+      rescale (fun _ ↦ f c) ((Φ.map f).log j)) (i : ι) :
+    MvPowerSeries.subst (Φ.scaledFC c) (HL i) =
+      MvPowerSeries.subst
+          (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) (HL i) +
+        MvPowerSeries.subst
             (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) (HL i) := by
   apply MvPowerSeries.map_injective f hf
   rw [map_add, map_subst_X_comp Sum.inl (hHL i), map_subst_X_comp Sum.inr (hHL i),
@@ -244,9 +244,9 @@ theorem subst_mulSeries_log (m : ℕ) :
 
 /-- Differentiating the logarithm identity: `(M⁻¹ ∘ ψ_m) · ψ_m′ = m • M⁻¹`. -/
 theorem subst_mulSeries_diffInv_mul_pderiv (m : ℕ) :
-    MvPowerSeries.subst (fun _ : Unit ↦ Φ.mulSeries m) (Φ.diffMatrix⁻¹ () ())
-        * pderiv () (Φ.mulSeries m)
-      = m • Φ.diffMatrix⁻¹ () () := by
+    MvPowerSeries.subst (fun _ : Unit ↦ Φ.mulSeries m) (Φ.diffMatrix⁻¹ () ()) *
+        pderiv () (Φ.mulSeries m) =
+      m • Φ.diffMatrix⁻¹ () () := by
   have h := congrArg (pderiv ()) (Φ.subst_mulSeries_log m)
   rw [map_nsmul, pderiv_subst (Φ.hasSubst_mulSeries m), Φ.pderiv_log] at h
   simp only [Finset.univ_unique, Finset.sum_singleton, Φ.pderiv_log] at h
@@ -294,8 +294,8 @@ the logarithm of `Φ`: `lhat` is that logarithm with `X` scaled by `π^e`, divid
 private def IsScaledLog (e : ℕ) (π : v.adicCompletionIntegers K)
     (Φ : FormalGroupLaw (v.adicCompletionIntegers K) Unit)
     (lhat : MvPowerSeries Unit (v.adicCompletionIntegers K)) : Prop :=
-  ∀ d : Unit →₀ ℕ, ((coeff d lhat : v.adicCompletionIntegers K) : v.adicCompletion K)
-    = (π : v.adicCompletion K) ^ (e * (d.degree - 1)) *
+  ∀ d : Unit →₀ ℕ, ((coeff d lhat : v.adicCompletionIntegers K) : v.adicCompletion K) =
+    (π : v.adicCompletion K) ^ (e * (d.degree - 1)) *
       coeff d ((Φ.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))).log ())
 
 open FormalGroupLaw in
@@ -369,8 +369,9 @@ open FormalGroupLaw in
 /-- The `π^e`-multiple of the integral scaled logarithm `lhat` is, over the completion, the
 `π^e`-rescaling of the logarithm of `Φ`. -/
 private lemma map_pow_smul_of_isScaledLog (hl : IsScaledLog e π Φ lhat) :
-    MvPowerSeries.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) (π ^ e • lhat)
-      = rescale (fun _ ↦ algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) (π ^ e))
+    MvPowerSeries.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))
+        (π ^ e • lhat) =
+      rescale (fun _ ↦ algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) (π ^ e))
         ((Φ.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))).log ()) := by
   refine map_eq_rescale_of_forall_coeff fun d ↦ ?_
   rw [MvPowerSeries.coeff_smul, map_mul, map_pow, ValuationSubring.algebraMap_apply,
@@ -386,10 +387,10 @@ obtained from `ChabautyColeman.FormalGroupLaw.subst_scaledFC_descent` for `π^e 
 cancelling `π^e`. -/
 private lemma subst_scaledFC_of_isScaledLog [CharZero K] (hπ0 : π ≠ 0)
     (hl : IsScaledLog e π Φ lhat) :
-    MvPowerSeries.subst (Φ.scaledFC (π ^ e)) lhat
-      = MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inl s) :
-          MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat
-        + MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
+    MvPowerSeries.subst (Φ.scaledFC (π ^ e)) lhat =
+      MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inl s) :
+          MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat +
+        MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
             MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat := by
   have h := Φ.subst_scaledFC_descent coe_injective (fun _ ↦ map_pow_smul_of_isScaledLog hl) ()
   rw [subst_smul (Φ.hasSubst_scaledFC _),
@@ -410,10 +411,10 @@ theorem exists_scaledLog [Finite (R ⧸ v.asIdeal)] [CharZero K]
       constantCoeff lhat = 0 ∧ constantCoeff ehat = 0 ∧
       MvPowerSeries.subst (fun _ : Unit ↦ ehat) lhat = X () ∧
       MvPowerSeries.subst (fun _ : Unit ↦ lhat) ehat = X () ∧
-      MvPowerSeries.subst (Φ.scaledFC (π ^ n)) lhat
-        = MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inl s) :
-            MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat
-          + MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
+      MvPowerSeries.subst (Φ.scaledFC (π ^ n)) lhat =
+        MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inl s) :
+            MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat +
+          MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
               MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat := by
   obtain ⟨p, hp, hpmem⟩ := exists_prime_mem_maximalIdeal (v := v) (K := K)
   obtain ⟨e, he1, hpe⟩ := exists_valued_eq_exp_neg hpmem (Nat.cast_ne_zero.mpr hp.ne_zero)
@@ -466,15 +467,15 @@ open FormalGroupLaw in
 pair of points of `𝔪`. -/
 theorem eval_scaledFC_add (Φ : FormalGroupLaw O Unit) {c : O}
     {lhat : MvPowerSeries Unit O}
-    (hadd : MvPowerSeries.subst (Φ.scaledFC c) lhat
-      = MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inl s) :
-          MvPowerSeries (Unit ⊕ Unit) O)) lhat
-        + MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
+    (hadd : MvPowerSeries.subst (Φ.scaledFC c) lhat =
+      MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inl s) :
+          MvPowerSeries (Unit ⊕ Unit) O)) lhat +
+        MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
             MvPowerSeries (Unit ⊕ Unit) O)) lhat)
     {s₁ s₂ : O} (h₁ : s₁ ∈ maximalIdeal O) (h₂ : s₂ ∈ maximalIdeal O) :
     eval (fun _ : Unit ↦ eval (Sum.elim (fun _ : Unit ↦ s₁) fun _ : Unit ↦ s₂)
-        (Φ.scaledFC c ())) lhat
-      = eval (fun _ : Unit ↦ s₁) lhat + eval (fun _ : Unit ↦ s₂) lhat := by
+        (Φ.scaledFC c ())) lhat =
+      eval (fun _ : Unit ↦ s₁) lhat + eval (fun _ : Unit ↦ s₂) lhat := by
   have hE := hasEval_pair h₁ h₂
   have hInl : MvPowerSeries.HasSubst fun s : Unit ↦ (X (Sum.inl s) :
       MvPowerSeries (Unit ⊕ Unit) O) := hasSubst_of_constantCoeff_zero fun s ↦ by simp
@@ -496,8 +497,8 @@ open FormalGroupLaw in
 `(c·s₁, c·s₂)` is `c` times the evaluated scaled sum. -/
 theorem eval_F_eq_mul_eval_scaledFC (Φ : FormalGroupLaw O Unit) (c : O)
     {s₁ s₂ : O} (h₁ : s₁ ∈ maximalIdeal O) (h₂ : s₂ ∈ maximalIdeal O) :
-    eval (Sum.elim (fun _ : Unit ↦ c * s₁) fun _ : Unit ↦ c * s₂) (Φ.F ())
-      = c * eval (Sum.elim (fun _ : Unit ↦ s₁) fun _ : Unit ↦ s₂) (Φ.scaledFC c ()) := by
+    eval (Sum.elim (fun _ : Unit ↦ c * s₁) fun _ : Unit ↦ c * s₂) (Φ.F ()) =
+      c * eval (Sum.elim (fun _ : Unit ↦ s₁) fun _ : Unit ↦ s₂) (Φ.scaledFC c ()) := by
   have := MvPSeries.eval_rescale (hasEval_pair h₁ h₂) (fun _ ↦ c) (Φ.F ())
   rw [← Φ.smul_scaledFC, smul_eq_C_mul, eval_mul (hasEval_pair h₁ h₂), eval_C] at this
   rw [this]
@@ -523,9 +524,9 @@ variable [CharZero K]
 
 /-- The derivative identity `(M⁻¹ ∘ ψ_m) · ψ_m′ = m • M⁻¹`, descended to `𝒪_v`. -/
 private lemma subst_mulSeries_diffInv_mul_pderiv_int (m : ℕ) :
-    MvPowerSeries.subst (fun _ : Unit ↦ Φ.mulSeries m) (Φ.diffMatrix⁻¹ () ())
-        * pderiv () (Φ.mulSeries m)
-      = m • Φ.diffMatrix⁻¹ () () := by
+    MvPowerSeries.subst (fun _ : Unit ↦ Φ.mulSeries m) (Φ.diffMatrix⁻¹ () ()) *
+        pderiv () (Φ.mulSeries m) =
+      m • Φ.diffMatrix⁻¹ () () := by
   apply MvPowerSeries.map_injective _ coe_injective
   have h := (Φ.map (algebraMap _ (v.adicCompletion K))).subst_mulSeries_diffInv_mul_pderiv m
   rw [Φ.diffMatrixInv_map, Matrix.map_apply, ← Φ.map_mulSeries] at h
@@ -570,14 +571,14 @@ theorem coeff_mulSeries_mem_span {p : ℕ} (hp : p.Prime)
     Finsupp.ext fun i ↦ by
       cases i
       simp [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hne)]
-  have hd2 : ((d - Finsupp.single () 1 : Unit →₀ ℕ) () : v.adicCompletionIntegers K) + 1
-      = (d () : v.adicCompletionIntegers K) := by
+  have hd2 : ((d - Finsupp.single () 1 : Unit →₀ ℕ) () : v.adicCompletionIntegers K) + 1 =
+      (d () : v.adicCompletionIntegers K) := by
     rw [Finsupp.tsub_apply, Finsupp.single_eq_same,
       Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr hne), Nat.cast_one, sub_add_cancel]
   rw [hd1, hd2] at hstep
   obtain ⟨u, hu⟩ := (isUnit_natCast_of_not_dvd hp hpmem hd).exists_left_inv
-  rw [show coeff d (Φ.mulSeries p)
-      = coeff d (Φ.mulSeries p) * (d () : v.adicCompletionIntegers K) * u by
+  rw [show coeff d (Φ.mulSeries p) =
+      coeff d (Φ.mulSeries p) * (d () : v.adicCompletionIntegers K) * u by
     rw [mul_assoc, mul_comm _ u, hu, mul_one]]
   exact Ideal.mul_mem_right _ _ hstep
 

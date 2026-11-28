@@ -540,8 +540,8 @@ noncomputable def formalGroupLaw : FormalGroupLaw O Unit where
   zero_add' := fun _ ↦ W.subst_unitL_addSeries
   assoc' := fun _ ↦ W.assoc_addSeries
   comm' := fun _ ↦ by
-    rw [show (fun s : Unit ⊕ Unit ↦ (MvPowerSeries.X s.swap : MvPowerSeries (Unit ⊕ Unit) O))
-        = (MvPowerSeries.X ∘ Sum.swap) from rfl, ← MvPowerSeries.rename_eq_subst]
+    rw [show (fun s : Unit ⊕ Unit ↦ (MvPowerSeries.X s.swap : MvPowerSeries (Unit ⊕ Unit) O)) =
+        (MvPowerSeries.X ∘ Sum.swap) from rfl, ← MvPowerSeries.rename_eq_subst]
     exact W.rename_swap_addSeries
 
 end wSeries

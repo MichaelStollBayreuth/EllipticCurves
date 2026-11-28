@@ -89,10 +89,10 @@ include hW in
 /-- Reduction commutes with `negY` on integral coordinates. -/
 private lemma redCoord_negY {x y : v.adicCompletion K} (hx : Valued.v x ≤ 1) (hy : Valued.v y ≤ 1)
     (hn : Valued.v (W.negY x y) ≤ 1) :
-    IsLocalRing.residue _ ⟨W.negY x y, hn⟩
-      = (adicRedCurve W₀).negY (IsLocalRing.residue _ ⟨x, hx⟩) (IsLocalRing.residue _ ⟨y, hy⟩) := by
-  have hsub : (⟨W.negY x y, hn⟩ : v.adicCompletionIntegers K)
-      = (W₀.toAffine).negY ⟨x, hx⟩ ⟨y, hy⟩ := Subtype.ext (coe_negY hW hx hy)
+    IsLocalRing.residue _ ⟨W.negY x y, hn⟩ =
+      (adicRedCurve W₀).negY (IsLocalRing.residue _ ⟨x, hx⟩) (IsLocalRing.residue _ ⟨y, hy⟩) := by
+  have hsub : (⟨W.negY x y, hn⟩ : v.adicCompletionIntegers K) =
+      (W₀.toAffine).negY ⟨x, hx⟩ ⟨y, hy⟩ := Subtype.ext (coe_negY hW hx hy)
   rw [hsub]
   exact ((W₀.toAffine).map_negY (IsLocalRing.residue (v.adicCompletionIntegers K))
     ⟨x, hx⟩ ⟨y, hy⟩).symm
@@ -137,8 +137,8 @@ private lemma redCoord_addX {x₁ x₂ ℓ : v.adicCompletion K} (h₁ : Valued.
     IsLocalRing.residue _ ⟨W.addX x₁ x₂ ℓ, hs⟩ = (adicRedCurve W₀).addX
       (IsLocalRing.residue _ ⟨x₁, h₁⟩) (IsLocalRing.residue _ ⟨x₂, h₂⟩)
       (IsLocalRing.residue _ ⟨ℓ, hℓ⟩) := by
-  have hsub : (⟨W.addX x₁ x₂ ℓ, hs⟩ : v.adicCompletionIntegers K)
-      = (W₀.toAffine).addX ⟨x₁, h₁⟩ ⟨x₂, h₂⟩ ⟨ℓ, hℓ⟩ := Subtype.ext (coe_addX hW h₁ h₂ hℓ)
+  have hsub : (⟨W.addX x₁ x₂ ℓ, hs⟩ : v.adicCompletionIntegers K) =
+      (W₀.toAffine).addX ⟨x₁, h₁⟩ ⟨x₂, h₂⟩ ⟨ℓ, hℓ⟩ := Subtype.ext (coe_addX hW h₁ h₂ hℓ)
   rw [hsub]
   exact ((W₀.toAffine).map_addX (IsLocalRing.residue (v.adicCompletionIntegers K))
     ⟨x₁, h₁⟩ ⟨x₂, h₂⟩ ⟨ℓ, hℓ⟩).symm
@@ -151,8 +151,8 @@ private lemma redCoord_addY {x₁ x₂ y₁ ℓ : v.adicCompletion K} (h₁ : Va
     IsLocalRing.residue _ ⟨W.addY x₁ x₂ y₁ ℓ, hs⟩ = (adicRedCurve W₀).addY
       (IsLocalRing.residue _ ⟨x₁, h₁⟩) (IsLocalRing.residue _ ⟨x₂, h₂⟩)
       (IsLocalRing.residue _ ⟨y₁, hy₁⟩) (IsLocalRing.residue _ ⟨ℓ, hℓ⟩) := by
-  have hsub : (⟨W.addY x₁ x₂ y₁ ℓ, hs⟩ : v.adicCompletionIntegers K)
-      = (W₀.toAffine).addY ⟨x₁, h₁⟩ ⟨x₂, h₂⟩ ⟨y₁, hy₁⟩ ⟨ℓ, hℓ⟩ :=
+  have hsub : (⟨W.addY x₁ x₂ y₁ ℓ, hs⟩ : v.adicCompletionIntegers K) =
+      (W₀.toAffine).addY ⟨x₁, h₁⟩ ⟨x₂, h₂⟩ ⟨y₁, hy₁⟩ ⟨ℓ, hℓ⟩ :=
     Subtype.ext (coe_addY hW h₁ h₂ hy₁ hℓ)
   rw [hsub]
   exact ((W₀.toAffine).map_addY (IsLocalRing.residue (v.adicCompletionIntegers K))
@@ -209,16 +209,16 @@ private lemma res_ficoNum {x₁ x₂ y₁ : v.adicCompletion K} (h₁ : Valued.v
     (h₂ : Valued.v x₂ ≤ 1) (hy₁ : Valued.v y₁ ≤ 1)
     (hN : Valued.v (x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W.a₂ * (x₁ + x₂) + W.a₄ - W.a₁ * y₁) ≤ 1) :
     res (⟨x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W.a₂ * (x₁ + x₂) + W.a₄ - W.a₁ * y₁, hN⟩ :
-        v.adicCompletionIntegers K)
-      = res ⟨x₁, h₁⟩ ^ 2 + res ⟨x₁, h₁⟩ * res ⟨x₂, h₂⟩ + res ⟨x₂, h₂⟩ ^ 2
-        + (adicRedCurve W₀).a₂ * (res ⟨x₁, h₁⟩ + res ⟨x₂, h₂⟩) + (adicRedCurve W₀).a₄
-        - (adicRedCurve W₀).a₁ * res ⟨y₁, hy₁⟩ := by
+        v.adicCompletionIntegers K) =
+      res ⟨x₁, h₁⟩ ^ 2 + res ⟨x₁, h₁⟩ * res ⟨x₂, h₂⟩ + res ⟨x₂, h₂⟩ ^ 2 +
+        (adicRedCurve W₀).a₂ * (res ⟨x₁, h₁⟩ + res ⟨x₂, h₂⟩) + (adicRedCurve W₀).a₄ -
+        (adicRedCurve W₀).a₁ * res ⟨y₁, hy₁⟩ := by
   rw [← res_a₁ hW, ← res_a₂ hW, ← res_a₄ hW,
     show (⟨x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W.a₂ * (x₁ + x₂) + W.a₄ - W.a₁ * y₁, hN⟩ :
-        v.adicCompletionIntegers K)
-      = ⟨x₁, h₁⟩ ^ 2 + ⟨x₁, h₁⟩ * ⟨x₂, h₂⟩ + ⟨x₂, h₂⟩ ^ 2
-        + ⟨W.a₂, valued_a₂ hW⟩ * (⟨x₁, h₁⟩ + ⟨x₂, h₂⟩) + ⟨W.a₄, valued_a₄ hW⟩
-        - ⟨W.a₁, valued_a₁ hW⟩ * ⟨y₁, hy₁⟩ from Subtype.ext (by push_cast; ring)]
+        v.adicCompletionIntegers K) =
+      ⟨x₁, h₁⟩ ^ 2 + ⟨x₁, h₁⟩ * ⟨x₂, h₂⟩ + ⟨x₂, h₂⟩ ^ 2 +
+        ⟨W.a₂, valued_a₂ hW⟩ * (⟨x₁, h₁⟩ + ⟨x₂, h₂⟩) + ⟨W.a₄, valued_a₄ hW⟩ -
+        ⟨W.a₁, valued_a₁ hW⟩ * ⟨y₁, hy₁⟩ from Subtype.ext (by push_cast; ring)]
   simp only [map_add, map_sub, map_mul, map_pow]
 
 /-- Valuation of a difference of integral elements is `≤ 1`. -/
@@ -231,10 +231,10 @@ include hW in
 private lemma valued_ficoNum_le {x₁ x₂ y₁ : v.adicCompletion K} (h₁ : Valued.v x₁ ≤ 1)
     (h₂ : Valued.v x₂ ≤ 1) (hy₁ : Valued.v y₁ ≤ 1) :
     Valued.v (x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W.a₂ * (x₁ + x₂) + W.a₄ - W.a₁ * y₁) ≤ 1 := by
-  rw [show x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W.a₂ * (x₁ + x₂) + W.a₄ - W.a₁ * y₁
-      = ((⟨x₁, h₁⟩ ^ 2 + ⟨x₁, h₁⟩ * ⟨x₂, h₂⟩ + ⟨x₂, h₂⟩ ^ 2
-          + ⟨W.a₂, valued_a₂ hW⟩ * (⟨x₁, h₁⟩ + ⟨x₂, h₂⟩) + ⟨W.a₄, valued_a₄ hW⟩
-          - ⟨W.a₁, valued_a₁ hW⟩ * ⟨y₁, hy₁⟩ : v.adicCompletionIntegers K) :
+  rw [show x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W.a₂ * (x₁ + x₂) + W.a₄ - W.a₁ * y₁ =
+      ((⟨x₁, h₁⟩ ^ 2 + ⟨x₁, h₁⟩ * ⟨x₂, h₂⟩ + ⟨x₂, h₂⟩ ^ 2 +
+          ⟨W.a₂, valued_a₂ hW⟩ * (⟨x₁, h₁⟩ + ⟨x₂, h₂⟩) + ⟨W.a₄, valued_a₄ hW⟩ -
+          ⟨W.a₁, valued_a₁ hW⟩ * ⟨y₁, hy₁⟩ : v.adicCompletionIntegers K) :
         v.adicCompletion K) by push_cast; ring]
   exact valued_coe_le_one _
 
@@ -248,8 +248,8 @@ include hW in
 -- are not opposite with equal `x`-residues.
 private lemma residue_sub_negY_ne_zero {x₂ y₁ y₂ : v.adicCompletion K} (hx₂ : Valued.v x₂ ≤ 1)
     (hy₁ : Valued.v y₁ ≤ 1) (hy₂ : Valued.v y₂ ≤ 1)
-    (hYne : res (⟨y₁, hy₁⟩ : v.adicCompletionIntegers K)
-      ≠ (adicRedCurve W₀).negY (res ⟨x₂, hx₂⟩) (res ⟨y₂, hy₂⟩)) :
+    (hYne : res (⟨y₁, hy₁⟩ : v.adicCompletionIntegers K) ≠
+      (adicRedCurve W₀).negY (res ⟨x₂, hx₂⟩) (res ⟨y₂, hy₂⟩)) :
     res (⟨y₁ - W.negY x₂ y₂, valued_sub_le hy₁ (valued_negY_le hW hx₂ hy₂)⟩ :
       v.adicCompletionIntegers K) ≠ 0 := by
   rw [res_sub hy₁ (valued_negY_le hW hx₂ hy₂) _, redCoord_negY hW hx₂ hy₂ _]
@@ -264,8 +264,8 @@ private lemma not_eq_and_eq_negY {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hx�
     ¬ (x₁ = x₂ ∧ y₁ = W.negY x₂ y₂) := by
   intro ⟨ex, ey⟩
   refine hne ⟨res_congr hx₁ ex, ?_⟩
-  rw [show (⟨y₁, hy₁⟩ : v.adicCompletionIntegers K)
-      = ⟨W.negY x₂ y₂, valued_negY_le hW hx₂ hy₂⟩ from Subtype.ext ey,
+  rw [show (⟨y₁, hy₁⟩ : v.adicCompletionIntegers K) =
+      ⟨W.negY x₂ y₂, valued_negY_le hW hx₂ hy₂⟩ from Subtype.ext ey,
     redCoord_negY hW hx₂ hy₂ _]
 
 section
@@ -276,9 +276,9 @@ variable [DecidableEq (v.adicCompletion K)]
 `N / (y₁ - negY x₂ y₂)`; valid in the honest-tangent case too, where `y₁ = y₂`. -/
 private lemma slope_eq_div {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hc₁ : W.Equation x₁ y₁)
     (hc₂ : W.Equation x₂ y₂) (hD0 : y₁ - W.negY x₂ y₂ ≠ 0) :
-    W.slope x₁ x₂ y₁ y₂
-      = (x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W.a₂ * (x₁ + x₂) + W.a₄ - W.a₁ * y₁)
-        / (y₁ - W.negY x₂ y₂) := by
+    W.slope x₁ x₂ y₁ y₂ =
+      (x₁ ^ 2 + x₁ * x₂ + x₂ ^ 2 + W.a₂ * (x₁ + x₂) + W.a₄ - W.a₁ * y₁) /
+        (y₁ - W.negY x₂ y₂) := by
   by_cases hxx : x₁ = x₂
   · have hyne : y₁ ≠ W.negY x₂ y₂ := sub_ne_zero.mp hD0
     rw [W.slope_of_Y_ne hxx hyne, ← hxx,
@@ -334,8 +334,8 @@ lemma red_slope_of_Y_ne {x₁ x₂ y₁ y₂ : v.adicCompletion K} (hx₁ : Valu
     (hx₂ : Valued.v x₂ ≤ 1) (hy₁ : Valued.v y₁ ≤ 1) (hy₂ : Valued.v y₂ ≤ 1)
     (hc₁ : W.Equation x₁ y₁) (hc₂ : W.Equation x₂ y₂) (hℓ : Valued.v (W.slope x₁ x₂ y₁ y₂) ≤ 1)
     (hx : res (⟨x₁, hx₁⟩ : v.adicCompletionIntegers K) = res ⟨x₂, hx₂⟩)
-    (hy : res (⟨y₁, hy₁⟩ : v.adicCompletionIntegers K)
-      ≠ (adicRedCurve W₀).negY (res ⟨x₂, hx₂⟩) (res ⟨y₂, hy₂⟩)) :
+    (hy : res (⟨y₁, hy₁⟩ : v.adicCompletionIntegers K) ≠
+      (adicRedCurve W₀).negY (res ⟨x₂, hx₂⟩) (res ⟨y₂, hy₂⟩)) :
     res (⟨W.slope x₁ x₂ y₁ y₂, hℓ⟩ : v.adicCompletionIntegers K) = (adicRedCurve W₀).slope
       (res ⟨x₁, hx₁⟩) (res ⟨x₂, hx₂⟩) (res ⟨y₁, hy₁⟩) (res ⟨y₂, hy₂⟩) := by
   have hDu := residue_sub_negY_ne_zero hW hx₂ hy₁ hy₂ hy
@@ -418,8 +418,8 @@ include hW in
 /-- Unfolding lemma for `adicRed` on an integral (non-kernel) point. -/
 lemma adicRed_some_of_not_mem {x y : v.adicCompletion K} {h : W.Nonsingular x y}
     (hx : ¬ exp (2 : ℤ) ≤ Valued.v x) :
-    adicRed hW (.some x y h)
-      = .some (IsLocalRing.residue _ ⟨x, (integral_of_not_mem hW h.left hx).1⟩)
+    adicRed hW (.some x y h) =
+      .some (IsLocalRing.residue _ ⟨x, (integral_of_not_mem hW h.left hx).1⟩)
           (IsLocalRing.residue _ ⟨y, (integral_of_not_mem hW h.left hx).2⟩)
           (adicRed_nonsingular hW h.left (integral_of_not_mem hW h.left hx).1
             (integral_of_not_mem hW h.left hx).2) :=
@@ -492,8 +492,8 @@ private lemma add_self_mem_filtration_of_sub_negY_small {x₀ y₀ : v.adicCompl
   obtain ⟨dψ, hdψ⟩ : ∃ dψ : ℤ, Valued.v (y₀ - W.negY x₀ y₀) = exp dψ :=
     ⟨_, (exp_log (by simpa using hψ0)).symm⟩
   have hnumφ : Valued.v (3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄ - W.a₁ * y₀) = 1 := by
-    rw [show 3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄ - W.a₁ * y₀
-        = -(W.a₁ * y₀ - (3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄)) by ring, Valuation.map_neg, hφ1]
+    rw [show 3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄ - W.a₁ * y₀ =
+        -(W.a₁ * y₀ - (3 * x₀ ^ 2 + 2 * W.a₂ * x₀ + W.a₄)) by ring, Valuation.map_neg, hφ1]
   have hdψ' : dψ ≤ -1 := by rwa [hdψ, exp_le_exp] at hψsmall
   rw [hnumφ, hdψ, ← exp_zero, ← exp_sub, exp_le_exp]
   lia
@@ -543,8 +543,8 @@ private lemma exists_level_one_sub_mem {x₀ y₀ : v.adicCompletion K} (h₀ : 
       · -- `Q` reduces to `2`-torsion and `P = -Q`, so `P - Q = -(Q + Q)` is in the kernel
         have hP : (.some x₀ y h : W.Point) = -.some x₀ y₀ h₀ := by
           rw [Point.neg_some]; subst hy'; rfl
-        rw [hP, show -(.some x₀ y₀ h₀ : W.Point) - .some x₀ y₀ h₀
-            = -(.some x₀ y₀ h₀ + .some x₀ y₀ h₀) by abel]
+        rw [hP, show -(.some x₀ y₀ h₀ : W.Point) - .some x₀ y₀ h₀ =
+            -(.some x₀ y₀ h₀ + .some x₀ y₀ h₀) by abel]
         exact neg_mem (add_self_mem_filtration_of_sub_negY_small hW h₀ hx₀ hy₀ hψsmall hψ0)
   · exact sub_mem_filtration_of_close_of_X_ne hW h₀ hx₀ hy₀ h hxx hx hy
 
@@ -592,8 +592,8 @@ private lemma adicRed_add_of_reduced_ne_neg {x₁ x₂ y₁ y₂ : v.adicComplet
     (hP : ¬ exp (2 : ℤ) ≤ Valued.v x₁) (hQ : ¬ exp (2 : ℤ) ≤ Valued.v x₂)
     (hne : adicRed hW (.some x₁ y₁ h₁) ≠ -adicRed hW (.some x₂ y₂ h₂)) :
     ((.some x₁ y₁ h₁ : W.Point) + .some x₂ y₂ h₂ ∉ filtration hW 0) ∧
-      adicRed hW (.some x₁ y₁ h₁ + .some x₂ y₂ h₂)
-        = adicRed hW (.some x₁ y₁ h₁) + adicRed hW (.some x₂ y₂ h₂) := by
+      adicRed hW (.some x₁ y₁ h₁ + .some x₂ y₂ h₂) =
+        adicRed hW (.some x₁ y₁ h₁) + adicRed hW (.some x₂ y₂ h₂) := by
   obtain ⟨hx₁, hy₁⟩ := integral_of_not_mem hW h₁.left hP
   obtain ⟨hx₂, hy₂⟩ := integral_of_not_mem hW h₂.left hQ
   rw [adicRed_some_of_not_mem hW hP, adicRed_some_of_not_mem hW hQ, Point.neg_some, ne_eq,

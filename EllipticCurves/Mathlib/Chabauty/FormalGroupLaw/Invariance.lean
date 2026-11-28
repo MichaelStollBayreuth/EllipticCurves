@@ -50,8 +50,8 @@ private lemma subst_zero' {τ : Type*} {a : τ → MvPowerSeries (ι ⊕ ι) O}
 -- `Y := 0` sends `∂_{Y_k} F a` to the corresponding entry of the Jacobian matrix
 private lemma subst_unitR_pderiv_F (a k : ι) :
     MvPowerSeries.subst (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O)
-        (pderiv (Sum.inr k) (Φ.F a))
-      = Φ.diffMatrix a k := rfl
+        (pderiv (Sum.inr k) (Φ.F a)) =
+      Φ.diffMatrix a k := rfl
 
 -- renaming by the block swap fixes `F` (commutativity)
 private lemma rename_sumComm_F (j : ι) :
@@ -85,8 +85,8 @@ private lemma subst_C0_assocLeft (h : MvPowerSeries (ι ⊕ ι) O) :
     MvPowerSeries.subst
         (Sum.elim (fun a : ι ↦ X (Sum.inl a))
           (Sum.elim (fun b : ι ↦ X (Sum.inr b)) fun _ ↦ 0))
-        (MvPowerSeries.subst (assocLeftFam Φ.F) h)
-      = MvPowerSeries.subst (Sum.elim (fun j : ι ↦ Φ.F j) fun _ ↦ 0) h := by
+        (MvPowerSeries.subst (assocLeftFam Φ.F) h) =
+      MvPowerSeries.subst (Sum.elim (fun j : ι ↦ Φ.F j) fun _ ↦ 0) h := by
   rw [subst_comp_subst_apply (hasSubst_assocLeftFam Φ.zero_constantCoeff) hasSubst_C0]
   congr 1
   ext (j | j) : 1
@@ -97,8 +97,8 @@ private lemma subst_C0_assocLeft (h : MvPowerSeries (ι ⊕ ι) O) :
 
 -- the substituted differential matrix, in terms of the `(F, 0)` specialization
 private lemma subst_F_diffMatrix (i k : ι) :
-    MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix i k)
-      = MvPowerSeries.subst (Sum.elim (fun j : ι ↦ Φ.F j) fun _ ↦ 0)
+    MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix i k) =
+      MvPowerSeries.subst (Sum.elim (fun j : ι ↦ Φ.F j) fun _ ↦ 0)
           (pderiv (Sum.inr k) (Φ.F i)) := by
   change MvPowerSeries.subst _ (MvPowerSeries.subst _ (pderiv (Sum.inr k) (Φ.F i))) = _
   rw [subst_comp_subst_apply hasSubst_unitR (hasSubst_F Φ)]
@@ -116,8 +116,8 @@ private lemma subst_F_diffMatrix (i k : ι) :
 private lemma subst_F_Yzero (j : ι) :
     MvPowerSeries.subst
         (Sum.elim (fun a : ι ↦ (X (Sum.inr a) : MvPowerSeries (ι ⊕ ι) O)) fun _ ↦ 0)
-        (Φ.F j)
-      = X (Sum.inr j) := by
+        (Φ.F j) =
+      X (Sum.inr j) := by
   have hax := congrArg
     (MvPowerSeries.subst fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
     (Φ.add_zero' j)
@@ -134,8 +134,8 @@ private lemma subst_C0_assocRight (h : MvPowerSeries (ι ⊕ ι) O) :
     MvPowerSeries.subst
         (Sum.elim (fun a : ι ↦ X (Sum.inl a))
           (Sum.elim (fun b : ι ↦ X (Sum.inr b)) fun _ ↦ 0))
-        (MvPowerSeries.subst (assocRightFam Φ.F) h)
-      = h := by
+        (MvPowerSeries.subst (assocRightFam Φ.F) h) =
+      h := by
   rw [subst_comp_subst_apply (hasSubst_assocRightFam Φ.zero_constantCoeff) hasSubst_C0]
   convert (congr($subst_self h) : _ = h) using 2
   ext (j | j) : 1
@@ -152,8 +152,8 @@ private lemma subst_C0_emb23_pderiv (j k : ι) :
         (MvPowerSeries.subst
           (Sum.elim (fun a : ι ↦ X (Sum.inr (Sum.inl a))) fun b : ι ↦ X (Sum.inr (Sum.inr b))
             : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O)
-          (pderiv (Sum.inr k) (Φ.F j)))
-      = MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
+          (pderiv (Sum.inr k) (Φ.F j))) =
+      MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
           (Φ.diffMatrix j k) := by
   rw [subst_comp_subst_apply hasSubst_emb23 hasSubst_C0]
   change _ = MvPowerSeries.subst _ (MvPowerSeries.subst _ (pderiv (Sum.inr k) (Φ.F j)))
@@ -161,25 +161,25 @@ private lemma subst_C0_emb23_pderiv (j k : ι) :
   congr 1
   funext t
   rcases t with a | a
-  · change MvPowerSeries.subst _ (X (Sum.inr (Sum.inl a)) : MvPowerSeries (ι ⊕ ι ⊕ ι) O)
-      = MvPowerSeries.subst _ (X a : MvPowerSeries ι O)
+  · change MvPowerSeries.subst _ (X (Sum.inr (Sum.inl a)) : MvPowerSeries (ι ⊕ ι ⊕ ι) O) =
+      MvPowerSeries.subst _ (X a : MvPowerSeries ι O)
     rw [MvPowerSeries.subst_X hasSubst_C0, MvPowerSeries.subst_X hasSubst_Yemb]
     rfl
-  · change MvPowerSeries.subst _ (X (Sum.inr (Sum.inr a)) : MvPowerSeries (ι ⊕ ι ⊕ ι) O)
-      = MvPowerSeries.subst _ (0 : MvPowerSeries ι O)
+  · change MvPowerSeries.subst _ (X (Sum.inr (Sum.inr a)) : MvPowerSeries (ι ⊕ ι ⊕ ι) O) =
+      MvPowerSeries.subst _ (0 : MvPowerSeries ι O)
     rw [MvPowerSeries.subst_X hasSubst_C0, subst_zero' hasSubst_Yemb]
     rfl
 
 -- `Y := 0` composed with the `Y`-block embedding extracts the constant coefficient
 private lemma subst_unitR_Yemb (h : MvPowerSeries ι O) :
     MvPowerSeries.subst (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O)
-        (MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) h)
-      = C (constantCoeff h) := by
+        (MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) h) =
+      C (constantCoeff h) := by
   rw [subst_comp_subst_apply (hasSubst_Yemb) (hasSubst_unitR)]
   have hfam : (fun s : ι ↦ MvPowerSeries.subst
         (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O)
-        (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
-      = (0 : ι → MvPowerSeries ι O) := by
+        (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) =
+      (0 : ι → MvPowerSeries ι O) := by
     funext s
     rw [MvPowerSeries.subst_X (hasSubst_unitR)]
     rfl
@@ -190,20 +190,20 @@ private lemma subst_unitR_Yemb (h : MvPowerSeries ι O) :
 -- `Y := 0` composed with `F` is the identity, by the unit axiom
 private lemma subst_unitR_F (h : MvPowerSeries ι O) :
     MvPowerSeries.subst (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O)
-        (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) h)
-      = h := by
+        (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) h) =
+      h := by
   rw [subst_comp_subst_apply (hasSubst_F Φ) (hasSubst_unitR)]
   have hfam : (fun j : ι ↦ MvPowerSeries.subst
-        (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O) (Φ.F j))
-      = MvPowerSeries.X :=
+        (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O) (Φ.F j)) =
+      MvPowerSeries.X :=
     funext fun j ↦ Φ.add_zero' j
   rw [hfam, subst_self]
   rfl
 
 -- commutativity makes the mixed second derivatives symmetric
 private lemma coeff_F_symm (i k l : ι) :
-    coeff (Finsupp.single (Sum.inl l) 1 + Finsupp.single (Sum.inr k) 1) (Φ.F i)
-      = coeff (Finsupp.single (Sum.inl k) 1 + Finsupp.single (Sum.inr l) 1) (Φ.F i) := by
+    coeff (Finsupp.single (Sum.inl l) 1 + Finsupp.single (Sum.inr k) 1) (Φ.F i) =
+      coeff (Finsupp.single (Sum.inl k) 1 + Finsupp.single (Sum.inr l) 1) (Φ.F i) := by
   have hren : rename (Sum.swap : ι ⊕ ι → ι ⊕ ι) (Φ.F i) = Φ.F i := by
     rw [rename_eq_subst]
     exact Φ.comm' i
@@ -217,8 +217,8 @@ private lemma coeff_F_symm (i k l : ι) :
 
 -- `∂_{C_k}` of the left associated substitution
 private lemma pderiv_substLeft (i : ι) (k : ι) :
-    pderiv (Sum.inr (Sum.inr k)) (MvPowerSeries.subst (assocLeftFam Φ.F) (Φ.F i))
-      = MvPowerSeries.subst (assocLeftFam Φ.F) (pderiv (Sum.inr k) (Φ.F i)) := by
+    pderiv (Sum.inr (Sum.inr k)) (MvPowerSeries.subst (assocLeftFam Φ.F) (Φ.F i)) =
+      MvPowerSeries.subst (assocLeftFam Φ.F) (pderiv (Sum.inr k) (Φ.F i)) := by
   classical
   cases nonempty_fintype ι
   rw [pderiv_subst (hasSubst_assocLeftFam Φ.zero_constantCoeff)]
@@ -226,8 +226,8 @@ private lemma pderiv_substLeft (i : ι) (k : ι) :
   have hinl (j : ι) : pderiv (Sum.inr (Sum.inr k)) (assocLeftFam Φ.F (Sum.inl j)) = 0 := by
     refine pderiv_subst_eq_zero hasSubst_emb12 _ ?_ _
     rintro (a | b) <;> simp
-  have hinr (j : ι) : pderiv (Sum.inr (Sum.inr k)) (assocLeftFam Φ.F (Sum.inr j))
-      = if j = k then 1 else 0 := by
+  have hinr (j : ι) : pderiv (Sum.inr (Sum.inr k)) (assocLeftFam Φ.F (Sum.inr j)) =
+      if j = k then 1 else 0 := by
     simp [pderiv_X, Pi.single_apply]
   simp only [hinl, hinr, mul_zero, mul_ite, mul_one, Finset.sum_const_zero, zero_add]
   rw [Finset.sum_ite_eq' Finset.univ k
@@ -239,8 +239,8 @@ private lemma pderiv_emb23 (j k : ι) :
     pderiv (Sum.inr (Sum.inr k)) (MvPowerSeries.subst
         (Sum.elim (fun a : ι ↦ X (Sum.inr (Sum.inl a))) fun b : ι ↦ X (Sum.inr (Sum.inr b))
           : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O)
-        (Φ.F j))
-      = MvPowerSeries.subst
+        (Φ.F j)) =
+      MvPowerSeries.subst
           (Sum.elim (fun a : ι ↦ X (Sum.inr (Sum.inl a))) fun b : ι ↦ X (Sum.inr (Sum.inr b))
             : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O)
           (pderiv (Sum.inr k) (Φ.F j)) := by
@@ -265,14 +265,14 @@ private lemma pderiv_emb23 (j k : ι) :
 -- the `Y`-block embedding commutes with `∂/∂Y`
 lemma pderiv_Yemb (l : ι) (h : MvPowerSeries ι O) :
     pderiv (Sum.inr l) (MvPowerSeries.subst
-        (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) h)
-      = MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
+        (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) h) =
+      MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
           (pderiv l h) := by
   classical
   cases nonempty_fintype ι
   rw [pderiv_subst (hasSubst_Yemb)]
-  have hx (t : ι) : pderiv (Sum.inr l) (X (Sum.inr t) : MvPowerSeries (ι ⊕ ι) O)
-      = if t = l then 1 else 0 := by
+  have hx (t : ι) : pderiv (Sum.inr l) (X (Sum.inr t) : MvPowerSeries (ι ⊕ ι) O) =
+      if t = l then 1 else 0 := by
     simp [pderiv_X, Pi.single_apply]
   simp only [hx, mul_ite, mul_one, mul_zero]
   rw [Finset.sum_ite_eq' Finset.univ l
@@ -283,8 +283,8 @@ lemma pderiv_Yemb (l : ι) (h : MvPowerSeries ι O) :
 -- `Y := 0` intertwines `∂/∂X_l` on both sides
 private lemma pderiv_unitR (l : ι) (h : MvPowerSeries (ι ⊕ ι) O) :
     pderiv l (MvPowerSeries.subst
-        (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O) h)
-      = MvPowerSeries.subst (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O)
+        (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O) h) =
+      MvPowerSeries.subst (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O)
           (pderiv (Sum.inl l) h) := by
   classical
   cases nonempty_fintype ι
@@ -306,8 +306,8 @@ private lemma pderiv_unitR (l : ι) (h : MvPowerSeries (ι ⊕ ι) O) :
 
 -- the linear part of `M` is a mixed second derivative of `F`
 private lemma constantCoeff_pderiv_diffMatrix (i k l : ι) :
-    constantCoeff (pderiv l (Φ.diffMatrix i k))
-      = coeff (Finsupp.single (Sum.inl l) 1 + Finsupp.single (Sum.inr k) 1) (Φ.F i) := by
+    constantCoeff (pderiv l (Φ.diffMatrix i k)) =
+      coeff (Finsupp.single (Sum.inl l) 1 + Finsupp.single (Sum.inr k) 1) (Φ.F i) := by
   classical
   rw [show Φ.diffMatrix i k = MvPowerSeries.subst
       (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O)
@@ -324,8 +324,8 @@ lemma hasSubst_Xemb :
 
 -- renaming by the block swap fixes substitution of `F`
 private lemma rename_sumComm_subst_F (h : MvPowerSeries ι O) :
-    rename (⇑(Equiv.sumComm ι ι)) (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) h)
-      = MvPowerSeries.subst (fun j : ι ↦ Φ.F j) h := by
+    rename (⇑(Equiv.sumComm ι ι)) (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) h) =
+      MvPowerSeries.subst (fun j : ι ↦ Φ.F j) h := by
   rw [rename_eq_subst, subst_comp_subst_apply (hasSubst_F Φ) (HasSubst.X_comp _)]
   congr 1
   funext j
@@ -334,8 +334,8 @@ private lemma rename_sumComm_subst_F (h : MvPowerSeries ι O) :
 -- renaming by the block swap turns the `Y`-embedding into the `X`-embedding
 private lemma rename_sumComm_Yemb (h : MvPowerSeries ι O) :
     rename (⇑(Equiv.sumComm ι ι)) (MvPowerSeries.subst
-        (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) h)
-      = MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) h := by
+        (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) h) =
+      MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) h := by
   rw [rename_eq_subst, subst_comp_subst_apply hasSubst_Yemb (HasSubst.X_comp _)]
   congr 1
   funext s
@@ -345,14 +345,14 @@ private lemma rename_sumComm_Yemb (h : MvPowerSeries ι O) :
 -- the `X`-block embedding commutes with `∂/∂X`
 lemma pderiv_Xemb (l : ι) (h : MvPowerSeries ι O) :
     pderiv (Sum.inl l) (MvPowerSeries.subst
-        (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) h)
-      = MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O))
+        (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) h) =
+      MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O))
           (pderiv l h) := by
   classical
   cases nonempty_fintype ι
   rw [pderiv_subst (hasSubst_Xemb)]
-  have hx (t : ι) : pderiv (Sum.inl l) (X (Sum.inl t) : MvPowerSeries (ι ⊕ ι) O)
-      = if t = l then 1 else 0 := by
+  have hx (t : ι) : pderiv (Sum.inl l) (X (Sum.inl t) : MvPowerSeries (ι ⊕ ι) O) =
+      if t = l then 1 else 0 := by
     simp [pderiv_X, Pi.single_apply]
   simp only [hx, mul_ite, mul_one, mul_zero]
   rw [Finset.sum_ite_eq' Finset.univ l
@@ -366,9 +366,9 @@ variable [Fintype ι]
 
 -- `∂_{C_k}` of the right associated substitution
 private lemma pderiv_substRight (i k : ι) :
-    pderiv (Sum.inr (Sum.inr k)) (MvPowerSeries.subst (assocRightFam Φ.F) (Φ.F i))
-      = ∑ j, MvPowerSeries.subst (assocRightFam Φ.F) (pderiv (Sum.inr j) (Φ.F i))
-          * MvPowerSeries.subst
+    pderiv (Sum.inr (Sum.inr k)) (MvPowerSeries.subst (assocRightFam Φ.F) (Φ.F i)) =
+      ∑ j, MvPowerSeries.subst (assocRightFam Φ.F) (pderiv (Sum.inr j) (Φ.F i)) *
+          MvPowerSeries.subst
               (Sum.elim (fun a : ι ↦ X (Sum.inr (Sum.inl a)))
                 fun b : ι ↦ X (Sum.inr (Sum.inr b))
                 : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O)
@@ -386,9 +386,9 @@ private lemma pderiv_substRight (i k : ι) :
 `M(F(X,Y)) = (D_Y F)(X,Y) · M(Y)`, obtained by differentiating associativity in the
 third block of variables at `0`. -/
 theorem diffMatrix_subst_F (i k : ι) :
-    MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix i k)
-      = ∑ j, pderiv (Sum.inr j) (Φ.F i)
-          * MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
+    MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix i k) =
+      ∑ j, pderiv (Sum.inr j) (Φ.F i) *
+          MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
               (Φ.diffMatrix j k) := by
   have hax := congrArg
     (MvPowerSeries.subst
@@ -408,9 +408,9 @@ variable [DecidableEq ι]
 law: `N(F(X,Y)) · D_Y F(X,Y) = N(Y)`, entrywise. Equivalently, the invariant differential
 `δ = N(X) dX` satisfies `δ(F(X,Y)) · D_Y F(X,Y) = δ(Y)`. -/
 theorem diffMatrixInv_subst_F (i k : ι) :
-    ∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a)
-        * pderiv (Sum.inr k) (Φ.F a)
-      = MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
+    ∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a) *
+        pderiv (Sum.inr k) (Φ.F a) =
+      MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
           (Φ.diffMatrix⁻¹ i k) := by
   have hdet := Φ.isUnit_det_diffMatrix
   set SF := (substAlgHom (R := O) (hasSubst_F Φ)).mapMatrix (m := ι)
@@ -426,20 +426,20 @@ theorem diffMatrixInv_subst_F (i k : ι) :
 
 -- expansion of `∂_{Y_l}` of the left side of the inverse-matrix invariance identity
 private lemma pderiv_inr_expand (i k l : ι) :
-    pderiv (Sum.inr l) (∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a)
-        * pderiv (Sum.inr k) (Φ.F a))
-      = (∑ a, ∑ b, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (pderiv b (Φ.diffMatrix⁻¹ i a))
-            * pderiv (Sum.inr l) (Φ.F b) * pderiv (Sum.inr k) (Φ.F a))
-        + ∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a)
-            * pderiv (Sum.inr l) (pderiv (Sum.inr k) (Φ.F a)) := by
+    pderiv (Sum.inr l) (∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a) *
+        pderiv (Sum.inr k) (Φ.F a)) =
+      (∑ a, ∑ b, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (pderiv b (Φ.diffMatrix⁻¹ i a)) *
+            pderiv (Sum.inr l) (Φ.F b) * pderiv (Sum.inr k) (Φ.F a)) +
+        ∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a) *
+            pderiv (Sum.inr l) (pderiv (Sum.inr k) (Φ.F a)) := by
   rw [map_sum]
   have hterm (a : ι) : pderiv (Sum.inr l)
-      (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a)
-        * pderiv (Sum.inr k) (Φ.F a))
-      = (∑ b, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (pderiv b (Φ.diffMatrix⁻¹ i a))
-            * pderiv (Sum.inr l) (Φ.F b) * pderiv (Sum.inr k) (Φ.F a))
-        + MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a)
-            * pderiv (Sum.inr l) (pderiv (Sum.inr k) (Φ.F a)) := by
+      (MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a) *
+        pderiv (Sum.inr k) (Φ.F a)) =
+      (∑ b, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (pderiv b (Φ.diffMatrix⁻¹ i a)) *
+            pderiv (Sum.inr l) (Φ.F b) * pderiv (Sum.inr k) (Φ.F a)) +
+        MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a) *
+            pderiv (Sum.inr l) (pderiv (Sum.inr k) (Φ.F a)) := by
     rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul,
       mul_comm (pderiv (Sum.inr k) (Φ.F a)), pderiv_subst (hasSubst_F Φ),
       Finset.sum_mul, add_comm]
@@ -448,11 +448,11 @@ private lemma pderiv_inr_expand (i k l : ι) :
 -- the antisymmetrized (in `(k,l)`) differentiated invariance identity
 private lemma subst_Yemb_pderiv_sub (i k l : ι) :
     MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
-        (pderiv l (Φ.diffMatrix⁻¹ i k) - pderiv k (Φ.diffMatrix⁻¹ i l))
-      = ∑ a, ∑ b,
+        (pderiv l (Φ.diffMatrix⁻¹ i k) - pderiv k (Φ.diffMatrix⁻¹ i l)) =
+      ∑ a, ∑ b,
           MvPowerSeries.subst (fun j : ι ↦ Φ.F j)
-              (pderiv b (Φ.diffMatrix⁻¹ i a) - pderiv a (Φ.diffMatrix⁻¹ i b))
-            * pderiv (Sum.inr k) (Φ.F a) * pderiv (Sum.inr l) (Φ.F b) := by
+              (pderiv b (Φ.diffMatrix⁻¹ i a) - pderiv a (Φ.diffMatrix⁻¹ i b)) *
+            pderiv (Sum.inr k) (Φ.F a) * pderiv (Sum.inr l) (Φ.F b) := by
   rw [subst_sub hasSubst_Yemb, ← pderiv_Yemb, ← pderiv_Yemb, ← diffMatrixInv_subst_F,
     ← diffMatrixInv_subst_F, pderiv_inr_expand, pderiv_inr_expand]
   simp only [pderiv_comm (Sum.inr l) (Sum.inr k), add_sub_add_right_eq_sub,
@@ -462,9 +462,9 @@ private lemma subst_Yemb_pderiv_sub (i k l : ι) :
 
 -- the specialization of the antisymmetrized identity at `Y = 0`
 private lemma closedness_C_eq (i k l : ι) :
-    C (constantCoeff (pderiv l (Φ.diffMatrix⁻¹ i k) - pderiv k (Φ.diffMatrix⁻¹ i l)))
-      = ∑ a, ∑ b, (pderiv b (Φ.diffMatrix⁻¹ i a) - pderiv a (Φ.diffMatrix⁻¹ i b))
-          * Φ.diffMatrix a k * Φ.diffMatrix b l := by
+    C (constantCoeff (pderiv l (Φ.diffMatrix⁻¹ i k) - pderiv k (Φ.diffMatrix⁻¹ i l))) =
+      ∑ a, ∑ b, (pderiv b (Φ.diffMatrix⁻¹ i a) - pderiv a (Φ.diffMatrix⁻¹ i b)) *
+          Φ.diffMatrix a k * Φ.diffMatrix b l := by
   have h := congrArg (MvPowerSeries.subst
     (Sum.elim MvPowerSeries.X (fun _ ↦ 0) : ι ⊕ ι → MvPowerSeries ι O))
     (subst_Yemb_pderiv_sub Φ i k l)
@@ -478,8 +478,8 @@ private lemma closedness_C_eq (i k l : ι) :
 
 -- the linear parts of `M⁻¹` and `M` are opposite
 private lemma constantCoeff_pderiv_diffMatrixInv (i k l : ι) :
-    constantCoeff (pderiv l (Φ.diffMatrix⁻¹ i k))
-      = - constantCoeff (pderiv l (Φ.diffMatrix i k)) := by
+    constantCoeff (pderiv l (Φ.diffMatrix⁻¹ i k)) =
+      -constantCoeff (pderiv l (Φ.diffMatrix i k)) := by
   have hNM : Φ.diffMatrix⁻¹ * Φ.diffMatrix = 1 :=
     Matrix.nonsing_inv_mul _ Φ.isUnit_det_diffMatrix
   have hik := congrFun (congrFun hNM i) k
@@ -495,9 +495,9 @@ private lemma constantCoeff_pderiv_diffMatrixInv (i k l : ι) :
 
 -- the double sum in the specialized identity vanishes
 private lemma closedness_sum_eq_zero (i k l : ι) :
-    ∑ a, ∑ b, (pderiv b (Φ.diffMatrix⁻¹ i a) - pderiv a (Φ.diffMatrix⁻¹ i b))
-        * Φ.diffMatrix a k * Φ.diffMatrix b l
-      = 0 := by
+    ∑ a, ∑ b, (pderiv b (Φ.diffMatrix⁻¹ i a) - pderiv a (Φ.diffMatrix⁻¹ i b)) *
+        Φ.diffMatrix a k * Φ.diffMatrix b l =
+      0 := by
   rw [← closedness_C_eq Φ i k l, map_sub, constantCoeff_pderiv_diffMatrixInv Φ,
     constantCoeff_pderiv_diffMatrixInv Φ, constantCoeff_pderiv_diffMatrix Φ,
     constantCoeff_pderiv_diffMatrix Φ, coeff_F_symm Φ, neg_sub_neg, sub_self, map_zero]
@@ -531,9 +531,9 @@ theorem pderiv_diffMatrixInv_symm (i k l : ι) :
 
 -- the `X`-block version of the inverse-matrix invariance identity, by commutativity
 lemma diffMatrixInv_subst_F_inl (i k : ι) :
-    ∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a)
-        * pderiv (Sum.inl k) (Φ.F a)
-      = MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O))
+    ∑ a, MvPowerSeries.subst (fun j : ι ↦ Φ.F j) (Φ.diffMatrix⁻¹ i a) *
+        pderiv (Sum.inl k) (Φ.F a) =
+      MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O))
           (Φ.diffMatrix⁻¹ i k) := by
   have h := congrArg (rename (⇑(Equiv.sumComm ι ι))) (diffMatrixInv_subst_F Φ i k)
   rw [map_sum, rename_sumComm_Yemb] at h
