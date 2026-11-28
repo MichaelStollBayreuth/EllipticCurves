@@ -600,11 +600,10 @@ injects into `Ideal.primesOver`, which is finite for a Dedekind extension. -/
 lemma IsDedekindDomain.HeightOneSpectrum.finite_preimage_under [IsDedekindDomain R]
     [IsDedekindDomain B] [Algebra.IsIntegral R B] [Module.IsTorsionFree R B]
     {S : Set (HeightOneSpectrum R)} (hS : S.Finite) :
-    (HeightOneSpectrum.under (B := B) R ⁻¹' S).Finite := by
-  refine hS.preimage' fun v _ ↦ ?_
-  refine (IsDedekindDomain.primesOver_finite v.asIdeal B).preimage
-    (fun a _ b _ hab ↦ HeightOneSpectrum.ext hab) |>.subset fun w hw ↦ ?_
-  exact ⟨w.isPrime, ⟨congr(HeightOneSpectrum.asIdeal $hw).symm⟩⟩
+    (HeightOneSpectrum.under (B := B) R ⁻¹' S).Finite :=
+  hS.preimage' fun v _ ↦ ((primesOver_finite v.asIdeal B).preimage
+    fun _ _ _ _ hab ↦ HeightOneSpectrum.ext hab).subset fun w hw ↦
+      ⟨w.isPrime, ⟨congr(HeightOneSpectrum.asIdeal $hw).symm⟩⟩
 
 end PrimesAbove
 
