@@ -35,13 +35,15 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   `IsDedekindDomain.HeightOneSpectrum.primesAbove` and its finiteness
   `IsDedekindDomain.HeightOneSpectrum.primesAbove_finite`, `IsDedekindDomain.selmerGroupAbove`,
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_iff`,
+  `IsDedekindDomain.HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log`,
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective`,
   `IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one` (an element of
   valuation `1` comes from a unit of the discrete valuation ring),
   `IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero`,
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk` and
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff`, which turns the Selmer
-  condition into a divisibility of valuations; `Set.integer_mono` and `Set.unit_mono`, monotonicity
+  condition into a divisibility of valuations, and `IsDedekindDomain.mk_mem_selmerGroup_iff`, its
+  form for membership in the Selmer group; `Set.integer_mono` and `Set.unit_mono`, monotonicity
   of the `S`-integers and `S`-units in `S`. (`Mathlib.RingTheory.DedekindDomain.SelmerGroup` has a
   `TODO` about the `Multiplicative`/`Additive` defeq abuse in
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod` and provides no API for it.)
@@ -112,6 +114,11 @@ division have unique division, as `AddUnits.val` is an injective homomorphism. -
 instance Units.instHasUniqueRoots {M : Type*} [Monoid M] [HasUniqueRoots M] :
     HasUniqueRoots Mˣ :=
   Units.val_injective.hasUniqueRoots (Units.coeHom M)
+
+@[to_additive (attr := simp)]
+theorem QuotientGroup.range_lift {N : Subgroup G} [N.Normal] {φ : G →* H} (HN : N ≤ φ.ker) :
+    (lift N φ HN).range = φ.range :=
+  SetLike.coe_injective <| Set.range_quot_lift _
 
 end Group
 
@@ -401,20 +408,17 @@ lemma IsDedekindDomain.HeightOneSpectrum.le_count_iff_le {A : Type*} [CommRing A
   rw [← Associates.prime_pow_dvd_iff_le (Associates.mk_ne_zero.mpr hJ) v.associates_irreducible,
     ← Associates.mk_pow, Associates.mk_le_mk_iff_dvd, Ideal.dvd_iff_le]
 
-/-- Divisibility characterization of `Associates.count` for a height one prime: the `v`-adic
-valuation of `x` is at least `k` iff `x ∈ v ^ k`. -/
-lemma IsDedekindDomain.HeightOneSpectrum.le_count_iff {A : Type*} [CommRing A]
-    [IsDedekindDomain A] (v : HeightOneSpectrum A) {x : A} (hx : x ≠ 0) (k : ℕ) :
-    k ≤ Associates.count (Associates.mk v.asIdeal) (Associates.mk (Ideal.span {x})).factors ↔
-      x ∈ v.asIdeal ^ k := by
-  rw [v.le_count_iff_le (fun h ↦ hx (Ideal.span_singleton_eq_bot.mp h)) k,
-    Ideal.span_singleton_le_iff_mem]
-
 /-- The `Multiplicative ℤ`-valued valuation of a unit is determined by the `ℤᵐ⁰`-valued one. -/
 lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_iff (v : HeightOneSpectrum R)
-    (u : Kˣ) (m : Multiplicative ℤ) :
+    {u : Kˣ} {m : Multiplicative ℤ} :
     v.valuationOfNeZero u = m ↔ v.valuation K (u : K) = (m : WithZero (Multiplicative ℤ)) := by
   rw [← WithZero.coe_inj, valuationOfNeZero_eq]
+
+lemma IsDedekindDomain.HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log (v : HeightOneSpectrum R)
+    (u : Kˣ) :
+    Multiplicative.toAdd (v.valuationOfNeZero u) = WithZero.log (v.valuation K (u : K)) := by
+  rw [← valuationOfNeZero_eq]
+  rfl
 
 variable (K) in
 lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective (v : HeightOneSpectrum R) :
@@ -440,19 +444,25 @@ lemma IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero (v : Height
 `Mathlib.RingTheory.DedekindDomain.SelmerGroup` lacks; it holds by definition, but the
 `Multiplicative`/`Additive` defeq abuse in `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod`
 blocks unfolding it by hand. -/
+@[simp]
 lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk (v : HeightOneSpectrum R)
     (n : ℕ) (u : Kˣ) :
-    v.valuationOfNeZeroMod n (QuotientGroup.mk u) =
+    v.valuationOfNeZeroMod n (u : Units.ModPow K n) =
       Multiplicative.ofAdd ((Multiplicative.toAdd (v.valuationOfNeZero u) : ℤ) : ZMod n) :=
   rfl
 
 /-- The class of a unit `u` in `Units.ModPow K n` has trivial image under the `v`-adic valuation
 mod `n` exactly when the `v`-adic valuation of `u` is divisible by `n`. -/
 lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff
-    (v : HeightOneSpectrum R) (n : ℕ) (u : Kˣ) :
-    v.valuationOfNeZeroMod n (QuotientGroup.mk u) = 1 ↔
+    (v : HeightOneSpectrum R) {n : ℕ} {u : Kˣ} :
+    v.valuationOfNeZeroMod n (u : Units.ModPow K n) = 1 ↔
       (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
   rw [valuationOfNeZeroMod_mk, ofAdd_eq_one, ZMod.intCast_zmod_eq_zero_iff_dvd]
+
+lemma IsDedekindDomain.mk_mem_selmerGroup_iff {S : Set (HeightOneSpectrum R)} {n : ℕ} {u : Kˣ} :
+    (u : Units.ModPow K n) ∈ selmerGroup (K := K) (S := S) (n := n) ↔
+      ∀ v ∉ S, (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) :=
+  forall₂_congr fun v _ ↦ v.valuationOfNeZeroMod_mk_eq_one_iff
 
 /-- If a power of the prime `v` is generated by `π`, then `π` is a `w`-adic unit at every prime
 `w ≠ v`. -/
