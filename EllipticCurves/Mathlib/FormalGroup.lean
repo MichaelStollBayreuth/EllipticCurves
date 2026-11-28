@@ -46,8 +46,12 @@ square-class lemmas it rests on (Mathlib-upstreaming candidates).
 open IsDedekindDomain Polynomial WithZero
 
 /-!
-### Units modulo `n`-th powers
+### General lemmas: characteristic `2`, units modulo `n`-th powers
 -/
+
+theorem ringChar_ne_two_of_two_ne_zero {R : Type*} [NonAssocRing R] (h : (2 : R) ≠ 0) :
+    ringChar R ≠ 2 :=
+  fun h' ↦ h <| by simpa [h'] using ringChar.Nat.cast_ringChar (R := R)
 
 namespace Units.ModPow
 
@@ -122,9 +126,8 @@ theorem Nat.card_units_quotient_squares_of_henselian {A : Type*} [CommRing A]
     [HenselianLocalRing A] [Finite (ResidueField A)] (h2 : IsUnit (2 : A)) :
     Nat.card (Aˣ ⧸ (powMonoidHom 2 : Aˣ →* Aˣ).range) = 2 := by
   have hφ := surjective_units_map_of_local_ringHom _ (residue_surjective (R := A)) inferInstance
-  have h2' : ringChar (ResidueField A) ≠ 2 := fun h ↦ (h2.map (residue A)).ne_zero <| by
-    rw [map_ofNat]
-    simpa [h] using ringChar.Nat.cast_ringChar (R := ResidueField A)
+  have h2' : ringChar (ResidueField A) ≠ 2 :=
+    ringChar_ne_two_of_two_ne_zero <| map_ofNat (residue A) 2 ▸ (h2.map (residue A)).ne_zero
   have hinj := Units.ModPow.injective_map hφ fun _ hu ↦
     exists_eq_sq_of_residue_eq_one h2 congr(Units.val $hu)
   exact (Nat.card_congr (.ofBijective _ ⟨hinj, Units.ModPow.surjective_map hφ 2⟩)).trans
