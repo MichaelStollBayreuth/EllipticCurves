@@ -434,17 +434,16 @@ theorem subst_inverseSeries_self :
 /-- The addition series of the chord construction: `F(t₁, t₂) = ι(t₃(t₁, t₂))`, the
 parameter of the sum of the points with parameters `t₁`, `t₂`. -/
 noncomputable def addSeries : MvPowerSeries (Unit ⊕ Unit) O :=
-  MvPowerSeries.subst (fun _ : Unit ↦ W.thirdRootSeries) W.inverseSeries
+  PowerSeries.subst W.thirdRootSeries W.inverseSeries
 
-lemma hasSubst_thirdRootSeries :
-    MvPowerSeries.HasSubst (fun _ : Unit ↦ W.thirdRootSeries) :=
-  MvPowerSeries.hasSubst_of_constantCoeff_zero fun _ ↦ W.constantCoeff_thirdRootSeries
+lemma hasSubst_thirdRootSeries : PowerSeries.HasSubst W.thirdRootSeries :=
+  .of_constantCoeff_zero W.constantCoeff_thirdRootSeries
 
 @[simp]
 lemma constantCoeff_addSeries :
     MvPowerSeries.constantCoeff W.addSeries = 0 :=
-  MvPowerSeries.constantCoeff_subst_eq_zero W.hasSubst_thirdRootSeries
-    (fun _ ↦ W.constantCoeff_thirdRootSeries) W.constantCoeff_inverseSeries
+  PowerSeries.constantCoeff_subst_eq_zero W.constantCoeff_thirdRootSeries _
+    W.constantCoeff_inverseSeries
 
 /-! Swap-invariance of the chord data, giving commutativity of the formal group law. -/
 
@@ -476,8 +475,8 @@ lemma rename_swap_thirdRootSeries :
 
 lemma rename_swap_addSeries :
     MvPowerSeries.rename Sum.swap W.addSeries = W.addSeries := by
-  rw [addSeries, rename_eq_subst,
-    MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries (HasSubst.X_comp _)]
+  rw [addSeries, rename_eq_subst, PowerSeries.subst_def,
+    MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries.const (HasSubst.X_comp _)]
   congr 1
   funext u
   rw [← rename_eq_subst, W.rename_swap_thirdRootSeries]
@@ -580,13 +579,9 @@ is the identity. -/
 theorem subst_unitR_addSeries :
     MvPowerSeries.subst (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
       W.addSeries = PowerSeries.X := by
-  rw [addSeries, MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries hasSubst_unitR]
-  have h : (fun _ : Unit ↦ MvPowerSeries.subst
-      (Sum.elim MvPowerSeries.X fun _ ↦ 0 : Unit ⊕ Unit → MvPowerSeries Unit O)
-      W.thirdRootSeries) = fun _ : Unit ↦ (W.inverseSeries : MvPowerSeries Unit O) := by
-    funext u
-    exact W.subst_unitR_thirdRootSeries
-  rw [h]
+  rw [addSeries, PowerSeries.subst_def,
+    MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries.const hasSubst_unitR]
+  simp_rw [W.subst_unitR_thirdRootSeries]
   exact W.subst_inverseSeries_self
 
 private lemma hasSubst_unitL :
@@ -748,11 +743,8 @@ theorem map_inverseSeries :
 
 theorem map_addSeries :
     MvPowerSeries.map φ W.addSeries = (W.map φ).addSeries := by
-  rw [addSeries, MvPowerSeries.map_subst W.hasSubst_thirdRootSeries, addSeries]
-  congr 1
-  · funext u
-    exact W.map_thirdRootSeries φ
-  · exact W.map_inverseSeries φ
+  rw [addSeries, PowerSeries.map_subst W.hasSubst_thirdRootSeries, addSeries,
+    W.map_thirdRootSeries φ, W.map_inverseSeries φ]
 
 end Naturality
 

@@ -335,7 +335,7 @@ private lemma pair_F_comp (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.addSeries =
       PowerSeries.subst (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂))
         W.thirdRootSeries) W.inverseSeries :=
-  MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries (hasSubst_pair h₁ h₂) _
+  MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries.const (hasSubst_pair h₁ h₂) _
 
 private lemma pair_A_mul (h₁ : MvPowerSeries.constantCoeff q₁ = 0)
     (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :

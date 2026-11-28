@@ -113,7 +113,7 @@ private lemma pair_online {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
     W.subst_thirdRootSeries_wSeries
   simp only [map_add, map_mul] at h
   simp only [MvPowerSeries.coe_substAlgHom (hasSubst_pair h₁ h₂)] at h
-  rwa [PowerSeries.subst_def, MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries
+  rwa [PowerSeries.subst_def, MvPowerSeries.subst_comp_subst_apply W.hasSubst_thirdRootSeries.const
     (hasSubst_pair h₁ h₂)] at h
 
 variable {σ' : Type*}

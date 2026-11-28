@@ -358,11 +358,8 @@ theorem wEval_thirdRootEval [IsDomain O] :
   exact h
 
 /-- The evaluated addition series is the formal inverse of the evaluated third root. -/
-theorem addEval_eq : W.addEval t₁ t₂ = W.iotaEval (W.thirdRootEval t₁ t₂) := by
-  have h := congrArg (MvPSeries.evalRingHom (hasEval_pairElim h₁ h₂))
-    (show W.addSeries = PowerSeries.subst W.thirdRootSeries W.inverseSeries from rfl)
-  simp only [MvPSeries.evalRingHom_apply] at h
-  rwa [eval_pair_subst_single h₁ h₂ W.constantCoeff_thirdRootSeries] at h
+theorem addEval_eq : W.addEval t₁ t₂ = W.iotaEval (W.thirdRootEval t₁ t₂) :=
+  eval_pair_subst_single h₁ h₂ W.constantCoeff_thirdRootSeries _
 
 /-- The symmetric evaluated intercept identity: `ν̂ = w(t₂) - λ̂·t₂`. -/
 theorem interceptEval_eq' :
