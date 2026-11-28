@@ -169,14 +169,6 @@ lemma negY_of_isCharNeTwoNF [W.IsCharNeTwoNF] (x y : K) : W.negY x y = -y := by
   rw [negY, a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF]
   ring
 
-/-- For a curve in the normal form `a₁ = a₃ = 0`, the slope of the tangent at `(x, y)` is
-`(3 * x ^ 2 + 2 * a₂ * x + a₄) / (2 * y)`; the hypothesis `y ≠ W.negY x y` says `2 * y ≠ 0`. -/
-lemma slope_self_of_isCharNeTwoNF [DecidableEq K] [W.IsCharNeTwoNF] {x y : K}
-    (hy : y ≠ W.negY x y) :
-    W.slope x x y y = (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) / (2 * y) := by
-  rw [slope_of_Y_ne rfl hy, negY_of_isCharNeTwoNF, a₁_of_isCharNeTwoNF, zero_mul, sub_zero,
-    sub_neg_eq_add, ← two_mul]
-
 /-- On a point of `W`, the value `f x` is a square, so it vanishes exactly when `y` does. -/
 lemma ne_zero_of_eval_f_ne_zero [W.IsCharNeTwoNF] {x y : K} (h : W.Equation x y)
     (hx : W.f.eval x ≠ 0) : y ≠ 0 :=
@@ -644,7 +636,8 @@ private lemma exists_eq_two_smul_of_identities {x y ξ l m : K} (h : W.Nonsingul
   have hy : l * ξ + m ≠ W.negY ξ (l * ξ + m) :=
     sub_ne_zero.mp <| by rwa [negY_of_isCharNeTwoNF, sub_neg_eq_add, ← two_mul]
   have hsl : W.slope ξ ξ (l * ξ + m) (l * ξ + m) = l := by
-    rw [W.slope_self_of_isCharNeTwoNF hy, div_eq_iff h2y]
+    rw [slope_of_Y_ne rfl hy, div_eq_iff (sub_ne_zero.mpr hy)]
+    simp only [negY, a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF]
     linear_combination 2 * ξ * H₂ - H₁
   let P : W.Point := .some ξ (l * ξ + m) <| equation_iff_nonsingular.mp <| by
     rw [equation_iff_eval_f_eq_sq, eval_f]; linear_combination ξ ^ 2 * H₂ - ξ * H₁ + H₀
