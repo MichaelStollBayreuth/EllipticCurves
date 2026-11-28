@@ -24,8 +24,6 @@ intended to generalize to the descent maps of hyperelliptic curves and their Jac
   `ℝˣ →* Multiplicative (ZMod 2)`, and the resulting isomorphism
   `Units.ModPow ℝ n ≃* Multiplicative (ZMod 2)` for even `n ≠ 0`
   (`Units.ModPow.subsingleton_real_of_odd` for odd `n`).
-* `Polynomial.evalUpperEquiv`: for an irreducible real quadratic `p`, evaluation at the root
-  with positive imaginary part gives `AdjoinRoot p ≃ₐ[ℝ] ℂ`.
 * `Polynomial.etaleEquiv`: the evaluation isomorphism
   `AdjoinRoot f ≃ₐ[ℝ] ({x // f.eval x = 0} → ℝ) × ({p : f.Factors // (p).natDegree = 2} → ℂ)`.
 * `Polynomial.modPowEtaleEquiv`: the induced
@@ -145,28 +143,6 @@ lemma upperRoot_im_pos : 0 < (upperRoot hp).im := by
   · exact h
   · rw [Complex.conj_im]
     exact neg_pos.mpr ((not_lt.mp h).lt_of_ne hne)
-
-/-- Evaluation at the upper-half-plane root: an `ℝ`-algebra hom `ℝ[X]/p → ℂ`. -/
-def evalUpperHom : AdjoinRoot p →ₐ[ℝ] ℂ :=
-  AdjoinRoot.liftAlgHom p (Algebra.ofId ℝ ℂ) (upperRoot hp)
-    (by have := aeval_upperRoot hp; simpa [aeval_def] using this)
-
-include hp in
-lemma evalUpperHom_injective : Function.Injective (evalUpperHom hp) :=
-  have : Fact (Irreducible p) := ⟨hp⟩
-  (evalUpperHom hp).toRingHom.injective
-
-/-- Evaluation at the upper-half-plane root gives an `ℝ`-algebra isomorphism `ℝ[X]/p ≃ ℂ`
-for an irreducible real quadratic `p`. -/
-def evalUpperEquiv : AdjoinRoot p ≃ₐ[ℝ] ℂ :=
-  have : Fact (Irreducible p) := ⟨hp⟩
-  AlgEquiv.ofBijective (evalUpperHom hp) ⟨evalUpperHom_injective hp, by
-    have hsurj : Function.Surjective ⇑(evalUpperHom hp).toLinearMap := by
-      rw [← LinearMap.range_eq_top]
-      apply Submodule.eq_top_of_finrank_eq
-      rw [LinearMap.finrank_range_of_inj (evalUpperHom_injective hp),
-        AdjoinRoot.finrank_eq_natDegree hp.ne_zero, hd, Complex.finrank_real_complex]
-    exact hsurj⟩
 
 /-! ### The evaluation isomorphism `ℝ[X]/f ≃ ∏ℝ × ∏ℂ` -/
 
@@ -387,68 +363,6 @@ lemma modPowEtaleEquiv_mk_C_sub_X_apply (hf : f ≠ 0) (hsq : Squarefree f) {x :
   rw [modPowEtaleEquiv_mk_apply, etaleEvalHom_mk_fst]
   simp only [eval_sub, eval_C, eval_X, sub_nonneg]
 
-/-- The minimal polynomial over `ℝ` of a non-real complex number has degree `2`. -/
-lemma minpoly_complex_natDegree_eq_two {z : ℂ} (hz : z.im ≠ 0) : (minpoly ℝ z).natDegree = 2 := by
-  have hint : IsIntegral ℝ z := Algebra.IsIntegral.isIntegral z
-  refine le_antisymm (minpoly.irreducible hint).natDegree_le_two ?_
-  by_contra h
-  interval_cases hdeg : (minpoly ℝ z).natDegree
-  · exact absurd hdeg (minpoly.natDegree_pos hint).ne'
-  · obtain ⟨r, hr⟩ := minpoly.mem_range_of_degree_eq_one ℝ z
-      (by rw [degree_eq_natDegree (minpoly.ne_zero hint), hdeg]; rfl)
-    exact hz (by rw [← hr]; simp)
-
-/-- The minimal polynomial over `ℝ` of a non-real `z`, mapped to `ℂ`, is `(X - z̄)(X - z)`. -/
-lemma map_minpoly_complex {z : ℂ} (hz : z.im ≠ 0) :
-    (minpoly ℝ z).map (algebraMap ℝ ℂ) = (X - C (starRingEnd ℂ z)) * (X - C z) := by
-  have hint : IsIntegral ℝ z := Algebra.IsIntegral.isIntegral z
-  have hdvd := (minpoly ℝ z).mul_star_dvd_of_aeval_eq_zero_im_ne_zero (minpoly.aeval ℝ z) hz
-  have hm2 : ((minpoly ℝ z).map (algebraMap ℝ ℂ)).Monic := (minpoly.monic hint).map _
-  have hpm : ((X - C (starRingEnd ℂ z)) * (X - C z)).Monic :=
-    (monic_X_sub_C _).mul (monic_X_sub_C _)
-  have hdeg : ((X - C (starRingEnd ℂ z)) * (X - C z)).natDegree
-      = ((minpoly ℝ z).map (algebraMap ℝ ℂ)).natDegree := by
-    rw [natDegree_map, minpoly_complex_natDegree_eq_two hz,
-      natDegree_mul (X_sub_C_ne_zero _) (X_sub_C_ne_zero _), natDegree_X_sub_C, natDegree_X_sub_C]
-  exact (eq_of_monic_of_associated hpm hm2
-    (associated_of_dvd_of_natDegree_le hdvd hm2.ne_zero hdeg.ge)).symm
-
-/-- The complex roots of the minimal polynomial over `ℝ` of a non-real `z` are `z` and `z̄`. -/
-lemma root_minpoly_complex_eq {z w : ℂ} (hz : z.im ≠ 0) (hw : aeval w (minpoly ℝ z) = 0) :
-    w = z ∨ w = starRingEnd ℂ z := by
-  rw [aeval_def, ← eval_map, map_minpoly_complex hz] at hw
-  simp only [eval_mul, eval_sub, eval_X, eval_C, mul_eq_zero, sub_eq_zero] at hw
-  tauto
-
-/-- The root of an irreducible real quadratic in the open upper half-plane is `upperRoot`. -/
-lemma upperRoot_eq_of_aeval_eq_zero {p : ℝ[X]} (hp : Irreducible p) (hd : p.natDegree = 2) {z : ℂ}
-    (hz : aeval z p = 0) (him : 0 < z.im) : upperRoot hp = z := by
-  have hirr := minpoly.irreducible (Algebra.IsIntegral.isIntegral (R := ℝ) z)
-  have hdvd := hirr.dvd_symm hp (minpoly.dvd ℝ z hz)
-  refine (root_minpoly_complex_eq him.ne'
-    (aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (aeval_upperRoot hp))).resolve_right fun h ↦ ?_
-  have hpos := upperRoot_im_pos hp hd
-  rw [h, Complex.conj_im] at hpos
-  linarith
-
-/-- The degree-2 factors of a real polynomial `f` correspond to the roots of `f` in the open
-upper half-plane, via `upperRoot` (with inverse the real minimal polynomial). -/
-def deg2FactorEquivUpperRoots :
-    {p : f.Factors // (p : ℝ[X]).natDegree = 2} ≃ {z : ℂ // aeval z f = 0 ∧ 0 < z.im} where
-  toFun p := ⟨upperRoot p.val.irreducible,
-    (p.val.irreducible.dvd_iff_aeval_eq_zero (aeval_upperRoot p.val.irreducible)).mpr p.val.dvd,
-    upperRoot_im_pos p.val.irreducible p.prop⟩
-  invFun z :=
-    have hint : IsIntegral ℝ (z : ℂ) := Algebra.IsIntegral.isIntegral _
-    ⟨⟨minpoly ℝ (z : ℂ), minpoly.monic hint, minpoly.irreducible hint, minpoly.dvd ℝ _ z.prop.1⟩,
-      minpoly_complex_natDegree_eq_two z.prop.2.ne'⟩
-  left_inv p := Subtype.ext (Subtype.ext
-    (minpoly.eq_of_irreducible_of_monic p.val.irreducible (aeval_upperRoot p.val.irreducible)
-      p.val.monic).symm)
-  right_inv z := Subtype.ext <|
-    upperRoot_eq_of_aeval_eq_zero (minpoly.irreducible (Algebra.IsIntegral.isIntegral _))
-      (minpoly_complex_natDegree_eq_two z.prop.2.ne') (minpoly.aeval ℝ _) z.prop.2
-
 /-- The `ℝ`-norm of an element of `ℝ[X]/f` is the product of its
 values at the real roots times the product of the `normSq` (nonnegative!) of its values at the
 upper roots — the product of the component norms under `etaleEquiv`. -/
@@ -508,22 +422,6 @@ lemma prod_modPowEtaleEquiv [Fintype {x : ℝ // f.eval x = 0}] (hf : f ≠ 0) (
     have hb := normM_eq_prod_modPowEtale hf hsq u.isUnit
     rw [IsUnit.unit_of_val_units] at hb
     exact hb.symm
-
-/-- If the norm class of a unit `a` of `ℝ[X]/f` is trivial, then the product of its values at the
-real roots is nonnegative (the complex factors give the positive `normSq`). -/
-lemma prod_val_nonneg_of_map_norm_eq_one [Fintype {x : ℝ // f.eval x = 0}] (hf : f ≠ 0)
-    (hsq : Squarefree f) {a : AdjoinRoot f} (ha : IsUnit a)
-    (h : Units.ModPow.map (Algebra.norm ℝ) 2 (QuotientGroup.mk ha.unit) = 1) :
-    0 ≤ ∏ x : {x : ℝ // f.eval x = 0}, (etaleEquiv hf hsq a).1 x := by
-  have := Factors.finite hf
-  have := Fintype.ofFinite {p : f.Factors // (p : ℝ[X]).natDegree = 2}
-  rw [Units.ModPow.map_unit, Units.ModPow.mk_eq_one_iff_isSquare, IsUnit.unit_spec,
-    Real.isSquare_iff, norm_etale hf hsq a] at h
-  have hpos : (0:ℝ) < ∏ p : {p : f.Factors // (p : ℝ[X]).natDegree = 2},
-      ((etaleEquiv hf hsq a).2 p).normSq := by
-    refine Finset.prod_pos fun p _ ↦ Complex.normSq_pos.mpr ?_
-    exact ((Prod.isUnit_iff.mp (ha.map (etaleEquiv hf hsq))).2.map (Pi.evalMonoidHom _ p)).ne_zero
-  exact (mul_nonneg_iff_of_pos_right hpos).mp h
 
 end Polynomial
 
