@@ -10,7 +10,7 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.Evaluation
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
-public import EllipticCurves.Mathlib.Chabauty.PSeries
+public import EllipticCurves.Mathlib.Chabauty.AdicTopology
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 
@@ -19,8 +19,9 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 
 Evaluation of a multivariate power series `h ∈ O⟦z_s : s ∈ σ⟧` at a family of points of
 the maximal ideal (`ChabautyColeman.MvPSeries.eval`), as a thin layer over Mathlib's
-`MvPowerSeries.eval₂`, in the standing setting of the `p`-adic kit
-(`EllipticCurves.Mathlib.Chabauty.PSeries`).
+`MvPowerSeries.eval₂`, in the standing setting of the `p`-adic kit: `O` is a complete
+Hausdorff uniform ring that is local, with the adic topology of its maximal ideal
+(`[Fact (IsAdic (maximalIdeal O))]`; the model case is `ℤ_p`).
 For a finite index type, any family in the maximal ideal is a legitimate evaluation
 point (`ChabautyColeman.MvPSeries.hasEval_of_mem`); evaluation is a ring homomorphism
 (`ChabautyColeman.MvPSeries.evalRingHom`) computed by a convergent sum
@@ -194,7 +195,7 @@ theorem summable_evalT (z : σ → O) {h : MvPowerSeries σ O}
     (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
     Summable fun d : σ →₀ ℕ ↦ coeff d h * d.prod fun s e ↦ z s ^ e :=
   NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-    (PSeries.tendsto_mul_zero_of_tendsto_zero hh)
+    (IsLinearTopology.tendsto_mul_zero_of_left _ _ hh)
 
 theorem hasSum_evalT (z : σ → O) {h : MvPowerSeries σ O}
     (hh : Tendsto (fun d ↦ coeff d h) cofinite (𝓝 0)) :
@@ -321,7 +322,7 @@ private theorem summable_subst_terms (z : τ → O) {a : σ → MvPowerSeries τ
       coeff p.1 g * (coeff p.2 (p.1.prod fun s e ↦ a s ^ e) * p.2.prod fun s e ↦ z s ^ e) :=
   NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
     IsLinearTopology.tendsto_mul_cofinite_nhds_zero hg fun m ↦
-      PSeries.tendsto_mul_zero_of_tendsto_zero (g := fun e ↦ e.prod fun s e ↦ z s ^ e)
+      IsLinearTopology.tendsto_mul_zero_of_left _ (fun e ↦ e.prod fun s e ↦ z s ^ e)
         (decay_prod ha m)
 
 /-- The `HasSum` form of `MvPowerSeries.coeff_subst`: the sum has finite support, so it holds
@@ -421,7 +422,7 @@ theorem eval_sub_constantCoeff_mem (hmem : ∀ i, z₀ i ∈ maximalIdeal O)
     · simp
     · rw [Function.update_of_ne hd]
       exact Ideal.mul_mem_left _ _ (Ideal.finsuppProd_pow_mem hmem hd)
-  have := ((hasSum_eval hz₀ h).update 0 0).tsum_eq ▸ tsum_mem PSeries.isClosed_maximalIdeal hval
+  have := ((hasSum_eval hz₀ h).update 0 0).tsum_eq ▸ tsum_mem isClosed_maximalIdeal hval
   simpa [neg_add_eq_sub] using this
 
 include hz₀ in
