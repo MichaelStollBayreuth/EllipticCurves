@@ -598,7 +598,7 @@ lemma mem_selmerGroup_iff_unitsNDivisible {u : Kˣ} :
 noncomputable def selmerGroupFromUnits :
     unitsNDivisible (S.integer K) K n →* selmerGroup (R := R) (K := K) (S := S) (n := n) :=
   (QuotientGroup.mk' (powMonoidHom n : Kˣ →* Kˣ).range).restrict
-    fun _ hu ↦ (mem_selmerGroup_iff_unitsNDivisible K S n).mpr hu
+    fun _ ↦ (mem_selmerGroup_iff_unitsNDivisible K S n).mpr
 
 @[simp] lemma coe_selmerGroupFromUnits (u : unitsNDivisible (S.integer K) K n) :
     (selmerGroupFromUnits K S n u : Units.ModPow K n) = QuotientGroup.mk (u : Kˣ) := rfl
