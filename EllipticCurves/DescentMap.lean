@@ -60,15 +60,15 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-/-- If `a * b * c = 0`, then `a * b + a * c + b * c` is a square root of the product
+/- If `a * b * c = 0`, then `a * b + a * c + b * c` is a square root of the product
 of the `b * c - a` and its two analogues. -/
-lemma sq_add_add_eq_mul_mul_of_mul_mul_eq_zero {a b c : R} (h : a * b * c = 0) :
+private lemma sq_add_add_eq_mul_mul_of_mul_mul_eq_zero {a b c : R} (h : a * b * c = 0) :
     (a * b + a * c + b * c) ^ 2 = (b * c - a) * (a * c - b) * (a * b - c) := by
   linear_combination (a ^ 2 - a * b * c + 2 * a + b ^ 2 + 2 * b + c ^ 2 + 2 * c + 1) * h
 
-/-- If `a * d = 0` and `b * c = d - e ^ 2 * a`, then `d + e * a` is a square root
+/- If `a * d = 0` and `b * c = d - e ^ 2 * a`, then `d + e * a` is a square root
 of `(d - a) * b * c`. -/
-lemma sq_add_mul_eq_mul_mul_of_mul_eq_zero {a b c d e : R} (had : a * d = 0)
+private lemma sq_add_mul_eq_mul_mul_of_mul_eq_zero {a b c d e : R} (had : a * d = 0)
     (h : b * c = d - e ^ 2 * a) : (d + e * a) ^ 2 = (d - a) * b * c := by
   grobner
 
@@ -239,14 +239,14 @@ abbrev A := AdjoinRoot W.f
 lemma finrank_A : Module.finrank K W.A = 3 := by
   rw [(AdjoinRoot.powerBasis W.f_ne_zero).finrank, AdjoinRoot.powerBasis_dim, natDegree_f]
 
-lemma exists_mk_eq (a : W.A) :
+private lemma exists_mk_eq (a : W.A) :
     ∃ r s t, a = AdjoinRoot.mk W.f (C r * X ^ 2 + C s * X + C t) := by
   obtain ⟨p, hp, rfl⟩ := AdjoinRoot.exists_degree_lt_mk_eq W.monic_f a
   rw [degree_eq_natDegree W.monic_f.ne_zero, natDegree_f] at hp
   exact ⟨_, _, _, congrArg (AdjoinRoot.mk W.f) <|
     eq_quadratic_of_degree_le_two <| Order.lt_succ_iff.mp hp⟩
 
-lemma exists_X_sub_C_mul_eq (r s t : K) (hr : r ≠ 0) :
+private lemma exists_X_sub_C_mul_eq (r s t : K) (hr : r ≠ 0) :
     ∃ ξ l m, AdjoinRoot.mk W.f (X - C ξ) * AdjoinRoot.mk W.f (C r * X ^ 2 + C s * X + C t) =
        AdjoinRoot.mk W.f (C l * X + C m) := by
   have hu : C r * C r⁻¹ = 1 := by rw [← C_mul, mul_inv_cancel₀ hr, C_1]
@@ -257,7 +257,7 @@ lemma exists_X_sub_C_mul_eq (r s t : K) (hr : r ≠ 0) :
   simp only [f, div_eq_mul_inv, map_sub, map_add, map_mul, map_pow, map_neg]
   grobner
 
-lemma exists_mk_eq' {x : K} (a : AdjoinRoot (W.fCofactor x)) :
+private lemma exists_mk_eq' {x : K} (a : AdjoinRoot (W.fCofactor x)) :
     ∃ r s, a = AdjoinRoot.mk (W.fCofactor x) (C r * X + C s) := by
   obtain ⟨p, hp, rfl⟩ := AdjoinRoot.exists_degree_lt_mk_eq (W.monic_fCofactor x) a
   rw [degree_eq_natDegree (W.monic_fCofactor x).ne_zero, natDegree_fCofactor] at hp
