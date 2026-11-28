@@ -51,7 +51,7 @@ The proof follows the classical route:
 ## Explicit 2-descent and the 2-Selmer group
 
 * The **Weak Mordell-Weil Theorem**: `E(K)/2E(K)` is finite. This is
-  `finite_index_range_nsmulAddMonoidHom_two` in
+  `finiteIndex_range_nsmulAddMonoidHom_two` in
   [`WeakMordellWeil.lean`](EllipticCurves/WeakMordellWeil.lean), proved over fraction fields of
   Dedekind domains (with the finiteness hypotheses above) via the `x − T` descent map of
   [`DescentMap.lean`](EllipticCurves/DescentMap.lean): `E(K)/2E(K)` embeds into the group

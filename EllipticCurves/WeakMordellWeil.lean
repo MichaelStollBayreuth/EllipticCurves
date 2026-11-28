@@ -36,7 +36,7 @@ finite group. The general-purpose material developed along the way lives in
   which the coefficients of `f` are integral and `disc f` is a unit.
 * `WeierstrassCurve.Affine.finite_selmerGroupA`: `A(S,2)` is finite for finite `S`, given that
   the ring of integers of each field factor has finite class group and finitely generated unit
-  group, and `WeierstrassCurve.Affine.finite_index_range_nsmulAddMonoidHom_two`: **the weak
+  group, and `WeierstrassCurve.Affine.finiteIndex_range_nsmulAddMonoidHom_two`: **the weak
   Mordell-Weil theorem**, `2E(K)` has finite index in `E(K)`.
 
 ## Outline of the proof
@@ -793,14 +793,15 @@ the normal form `y² = x³ + a₂x² + a₄x + a₆` over the fraction field `K`
 
 This is the input to the descent argument (`AddCommGroup.fg_of_descent'`) in the proof of the
 Mordell-Weil theorem, `WeierstrassCurve.Affine.fg_point` in `EllipticCurves.MordellWeil`. -/
-theorem finite_index_range_nsmulAddMonoidHom_two :
+theorem finiteIndex_range_nsmulAddMonoidHom_two :
     (nsmulAddMonoidHom (α := W.Point) 2).range.FiniteIndex := by
-  rw [finite_index_range_nsmulAddMonoidHom_two_iff]
   have := W.finite_selmerGroupA R (W.badPrimes R) (W.finite_badPrimes R)
-  exact ((W.selmerGroupA R (W.badPrimes R) : Set W.M).toFinite.subset
+  have : Finite W.μ.range := ((W.selmerGroupA R (W.badPrimes R) : Set W.M).toFinite.subset
     (W.range_μ_le_selmerGroupA R (W.badPrimes R)
       (fun _ hv ↦ W.isIntegralAt_of_notMem_badPrimes R hv)
       (fun _ hv ↦ W.valuation_discr_eq_one_of_notMem_badPrimes R hv))).to_subtype
+  rw [← AddSubgroup.finiteIndex_toSubgroup_iff, ← ker_μ_eq]
+  infer_instance
 
 end Step7
 
