@@ -83,11 +83,11 @@ private lemma line_at_thirdRoot :
 `w(t₃(t₁, t₂)) = λ(t₁, t₂)·t₃(t₁, t₂) + ν(t₁, t₂)`. -/
 theorem subst_thirdRootSeries_wSeries :
     MvPowerSeries.subst (fun _ : Unit ↦ W.thirdRootSeries) W.wSeries =
-      W.slopeSeries * W.thirdRootSeries + W.interceptSeries := by
-  refine W.eq_of_mvWStepAt_fixed W.constantCoeff_thirdRootSeries ?_ (by simp)
+      W.slopeSeries * W.thirdRootSeries + W.interceptSeries :=
+  W.eq_of_mvWStepAt_fixed W.constantCoeff_thirdRootSeries
+    (MvPowerSeries.constantCoeff_subst_eq_zero W.hasSubst_thirdRootSeries
+      (fun _ ↦ W.constantCoeff_thirdRootSeries) W.constantCoeff_wSeries) (by simp)
     (W.subst_wSeries_fix W.constantCoeff_thirdRootSeries) W.line_at_thirdRoot
-  exact MvPowerSeries.constantCoeff_subst_eq_zero W.hasSubst_thirdRootSeries
-    (fun _ ↦ W.constantCoeff_thirdRootSeries) W.constantCoeff_wSeries
 
 /-- The on-line identity, along a parameter pair. -/
 private lemma pair_online {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
