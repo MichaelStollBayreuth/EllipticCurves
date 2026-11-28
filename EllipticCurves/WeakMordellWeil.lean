@@ -781,7 +781,8 @@ theorem finite_selmerGroupFactor (hS : S.Finite) (p : W.f.Factors) :
 theorem finite_selmerGroupA (hS : S.Finite) : Finite (W.selmerGroupA R S) :=
   have := Polynomial.Factors.finite W.f_ne_zero
   have := W.finite_selmerGroupFactor R S hS
-  Subgroup.finite_comap_of_injective (AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2).injective _
+  .of_injective _ <| MonoidHom.subgroupComap_injective _ _
+    (AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2).injective
 
 variable [DecidableEq K]
 

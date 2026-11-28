@@ -90,13 +90,6 @@ lemma MonoidHom.coe_ofMapMulMulEqOne {f : G → H} (hf₁ : f 1 = 1)
     ⇑(ofMapMulMulEqOne hf₁ hf) = f :=
   rfl
 
-/-- The preimage of a finite subgroup under an injective group homomorphism is finite. -/
-@[to_additive]
-lemma Subgroup.finite_comap_of_injective {f : G →* H} (hf : Function.Injective f)
-    (S : Subgroup H) [Finite S] : Finite (S.comap f) :=
-  .of_injective (fun x ↦ (⟨f x, x.prop⟩ : S)) fun _ _ h ↦
-    Subtype.ext <| hf <| congr(Subtype.val $h)
-
 /-- A product of finitely many finite subgroups is finite. -/
 @[to_additive]
 instance Subgroup.instFinitePi {ι : Type*} [Finite ι] {G : ι → Type*} [(i : ι) → Group (G i)]
