@@ -110,6 +110,10 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R)
 
+/-- The completion of a field of characteristic `0` has characteristic `0`. -/
+instance charZero_adicCompletion [CharZero K] : CharZero (v.adicCompletion K) :=
+  charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
+
 /-- An irreducible element of the ring of integers of a completion has valuation `exp (-1)`. -/
 theorem valued_irreducible_adicCompletionIntegers {π : v.adicCompletionIntegers K}
     (hπ : Irreducible π) :
@@ -223,6 +227,12 @@ image of `a` in `𝒪_v`. -/
     (Ideal.Quotient.mk v.asIdeal a) = _
   exact Ideal.quotientMap_mk
 
+/-- The residue field of the ring of integers of the completion at `v` is finite when the residue
+field of `v` is. -/
+instance finite_residueField_adicCompletionIntegers [Finite (R ⧸ v.asIdeal)] :
+    Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
+  .of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
+
 /-- At a place of odd residue characteristic, the ring of integers of the completion has a
 unit that is not a square in the completion: any lift of a non-square of the residue
 field. -/
@@ -230,8 +240,6 @@ theorem exists_unit_not_isSquare [Finite (R ⧸ v.asIdeal)] (hv2 : (2 : R) ∉ v
     ∃ c : (v.adicCompletionIntegers K)ˣ,
       ¬ IsSquare (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)
         (c : v.adicCompletionIntegers K)) := by
-  have : Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
-    .of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
   have h2 : IsUnit (2 : v.adicCompletionIntegers K) := by
     rwa [← IsLocalRing.notMem_maximalIdeal, ← map_ofNat (algebraMap R _) 2, ← Ideal.mem_comap,
       v.comap_maximalIdeal_adicCompletionIntegers]

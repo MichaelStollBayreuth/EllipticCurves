@@ -256,8 +256,7 @@ variable [Finite (R ⧸ v.asIdeal)]
 residue field when the residue field of `v` is finite. -/
 instance finite_residueField_integralClosure :
     Finite (ResidueField (integralClosure (v.adicCompletionIntegers K) L)) :=
-  IsLocalRing.ResidueField.finite_of_finite
-    (Finite.of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv)
+  IsLocalRing.ResidueField.finite_of_finite (R := v.adicCompletionIntegers K) inferInstance
 
 end
 
@@ -296,15 +295,6 @@ private lemma exists_intValuation_eq_exp_neg {A : Type*} [CommRing A] [IsDomain 
   · rw [Ideal.span_singleton_eq_span_singleton.mpr (associated_unit_mul_left _ _ u.isUnit),
       ← Ideal.span_singleton_pow, hπ.maximalIdeal_eq]
 
--- if `K` has characteristic zero, then so does the fraction field of `𝒪_v`
-private lemma charZero_fractionRing [CharZero K] :
-    CharZero (FractionRing (v.adicCompletionIntegers K)) :=
-  have : CharZero (v.adicCompletion K) :=
-    charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
-  have : CharZero (v.adicCompletionIntegers K) :=
-    (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)).charZero
-  charZero_of_injective_algebraMap (IsFractionRing.injective (v.adicCompletionIntegers K) _)
-
 private lemma valued_norm_algebraMap [CharZero K]
     (w : HeightOneSpectrum (integralClosure (v.adicCompletionIntegers K) L))
     {r : integralClosure (v.adicCompletionIntegers K) L} (hr : r ≠ 0) :
@@ -312,7 +302,6 @@ private lemma valued_norm_algebraMap [CharZero K]
         (algebraMap (integralClosure (v.adicCompletionIntegers K) L) L r)) =
       w.intValuation r ^ w.asIdeal.inertiaDeg (v.adicCompletionIntegers K) := by
   obtain rfl := w.eq_maximalIdeal
-  have := charZero_fractionRing (K := K) v
   have : (IsLocalRing.maximalIdeal (integralClosure (v.adicCompletionIntegers K) L)).LiesOver
       (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K)) :=
     ⟨(IsLocalRing.eq_maximalIdeal inferInstance).symm⟩

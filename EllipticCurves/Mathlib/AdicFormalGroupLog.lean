@@ -296,7 +296,7 @@ private lemma exists_prime_mem_maximalIdeal [Finite (R ⧸ v.asIdeal)] :
     ∃ p : ℕ, p.Prime ∧
       (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K) := by
   have hfin : Finite (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K)) :=
-    Finite.of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
+    inferInstanceAs (Finite (ResidueField _))
   have := Fintype.ofFinite (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K))
   set p := ringChar (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K))
   refine ⟨p, CharP.char_is_prime
@@ -319,7 +319,6 @@ theorem exists_valued_eq_exp_neg {x : v.adicCompletionIntegers K}
   push_cast at hle
   exact ⟨(-m).toNat, by lia, by rw [hm]; congr 1; lia⟩
 
-variable [CharZero K] in
 open FormalGroupLaw in
 /-- The `π^e`-scaled logarithm has integral coefficients: `π^{e(n-1)} · λ_n` has
 valuation at most `1`, since the only denominators of `λ_n` are `p`-powers with exponent
@@ -336,8 +335,6 @@ private lemma exists_integral_scaled_log {p e : ℕ} {π : v.adicCompletionInteg
         = ((π : v.adicCompletionIntegers K) : v.adicCompletion K) ^ (e * (d.degree - 1)) *
           coeff d ((Φ.map (algebraMap (v.adicCompletionIntegers K)
             (v.adicCompletion K))).log ()) := by
-  have : CharZero (v.adicCompletion K) :=
-    charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
   have hint (d : Unit →₀ ℕ) :
       Valued.v (((π : v.adicCompletionIntegers K) : v.adicCompletion K) ^ (e * (d.degree - 1)) *
         coeff d ((Φ.map (algebraMap (v.adicCompletionIntegers K)
@@ -438,8 +435,6 @@ private lemma subst_scaledFC_of_isScaledLog [CharZero K] (hπ0 : π ≠ 0)
           MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat
         + MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
             MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat := by
-  have : CharZero (v.adicCompletion K) :=
-    charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
   have h := Φ.subst_scaledFC_descent coe_injective (fun _ ↦ map_pow_smul_of_isScaledLog hl) ()
   rw [subst_smul (Φ.hasSubst_scaledFC _),
     subst_smul (hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_X _),
@@ -465,8 +460,6 @@ theorem exists_scaledLog [Finite (R ⧸ v.asIdeal)] [CharZero K]
           + MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
               MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat := by
   obtain ⟨p, hp, hpmem⟩ := exists_prime_mem_maximalIdeal (v := v) (K := K)
-  have : CharZero (v.adicCompletion K) :=
-    charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
   obtain ⟨e, he1, hpe⟩ := exists_valued_eq_exp_neg hpmem (Nat.cast_ne_zero.mpr hp.ne_zero)
   obtain ⟨π, hπirr⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers K)
   obtain ⟨lhat, hl⟩ : ∃ lhat, IsScaledLog e π Φ lhat := exists_integral_scaled_log hp hpmem hpe
@@ -597,8 +590,6 @@ private lemma subst_mulSeries_diffInv_mul_pderiv_int (m : ℕ) :
     MvPowerSeries.subst (fun _ : Unit ↦ Φ.mulSeries m) (Φ.diffMatrix⁻¹ () ())
         * pderiv () (Φ.mulSeries m)
       = m • Φ.diffMatrix⁻¹ () () := by
-  have : CharZero (v.adicCompletion K) :=
-    charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
   apply MvPowerSeries.map_injective _ coe_injective
   have h := (Φ.map (algebraMap _ (v.adicCompletion K))).subst_mulSeries_diffInv_mul_pderiv m
   rw [Φ.diffMatrixInv_map, Matrix.map_apply, ← Φ.map_mulSeries] at h
