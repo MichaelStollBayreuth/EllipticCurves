@@ -596,7 +596,7 @@ lemma exists_eq_two_smul_iff {x y : K} (h : W.Nonsingular x y) :
     (by simpa using H' 1) (by simpa using congrArg (-·) (H' 0))
 
 /-- A criterion for a nonsingular point in affine coordinates to be divisible by 2,
-in terms of an identity in `W.A`. -/
+in terms of an identity in `AdjoinRoot W.f`. -/
 lemma exists_eq_two_smul_iff' {x y : K} (h : W.Nonsingular x y) :
     (∃ P, Point.some x y h = 2 • P) ↔
       ∃ ξ l m, AdjoinRoot.mk W.f ((X - C ξ) ^ 2 * (X - C x)) =
