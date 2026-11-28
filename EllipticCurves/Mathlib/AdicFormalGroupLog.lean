@@ -273,15 +273,9 @@ private lemma coe_injective :
 /-- The residue characteristic: a prime number lying in the maximal ideal of `𝒪_v`. -/
 private lemma exists_prime_mem_maximalIdeal [Finite (R ⧸ v.asIdeal)] :
     ∃ p : ℕ, p.Prime ∧
-      (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K) := by
-  have : Finite (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K)) :=
-    inferInstanceAs (Finite (ResidueField _))
-  have := Fintype.ofFinite (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K))
-  set p := ringChar (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K))
-  refine ⟨p, CharP.char_is_prime
-    (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K)) p, ?_⟩
-  rw [← Ideal.Quotient.eq_zero_iff_mem, map_natCast]
-  exact CharP.cast_eq_zero _ p
+      (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K) :=
+  ⟨ringChar (ResidueField (v.adicCompletionIntegers K)), CharP.prime_ringChar _, by
+    rw [← residue_eq_zero_iff, map_natCast, ringChar.Nat.cast_ringChar]⟩
 
 /-- The valuation of a nonzero element of the maximal ideal is `exp (-e)` for some
 `e ≥ 1`. -/

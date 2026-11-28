@@ -567,7 +567,6 @@ private lemma isFiniteRelIndex_filtration_succ (k : ℕ) :
   have hparam (P : filtration hW k) : (par P () : v.adicCompletionIntegers K) ∈
       maximalIdeal (v.adicCompletionIntegers K) ^ (k + 1) :=
     (hθ _ k).mpr (hθpar P ▸ P.prop)
-  have := finite_quotient_pow (K := K) (v := v) (k + 2)
   let f : filtration hW k →+ v.adicCompletionIntegers K ⧸
       maximalIdeal (v.adicCompletionIntegers K) ^ (k + 2) :=
     AddMonoidHom.mk' (fun P ↦ Ideal.Quotient.mk _ (par P ())) fun P Q ↦ by

@@ -649,13 +649,6 @@ private lemma mk_add_param {k : ℕ} {z z' : W₀.formalGroupLaw.Points}
     (Ideal.pow_le_pow_right (m := k + 2) (n := 2 * (k + 1)) (by lia)) ?_
   exact W₀.addEval_sub_add_mem (Nat.succ_ne_zero k) hz hz'
 
-private lemma finite_quotient_pow [Finite (R ⧸ v.asIdeal)] (m : ℕ) :
-    Finite (v.adicCompletionIntegers K ⧸
-      (maximalIdeal (v.adicCompletionIntegers K) ^ m)) := by
-  have : Finite (v.adicCompletionIntegers K ⧸ maximalIdeal (v.adicCompletionIntegers K)) :=
-    inferInstanceAs (Finite (ResidueField _))
-  exact Ideal.finite_quotient_pow (IsNoetherian.noetherian _) m
-
 /-- Closed balls (with nonzero radius) in the completion are open. -/
 private lemma isOpen_le_ball (a : v.adicCompletion K) (m : ℤ) :
     IsOpen {b : v.adicCompletion K | Valued.v (b - a) ≤ exp m} := by
@@ -669,7 +662,7 @@ private lemma isCompact_integerSet [Finite (R ⧸ v.asIdeal)] :
   rw [isCompact_iff_totallyBounded_isComplete]
   refine ⟨?_, (Valued.isClosed_valuationSubring _).isComplete⟩
   have h := ((v.isAdic_maximalIdeal_adicCompletionIntegers (K := K)).totallyBounded_univ
-    finite_quotient_pow).image uniformContinuous_subtypeVal
+    fun _ ↦ inferInstance).image uniformContinuous_subtypeVal
   rwa [Set.image_univ, Subtype.range_coe] at h
 
 /-- The set of integral points of a Weierstrass curve over `K_v` is compact. -/
