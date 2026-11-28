@@ -229,8 +229,7 @@ private lemma mk_sq_ne_mk_C_sub_X {g : K[X]} (hg : g.Monic) (hg2 : 2 ≤ g.natDe
   rw [natDegree_pow, hx] at this
   lia
 
-lemma fCofactor_eq_of_f_eq_mul {x : K} {q : K[X]} (h : W.f = (X - C x) * q) :
-    W.fCofactor x = q :=
+lemma fCofactor_eq_of_f_eq_mul {x : K} {q : K[X]} (h : W.f = (X - C x) * q) : W.fCofactor x = q :=
   mul_left_cancel₀ (X_sub_C_ne_zero x) <|
     (W.f_eq_mul_of_eval_eq_zero (by rw [h]; simp)).symm.trans h
 
