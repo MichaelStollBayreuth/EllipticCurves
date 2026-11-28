@@ -586,10 +586,6 @@ lemma isCoprime {p q : f.Factors} (hne : p ≠ q) : IsCoprime (p : K[X]) (q : K[
       fun h ↦ hne <| Subtype.ext <| eq_of_monic_of_associated p.monic q.monic <|
         Ideal.span_singleton_eq_span_singleton.mp h
 
-lemma isCoprime_span {p q : f.Factors} (hne : p ≠ q) :
-    IsCoprime (Ideal.span {(p : K[X])}) (Ideal.span {(q : K[X])}) :=
-  (Ideal.isCoprime_span_singleton_iff _ _).mpr (isCoprime hne)
-
 lemma associated_prod [Fintype f.Factors] (hsq : Squarefree f) :
     Associated (∏ p : f.Factors, (p : K[X])) f := by
   classical
@@ -696,7 +692,8 @@ noncomputable def equivPiFactors (hsq : Squarefree f) :
   have : Finite f.Factors := Factors.finite hsq.ne_zero
   AlgEquiv.ofCommutes
     ((Ideal.quotEquivOfEq (Factors.span_eq_iInf_span hsq)).trans <|
-      Ideal.quotientInfRingEquivPiQuotient _ fun _ _ hpq ↦ Factors.isCoprime_span hpq)
+      Ideal.quotientInfRingEquivPiQuotient _ fun _ _ hpq ↦
+        (Ideal.isCoprime_span_singleton_iff _ _).mpr (Factors.isCoprime hpq))
     fun _ ↦ rfl
 
 @[simp]
