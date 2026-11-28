@@ -563,15 +563,13 @@ private lemma exists_eq_two_smul_of_identities {x y ξ l m : K} (h : W.Nonsingul
   have hy₀ : l * ξ + m ≠ 0 := fun h0 ↦
     W.separable_f.eval₂_derivative_ne_zero (RingHom.id K) (x := ξ)
       (by rw [eval₂_id, eval_f]; linear_combination ξ ^ 2 * H₂ - ξ * H₁ + H₀ + (l * ξ + m) * h0)
-      (by simp only [eval₂_id, derivative_f, eval_add, eval_mul, eval_C, eval_pow, eval_X]
-          linear_combination 2 * ξ * H₂ - H₁ + 2 * l * h0)
+      (by simp; linear_combination 2 * ξ * H₂ - H₁ + 2 * l * h0)
   have h2y : 2 * (l * ξ + m) ≠ 0 := mul_ne_zero W.two_ne_zero hy₀
   have hy : l * ξ + m ≠ W.negY ξ (l * ξ + m) := fun h' ↦ h2y <| by
-    simp only [negY, a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF] at h'
-    linear_combination h'
+    simp at h'; linear_combination h'
   have hsl : W.slope ξ ξ (l * ξ + m) (l * ξ + m) = l := by
     rw [slope_of_Y_ne rfl hy, div_eq_iff (sub_ne_zero.mpr hy)]
-    simp only [negY, a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF]
+    simp
     linear_combination 2 * ξ * H₂ - H₁
   let P : W.Point := .some ξ (l * ξ + m) <| equation_iff_nonsingular.mp <| by
     rw [equation_iff_eval_f_eq_sq, eval_f]; linear_combination ξ ^ 2 * H₂ - ξ * H₁ + H₀
