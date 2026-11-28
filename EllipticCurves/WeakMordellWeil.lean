@@ -318,31 +318,10 @@ section BadPrimes
 variable (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
   {v : HeightOneSpectrum R}
 
-lemma valuation_a₂_le_one_of_notMem_badPrimes (hv : v ∉ W.badPrimes R) :
-    v.valuation K W.a₂ ≤ 1 :=
-  not_lt.mp fun hlt ↦ hv (.inl (.inl (.inr hlt)))
-
-lemma valuation_a₄_le_one_of_notMem_badPrimes (hv : v ∉ W.badPrimes R) :
-    v.valuation K W.a₄ ≤ 1 :=
-  not_lt.mp fun hlt ↦ hv (.inl (.inr hlt))
-
-lemma valuation_a₆_le_one_of_notMem_badPrimes (hv : v ∉ W.badPrimes R) :
-    v.valuation K W.a₆ ≤ 1 :=
-  not_lt.mp fun hlt ↦ hv (.inr hlt)
-
 lemma isIntegralAt_of_notMem_badPrimes [W.IsCharNeTwoNF] (hv : v ∉ W.badPrimes R) :
     W.IsIntegralAt (v.valuation K) :=
-  isIntegralAt_of_isCharNeTwoNF (W.valuation_a₂_le_one_of_notMem_badPrimes R hv)
-    (W.valuation_a₄_le_one_of_notMem_badPrimes R hv)
-    (W.valuation_a₆_le_one_of_notMem_badPrimes R hv)
-
-lemma valuation_Δ_eq_one_of_notMem_badPrimes (hv : v ∉ W.badPrimes R) :
-    v.valuation K W.Δ = 1 :=
-  not_not.mp fun hne ↦ hv (.inl (.inl (.inl (.inr hne))))
-
-lemma valuation_two_eq_one_of_notMem_badPrimes (hv : v ∉ W.badPrimes R) :
-    v.valuation K 2 = 1 :=
-  not_not.mp fun hne ↦ hv (.inl (.inl (.inl (.inl hne))))
+  isIntegralAt_of_isCharNeTwoNF (not_lt.mp fun h ↦ hv (.inl (.inl (.inr h))))
+    (not_lt.mp fun h ↦ hv (.inl (.inr h))) (not_lt.mp fun h ↦ hv (.inr h))
 
 /-- Away from the bad primes, `disc f` is a `v`-adic unit: `Δ = 16 · disc f`, and both `Δ`
 and `2` are `v`-adic units. -/
@@ -350,8 +329,8 @@ lemma valuation_discr_eq_one_of_notMem_badPrimes [W.IsCharNeTwoNF] (hv : v ∉ W
     v.valuation K W.f.discr = 1 := by
   have h16 : v.valuation K 16 = 1 := by
     rw [show (16 : K) = 2 ^ 4 by norm_num, map_pow,
-      W.valuation_two_eq_one_of_notMem_badPrimes R hv, one_pow]
-  have hΔ := W.valuation_Δ_eq_one_of_notMem_badPrimes R hv
+      not_not.mp fun h ↦ hv (.inl (.inl (.inl (.inl h)))), one_pow]
+  have hΔ : v.valuation K W.Δ = 1 := not_not.mp fun h ↦ hv (.inl (.inl (.inl (.inr h))))
   rwa [W.Δ_eq_discr_f, map_mul, h16, one_mul] at hΔ
 
 end BadPrimes
