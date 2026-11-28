@@ -22,6 +22,12 @@ theorem prod_pow_eq_pow_degree {σ M : Type*} [CommMonoid M] (d : σ →₀ ℕ)
     (d.prod fun _ k ↦ c ^ k) = c ^ d.degree := by
   rw [Finsupp.prod, Finset.prod_pow_eq_pow_sum, ← degree_apply]
 
+theorem prod_single_add_pow {ι M : Type*} [CommMonoid M] (c : ι → M) (s : ι) (n : ℕ)
+    (m : ι →₀ ℕ) :
+    (single s n + m).prod (fun s e ↦ c s ^ e) = c s ^ n * m.prod fun s e ↦ c s ^ e := by
+  rw [prod_add_index' (fun a ↦ pow_zero (c a)) (fun a b₁ b₂ ↦ pow_add (c a) b₁ b₂),
+    prod_single_index (h := fun s e ↦ c s ^ e) (pow_zero (c s))]
+
 end Finsupp
 
 end

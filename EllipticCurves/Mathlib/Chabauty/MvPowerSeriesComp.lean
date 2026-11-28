@@ -16,6 +16,8 @@ public import Mathlib.Tactic.Abel
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Ring
 
+import EllipticCurves.Mathlib.Finsupp
+
 /-!
 # Compositional inverses of multivariate formal substitutions
 
@@ -80,21 +82,13 @@ theorem AgreeBelow.pow {f g : MvPowerSeries σ R} (h : AgreeBelow k f g)
   | zero => simp [AgreeBelow]
   | succ n ih => rw [pow_succ, pow_succ]; exact ih.mul h
 
-/-- Factor one variable out of a product of powers `∏ (c s)^{m s}`. -/
-theorem prod_pow_single_add (c : σ → MvPowerSeries σ R) (s : σ) (n : ℕ) (m' : σ →₀ ℕ) :
-    (Finsupp.single s n + m').prod (fun s e ↦ c s ^ e)
-      = c s ^ n * m'.prod fun s e ↦ c s ^ e := by
-  rw [Finsupp.prod_add_index' (fun a ↦ pow_zero (c a)) (fun a b₁ b₂ ↦ pow_add (c a) b₁ b₂)]
-  congr 1
-  exact Finsupp.prod_single_index (pow_zero (c s))
-
 theorem AgreeBelow.prod {b b' : σ → MvPowerSeries σ R}
     (hbb : ∀ s, AgreeBelow k (b s) (b' s)) (m : σ →₀ ℕ) :
     AgreeBelow k (m.prod fun s e ↦ b s ^ e) (m.prod fun s e ↦ b' s ^ e) := by
   induction m using Finsupp.induction with
   | zero => intro d _; simp
   | single_add s n m' hs hn ih =>
-    simp only [prod_pow_single_add]
+    simp only [Finsupp.prod_single_add_pow]
     exact ((hbb s).pow n).mul ih
 
 theorem constantCoeff_prod_pow_eq_zero {b : σ → MvPowerSeries σ R}
@@ -134,7 +128,7 @@ theorem coeff_prod_pow_agree_boost {b b' : σ → MvPowerSeries σ R}
   obtain ⟨m', rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr
     (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hs)))
   have hm' : m' ≠ 0 := by rintro rfl; simp at hm2
-  simp only [prod_pow_single_add, pow_one]
+  simp only [Finsupp.prod_single_add_pow, pow_one]
   exact (hbb s).mul_of_constantCoeff_eq_zero (AgreeBelow.prod hbb m') (hb0 s) (hb'0 s)
     (constantCoeff_prod_pow_eq_zero hb0 hm') (constantCoeff_prod_pow_eq_zero hb'0 hm') d (by lia)
 

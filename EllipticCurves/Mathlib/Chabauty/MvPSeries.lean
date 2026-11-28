@@ -14,6 +14,8 @@ public import EllipticCurves.Mathlib.Chabauty.AdicTopology
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 
+import EllipticCurves.Mathlib.Finsupp
+
 /-!
 # The p-adic kit: multivariate evaluation
 
@@ -257,12 +259,7 @@ theorem decay_prod {ι : Type*} {b : ι → MvPowerSeries σ O}
   induction m using Finsupp.induction with
   | zero => simpa using decay_one
   | single_add s n m' hs hn ih =>
-    have hsplit : (Finsupp.single s n + m').prod (fun s' e ↦ b s' ^ e)
-        = b s ^ n * m'.prod (fun s' e ↦ b s' ^ e) := by
-      rw [Finsupp.prod_add_index' (fun a ↦ pow_zero (b a)) (fun a b1 b2 ↦ pow_add (b a) b1 b2)]
-      congr 1
-      exact Finsupp.prod_single_index (pow_zero (b s))
-    rw [hsplit]
+    rw [Finsupp.prod_single_add_pow]
     exact decay_mul (decay_pow (hb s) n) ih
 
 theorem evalT_pow (z : σ → O) {g : MvPowerSeries σ O}
@@ -281,19 +278,8 @@ theorem evalT_prod (z : σ → O) {ι : Type*} {b : ι → MvPowerSeries σ O}
   induction m using Finsupp.induction with
   | zero => rw [Finsupp.prod_zero_index, Finsupp.prod_zero_index, evalT_one]
   | single_add s n m' hs hn ih =>
-    have hsplitb : (Finsupp.single s n + m').prod (fun s' e ↦ b s' ^ e)
-        = b s ^ n * m'.prod (fun s' e ↦ b s' ^ e) := by
-      rw [Finsupp.prod_add_index' (fun a ↦ pow_zero (b a)) (fun a b1 b2 ↦ pow_add (b a) b1 b2)]
-      congr 1
-      exact Finsupp.prod_single_index (pow_zero (b s))
-    have hsplite : (Finsupp.single s n + m').prod (fun s' e ↦ evalT z (b s') ^ e)
-        = evalT z (b s) ^ n * m'.prod (fun s' e ↦ evalT z (b s') ^ e) := by
-      rw [Finsupp.prod_add_index' (fun a ↦ pow_zero (evalT z (b a)))
-        (fun a b1 b2 ↦ pow_add (evalT z (b a)) b1 b2)]
-      congr 1
-      exact Finsupp.prod_single_index (pow_zero (evalT z (b s)))
-    rw [hsplitb, hsplite, evalT_mul z (decay_pow (hb s) n) (decay_prod hb m'),
-      evalT_pow z (hb s) n, ih]
+    rw [Finsupp.prod_single_add_pow, Finsupp.prod_single_add_pow,
+      evalT_mul z (decay_pow (hb s) n) (decay_prod hb m'), evalT_pow z (hb s) n, ih]
 
 variable {τ : Type*}
 
