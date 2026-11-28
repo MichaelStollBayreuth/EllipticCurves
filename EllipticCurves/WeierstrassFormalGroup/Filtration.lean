@@ -383,6 +383,17 @@ theorem filtration_anti {m n : ℕ} (hmn : m ≤ n) : filtration hW n ≤ filtra
     refine le_trans (exp_le_exp.mpr ?_) hP
     lia
 
+/-- If the chord slope of two points with integral `x`-coordinates has valuation at least
+`exp 1`, their sum lies in the kernel of reduction. -/
+private lemma add_mem_filtration_of_slope {x₁ y₁ x₂ y₂ : v.adicCompletion K}
+    (h₁ : W.Nonsingular x₁ y₁) (h₂ : W.Nonsingular x₂ y₂) (hxy : ¬(x₁ = x₂ ∧ y₁ = W.negY x₂ y₂))
+    (hx₁ : Valued.v x₁ ≤ 1) (hx₂ : Valued.v x₂ ≤ 1)
+    (hs : exp (1 : ℤ) ≤ Valued.v (W.slope x₁ x₂ y₁ y₂)) :
+    (.some x₁ y₁ h₁ : W.Point) + .some x₂ y₂ h₂ ∈ filtration hW 0 := by
+  rw [Point.add_some hxy, some_mem_filtration, valuation_addX_of_one_lt (valued_a₁ hW)
+    (valued_a₂ hW) hx₁ hx₂ ((one_lt_exp_iff.mpr one_pos).trans_le hs)]
+  simpa [← exp_nsmul] using pow_le_pow_left' hs 2
+
 /-- If the chord slope towards the negative of the base point has valuation at least
 `exp 1`, the difference of two points with integral `x`-coordinates lies in the kernel of
 reduction. -/
@@ -391,10 +402,8 @@ private lemma sub_mem_filtration_of_slope {x₀ y₀ x y : v.adicCompletion K}
     (hx₀ : Valued.v x₀ ≤ 1) (hxI : Valued.v x ≤ 1)
     (hs : exp (1 : ℤ) ≤ Valued.v ((y - W.negY x₀ y₀) / (x - x₀))) :
     (.some x y h : W.Point) - .some x₀ y₀ h₀ ∈ filtration hW 0 := by
-  rw [sub_eq_add_neg, Point.neg_some, Point.add_some (fun hc ↦ hxx hc.1), some_mem_filtration,
-    slope_of_X_ne hxx, valuation_addX_of_one_lt (valued_a₁ hW) (valued_a₂ hW) hxI hx₀
-      ((one_lt_exp_iff.mpr one_pos).trans_le hs)]
-  simpa [← exp_nsmul] using pow_le_pow_left' hs 2
+  rw [sub_eq_add_neg, Point.neg_some]
+  exact add_mem_filtration_of_slope h _ (fun hc ↦ hxx hc.1) hxI hx₀ (by rwa [slope_of_X_ne hxx])
 
 /-- The congruence level around a `2`-torsion base point: the chord slope is estimated
 through the finite-difference identity, whose second factor is congruent to the partial
