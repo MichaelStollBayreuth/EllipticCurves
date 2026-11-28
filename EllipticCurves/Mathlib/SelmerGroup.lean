@@ -429,12 +429,8 @@ theorem fg_sUnit [IsMulFG Rˣ] (hS : S.Finite) : IsMulFG (S.unit K) := by
   refine Group.fg_of_fg_ker_of_fg_range (sUnitValuation K S) ?_ inferInstance
   rw [ker_sUnitValuation]
   have : IsMulFG ((∅ : Set (HeightOneSpectrum R)).unit K) :=
-    Group.fg_of_surjective (f := (unitsEquivEmptyUnit R K).toMonoidHom)
-      (unitsEquivEmptyUnit R K).surjective
-  have hle : (∅ : Set (HeightOneSpectrum R)).unit K ≤ S.unit K := Set.unit_mono S.empty_subset
-  exact Group.fg_of_surjective
-    (f := (Subgroup.subgroupOfEquivOfLe hle).symm.toMonoidHom)
-    (Subgroup.subgroupOfEquivOfLe hle).symm.surjective
+    (isMulFG_congr (unitsEquivEmptyUnit R K)).mp inferInstance
+  exact (isMulFG_congr (Subgroup.subgroupOfEquivOfLe (Set.unit_mono S.empty_subset))).mpr this
 
 /-!
 ### The rank of the `S`-unit group
