@@ -11,10 +11,12 @@ public import Mathlib
 # Material for Mathlib
 
 This file collects general-purpose results developed for `EllipticCurves.DescentMap`,
-`EllipticCurves.WeakMordellWeil` and the formal-group files `EllipticCurves.WeierstrassFormalGroup`
-that have nothing to do with elliptic curves and look like candidates for Mathlib. The material on
-polynomials and `AdjoinRoot` is in `EllipticCurves.Mathlib.Polynomial`, the material on number
-fields in `EllipticCurves.Mathlib.NumberField`.
+`EllipticCurves.WeakMordellWeil`, `EllipticCurves.Mathlib.FormalGroup`,
+`EllipticCurves.Mathlib.EllipticCurvePoint` and the formal-group files in
+`EllipticCurves/WeierstrassFormalGroup/` that have nothing to do with elliptic curves and look like
+candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
+`EllipticCurves.Mathlib.Polynomial`, the material on number fields in
+`EllipticCurves.Mathlib.NumberField`.
 
 * `MonoidHom.ofMapMulMulEqOne`: build a `MonoidHom` from `f 1 = 1` and
   `a * b * c = 1 → f a * f b * f c = 1`.
