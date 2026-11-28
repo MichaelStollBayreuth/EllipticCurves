@@ -369,41 +369,19 @@ lemma comap_map_pow {v : HeightOneSpectrum R} (hv : v ∉ S) (n : ℕ) :
   rw [hassoc, Ideal.map_pow, Ideal.map_pow] at hmapQ
   rw [hassoc, (pow_inj_of_not_isUnit hPnu hP0).mp hmapQ]
 
-/-- For `v ∉ S`, the `Pᵥ`-adic valuation on `R` (computed in `𝒪_S`) is the `v`-adic valuation:
-the two chains of prime powers `v ^ k` and `Pᵥ ^ k` have matching membership. -/
-lemma intValuationDef_map {v : HeightOneSpectrum R} (hv : v ∉ S) (a : R) :
-    (primeOfNotMem K S hv).intValuationDef (algebraMap R (S.integer K) a) =
-      v.intValuationDef a := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp
-  have hfa : algebraMap R (S.integer K) a ≠ 0 := fun h ↦ ha
-    (FaithfulSMul.algebraMap_injective R (S.integer K)
-      (h.trans (map_zero (algebraMap R (S.integer K))).symm))
-  have hmem (k : ℕ) : a ∈ v.asIdeal ^ k ↔
-      algebraMap R (S.integer K) a ∈ (primeOfNotMem K S hv).asIdeal ^ k := by
-    rw [primeOfNotMem_asIdeal, ← Ideal.map_pow, ← Ideal.mem_comap, comap_map_pow K S hv]
-  suffices h : Associates.count (Associates.mk (primeOfNotMem K S hv).asIdeal)
-        (Associates.mk (Ideal.span {algebraMap R (S.integer K) a})).factors =
-      Associates.count (Associates.mk v.asIdeal) (Associates.mk (Ideal.span {a})).factors by
-    rw [v.intValuationDef_if_neg ha, (primeOfNotMem K S hv).intValuationDef_if_neg hfa, h]
-  refine Nat.le_antisymm ?_ ?_
-  · exact (v.le_count_iff ha _).mpr
-      ((hmem _).mpr (((primeOfNotMem K S hv).le_count_iff hfa _).mp le_rfl))
-  · exact ((primeOfNotMem K S hv).le_count_iff hfa _).mpr
-      ((hmem _).mp ((v.le_count_iff ha _).mp le_rfl))
-
-/-- The valuation of `𝒪_S` at the prime above `v` is the valuation of `R` at `v`. -/
+/-- The valuation of `𝒪_S` at the prime above `v` is the valuation of `R` at `v`: the prime lies
+over `v` with ramification index one. -/
 lemma valuation_heightOneSpectrumEquiv (v : {v : HeightOneSpectrum R // v ∉ S}) (x : K) :
     (heightOneSpectrumEquiv K S v).valuation K x = (v : HeightOneSpectrum R).valuation K x := by
-  have hR (a : R) : (heightOneSpectrumEquiv K S v).valuation K (algebraMap R K a) =
-      (v : HeightOneSpectrum R).valuation K (algebraMap R K a) := by
-    have e1 : (heightOneSpectrumEquiv K S v).valuation K (algebraMap R K a) =
-        (primeOfNotMem K S v.property).intValuationDef (algebraMap R (S.integer K) a) := by
-      rw [IsScalarTower.algebraMap_apply R (S.integer K) K a,
-        HeightOneSpectrum.valuation_of_algebraMap]; rfl
-    rw [e1, intValuationDef_map K S v.property a, HeightOneSpectrum.valuation_of_algebraMap]; rfl
-  obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := R) x
-  rw [map_div₀, map_div₀, hR a, hR b]
+  have : (heightOneSpectrumEquiv K S v).asIdeal.LiesOver (v : HeightOneSpectrum R).asIdeal :=
+    ⟨(comap_map_asIdeal K S v.property).symm⟩
+  have hne := Ideal.map_ne_bot_of_ne_bot (S := S.integer K) v.val.ne_bot
+  have h := (v : HeightOneSpectrum R).valuation_liesOver K (heightOneSpectrumEquiv K S v) x
+  rwa [Algebra.algebraMap_self, RingHom.id_apply,
+    Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity _ _ hne, heightOneSpectrumEquiv_apply,
+    primeOfNotMem_asIdeal,
+    multiplicity_self (Ideal.finiteMultiplicity (map_asIdeal_ne_top K S v.property) hne),
+    pow_one, eq_comm] at h
 
 /-!
 ### The class group
