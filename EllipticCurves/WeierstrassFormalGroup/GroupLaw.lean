@@ -29,24 +29,9 @@ section wSeries
 
 variable {O : Type*} [CommRing O] (W : WeierstrassCurve O)
 
-section Chord
-
-open MvPowerSeries
-
-section OnLine
-
-variable {σ : Type*}
-
 section Domain
 
 variable [IsDomain O]
-
-private lemma X_inl_ne_X_inr :
-    (MvPowerSeries.X (Sum.inl ()) : MvPowerSeries (Unit ⊕ Unit) O) ≠
-      MvPowerSeries.X (Sum.inr ()) := by
-  intro h
-  have h1 := congrArg (MvPowerSeries.coeff (Finsupp.single (Sum.inl ()) 1)) h
-  simp [MvPowerSeries.coeff_X, Finsupp.single_eq_single_iff] at h1
 
 -- the chord `w = l t + n` through the points with parameters `x ≠ y` on the curve
 -- `w = t³ + a₁ t w + a₂ t² w + a₃ w² + a₄ t w² + a₆ w³` meets it again at the parameter `z`
@@ -69,7 +54,6 @@ private lemma chord_third_root {R : Type*} [CommRing R] [NoZeroDivisors R]
     (by linear_combination -hy) hxy (by linear_combination a * hz - b * hu)
   linear_combination -z ^ 2 * (a * hz - b * hu) - z * hc - hd
 
-set_option maxRecDepth 4000 in
 /-- Vieta: the chord value at the third root satisfies the Weierstrass equation there. -/
 private lemma line_at_thirdRoot :
     W.slopeSeries * W.thirdRootSeries + W.interceptSeries =
@@ -118,28 +102,6 @@ private lemma subst_wSeries_ne_zero {q : MvPowerSeries σ' O}
   refine mul_ne_zero (pow_ne_zero 3 hq0) fun h ↦ ?_
   simpa [PowerSeries.constantCoeff_subst_of_constantCoeff_zero hq] using
     congr(MvPowerSeries.constantCoeff $h)
-
-/-- The intercept series does not vanish: its coefficient at `t₁²t₂` is `-1`. -/
-private lemma interceptSeries_ne_zero : W.interceptSeries ≠ 0 := by
-  intro h
-  have h1 := congrArg (MvPowerSeries.coeff
-    (Finsupp.single (Sum.inl ()) 2 + Finsupp.single (Sum.inr ()) 1)) h
-  rw [map_zero, interceptSeries, map_sub, coeff_rename_single,
-    ite_eq_right (by rw [eq_single_iff']; simp),
-    show (MvPowerSeries.X (Sum.inl ()) : MvPowerSeries (Unit ⊕ Unit) O) =
-      MvPowerSeries.monomial (Finsupp.single (Sum.inl ()) 1) 1 from rfl,
-    MvPowerSeries.coeff_mul_monomial, ite_eq_left (by
-      refine Finsupp.le_def.mpr fun s ↦ ?_
-      rcases s with u | u <;> simp),
-    W.coeff_slopeSeries] at h1
-  have h2 : ((Finsupp.single (Sum.inl ()) 2 + Finsupp.single (Sum.inr ()) 1 -
-      Finsupp.single (Sum.inl ()) 1 : Unit ⊕ Unit →₀ ℕ)) (Sum.inl ()) = 1 := by
-    simp
-  have h3 : ((Finsupp.single (Sum.inl ()) 2 + Finsupp.single (Sum.inr ()) 1 -
-      Finsupp.single (Sum.inl ()) 1 : Unit ⊕ Unit →₀ ℕ)) (Sum.inr ()) = 1 := by
-    simp
-  rw [h2, h3, W.coeff_wSeries_three, mul_one] at h1
-  simp at h1
 
 /-- Over a domain, if `ι ≠ X`, the intercept of the chord through a point and its formal
 inverse vanishes. -/
@@ -639,10 +601,6 @@ theorem subst_inverseSeries_addSeries (W : WeierstrassCurve O) :
   exact h
 
 end Universal
-
-end OnLine
-
-end Chord
 
 /-- The formal group law of a Weierstrass curve: the power series `F(t₁, t₂)` giving the
 `t`-coordinate of the sum of the points with parameters `t₁`, `t₂` on the curve
