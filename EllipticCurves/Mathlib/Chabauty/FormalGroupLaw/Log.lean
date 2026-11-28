@@ -102,12 +102,12 @@ theorem coeff_single_log (i j : ι) :
   simpa [log, coeff_eulerAntideriv, coeff_single_mul_X, Finsupp.degree_single,
     Matrix.one_apply] using congr($Φ.diffMatrixInv_map_constantCoeff i j)
 
-/-- The logarithm has zero constant term and identity linear part, so `Φ.log i - X i` has no
-terms of total degree at most one. -/
-theorem log_sub_X_order (i : ι) (e : ι →₀ ℕ) (he : e.degree ≤ 1) :
-    coeff e (Φ.log i - X i) = 0 := by
+/-- The logarithm has zero constant term and identity linear part, so `Φ.log i - X i` has
+order at least `2`. -/
+theorem log_sub_X_order (i : ι) : 2 ≤ (Φ.log i - X i).order := by
+  refine nat_le_order fun e he ↦ ?_
   rw [map_sub]
-  obtain h | h := Nat.le_one_iff_eq_zero_or_eq_one.mp he
+  obtain h | h := Nat.le_one_iff_eq_zero_or_eq_one.mp (Nat.le_of_lt_succ he)
   · simp [(Finsupp.degree_eq_zero_iff e).mp h]
   · obtain ⟨j, rfl⟩ := Finsupp.range_single_one.symm.subset h
     rw [Φ.coeff_single_log, coeff_X]

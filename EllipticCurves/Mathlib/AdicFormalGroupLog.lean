@@ -402,12 +402,12 @@ private lemma coeff_single_of_isScaledLog (hl : IsScaledLog e π Φ lhat) :
   simp only [ite_eq_left] at h
   exact Subtype.ext (by push_cast; exact h)
 
-/-- The scaled logarithm has trivial coefficients in degrees `≤ 1` apart from the linear
-term `X`; this is the hypothesis of the compositional-inverse machinery. -/
-private lemma sub_X_of_isScaledLog (hl : IsScaledLog e π Φ lhat) (i : Unit)
-    (d : Unit →₀ ℕ) (hd : d.degree ≤ 1) :
-    coeff d ((fun _ : Unit ↦ lhat) i - X i) = 0 := by
-  rcases unit_finsupp_of_degree_le_one hd with rfl | rfl
+/-- The scaled logarithm has zero constant term and linear term `X`, so `lhat - X` has order at
+least `2`; this is the hypothesis of the compositional-inverse machinery. -/
+private lemma sub_X_of_isScaledLog (hl : IsScaledLog e π Φ lhat) (i : Unit) :
+    2 ≤ ((fun _ : Unit ↦ lhat) i - X i).order := by
+  refine nat_le_order fun d hd ↦ ?_
+  rcases unit_finsupp_of_degree_le_one (Nat.le_of_lt_succ hd) with rfl | rfl
   · rw [map_sub, coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply,
       constantCoeff_of_isScaledLog hl, constantCoeff_X, sub_zero]
   · rw [map_sub, coeff_single_of_isScaledLog hl, MvPowerSeries.coeff_X,

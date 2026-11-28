@@ -48,8 +48,7 @@ namespace MvPowerSeries
 variable {σ R : Type*} [CommRing R] [Finite σ] {a : σ → MvPowerSeries σ R}
 
 /-- The compositional inverse satisfies the defining recursion `E = X - (a - X) ∘ E`. -/
-theorem invSubst_eq_sub
-    (ha : ∀ (i : σ) (e : σ →₀ ℕ), e.degree ≤ 1 → coeff e (a i - X i) = 0) (i : σ) :
+theorem invSubst_eq_sub (ha : ∀ i, 2 ≤ (a i - X i).order) (i : σ) :
     invSubst a i = X i - subst (invSubst a) (a i - X i) := by
   have h := subst_invSubst ha i
   have hb : HasSubst (invSubst a) := hasSubst_invSubst ha
@@ -303,7 +302,7 @@ theorem exp_bounded (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O) (hfp : f
     rw [exp, invSubst_eq_sub ha, map_sub, coeff_subst hsubst]
     refine (IntLevel.coeff_X ..).sub (.finsum (coeff_subst_finite hsubst _ d) fun m ↦ ?_)
     rcases lt_or_ge m.degree 2 with hm | hm2
-    · rw [ha i m (by lia), zero_smul]
+    · rw [coeff_of_lt_order ((mod_cast hm : (m.degree : ℕ∞) < 2).trans_le (ha i)), zero_smul]
       exact .zero _
     rcases lt_or_ge d.degree m.degree with hmd | hmd
     · rw [coeff_prod_pow_eq_zero_of_lt (constantCoeff_invSubst ha) hmd, smul_zero]

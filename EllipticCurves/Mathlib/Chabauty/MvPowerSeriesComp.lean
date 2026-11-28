@@ -9,7 +9,6 @@ module
 
 public import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
 public import Mathlib.Data.Finsupp.Weight
-
 public import Mathlib.Data.Finsupp.Order
 public import Mathlib.RingTheory.MvPowerSeries.Order
 public import Mathlib.Tactic.Abel
@@ -25,8 +24,10 @@ A family `a : σ → MvPowerSeries σ R` is a formal self-map `X ↦ (a_i(X))`; 
 two such maps is `(a ∘ b)_i = subst b (a_i)`, with the identity `X`. Associativity is
 `MvPowerSeries.subst_comp_subst_apply` and the identity laws are `subst_X` and `subst_self`,
 so these maps form a monoid (subject to the `HasSubst` side conditions). This file records the
-resulting uniqueness of compositional inverses; the construction of the inverse for a map
-with identity linear part is developed separately.
+resulting uniqueness of compositional inverses (`MvPowerSeries.leftInv_eq_rightInv`) and
+constructs the two-sided inverse `MvPowerSeries.invSubst a` of a map with identity linear part,
+`2 ≤ (a i - X i).order`, as the limit of a fixed-point iteration whose consecutive terms agree
+in ever higher degree (`MvPowerSeries.add_one_le_order_subst_sub_subst`).
 
 The last part records the injectivity of base change along an injective ring homomorphism
 (`MvPowerSeries.map_injective`) and how `MvPowerSeries.rescale` interacts with substitution
@@ -43,7 +44,7 @@ open Finset
 
 section Composition
 
-variable {σ R : Type*} [CommRing R] {k : ℕ} {a E F : σ → MvPowerSeries σ R}
+variable {σ R : Type*} [CommRing R] {a E F : σ → MvPowerSeries σ R}
 
 /-- A left compositional inverse equals a right compositional inverse. If `F` is a left
 inverse of `a` (`F ∘ a = X`, i.e. `subst a (F i) = X i`) and `E` is a right inverse
@@ -59,95 +60,48 @@ theorem leftInv_eq_rightInv (hE : HasSubst E) (hF : HasSubst a)
     _ = subst (X : σ → MvPowerSeries σ R) (F i) := by simp only [haE]
     _ = F i := by rw [subst_self, id]
 
-/-- Two power series *agree below degree `k`* if their coefficients coincide in all
-degrees `< k`. -/
-def AgreeBelow (k : ℕ) (f g : MvPowerSeries σ R) : Prop :=
-  ∀ e : σ →₀ ℕ, e.degree < k → coeff e f = coeff e g
+/-- The `Finsupp.prod` form of `MvPowerSeries.add_nsmul_le_order_prod_sub_prod`: the product
+`∏ (b s)^{m s}` has `m.degree` factors. -/
+theorem add_nsmul_le_order_finsuppProd_sub_finsuppProd {τ : Type*}
+    {b b' : τ → MvPowerSeries σ R} {n k : ℕ∞} (hb : ∀ s, k ≤ (b s).order)
+    (hb' : ∀ s, k ≤ (b' s).order) (h : ∀ s, n ≤ (b s - b' s).order) (m : τ →₀ ℕ) :
+    n + (m.degree - 1) • k ≤ ((m.prod fun s e ↦ b s ^ e) - m.prod fun s e ↦ b' s ^ e).order := by
+  rw [Finsupp.prod_pow_eq_prod_sigma, Finsupp.prod_pow_eq_prod_sigma,
+    ← m.card_sigma_range_eq_degree]
+  exact add_nsmul_le_order_prod_sub_prod (fun x _ ↦ hb x.1) (fun x _ ↦ hb' x.1) fun x _ ↦ h x.1
 
-theorem AgreeBelow.mul {f f' g g' : MvPowerSeries σ R}
-    (hf : AgreeBelow k f f') (hg : AgreeBelow k g g') :
-    AgreeBelow k (f * g) (f' * g') := by
-  classical
-  intro d hd
-  rw [coeff_mul, coeff_mul]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  have hpe : p.1 + p.2 = d := by simpa using hp
-  have h1 : p.1.degree ≤ d.degree := hpe ▸ Finsupp.degree_mono le_self_add
-  have h2 : p.2.degree ≤ d.degree := hpe ▸ Finsupp.degree_mono le_add_self
-  rw [hf p.1 (h1.trans_lt hd), hg p.2 (h2.trans_lt hd)]
-
-theorem AgreeBelow.pow {f g : MvPowerSeries σ R} (h : AgreeBelow k f g)
-    (n : ℕ) : AgreeBelow k (f ^ n) (g ^ n) := by
-  induction n with
-  | zero => simp [AgreeBelow]
-  | succ n ih => rw [pow_succ, pow_succ]; exact ih.mul h
-
-theorem AgreeBelow.prod {b b' : σ → MvPowerSeries σ R}
-    (hbb : ∀ s, AgreeBelow k (b s) (b' s)) (m : σ →₀ ℕ) :
-    AgreeBelow k (m.prod fun s e ↦ b s ^ e) (m.prod fun s e ↦ b' s ^ e) := by
-  induction m using Finsupp.induction with
-  | zero => intro d _; simp
-  | single_add s n m' hs hn ih =>
-    simp only [Finsupp.prod_single_add_pow]
-    exact ((hbb s).pow n).mul ih
-
-theorem constantCoeff_prod_pow_eq_zero {b : σ → MvPowerSeries σ R}
-    (hb0 : ∀ s, constantCoeff (b s) = 0) {m : σ →₀ ℕ} (hm : m ≠ 0) :
-    constantCoeff (m.prod fun s e ↦ b s ^ e) = 0 := by
-  obtain ⟨s, hs⟩ := Finsupp.support_nonempty_iff.mpr hm
-  rw [Finsupp.prod, map_prod]
-  refine Finset.prod_eq_zero hs ?_
-  rw [map_pow, hb0, zero_pow (Finsupp.mem_support_iff.mp hs)]
-
-/-- If the factors have no constant term, the products agree one degree further than the
-factors: a coefficient of degree `k` of `f * g` only involves coefficients of degree `< k` of
-`f` and `g`. -/
-theorem AgreeBelow.mul_of_constantCoeff_eq_zero {f f' g g' : MvPowerSeries σ R}
-    (hf : AgreeBelow k f f') (hg : AgreeBelow k g g') (hf0 : constantCoeff f = 0)
-    (hf'0 : constantCoeff f' = 0) (hg0 : constantCoeff g = 0) (hg'0 : constantCoeff g' = 0) :
-    AgreeBelow (k + 1) (f * g) (f' * g') := by
-  classical
-  intro d hd
-  rw [coeff_mul, coeff_mul]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  have hpe : p.1.degree + p.2.degree = d.degree := by
-    rw [← map_add, mem_antidiagonal.mp hp]
-  rcases Nat.eq_zero_or_pos p.1.degree with h1 | h1
-  · simp [(Finsupp.degree_eq_zero_iff p.1).mp h1, hf0, hf'0]
-  rcases lt_or_ge p.1.degree k with h1k | h1k
-  · rw [hf p.1 h1k, hg p.2 (by lia)]
-  · simp [(Finsupp.degree_eq_zero_iff p.2).mp (by lia), hg0, hg'0]
-
-theorem coeff_prod_pow_agree_boost {b b' : σ → MvPowerSeries σ R}
-    (hb0 : ∀ s, constantCoeff (b s) = 0) (hb'0 : ∀ s, constantCoeff (b' s) = 0)
-    (hbb : ∀ s, AgreeBelow k (b s) (b' s)) {m : σ →₀ ℕ} (hm2 : 2 ≤ m.degree)
-    {d : σ →₀ ℕ} (hd : d.degree ≤ k) :
-    coeff d (m.prod fun s e ↦ b s ^ e) = coeff d (m.prod fun s e ↦ b' s ^ e) := by
-  have hm : m ≠ 0 := by rintro rfl; simp at hm2
-  obtain ⟨s, hs⟩ := Finsupp.support_nonempty_iff.mpr hm
-  obtain ⟨m', rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr
-    (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hs)))
-  have hm' : m' ≠ 0 := by rintro rfl; simp at hm2
-  simp only [Finsupp.prod_single_add_pow, pow_one]
-  exact (hbb s).mul_of_constantCoeff_eq_zero (AgreeBelow.prod hbb m') (hb0 s) (hb'0 s)
-    (constantCoeff_prod_pow_eq_zero hb0 hm') (constantCoeff_prod_pow_eq_zero hb'0 hm') d (by lia)
-
-/-- The **boost lemma**: substituting a series `g` of order `≥ 2` into two families that
-agree below degree `k` (and have zero constant coefficients) yields results agreeing below
-degree `k + 1`. This one-degree gain is what makes the fixed-point iteration for the
-compositional inverse converge. -/
-theorem coeff_subst_agree_boost {b b' : σ → MvPowerSeries σ R}
-    (hb : HasSubst b) (hb' : HasSubst b')
-    (hb0 : ∀ s, constantCoeff (b s) = 0) (hb'0 : ∀ s, constantCoeff (b' s) = 0)
-    (hbb : ∀ s, AgreeBelow k (b s) (b' s)) {g : MvPowerSeries σ R}
-    (hg : ∀ e : σ →₀ ℕ, e.degree ≤ 1 → coeff e g = 0) {d : σ →₀ ℕ} (hd : d.degree ≤ k) :
-    coeff d (subst b g) = coeff d (subst b' g) := by
-  rw [coeff_subst hb, coeff_subst hb']
+/-- Substituting a series of order at least `2` into two families without constant terms
+gains one degree of agreement: if `b s - b' s` has order at least `k` for all `s`, then
+`subst b g - subst b' g` has order at least `k + 1`. This one-degree gain is what makes the
+fixed-point iteration for the compositional inverse converge. -/
+theorem add_one_le_order_subst_sub_subst {b b' : σ → MvPowerSeries σ R} (hb : HasSubst b)
+    (hb' : HasSubst b') (hb0 : ∀ s, constantCoeff (b s) = 0)
+    (hb'0 : ∀ s, constantCoeff (b' s) = 0) {k : ℕ∞} (hbb : ∀ s, k ≤ (b s - b' s).order)
+    {g : MvPowerSeries σ R} (hg : 2 ≤ g.order) :
+    k + 1 ≤ (subst b g - subst b' g).order := by
+  refine le_order fun d hd ↦ ?_
+  rw [map_sub, sub_eq_zero, coeff_subst hb, coeff_subst hb']
   refine finsum_congr fun m ↦ ?_
   rcases eq_or_ne (coeff m g) 0 with h0 | h0
-  · rw [h0]; simp
-  · have hm2 : 2 ≤ m.degree := by by_contra h; exact h0 (hg m (by lia))
-    rw [coeff_prod_pow_agree_boost hb0 hb'0 hbb hm2 hd]
+  · simp [h0]
+  have hm : 2 ≤ m.degree := mod_cast hg.trans (order_le h0)
+  have h1 : (1 : ℕ∞) ≤ (m.degree - 1) • 1 := by
+    rw [nsmul_one]
+    norm_cast
+    lia
+  exact congr(_ • $(coeff_eq_of_lt_order_sub <| hd.trans_le <| (add_le_add le_rfl h1).trans <|
+    add_nsmul_le_order_finsuppProd_sub_finsuppProd
+      (fun s ↦ one_le_order_iff_constCoeff_eq_zero.mpr (hb0 s))
+      (fun s ↦ one_le_order_iff_constCoeff_eq_zero.mpr (hb'0 s)) hbb m))
+
+/-- Substituting families without constant terms does not lower the order; the
+`MvPowerSeries` form of `PowerSeries.le_order_subst_left`. -/
+theorem le_order_subst_left {τ S : Type*} [CommRing S] [Algebra R S]
+    {b : σ → MvPowerSeries τ S} (hb : HasSubst b) (hb0 : ∀ s, constantCoeff (b s) = 0)
+    (f : MvPowerSeries σ R) :
+    f.order ≤ (subst b f).order :=
+  (le_mul_of_one_le_left' <| le_iInf fun s ↦ one_le_order_iff_constCoeff_eq_zero.mpr (hb0 s)).trans
+    (le_order_subst hb f)
 
 section CompositionalInverse
 
@@ -174,17 +128,7 @@ theorem coeff_invSubst (a : σ → MvPowerSeries σ R) (i : σ) (d : σ →₀ �
 
 attribute [irreducible] invSubst
 
-theorem coeff_subst_low {b : σ → MvPowerSeries σ R} (hb : HasSubst b)
-    (hb0 : ∀ s, constantCoeff (b s) = 0) {g : MvPowerSeries σ R}
-    (hg : ∀ e' : σ →₀ ℕ, e'.degree ≤ 1 → coeff e' g = 0) {e : σ →₀ ℕ} (he : e.degree ≤ 1) :
-    coeff e (subst b g) = 0 := by
-  refine coeff_of_lt_order (lt_of_lt_of_le ?_ (le_order_subst hb g))
-  calc (e.degree : ℕ∞) < 1 * 2 := mod_cast Nat.lt_add_one_of_le he
-    _ ≤ _ := mul_le_mul' (le_iInf fun s ↦ one_le_order_iff_constCoeff_eq_zero.mpr (hb0 s))
-      (nat_le_order fun d hd ↦ hg d (by lia))
-
-variable [Finite σ] {a : σ → MvPowerSeries σ R}
-  (ha : ∀ i, ∀ e : σ →₀ ℕ, e.degree ≤ 1 → coeff e (a i - X i) = 0)
+variable [Finite σ] {a : σ → MvPowerSeries σ R} (ha : ∀ i, 2 ≤ (a i - X i).order)
 
 include ha
 
@@ -193,29 +137,27 @@ theorem constantCoeff_iterInv (k : ℕ) (i : σ) : constantCoeff (iterInv a k i)
   | zero => simp [iterInv_zero]
   | succ k ih =>
     have hsub : HasSubst (iterInv a k) := hasSubst_of_constantCoeff_zero ih
-    have hf : constantCoeff (a i - X i) = 0 := by
-      rw [← coeff_zero_eq_constantCoeff_apply]; exact ha i 0 (by simp)
+    have hf : constantCoeff (a i - X i) = 0 :=
+      one_le_order_iff_constCoeff_eq_zero.mp (one_le_two.trans (ha i))
     rw [iterInv_succ, map_sub, constantCoeff_X, constantCoeff_subst_eq_zero hsub ih hf, sub_zero]
 
 theorem hasSubst_iterInv (k : ℕ) : HasSubst (iterInv a k) :=
   hasSubst_of_constantCoeff_zero (constantCoeff_iterInv ha k)
 
-/-- Consecutive iterates agree below one more degree each step: this is the boost lemma
-applied to the perturbation `a i - X i` (of order `≥ 2`). -/
-theorem agreeBelow_iterInv_succ (k : ℕ) (i : σ) :
-    AgreeBelow (k + 1) (iterInv a (k + 1) i) (iterInv a k i) := by
+/-- Consecutive iterates agree below one more degree each step: this is
+`MvPowerSeries.add_one_le_order_subst_sub_subst` applied to the perturbation `a i - X i`. -/
+theorem le_order_iterInv_succ_sub (k : ℕ) (i : σ) :
+    (k + 1 : ℕ∞) ≤ (iterInv a (k + 1) i - iterInv a k i).order := by
   induction k generalizing i with
   | zero =>
-    intro e he
-    have he0 : e = 0 := (Finsupp.degree_eq_zero_iff e).mp (by lia)
-    subst he0
-    rw [coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply,
-      constantCoeff_iterInv ha, constantCoeff_iterInv ha]
+    simpa [constantCoeff_iterInv ha] using
+      (one_le_order_iff_constCoeff_eq_zero (f := iterInv a 1 i - iterInv a 0 i)).mpr
   | succ k ih =>
-    intro e he
-    rw [iterInv_succ (k + 1) i, iterInv_succ k i, map_sub, map_sub, sub_right_inj]
-    exact coeff_subst_agree_boost (hasSubst_iterInv ha _) (hasSubst_iterInv ha _)
-      (constantCoeff_iterInv ha _) (constantCoeff_iterInv ha _) ih (ha i) (by lia)
+    rw [iterInv_succ (k + 1) i, iterInv_succ k i, sub_sub_sub_cancel_left, Nat.cast_succ]
+    refine add_one_le_order_subst_sub_subst (hasSubst_iterInv ha _) (hasSubst_iterInv ha _)
+      (constantCoeff_iterInv ha _) (constantCoeff_iterInv ha _) (fun s ↦ ?_) (ha i)
+    rw [← neg_sub, order_neg]
+    exact ih s
 
 /-- Coefficient stabilization: from degree `d.degree + 1` onward the degree-`d`
 coefficient of the iterates is constant. -/
@@ -226,7 +168,8 @@ theorem coeff_iterInv_stable (i : σ) (d : σ →₀ ℕ) {j : ℕ} (hj : d.degr
   | succ j ih =>
     rcases eq_or_lt_of_le hj with h | h
     · rw [← h]
-    · rw [agreeBelow_iterInv_succ ha j i d (by lia), ih (by lia)]
+    · have hd : (d.degree : ℕ∞) < j + 1 := mod_cast Nat.lt_of_succ_le h.le
+      rw [coeff_eq_of_lt_order_sub (hd.trans_le (le_order_iterInv_succ_sub ha j i)), ih (by lia)]
 
 theorem constantCoeff_invSubst (i : σ) : constantCoeff (invSubst a i) = 0 := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_invSubst, coeff_zero_eq_constantCoeff_apply,
@@ -239,11 +182,10 @@ theorem coeff_iterInv_eq_invSubst (i : σ) (d : σ →₀ ℕ) {j : ℕ} (hj : d
     coeff d (iterInv a j i) = coeff d (invSubst a i) := by
   rw [coeff_invSubst, coeff_iterInv_stable ha i d hj]
 
-theorem agreeBelow_invSubst_iterInv (k : ℕ) (i : σ) :
-    AgreeBelow k (invSubst a i) (iterInv a k i) := by
-  intro e he
-  rw [coeff_invSubst]
-  exact (coeff_iterInv_stable ha i e (by lia)).symm
+theorem le_order_invSubst_sub_iterInv (k : ℕ) (i : σ) :
+    (k : ℕ∞) ≤ (invSubst a i - iterInv a k i).order :=
+  nat_le_order fun e he ↦ by
+    rw [map_sub, coeff_invSubst, coeff_iterInv_stable ha i e he, sub_self]
 
 theorem subst_iterInv_eq (k : ℕ) (i : σ) :
     subst (iterInv a k) (a i) = iterInv a k i + X i - iterInv a (k + 1) i := by
@@ -256,16 +198,16 @@ theorem subst_iterInv_eq (k : ℕ) (i : σ) :
 (`a ∘ invSubst a = X`), for any `a` with zero constant term and identity linear part. -/
 theorem subst_invSubst (i : σ) : subst (invSubst a) (a i) = X i := by
   ext d
-  set k := d.degree + 1 with hk
+  set k := d.degree + 1
   have hstep : coeff d (subst (invSubst a) (a i)) = coeff d (subst (iterInv a k) (a i)) := by
-    have haX : a i = X i + (a i - X i) := by ring
-    rw [haX, subst_add (hasSubst_invSubst ha), subst_add (hasSubst_iterInv ha k),
-      subst_X (hasSubst_invSubst ha), subst_X (hasSubst_iterInv ha k), map_add, map_add]
-    congr 1
-    · exact agreeBelow_invSubst_iterInv ha k i d (by lia)
-    · exact coeff_subst_agree_boost (hasSubst_invSubst ha) (hasSubst_iterInv ha k)
-        (constantCoeff_invSubst ha) (constantCoeff_iterInv ha _)
-        (fun s ↦ agreeBelow_invSubst_iterInv ha k s) (ha i) (by lia)
+    refine coeff_eq_of_lt_order_sub ((Nat.cast_lt.mpr d.degree.lt_add_one).trans_le ?_)
+    rw [← sub_add_cancel (a i) (X i), subst_add (hasSubst_invSubst ha),
+      subst_add (hasSubst_iterInv ha k), subst_X (hasSubst_invSubst ha),
+      subst_X (hasSubst_iterInv ha k), add_sub_add_comm]
+    refine (le_min ?_ (le_order_invSubst_sub_iterInv ha k i)).trans min_order_le_add
+    exact le_self_add.trans <| add_one_le_order_subst_sub_subst (hasSubst_invSubst ha)
+      (hasSubst_iterInv ha k) (constantCoeff_invSubst ha) (constantCoeff_iterInv ha _)
+      (le_order_invSubst_sub_iterInv ha k) (ha i)
   rw [hstep, subst_iterInv_eq ha k i, map_sub, map_add,
     coeff_iterInv_eq_invSubst ha i d (by lia),
     coeff_iterInv_eq_invSubst ha i d (by lia)]
@@ -273,25 +215,25 @@ theorem subst_invSubst (i : σ) : subst (invSubst a) (a i) = X i := by
 
 /-- Each iterate agrees with the identity `X` below degree `2`: the corrections have
 order `≥ 2`. So `invSubst a` again has zero constant term and identity linear part. -/
-theorem agreeBelow_iterInv_X (k : ℕ) (i : σ) : AgreeBelow 2 (iterInv a k i) (X i) := by
-  induction k generalizing i with
-  | zero => intro e _; rfl
-  | succ k ih =>
-    intro e he
-    rw [iterInv_succ k i, map_sub,
-      coeff_subst_low (hasSubst_iterInv ha k) (constantCoeff_iterInv ha k) (ha i) (by lia),
-      sub_zero]
+theorem two_le_order_iterInv_sub_X (k : ℕ) (i : σ) : 2 ≤ (iterInv a k i - X i).order := by
+  cases k with
+  | zero => simp
+  | succ k =>
+    rw [iterInv_succ, sub_sub_cancel_left, order_neg]
+    exact (ha i).trans <|
+      le_order_subst_left (hasSubst_iterInv ha k) (constantCoeff_iterInv ha k) _
 
-theorem coeff_invSubst_sub_X (i : σ) (e : σ →₀ ℕ) (he : e.degree ≤ 1) :
-    coeff e (invSubst a i - X i) = 0 := by
-  rw [map_sub, coeff_invSubst, agreeBelow_iterInv_X ha (e.degree + 1) i e (by lia), sub_self]
+theorem two_le_order_invSubst_sub_X (i : σ) : 2 ≤ (invSubst a i - X i).order := by
+  rw [← sub_add_sub_cancel _ (iterInv a 2 i)]
+  exact (le_min (le_order_invSubst_sub_iterInv ha 2 i)
+    (two_le_order_iterInv_sub_X ha 2 i)).trans min_order_le_add
 
 /-- **Two-sided**: `invSubst a` is also a left inverse of `a` (`invSubst a ∘ a = X`). -/
 theorem subst_a_invSubst (i : σ) : subst a (invSubst a i) = X i := by
   have h1 : invSubst (invSubst a) = a :=
-    leftInv_eq_rightInv (hasSubst_invSubst (coeff_invSubst_sub_X ha)) (hasSubst_invSubst ha)
-      (subst_invSubst ha) (subst_invSubst (coeff_invSubst_sub_X ha))
-  have h2 := subst_invSubst (coeff_invSubst_sub_X ha) i
+    leftInv_eq_rightInv (hasSubst_invSubst (two_le_order_invSubst_sub_X ha))
+      (hasSubst_invSubst ha) (subst_invSubst ha) (subst_invSubst (two_le_order_invSubst_sub_X ha))
+  have h2 := subst_invSubst (two_le_order_invSubst_sub_X ha) i
   rwa [h1] at h2
 
 end CompositionalInverse
