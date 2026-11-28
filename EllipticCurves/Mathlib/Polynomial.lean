@@ -53,7 +53,8 @@ lemma Monic.mul_add_eq_mul_add_iff {R : Type*} [Ring R] {g u u' v v' : R[X]} (hg
   exact ⟨h₁.1.symm.trans h₂.1, h₁.2.symm.trans h₂.2⟩
 
 lemma eq_C_mul_X_sub_C_of_natDegree_le_one {R : Type*} [Ring R] {p : R[X]}
-    (hdeg : p.natDegree ≤ 1) {x : R} (hx : p.IsRoot x) : p = C (p.coeff 1) * (X - C x) := by
+    (hdeg : p.natDegree ≤ 1) {x : R} (hx : p.IsRoot x) :
+    p = C (p.coeff 1) * (X - C x) := by
   have hp := eq_X_add_C_of_natDegree_le_one hdeg
   rw [hp, IsRoot.def, eval_add, eval_mul_X, eval_C, eval_C, add_eq_zero_iff_eq_neg'] at hx
   rwa [mul_sub, ← C_mul, sub_eq_add_neg, ← C_neg, ← hx]
