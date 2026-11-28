@@ -248,21 +248,31 @@ lemma coe_sylvesterEquivOne (hg : g.Monic) (n : ℕ) :
     (sylvesterEquivOne hg n).toLinearMap = sylvesterMap g 1 le_rfl (by simp) :=
   rfl
 
-/-- The inverse of `Polynomial.sylvesterEquivOne hg n` is division with remainder by `g`. -/
-lemma coe_sylvesterEquivOne_symm (hg : g.Monic) (n : ℕ)
+@[simp]
+lemma coe_sylvesterEquivOne_apply (hg : g.Monic) (n : ℕ)
+    (w : degreeLT R g.natDegree × degreeLT R n) :
+    (sylvesterEquivOne hg n w : R[X]) = g * (w.2 : R[X]) + (w.1 : R[X]) := by
+  simp [sylvesterEquivOne]
+
+/-- The first component of the inverse of `Polynomial.sylvesterEquivOne hg n` is the remainder
+modulo `g`. -/
+lemma coe_sylvesterEquivOne_symm_apply_fst (hg : g.Monic) (n : ℕ)
     (q : degreeLT R (g.natDegree + n)) :
-    ((((sylvesterEquivOne hg n).symm q).1 : R[X]) = (q : R[X]) %ₘ g) ∧
-      ((((sylvesterEquivOne hg n).symm q).2 : R[X]) = (q : R[X]) /ₘ g) := by
-  obtain ⟨w, rfl⟩ : ∃ w, q = sylvesterEquivOne hg n w :=
-    ⟨_, ((sylvesterEquivOne hg n).apply_symm_apply q).symm⟩
-  have hq : ((sylvesterEquivOne hg n w : degreeLT R (g.natDegree + n)) : R[X]) =
-      g * (w.2 : R[X]) + (w.1 : R[X]) := by
-    simp [sylvesterEquivOne]
-  have h : (w.1 : R[X]).degree < g.degree := (mem_degreeLT_natDegree_iff hg.ne_zero).mp w.1.prop
-  rw [symm_apply_apply, hq]
-  refine ⟨?_, ?_⟩
-  · rw [hg.modByMonic_mul_add, (modByMonic_eq_self_iff hg).mpr h]
-  · rw [hg.divByMonic_mul_add, (divByMonic_eq_zero_iff hg).mpr h, add_zero]
+    (((sylvesterEquivOne hg n).symm q).1 : R[X]) = (q : R[X]) %ₘ g := by
+  obtain ⟨w, rfl⟩ := (sylvesterEquivOne hg n).surjective q
+  have h := (mem_degreeLT_natDegree_iff hg.ne_zero).mp w.1.prop
+  rw [symm_apply_apply, coe_sylvesterEquivOne_apply, hg.modByMonic_mul_add,
+    (modByMonic_eq_self_iff hg).mpr h]
+
+/-- The second component of the inverse of `Polynomial.sylvesterEquivOne hg n` is the quotient
+by `g`. -/
+lemma coe_sylvesterEquivOne_symm_apply_snd (hg : g.Monic) (n : ℕ)
+    (q : degreeLT R (g.natDegree + n)) :
+    (((sylvesterEquivOne hg n).symm q).2 : R[X]) = (q : R[X]) /ₘ g := by
+  obtain ⟨w, rfl⟩ := (sylvesterEquivOne hg n).surjective q
+  have h := (mem_degreeLT_natDegree_iff hg.ne_zero).mp w.1.prop
+  rw [symm_apply_apply, coe_sylvesterEquivOne_apply, hg.divByMonic_mul_add,
+    (divByMonic_eq_zero_iff hg).mpr h, add_zero]
 
 /-- The endomorphism `(u, v) ↦ ((p * u) %ₘ g, v + (p * u) /ₘ g)` of
 `R[X]_(g.natDegree) × R[X]_n`: the Sylvester map of `g` and `p`, followed by the inverse of
@@ -275,13 +285,13 @@ lemma coe_sylvesterBlock_apply_fst (hg : g.Monic) (p : R[X]) (hp : p.natDegree �
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).1 : R[X]) = p * (u : R[X]) %ₘ g := by
   rw [sylvesterBlock, comp_apply, LinearEquiv.coe_toLinearMap,
-    (coe_sylvesterEquivOne_symm hg n _).1, sylvesterMap_apply_coe, hg.modByMonic_mul_add]
+    coe_sylvesterEquivOne_symm_apply_fst, sylvesterMap_apply_coe, hg.modByMonic_mul_add]
 
 lemma coe_sylvesterBlock_apply_snd (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n)
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).2 : R[X]) = (v : R[X]) + p * (u : R[X]) /ₘ g := by
   rw [sylvesterBlock, comp_apply, LinearEquiv.coe_toLinearMap,
-    (coe_sylvesterEquivOne_symm hg n _).2, sylvesterMap_apply_coe, hg.divByMonic_mul_add]
+    coe_sylvesterEquivOne_symm_apply_snd, sylvesterMap_apply_coe, hg.divByMonic_mul_add]
 
 open Matrix in
 /-- `Polynomial.sylvesterBlock hg p hp` is block lower triangular, with diagonal blocks
