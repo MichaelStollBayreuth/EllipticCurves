@@ -44,8 +44,8 @@ namespace Derivation
 /-- The **chain rule** for a derivation applied to the evaluation of a multivariate polynomial;
 `Derivation.map_aeval` is the case of one variable. -/
 theorem map_mvPolynomial_aeval {R τ A M : Type*} [CommSemiring R] [Fintype τ] [CommSemiring A]
-    [Algebra R A] [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
-    (D : Derivation R A M) (f : τ → A) (p : MvPolynomial τ R) :
+    [Algebra R A] [AddCommMonoid M] [Module A M] [Module R M] (D : Derivation R A M) (f : τ → A)
+    (p : MvPolynomial τ R) :
     D (MvPolynomial.aeval f p) =
       ∑ t, MvPolynomial.aeval f (MvPolynomial.pderiv t p) • D (f t) := by
   classical
