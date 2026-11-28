@@ -91,14 +91,20 @@ theorem MvPowerSeries.hasSum_coeff_subst {σ τ R S : Type*} [CommRing R] [CommR
   rw [coeff_subst ha f e, ← tsum_eq_finsum (L := .unconditional _) (coeff_subst_finite ha f e)]
   exact (summable_of_hasFiniteSupport (coeff_subst_finite ha f e)).hasSum
 
+/-- A monomial evaluated at a point whose coordinates lie in `I` lies in `I ^ d.degree`. -/
+theorem Ideal.finsuppProd_pow_mem_pow_degree {σ R : Type*} [CommSemiring R] {I : Ideal R}
+    {z : σ → R} (hz : ∀ i, z i ∈ I) (d : σ →₀ ℕ) :
+    (d.prod fun s e ↦ z s ^ e) ∈ I ^ d.degree := by
+  rw [Finsupp.prod, Finsupp.degree_apply, ← Finset.prod_pow_eq_pow_sum]
+  exact Ideal.prod_mem_prod fun s _ ↦ Ideal.pow_mem_pow (hz s) _
+
 /-- A nonconstant monomial evaluated at a point whose coordinates lie in an ideal `I` lies
 in `I`. -/
 theorem Ideal.finsuppProd_pow_mem {σ R : Type*} [CommSemiring R] {I : Ideal R} {z : σ → R}
     (hz : ∀ i, z i ∈ I) {d : σ →₀ ℕ} (hd : d ≠ 0) :
-    (d.prod fun s e ↦ z s ^ e) ∈ I := by
-  obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hd
-  exact I.prod_mem hi <|
-    I.pow_mem_of_mem (hz i) _ <| Nat.pos_of_ne_zero <| Finsupp.mem_support_iff.mp hi
+    (d.prod fun s e ↦ z s ^ e) ∈ I :=
+  Ideal.pow_le_self (by simpa [Finsupp.degree_eq_zero_iff] using hd)
+    (Ideal.finsuppProd_pow_mem_pow_degree hz d)
 
 namespace ChabautyColeman
 
@@ -415,6 +421,37 @@ theorem eval_mem_maximalIdeal (hmem : ∀ i, z₀ i ∈ maximalIdeal O)
     eval z₀ h ∈ maximalIdeal O := by
   have := Ideal.add_mem _ (eval_sub_constantCoeff_mem hz₀ hmem h) hcc
   simpa using this
+
+/-- The value at points of `𝔪^k` of a series whose constant coefficient lies in `𝔪^k`
+lies in `𝔪^k`. -/
+theorem eval_mem_maximalIdeal_pow {k : ℕ} (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ k)
+    (h : MvPowerSeries σ O) (hcc : constantCoeff h ∈ maximalIdeal O ^ k) :
+    eval z₀ h ∈ maximalIdeal O ^ k := by
+  rw [← (hasSum_eval hz₀ h).tsum_eq]
+  refine tsum_mem (IsAdic.isClosed_pow Fact.out k) fun d ↦ ?_
+  rcases eq_or_ne d 0 with rfl | hd
+  · simpa using hcc
+  · exact Ideal.mul_mem_left _ _ (Ideal.finsuppProd_pow_mem hmem hd)
+
+/-- The value at points of `𝔪^j` of a series whose coefficients lie in `𝔪^a` and vanish
+below total degree `c` lies in `𝔪^(a + c·j)`. -/
+theorem eval_mem_maximalIdeal_pow_add_mul {j a c : ℕ} (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ j)
+    (h : MvPowerSeries σ O) (hcoeff : ∀ d : σ →₀ ℕ, coeff d h ∈ maximalIdeal O ^ a)
+    (hlow : ∀ d : σ →₀ ℕ, d.degree < c → coeff d h = 0) :
+    eval z₀ h ∈ maximalIdeal O ^ (a + c * j) := by
+  refine (hasSum_eval hz₀ h).tsum_eq ▸ tsum_mem (IsAdic.isClosed_pow Fact.out _) fun d ↦ ?_
+  rcases lt_or_ge d.degree c with hlt | hge
+  · simp [hlow d hlt]
+  rw [pow_add]
+  refine Ideal.mul_mem_mul (hcoeff d) (Ideal.pow_le_pow_right (Nat.mul_le_mul_right j hge) ?_)
+  simpa [← pow_mul'] using Ideal.finsuppProd_pow_mem_pow_degree hmem d
+
+/-- The value at points of `𝔪^j` of a series whose coefficients vanish below total degree
+`c` lies in `𝔪^(c·j)`. -/
+theorem eval_mem_maximalIdeal_pow_mul {j c : ℕ} (hmem : ∀ i, z₀ i ∈ maximalIdeal O ^ j)
+    (h : MvPowerSeries σ O) (hcoeff : ∀ d : σ →₀ ℕ, d.degree < c → coeff d h = 0) :
+    eval z₀ h ∈ maximalIdeal O ^ (c * j) := by
+  simpa using eval_mem_maximalIdeal_pow_add_mul hz₀ (a := 0) hmem h (by simp) hcoeff
 
 section algHomCompat
 
