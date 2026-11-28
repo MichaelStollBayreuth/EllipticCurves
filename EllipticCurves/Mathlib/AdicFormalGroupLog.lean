@@ -228,13 +228,6 @@ section LogMul
 
 variable {K : Type*} [Field K] [CharZero K] (Φ : FormalGroupLaw K Unit)
 
-theorem _root_.MvPowerSeries.subst_rename {σ τ γ R : Type*} [CommRing R] (f : σ → τ)
-    [Filter.TendstoCofinite f] {a : τ → MvPowerSeries γ R} (ha : HasSubst a)
-    (p : MvPowerSeries σ R) :
-    MvPowerSeries.subst a (rename f p) = MvPowerSeries.subst (a ∘ f) p := by
-  rw [rename_eq_subst, subst_comp_subst_apply (HasSubst.X_comp f) ha]
-  exact congr(MvPowerSeries.subst $(funext fun s ↦ subst_X ha (f s)) p)
-
 /-- The formal logarithm turns the multiplication-by-`m` series into `m • log`. -/
 theorem subst_mulSeries_log (m : ℕ) :
     MvPowerSeries.subst (fun _ : Unit ↦ Φ.mulSeries m) (Φ.log ()) = m • Φ.log () := by

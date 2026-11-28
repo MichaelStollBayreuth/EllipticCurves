@@ -31,8 +31,9 @@ in ever higher degree (`MvPowerSeries.add_one_le_order_subst_sub_subst`).
 
 The last part records that `MvPowerSeries σ R` is a torsion-free `R`-module, the injectivity
 of base change along an injective ring homomorphism (`MvPowerSeries.map_injective`) and how
-`MvPowerSeries.rescale` interacts with substitution (`MvPowerSeries.rescale_const_eq_subst`,
-`MvPowerSeries.subst_rescale`, `MvPowerSeries.rescale_subst`).
+`MvPowerSeries.rescale` and `MvPowerSeries.rename` interact with substitution
+(`MvPowerSeries.rescale_const_eq_subst`, `MvPowerSeries.subst_rescale`,
+`MvPowerSeries.rescale_subst`, `MvPowerSeries.subst_rename`).
 -/
 
 @[expose] public section
@@ -262,7 +263,7 @@ end CompositionalInverse
 
 end Composition
 
-/-! ### Torsion-freeness, base change and rescaling -/
+/-! ### Torsion-freeness, base change, rescaling and renaming -/
 
 section Map
 
@@ -300,6 +301,17 @@ theorem rescale_subst {a : σ → MvPowerSeries τ S} (ha : HasSubst a) (c : τ 
   simp_rw [rescale_eq_subst, subst_comp_subst_apply ha (HasSubst.smul_X c)]
 
 end Rescale
+
+section Rename
+
+variable {σ τ γ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+
+theorem subst_rename (f : σ → τ) [Filter.TendstoCofinite f] {a : τ → MvPowerSeries γ S}
+    (ha : HasSubst a) (p : MvPowerSeries σ R) : subst a (rename f p) = subst (a ∘ f) p := by
+  rw [rename_eq_subst, subst_comp_subst_apply (HasSubst.X_comp f) ha]
+  exact congr(subst $(funext fun s ↦ subst_X ha (f s)) p)
+
+end Rename
 
 end MvPowerSeries
 
