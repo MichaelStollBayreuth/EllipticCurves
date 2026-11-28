@@ -565,6 +565,16 @@ noncomputable def linearFactorsEquivRoots :
     change -(X - C (x : K)).coeff 0 = _
     simp
 
+@[simp]
+lemma coe_linearFactorsEquivRoots_apply (p : {p : f.Factors // (p : K[X]).natDegree = 1}) :
+    (linearFactorsEquivRoots p : K) = -((p : f.Factors) : K[X]).coeff 0 :=
+  rfl
+
+@[simp]
+lemma coe_linearFactorsEquivRoots_symm_apply (x : {x : K // f.eval x = 0}) :
+    ((linearFactorsEquivRoots.symm x : f.Factors) : K[X]) = X - C (x : K) :=
+  rfl
+
 lemma isCoprime {p q : f.Factors} (hne : p ≠ q) : IsCoprime (p : K[X]) (q : K[X]) :=
   (Ideal.isCoprime_span_singleton_iff _ _).mp <| Ideal.isCoprime_iff_sup_eq.mpr <|
     Ideal.IsMaximal.coprime_of_ne

@@ -215,7 +215,7 @@ lemma etaleEvalHom_injective (hsq : Squarefree f) : Function.Injective (etaleEva
   refine AdjoinRoot.mk_eq_zero.mpr <| (Factors.dvd_iff_forall_dvd hsq).mpr fun p ↦ ?_
   obtain h1 | h2 := p.irreducible.natDegree_eq_one_or_eq_two
   · obtain ⟨x, hx⟩ := Factors.linearFactorsEquivRoots.symm.surjective ⟨p, h1⟩
-    rw [← congr(($hx).val.val)]
+    rw [← congr(($hx).val.val), Factors.coe_linearFactorsEquivRoots_symm_apply]
     exact dvd_iff_isRoot.mpr (by simpa using congr($ha.1 x))
   · exact (p.irreducible.dvd_iff_aeval_eq_zero (aeval_upperRoot _)).mp
       (by simpa using congr($ha.2 ⟨p, h2⟩))
@@ -272,6 +272,11 @@ def etaleEquiv (hsq : Squarefree f) :
       rw [LinearMap.finrank_range_of_inj (etaleEvalHom_injective hsq),
         AdjoinRoot.finrank_eq_natDegree hsq.ne_zero, finrank_etaleTarget hsq]
     exact hsurj⟩
+
+@[simp]
+lemma etaleEquiv_apply (hsq : Squarefree f) (a : AdjoinRoot f) :
+    etaleEquiv hsq a = etaleEvalHom f a :=
+  rfl
 
 end Polynomial
 
@@ -330,18 +335,19 @@ def modPowEtaleEquiv (hsq : Squarefree f) :
         (MulEquiv.refl _)).trans
       MulEquiv.prodUnique
 
+lemma modPowEtaleEquiv_mk (hsq : Squarefree f) (u : (AdjoinRoot f)ˣ)
+    (x : {x : ℝ // f.eval x = 0}) :
+    modPowEtaleEquiv hsq (QuotientGroup.mk u) x =
+      Real.unitsSign (Units.map ((Pi.evalMonoidHom (fun _ ↦ ℝ) x).comp (MonoidHom.fst _ _))
+        (Units.mapEquiv (etaleEquiv hsq).toMulEquiv u)) :=
+  rfl
+
 /-- The sign entry, at a real root `x`, of the square class of a unit `a` of `ℝ[X]/f` is trivial
 exactly when the value `a(x)` there is nonnegative. -/
 lemma modPowEtaleEquiv_mk_apply (hsq : Squarefree f) {a : AdjoinRoot f} (ha : IsUnit a)
     (x : {x : ℝ // f.eval x = 0}) :
     modPowEtaleEquiv hsq (QuotientGroup.mk ha.unit) x = 1 ↔ 0 ≤ (etaleEvalHom f a).1 x := by
-  rw [show modPowEtaleEquiv hsq (QuotientGroup.mk ha.unit) x
-        = Real.unitsSign (Units.map ((Pi.evalMonoidHom (fun _ ↦ ℝ) x).comp (MonoidHom.fst _ _))
-            (Units.mapEquiv (etaleEquiv hsq).toMulEquiv ha.unit)) from rfl,
-    Real.unitsSign_eq_one_iff]
-  simp only [Units.coe_map, MonoidHom.coe_comp, Function.comp_apply, Pi.evalMonoidHom_apply,
-    MonoidHom.coe_fst, Units.coe_mapEquiv, IsUnit.unit_spec]
-  rfl
+  simp [modPowEtaleEquiv_mk, Real.unitsSign_eq_one_iff]
 
 /-- **The sign characterization**: the square class of a unit `a` of `ℝ[X]/f`
 is trivial exactly when its value at every real root of `f` is nonnegative. -/
