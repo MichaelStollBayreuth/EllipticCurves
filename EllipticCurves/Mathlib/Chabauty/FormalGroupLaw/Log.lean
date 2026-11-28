@@ -88,26 +88,18 @@ noncomputable def log (i : ι) : MvPowerSeries ι K :=
 theorem constantCoeff_log (i : ι) : constantCoeff (Φ.log i) = 0 :=
   constantCoeff_eulerAntideriv _
 
-theorem _root_.MvPowerSeries.coeff_single_mul_X {σ R : Type*} [Semiring R] [DecidableEq σ]
-    (φ : MvPowerSeries σ R) (s t : σ) :
-    coeff (Finsupp.single t 1) (φ * X s) = if s = t then constantCoeff φ else 0 := by
-  rw [X_def, coeff_mul_monomial]
-  obtain rfl | h := eq_or_ne s t
-  · simp
-  · simp [Finsupp.single_le_iff, h]
-
 /-- The linear term of the logarithm is `X i`. -/
 theorem coeff_single_log (i j : ι) :
     MvPowerSeries.coeff (Finsupp.single j 1) (Φ.log i) = if i = j then 1 else 0 := by
-  simpa [log, coeff_eulerAntideriv, coeff_single_mul_X, Finsupp.degree_single,
-    Matrix.one_apply] using congr($Φ.diffMatrixInv_map_constantCoeff i j)
+  simpa [log, coeff_eulerAntideriv, coeff_single_mul_X, Finsupp.degree_single] using
+    Φ.constantCoeff_diffMatrixInv_apply i j
 
-/-- The logarithm has zero constant term and identity linear part, so `Φ.log i - X i` has no
-terms of total degree at most one. -/
-theorem log_sub_X_order (i : ι) (e : ι →₀ ℕ) (he : e.degree ≤ 1) :
-    coeff e (Φ.log i - X i) = 0 := by
+/-- The logarithm has zero constant term and identity linear part, so `Φ.log i - X i` has
+order at least `2`. -/
+theorem two_le_order_log_sub_X (i : ι) : 2 ≤ (Φ.log i - X i).order := by
+  refine nat_le_order fun e he ↦ ?_
   rw [map_sub]
-  obtain h | h := Nat.le_one_iff_eq_zero_or_eq_one.mp he
+  obtain h | h := Nat.le_one_iff_eq_zero_or_eq_one.mp (Nat.le_of_lt_succ he)
   · simp [(Finsupp.degree_eq_zero_iff e).mp h]
   · obtain ⟨j, rfl⟩ := Finsupp.range_single_one.symm.subset h
     rw [Φ.coeff_single_log, coeff_X]
@@ -117,13 +109,24 @@ theorem log_sub_X_order (i : ι) (e : ι →₀ ℕ) (he : e.degree ≤ 1) :
 logarithm. -/
 noncomputable def exp (i : ι) : MvPowerSeries ι K := invSubst Φ.log i
 
+/-- The exponential satisfies the recursion `Exp = X - (Λ - X) ∘ Exp`. -/
+theorem exp_eq_sub (i : ι) : Φ.exp i = X i - subst Φ.exp (Φ.log i - X i) :=
+  invSubst_eq_sub Φ.two_le_order_log_sub_X i
+
+@[simp]
+theorem constantCoeff_exp (i : ι) : constantCoeff (Φ.exp i) = 0 :=
+  constantCoeff_invSubst Φ.two_le_order_log_sub_X i
+
+theorem hasSubst_exp : HasSubst Φ.exp :=
+  hasSubst_invSubst Φ.two_le_order_log_sub_X
+
 /-- `Λ ∘ Exp = X`: the logarithm composed with the exponential is the identity. -/
 theorem log_comp_exp (i : ι) : subst Φ.exp (Φ.log i) = X i :=
-  subst_invSubst (log_sub_X_order Φ) i
+  subst_invSubst (two_le_order_log_sub_X Φ) i
 
 /-- `Exp ∘ Λ = X`: the exponential composed with the logarithm is the identity. -/
 theorem exp_comp_log (i : ι) : subst Φ.log (Φ.exp i) = X i :=
-  subst_a_invSubst (log_sub_X_order Φ) i
+  subst_a_invSubst (two_le_order_log_sub_X Φ) i
 
 -- `∂_k` of the invariant differential row, rewritten with closedness
 private lemma pderiv_log_row (i k : ι) :
@@ -240,28 +243,20 @@ theorem coeff_log_map (f : O →+* K) (i : ι) (d : ι →₀ ℕ) :
 
 variable [IsLocalRing O] {p : ℕ}
 
-/-- In a local ring whose maximal ideal contains the prime `p`, a nonzero natural number `n` is
-`p ^ v_p(n)` times a unit. -/
-theorem _root_.IsLocalRing.exists_natCast_eq_pow_multiplicity_mul_unit (hp : p.Prime)
-    (hpmem : (p : O) ∈ maximalIdeal O) {n : ℕ} (hn : n ≠ 0) :
-    ∃ u : Oˣ, (n : O) = p ^ multiplicity p n * u := by
-  obtain ⟨m, hm, hpm⟩ :=
-    (Nat.finiteMultiplicity_iff.mpr ⟨hp.ne_one, hn.bot_lt⟩).exists_eq_pow_mul_and_not_dvd
-  obtain ⟨u, hu⟩ := isUnit_natCast_of_not_dvd hp hpmem hpm
-  exact ⟨u, by rw [hu, ← Nat.cast_pow, ← Nat.cast_mul, ← hm]⟩
-
 /-- The `p`-power denominator bound for the logarithm of a base-changed formal group law
 over a local ring of residue characteristic `p`: multiplying the degree-`d` coefficient by
 `f(p)^(v_p(deg d))` clears the denominator, landing in the image of `f`. So the only
 denominators are powers of `p`, with exponent `v_p(deg d)`. -/
 theorem coeff_log_map_padic (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
-    (f : O →+* K) (hfp : f (p : O) ≠ 0) (i : ι) (d : ι →₀ ℕ) :
+    (f : O →+* K) (i : ι) (d : ι →₀ ℕ) :
     ∃ c : O, f (p : O) ^ multiplicity p d.degree *
       MvPowerSeries.coeff d ((Φ.map f).log i) = f c := by
   rw [Φ.coeff_log_map f]
   rcases eq_or_ne d.degree 0 with h | h
   · exact ⟨0, by simp [h]⟩
-  obtain ⟨u, hu⟩ := IsLocalRing.exists_natCast_eq_pow_multiplicity_mul_unit hp hpmem h
+  rcases eq_or_ne (f (p : O) ^ multiplicity p d.degree) 0 with hfp | hfp
+  · exact ⟨0, by rw [hfp, zero_mul, map_zero]⟩
+  obtain ⟨u, hu⟩ := exists_natCast_eq_pow_multiplicity_mul_unit hp hpmem h
   refine ⟨↑u⁻¹ * MvPowerSeries.coeff d (∑ j, Φ.diffMatrix⁻¹ i j * MvPowerSeries.X j), ?_⟩
   rw [← map_natCast f, hu, map_mul, map_mul, map_pow, map_units_inv]
   field
@@ -271,10 +266,10 @@ explicit: `p^(deg d) · coeff_d Λ = f(p^(deg d - v_p(deg d)) · c)`. Substituti
 `X_j ↦ p·U_j` therefore lands the logarithm in `O⟦U⟧`, and the exponent
 `deg d - v_p(deg d) → ∞` drives convergence on `(pO)^n`. -/
 theorem coeff_log_map_scale (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
-    (f : O →+* K) (hfp : f (p : O) ≠ 0) (i : ι) (d : ι →₀ ℕ) :
+    (f : O →+* K) (i : ι) (d : ι →₀ ℕ) :
     ∃ c : O, f (p : O) ^ d.degree * MvPowerSeries.coeff d ((Φ.map f).log i)
       = f ((p : O) ^ (d.degree - multiplicity p d.degree) * c) := by
-  obtain ⟨c, hc⟩ := Φ.coeff_log_map_padic hp hpmem f hfp i d
+  obtain ⟨c, hc⟩ := Φ.coeff_log_map_padic hp hpmem f i d
   refine ⟨c, ?_⟩
   have hvle : multiplicity p d.degree ≤ d.degree :=
     (multiplicity_le_nat_log d.degree).trans (Nat.log_le_self p d.degree)
@@ -296,14 +291,14 @@ logarithm of the base change `f_*Φ` descends to a power series `H` with coeffic
 the `p`-scaled logarithm (`f (coeff_d H) = f(p)^{deg d} · coeff_d Λ`) and its coefficients
 lie in growing powers of `𝔪`, so `H` — hence `Λ` on `(pO)^n` via `evalT` — converges. -/
 theorem exists_integral_scaled_log (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
-    (f : O →+* K) (hfp : f (p : O) ≠ 0) (i : ι) :
+    (f : O →+* K) (i : ι) :
     ∃ H : MvPowerSeries ι O,
       (∀ d, f (coeff d H) = f (p : O) ^ d.degree * coeff d ((Φ.map f).log i)) ∧
       Tendsto (fun d ↦ coeff d H) cofinite (𝓝 0) := by
   have hb (d : ι →₀ ℕ) : ∃ b : O,
       f b = f (p : O) ^ d.degree * coeff d ((Φ.map f).log i)
         ∧ b ∈ maximalIdeal O ^ (d.degree - multiplicity p d.degree) := by
-    obtain ⟨c, hc⟩ := Φ.coeff_log_map_scale hp hpmem f hfp i d
+    obtain ⟨c, hc⟩ := Φ.coeff_log_map_scale hp hpmem f i d
     exact ⟨(p : O) ^ (d.degree - multiplicity p d.degree) * c, hc.symm,
       Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hpmem _)⟩
   choose b hb1 hb2 using hb

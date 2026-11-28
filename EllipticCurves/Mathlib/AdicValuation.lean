@@ -27,6 +27,16 @@ instance on `R ⧸ v.asIdeal` (the ideal is maximal).
 
 @[expose] public section
 
+/-- If `a` and `b` approximate `x` and `y` within `g`, and `a` and `y` are integral, then `a * b`
+approximates `x * y` within `g`. -/
+theorem Valuation.map_mul_sub_mul_lt {R Γ₀ : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀]
+    (v : Valuation R Γ₀) {a b x y : R} {g : Γ₀} (ha : v a ≤ 1) (hy : v y ≤ 1)
+    (hax : v (a - x) < g) (hby : v (b - y) < g) :
+    v (a * b - x * y) < g := by
+  rw [show a * b - x * y = a * (b - y) + (a - x) * y by noncomm_ring]
+  exact v.map_add_lt (map_mul v .. ▸ mul_lt_of_le_one_of_lt ha hby)
+    (map_mul v .. ▸ mul_lt_of_lt_of_le_one hax hy)
+
 namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
@@ -47,8 +57,7 @@ instance : IsScalarTower R (v.valuation K).integer K :=
   IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
 
 @[simp] lemma coe_algebraMap_integer (r : R) :
-    ((algebraMap R (v.valuation K).integer r : (v.valuation K).integer) : K)
-      = algebraMap R K r := rfl
+    (algebraMap R (v.valuation K).integer r : K) = algebraMap R K r := rfl
 
 /-- The distinguished `R`-approximant of a `v`-integral element of `K` (an element of `R`
 congruent to it modulo valuation `< 1`).  Implementation detail of
@@ -75,16 +84,6 @@ private lemma valuation_le_one_of_close {x : (v.valuation K).integer} {a : R}
     (ha : v.valuation K (algebraMap R K a - x) < 1) :
     v.valuation K (algebraMap R K a) ≤ 1 := by
   simpa using (v.valuation K).map_add_le ha.le x.prop
-
-/-- If `a` and `b` approximate `x` and `y` within `g`, and `a` and `y` are integral, then `a * b`
-approximates `x * y` within `g`. -/
-theorem _root_.Valuation.map_mul_sub_mul_lt {R Γ₀ : Type*} [CommRing R]
-    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {a b x y : R} {g : Γ₀}
-    (ha : v a ≤ 1) (hy : v y ≤ 1) (hax : v (a - x) < g) (hby : v (b - y) < g) :
-    v (a * b - x * y) < g := by
-  rw [show a * b - x * y = a * (b - y) + y * (a - x) by ring]
-  exact v.map_add_lt (map_mul v .. ▸ mul_lt_of_le_one_of_lt ha hby)
-    (map_mul v .. ▸ mul_lt_of_le_one_of_lt hy hax)
 
 /-- The **residue map** on the `v`-integral elements of `K`, with values in the residue field
 `R ⧸ v.asIdeal`: the class of any `R`-approximant within valuation `< 1`.  It extends

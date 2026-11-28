@@ -12,6 +12,8 @@ public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
+import EllipticCurves.Mathlib.Finsupp
+
 /-!
 # Convergence of the formal exponential
 
@@ -40,21 +42,6 @@ Blueprint node: `lem:exp-converge`.
 
 
 open MvPowerSeries Finset Filter
-
-namespace MvPowerSeries
-
-variable {σ R : Type*} [CommRing R] [Finite σ] {a : σ → MvPowerSeries σ R}
-
-/-- The compositional inverse satisfies the defining recursion `E = X - (a - X) ∘ E`. -/
-theorem invSubst_eq_sub
-    (ha : ∀ (i : σ) (e : σ →₀ ℕ), e.degree ≤ 1 → coeff e (a i - X i) = 0) (i : σ) :
-    invSubst a i = X i - subst (invSubst a) (a i - X i) := by
-  have h := subst_invSubst ha i
-  have hb : HasSubst (invSubst a) := hasSubst_invSubst ha
-  rw [show a i = X i + (a i - X i) by ring, subst_add hb, subst_X hb] at h
-  linear_combination h
-
-end MvPowerSeries
 
 namespace ChabautyColeman
 
@@ -174,6 +161,10 @@ theorem IntLevel.neg {x : K} {k : ℕ} (hx : IntLevel f p x k) : IntLevel f p (-
   obtain ⟨cx, hcx⟩ := hx
   exact ⟨-cx, by rw [map_neg, ← hcx, mul_neg]⟩
 
+theorem IntLevel.sub {x y : K} {k : ℕ} (hx : IntLevel f p x k) (hy : IntLevel f p y k) :
+    IntLevel f p (x - y) k :=
+  sub_eq_add_neg x y ▸ hx.add hy.neg
+
 theorem IntLevel.mul {x y : K} {j k : ℕ} (hx : IntLevel f p x j) (hy : IntLevel f p y k) :
     IntLevel f p (x * y) (j + k) := by
   obtain ⟨cx, hcx⟩ := hx; obtain ⟨cy, hcy⟩ := hy
@@ -184,6 +175,11 @@ theorem IntLevel.mono {x : K} {j k : ℕ} (hx : IntLevel f p x j) (hjk : j ≤ k
   obtain ⟨cx, hcx⟩ := hx
   exact ⟨(p : O) ^ (k - j) * cx, by
     rw [map_mul, map_pow, ← hcx, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hjk]⟩
+
+theorem IntLevel.coeff_X {σ : Type*} (d : σ →₀ ℕ) (j : σ) (k : ℕ) :
+    IntLevel f p (coeff d (X j : MvPowerSeries σ K)) k := by
+  rw [← map_X f, coeff_map]
+  exact (IntLevel.of_f _).mono k.zero_le
 
 theorem IntLevel.sum {ι : Type*} {s : Finset ι} {g : ι → K} {k : ℕ}
     (h : ∀ i ∈ s, IntLevel f p (g i) k) : IntLevel f p (∑ i ∈ s, g i) k := by
@@ -209,59 +205,10 @@ theorem IntLevel.finsum {ι : Type*} {g : ι → K} {k : ℕ} (hfin : Function.H
   rw [finsum_eq_sum _ hfin]
   exact IntLevel.sum fun i _ ↦ h i
 
-end
-
-open IsLocalRing
-
-namespace FormalGroupLaw
-
-variable {O K : Type*} [CommRing O] [Field K] {ι : Type*} {f : O →+* K} {p : ℕ}
-
--- A product `∏ (b s)^{m s}` of series with zero constant coefficient vanishes in degree
--- `d` whenever `deg d < deg m` (its order is at least `deg m`).
-private lemma coeff_prod_pow_eq_zero_of_lt {b : ι → MvPowerSeries ι K}
-    (hb0 : ∀ s, constantCoeff (b s) = 0) {m d : ι →₀ ℕ} (hmd : d.degree < m.degree) :
-    coeff d (m.prod fun s a ↦ b s ^ a) = 0 := by
-  apply coeff_of_lt_order
-  have horder : (m.degree : ℕ∞) ≤ (m.prod fun s a ↦ b s ^ a).order := by
-    rw [Finsupp.prod]
-    calc (m.degree : ℕ∞) = ∑ s ∈ m.support, (m s : ℕ∞) := by
-          rw [Finsupp.degree_apply, Nat.cast_sum]
-      _ ≤ ∑ s ∈ m.support, (b s ^ m s).order :=
-          Finset.sum_le_sum fun s _ ↦ le_order_pow_of_constantCoeff_eq_zero _ (hb0 s)
-      _ ≤ (∏ s ∈ m.support, b s ^ m s).order := le_order_prod _ _
-  exact (mod_cast hmd : (d.degree : ℕ∞) < m.degree).trans_le horder
-
-section
-variable [IsLocalRing O] [Fintype ι] [DecidableEq ι]
-
-/-- The coefficients of the logarithm are `Dexp`-bounded: `f(p)^{Dexp(deg m)} · coeff_m Λ`
-is integral. This relaxes `coeff_log_map_padic` (denominator `p^{v_p(deg m)}`) via
-`v_p(deg m) ≤ Dexp(deg m)`. -/
-theorem log_coeff_level (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
-    (hfp : f (p : O) ≠ 0) (Φ : FormalGroupLaw O ι) (i : ι) (m : ι →₀ ℕ) (hm : 1 ≤ m.degree) :
-    IntLevel f p (coeff m ((Φ.map f).log i)) (Dexp p m.degree) :=
-  (show IntLevel f p (coeff m ((Φ.map f).log i)) (multiplicity p m.degree) from
-    Φ.coeff_log_map_padic hp hpmem f hfp i m).mono (multiplicity_le_Dexp hp hm)
-
-end
-
-/-- A product `∏ a, g a ^ m a` is a product without exponents, over the pairs `⟨a, i⟩` with
-`i < m a`, i.e. over `m` read as a multiset. -/
-theorem _root_.Finsupp.prod_pow_eq_prod_sigma {α M : Type*} [CommMonoid M] (m : α →₀ ℕ)
-    (g : α → M) :
-    (m.prod fun a e ↦ g a ^ e) = ∏ x ∈ m.support.sigma fun a ↦ range (m a), g x.1 := by
-  simp [Finset.prod_sigma, Finsupp.prod]
-
-/-- The pairs `⟨a, i⟩` with `i < m a`, i.e. `m` read as a multiset, are `m.degree` many. -/
-theorem _root_.Finsupp.card_sigma_range_eq_degree {α : Type*} (m : α →₀ ℕ) :
-    #(m.support.sigma fun a ↦ range (m a)) = m.degree := by
-  simp [Finset.card_sigma, Finsupp.degree_apply]
-
 /-- The degree-`d` coefficient of a product `∏ᵢ (b i)^{mᵢ}` of `Dexp`-bounded series (below
 degree `N`, with zero constant term) is bounded at level `Dexp N - Dexp (deg m)`. The slack
 `Dexp (deg m)` is what absorbs the logarithm's `1/deg m` denominator. -/
-private theorem prod_bound (hp2 : 2 ≤ p) {b : ι → MvPowerSeries ι K}
+private theorem prod_bound (hp2 : 2 ≤ p) {ι : Type*} {b : ι → MvPowerSeries ι K}
     (hb0 : ∀ s, constantCoeff (b s) = 0) {N : ℕ}
     (hbN : ∀ (s : ι) (e : ι →₀ ℕ), e.degree < N → IntLevel f p (coeff e (b s)) (Dexp p e.degree))
     (m : ι →₀ ℕ) (hm2 : 2 ≤ m.degree) {d : ι →₀ ℕ} (hd : d.degree = N) :
@@ -285,42 +232,48 @@ private theorem prod_bound (hp2 : 2 ≤ p) {b : ι → MvPowerSeries ι K}
     exact single_lt_sum (f := fun x ↦ (l x).degree) hyx hx hy (hdeg1 y hy) fun _ _ _ ↦ zero_le
   · lia [Dexp_card_add_sum_le hp2 T _ hdeg1]
 
-variable [IsLocalRing O] [Fintype ι] [DecidableEq ι]
+end
 
-theorem _root_.ChabautyColeman.IntLevel.sub {O K : Type*} [CommRing O] [CommRing K]
-    {f : O →+* K} {p : ℕ} {x y : K} {k : ℕ} (hx : IntLevel f p x k) (hy : IntLevel f p y k) :
-    IntLevel f p (x - y) k :=
-  sub_eq_add_neg x y ▸ hx.add hy.neg
+open IsLocalRing
 
-theorem _root_.ChabautyColeman.IntLevel.coeff_X {O K σ : Type*} [CommRing O] [CommRing K]
-    {f : O →+* K} {p : ℕ} (d : σ →₀ ℕ) (j : σ) (k : ℕ) :
-    IntLevel f p (coeff d (X j : MvPowerSeries σ K)) k := by
-  rw [← map_X f, coeff_map]
-  exact (IntLevel.of_f _).mono k.zero_le
+namespace FormalGroupLaw
+
+variable {O K : Type*} [CommRing O] [IsLocalRing O] [Field K] {ι : Type*} [Fintype ι]
+  [DecidableEq ι] (f : O →+* K) {p : ℕ}
+
+/-- The coefficients of the logarithm are `Dexp`-bounded: `f(p)^{Dexp(deg m)} · coeff_m Λ`
+is integral. This relaxes `coeff_log_map_padic` (denominator `p^{v_p(deg m)}`) via
+`v_p(deg m) ≤ Dexp(deg m)`. -/
+theorem log_coeff_level (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O)
+    (Φ : FormalGroupLaw O ι) (i : ι) (m : ι →₀ ℕ) (hm : 1 ≤ m.degree) :
+    IntLevel f p (coeff m ((Φ.map f).log i)) (Dexp p m.degree) :=
+  (show IntLevel f p (coeff m ((Φ.map f).log i)) (multiplicity p m.degree) from
+    Φ.coeff_log_map_padic hp hpmem f i m).mono (multiplicity_le_Dexp hp hm)
 
 /-- **The exponential coefficient bound**: `f(p)^{Dexp(deg d)} · coeff_d Exp` is integral,
 i.e. `v_p(coeff_d Exp) ≥ -(deg d - 1)/(p-1)`. Proved by strong induction on `deg d` through
 the recursion `Exp = X - (Λ - X) ∘ Exp`; the product slack `Dexp(deg m)` cancels the
 logarithm's `1/deg m`, and `(p-1)·v_p(m) ≤ m - 1` closes the step. -/
-theorem exp_bounded (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O) (hfp : f (p : O) ≠ 0)
-    (Φ : FormalGroupLaw O ι) (i : ι) (d : ι →₀ ℕ) :
+theorem exp_bounded (hp : p.Prime) (hpmem : (p : O) ∈ maximalIdeal O) (Φ : FormalGroupLaw O ι)
+    (i : ι) (d : ι →₀ ℕ) :
     IntLevel f p (coeff d ((Φ.map f).exp i)) (Dexp p d.degree) := by
   induction hN : d.degree using Nat.strong_induction_on generalizing i d with
   | _ N ih =>
     subst hN
-    have ha := (Φ.map f).log_sub_X_order
-    have hsubst := hasSubst_invSubst ha
-    rw [exp, invSubst_eq_sub ha, map_sub, coeff_subst hsubst]
+    have ha := (Φ.map f).two_le_order_log_sub_X
+    have hsubst := (Φ.map f).hasSubst_exp
+    rw [exp_eq_sub, map_sub, coeff_subst hsubst]
     refine (IntLevel.coeff_X ..).sub (.finsum (coeff_subst_finite hsubst _ d) fun m ↦ ?_)
     rcases lt_or_ge m.degree 2 with hm | hm2
-    · rw [ha i m (by lia), zero_smul]
+    · rw [coeff_of_lt_order ((mod_cast hm : (m.degree : ℕ∞) < 2).trans_le (ha i)), zero_smul]
       exact .zero _
     rcases lt_or_ge d.degree m.degree with hmd | hmd
-    · rw [coeff_prod_pow_eq_zero_of_lt (constantCoeff_invSubst ha) hmd, smul_zero]
+    · rw [coeff_of_lt_order <| (mod_cast hmd : (d.degree : ℕ∞) < m.degree).trans_le <|
+        le_order_finsuppProd_pow_of_constantCoeff_eq_zero (Φ.map f).constantCoeff_exp m, smul_zero]
       exact .zero _
     rw [smul_eq_mul, map_sub]
-    refine (((log_coeff_level hp hpmem hfp Φ i m (by lia)).sub (.coeff_X ..)).mul
-      (prod_bound hp.two_le (constantCoeff_invSubst ha) (fun s e he ↦ ih _ he s e rfl) m hm2
+    refine (((log_coeff_level f hp hpmem Φ i m (by lia)).sub (.coeff_X ..)).mul
+      (prod_bound hp.two_le (Φ.map f).constantCoeff_exp (fun s e he ↦ ih _ he s e rfl) m hm2
         rfl)).mono ?_
     lia [Dexp_mono (p := p) hmd]
 
@@ -332,7 +285,7 @@ open Topology in
 `p`-scaled exponential (`f (coeff_d H) = f(p)^{deg d} · coeff_d Exp`) and whose coefficients
 tend to `0`. Here `p ≥ 3` is essential: `deg d - Dexp(deg d) → ∞` needs `p - 1 ≥ 2`. -/
 theorem exp_converges (hp : p.Prime) (hp2 : p ≠ 2) (hpmem : (p : O) ∈ maximalIdeal O)
-    (hfp : f (p : O) ≠ 0) (Φ : FormalGroupLaw O ι) (i : ι) :
+    (Φ : FormalGroupLaw O ι) (i : ι) :
     ∃ H : MvPowerSeries ι O,
       (∀ d, f (coeff d H) = f (p : O) ^ d.degree * coeff d ((Φ.map f).exp i)) ∧
       Tendsto (fun d ↦ coeff d H) cofinite (𝓝 0) := by
@@ -340,7 +293,7 @@ theorem exp_converges (hp : p.Prime) (hp2 : p ≠ 2) (hpmem : (p : O) ∈ maxima
   have hb (d : ι →₀ ℕ) : ∃ b : O,
       f b = f (p : O) ^ d.degree * coeff d ((Φ.map f).exp i)
         ∧ b ∈ maximalIdeal O ^ (d.degree - Dexp p d.degree) := by
-    obtain ⟨c, hc⟩ := exp_bounded hp hpmem hfp Φ i d
+    obtain ⟨c, hc⟩ := exp_bounded f hp hpmem Φ i d
     refine ⟨(p : O) ^ (d.degree - Dexp p d.degree) * c, ?_,
       Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hpmem _)⟩
     rw [map_mul, map_pow, ← hc, ← mul_assoc, ← pow_add, Nat.sub_add_cancel Dexp_le]

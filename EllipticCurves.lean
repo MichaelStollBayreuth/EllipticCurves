@@ -14,14 +14,12 @@ import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
 import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Log
 import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Points
 import EllipticCurves.Mathlib.Chabauty.LocalRing
-import EllipticCurves.Mathlib.Chabauty.LogIso
 import EllipticCurves.Mathlib.Chabauty.MvPSeries
 import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesComp
 import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
-import EllipticCurves.Mathlib.Chabauty.PSeries
-import EllipticCurves.Mathlib.Chabauty.PadicInt
 import EllipticCurves.Mathlib.Chabauty.PadicValNat
 import EllipticCurves.Mathlib.EllipticCurvePoint
+import EllipticCurves.Mathlib.Finsupp
 import EllipticCurves.Mathlib.FormalGroup
 import EllipticCurves.Mathlib.FractionalIdeal
 import EllipticCurves.Mathlib.Henselian

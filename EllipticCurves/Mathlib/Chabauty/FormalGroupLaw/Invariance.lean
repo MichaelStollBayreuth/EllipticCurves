@@ -31,8 +31,7 @@ Blueprint node: `lem:fgl-invariance`.
 
 @[expose] public section
 
-open MvPowerSeries IsLocalRing Filter Topology
-open scoped MvPowerSeries.WithPiTopology
+open MvPowerSeries
 
 namespace ChabautyColeman
 
@@ -40,19 +39,7 @@ namespace FormalGroupLaw
 
 variable {O : Type*} [CommRing O] {ι : Type*} (Φ : FormalGroupLaw O ι)
 
-private lemma eq_zero_of_transpose_mul_mul {R : Type*} [CommRing R] [Fintype ι]
-    [DecidableEq ι] {M B : Matrix ι ι R} (hM : IsUnit M.det) (h : M.transpose * B * M = 0) :
-    B = 0 := by
-  calc B = M.transpose⁻¹ * M.transpose * B * (M * M⁻¹) := by
-        rw [Matrix.nonsing_inv_mul _ (Matrix.isUnit_det_transpose _ hM),
-          Matrix.mul_nonsing_inv _ hM, one_mul, mul_one]
-    _ = M.transpose⁻¹ * (M.transpose * B * M) * M⁻¹ := by
-        simp only [Matrix.mul_assoc]
-    _ = 0 := by rw [h, mul_zero, zero_mul]
-
 section invariance
-
-open MvPowerSeries
 
 private lemma subst_zero' {τ : Type*} {a : τ → MvPowerSeries (ι ⊕ ι) O}
     (ha : MvPowerSeries.HasSubst a) :
@@ -72,24 +59,18 @@ private lemma rename_sumComm_F (j : ι) :
   rw [rename_eq_subst]
   exact Φ.comm' j
 
+section Finite
+
 variable [Finite ι]
 
--- the substitution family `F` itself, the `Y`-block embedding, `F` in the first slot
--- with `0` in the second, and the three-block specialization `(X, Y, 0) ← (A, B, C)`
+-- the substitution family `F` itself, the `Y`-block embedding and the three-block
+-- specialization `(X, Y, 0) ← (A, B, C)`
 lemma hasSubst_F : MvPowerSeries.HasSubst fun j : ι ↦ Φ.F j :=
   hasSubst_of_constantCoeff_zero fun j ↦ Φ.zero_constantCoeff j
 
 lemma hasSubst_Yemb :
     MvPowerSeries.HasSubst fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O) :=
   hasSubst_of_constantCoeff_zero fun s ↦ by simp
-
-private lemma hasSubst_F0 :
-    MvPowerSeries.HasSubst
-      (Sum.elim (fun j : ι ↦ Φ.F j) fun _ ↦ 0 : ι ⊕ ι → MvPowerSeries (ι ⊕ ι) O) := by
-  refine hasSubst_of_constantCoeff_zero ?_
-  rintro (j | j)
-  · exact Φ.zero_constantCoeff j
-  · simp
 
 private lemma hasSubst_C0 :
     MvPowerSeries.HasSubst
@@ -106,13 +87,13 @@ private lemma subst_C0_assocLeft (h : MvPowerSeries (ι ⊕ ι) O) :
           (Sum.elim (fun b : ι ↦ X (Sum.inr b)) fun _ ↦ 0))
         (MvPowerSeries.subst (assocLeftFam Φ.F) h)
       = MvPowerSeries.subst (Sum.elim (fun j : ι ↦ Φ.F j) fun _ ↦ 0) h := by
-  rw [subst_comp_subst_apply (hasSubst_assocLeft Φ) hasSubst_C0]
+  rw [subst_comp_subst_apply (hasSubst_assocLeftFam Φ.zero_constantCoeff) hasSubst_C0]
   congr 1
   ext (j | j) : 1
-  · rw [assocLeftFam, Sum.elim_inl, Sum.elim_inl, subst_comp_subst_apply hasSubst_emb12 hasSubst_C0]
+  · rw [assocLeftFam_inl, Sum.elim_inl, subst_comp_subst_apply hasSubst_emb12 hasSubst_C0]
     convert (congr($subst_self (Φ.F j)) : _ = Φ.F j) using 2
     ext (a | b) : 1 <;> simp [MvPowerSeries.subst_X hasSubst_C0]
-  · simp [assocLeftFam, MvPowerSeries.subst_X hasSubst_C0]
+  · simp [MvPowerSeries.subst_X hasSubst_C0]
 
 -- the substituted differential matrix, in terms of the `(F, 0)` specialization
 private lemma subst_F_diffMatrix (i k : ι) :
@@ -155,11 +136,11 @@ private lemma subst_C0_assocRight (h : MvPowerSeries (ι ⊕ ι) O) :
           (Sum.elim (fun b : ι ↦ X (Sum.inr b)) fun _ ↦ 0))
         (MvPowerSeries.subst (assocRightFam Φ.F) h)
       = h := by
-  rw [subst_comp_subst_apply (hasSubst_assocRight Φ) hasSubst_C0]
+  rw [subst_comp_subst_apply (hasSubst_assocRightFam Φ.zero_constantCoeff) hasSubst_C0]
   convert (congr($subst_self h) : _ = h) using 2
   ext (j | j) : 1
-  · simp [assocRightFam, MvPowerSeries.subst_X hasSubst_C0]
-  · rw [assocRightFam, Sum.elim_inr, subst_comp_subst_apply hasSubst_emb23 hasSubst_C0]
+  · simp [MvPowerSeries.subst_X hasSubst_C0]
+  · rw [assocRightFam_inr, subst_comp_subst_apply hasSubst_emb23 hasSubst_C0]
     convert subst_F_Yzero Φ j using 2
     ext (a | b) : 1 <;> simp [MvPowerSeries.subst_X hasSubst_C0]
 
@@ -240,14 +221,13 @@ private lemma pderiv_substLeft (i : ι) (k : ι) :
       = MvPowerSeries.subst (assocLeftFam Φ.F) (pderiv (Sum.inr k) (Φ.F i)) := by
   classical
   cases nonempty_fintype ι
-  rw [pderiv_subst (hasSubst_assocLeft Φ)]
+  rw [pderiv_subst (hasSubst_assocLeftFam Φ.zero_constantCoeff)]
   rw [Fintype.sum_sum_type]
   have hinl (j : ι) : pderiv (Sum.inr (Sum.inr k)) (assocLeftFam Φ.F (Sum.inl j)) = 0 := by
     refine pderiv_subst_eq_zero hasSubst_emb12 _ ?_ _
     rintro (a | b) <;> simp
   have hinr (j : ι) : pderiv (Sum.inr (Sum.inr k)) (assocLeftFam Φ.F (Sum.inr j))
       = if j = k then 1 else 0 := by
-    change pderiv (Sum.inr (Sum.inr k)) (X (Sum.inr (Sum.inr j)) : MvPowerSeries (ι ⊕ ι ⊕ ι) O) = _
     simp [pderiv_X, Pi.single_apply]
   simp only [hinl, hinr, mul_zero, mul_ite, mul_one, Finset.sum_const_zero, zero_add]
   rw [Finset.sum_ite_eq' Finset.univ k
@@ -380,6 +360,8 @@ lemma pderiv_Xemb (l : ι) (h : MvPowerSeries ι O) :
       (pderiv t h),
     ite_eq_left (Finset.mem_univ l)]
 
+end Finite
+
 variable [Fintype ι]
 
 -- `∂_{C_k}` of the right associated substitution
@@ -392,9 +374,8 @@ private lemma pderiv_substRight (i k : ι) :
                 : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O)
               (pderiv (Sum.inr k) (Φ.F j)) := by
   classical
-  rw [pderiv_subst (hasSubst_assocRight Φ), Fintype.sum_sum_type]
+  rw [pderiv_subst (hasSubst_assocRightFam Φ.zero_constantCoeff), Fintype.sum_sum_type]
   have hinl (j : ι) : pderiv (Sum.inr (Sum.inr k)) (assocRightFam Φ.F (Sum.inl j)) = 0 := by
-    change pderiv (Sum.inr (Sum.inr k)) (X (Sum.inl j) : MvPowerSeries (ι ⊕ ι ⊕ ι) O) = 0
     simp
   simp only [hinl, mul_zero, Finset.sum_const_zero, zero_add]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -431,7 +412,7 @@ theorem diffMatrixInv_subst_F (i k : ι) :
         * pderiv (Sum.inr k) (Φ.F a)
       = MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O))
           (Φ.diffMatrix⁻¹ i k) := by
-  have hdet := (Matrix.isUnit_iff_isUnit_det _).mp Φ.isUnit_diffMatrix
+  have hdet := Φ.isUnit_det_diffMatrix
   set SF := (substAlgHom (R := O) (hasSubst_F Φ)).mapMatrix (m := ι)
   set SY := (substAlgHom (R := O) (hasSubst_Yemb (O := O) (ι := ι))).mapMatrix (m := ι)
   set D : Matrix ι ι (MvPowerSeries (ι ⊕ ι) O) := .of fun i j ↦ pderiv (Sum.inr j) (Φ.F i)
@@ -500,19 +481,14 @@ private lemma constantCoeff_pderiv_diffMatrixInv (i k l : ι) :
     constantCoeff (pderiv l (Φ.diffMatrix⁻¹ i k))
       = - constantCoeff (pderiv l (Φ.diffMatrix i k)) := by
   have hNM : Φ.diffMatrix⁻¹ * Φ.diffMatrix = 1 :=
-    Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp Φ.isUnit_diffMatrix)
+    Matrix.nonsing_inv_mul _ Φ.isUnit_det_diffMatrix
   have hik := congrFun (congrFun hNM i) k
   rw [Matrix.mul_apply, Matrix.one_apply] at hik
   have h := congrArg (fun g ↦ constantCoeff (pderiv l g)) hik
-  have hN (j : ι) : constantCoeff (Φ.diffMatrix⁻¹ i j) = if i = j then 1 else 0 := by
-    have hc := congrFun (congrFun (diffMatrixInv_map_constantCoeff Φ) i) j
-    rwa [Matrix.map_apply, Matrix.one_apply] at hc
-  have hM (j : ι) : constantCoeff (Φ.diffMatrix j k) = if j = k then 1 else 0 := by
-    have hc := congrFun (congrFun Φ.diffMatrix_map_constantCoeff j) k
-    rwa [Matrix.map_apply, Matrix.one_apply] at hc
   have hrhs : constantCoeff (pderiv l (if i = k then (1 : MvPowerSeries ι O) else 0)) = 0 := by
     split <;> simp
-  simp only [map_sum, Derivation.leibniz, smul_eq_mul, map_add, map_mul, hN, hM, hrhs, ite_mul,
+  simp only [map_sum, Derivation.leibniz, smul_eq_mul, map_add, map_mul,
+    constantCoeff_diffMatrixInv_apply, constantCoeff_diffMatrix_apply, hrhs, ite_mul,
     one_mul, zero_mul, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true] at h
   linear_combination h
@@ -545,8 +521,11 @@ theorem pderiv_diffMatrixInv_symm (i k l : ι) :
       _ = 0 := by
           simp only [hA, Matrix.of_apply]
           exact closedness_sum_eq_zero Φ i k l
-  have h := congrFun (congrFun (eq_zero_of_transpose_mul_mul
-    ((Matrix.isUnit_iff_isUnit_det _).mp Φ.isUnit_diffMatrix) hMAM) k) l
+  have hdet := Φ.isUnit_det_diffMatrix
+  rw [IsUnit.mul_left_eq_zero ((Matrix.isUnit_iff_isUnit_det _).mpr hdet),
+    IsUnit.mul_right_eq_zero ((Matrix.isUnit_iff_isUnit_det _).mpr
+      (Matrix.isUnit_det_transpose _ hdet))] at hMAM
+  have h := congr($hMAM k l)
   simp only [hA, Matrix.of_apply, Matrix.zero_apply] at h
   exact sub_eq_zero.mp (by simpa using h)
 

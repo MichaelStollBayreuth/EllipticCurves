@@ -17,15 +17,17 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 
 Additions to Mathlib's `MvPowerSeries.pderiv`, the formal partial derivative with respect to
 a variable. The chain rule for substitution (`MvPowerSeries.pderiv_subst`) is proved by
-continuity and density from the polynomial case: both sides are continuous for the product
-topologies with *any* ring topology, so the proof instals the discrete topology and the
-statement remains topology-free.
+continuity and density from the polynomial case, which is the chain rule
+`Derivation.map_mvPolynomial_aeval` for an arbitrary derivation: both sides are continuous for
+the product topologies with *any* ring topology, so the proof instals the discrete topology and
+the statement remains topology-free.
 
 Also provides `MvPowerSeries.continuous_subst'`: substitution is continuous for the
-product topologies over a topological ring of coefficients — each coefficient of
-`subst a f` is a fixed finite linear combination of coefficients of `f`. (The prime
-distinguishes it from Mathlib's `MvPowerSeries.continuous_subst`, which assumes the
-discrete uniformity.)
+product topologies, for any topologies on the coefficient rings for which `R` acts continuously
+on `S` — each coefficient of `subst a f` is a fixed finite linear combination of coefficients
+of `f`. (The prime distinguishes it from Mathlib's `MvPowerSeries.continuous_subst`, which
+assumes discrete uniformities.) The coefficient lemma `MvPowerSeries.coeff_single_mul_X` reads
+off the linear coefficients of a product `φ * X s`.
 -/
 
 @[expose] public section
@@ -33,38 +35,59 @@ discrete uniformity.)
 open Filter Topology
 open scoped MvPowerSeries.WithPiTopology
 
+namespace Derivation
+
+/-- The **chain rule** for a derivation applied to the evaluation of a multivariate polynomial;
+`Derivation.map_aeval` is the case of one variable. -/
+theorem map_mvPolynomial_aeval {R τ A M : Type*} [CommSemiring R] [Fintype τ] [CommSemiring A]
+    [Algebra R A] [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+    (D : Derivation R A M) (f : τ → A) (p : MvPolynomial τ R) :
+    D (MvPolynomial.aeval f p) =
+      ∑ t, MvPolynomial.aeval f (MvPolynomial.pderiv t p) • D (f t) := by
+  classical
+  induction p using MvPolynomial.induction_on with
+  | C c => simp
+  | add p q hp hq => simp [hp, hq, add_smul, Finset.sum_add_distrib]
+  | mul_X p i ih =>
+    simp [leibniz, ih, MvPolynomial.pderiv_X, Pi.single_apply, add_smul,
+      apply_ite (MvPolynomial.aeval f), Finset.sum_add_distrib, Finset.smul_sum, mul_smul, ite_smul]
+
+end Derivation
+
 namespace MvPowerSeries
 
-section subst
+theorem coeff_single_mul_X {σ R : Type*} [Semiring R] [DecidableEq σ] (φ : MvPowerSeries σ R)
+    (s t : σ) : coeff (Finsupp.single t 1) (φ * X s) = if s = t then constantCoeff φ else 0 := by
+  rw [X_def, coeff_mul_monomial]
+  obtain rfl | h := eq_or_ne s t
+  · simp
+  · simp [Finsupp.single_le_iff, h]
 
-variable {σ R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+variable {σ R : Type*} [CommRing R]
 
 /-- The finiteness of `MvPowerSeries.coeff_subst_finite`, uniformly in the series substituted
 into. -/
-theorem HasSubst.hasFiniteSupport_coeff_prod_pow {τ S : Type*} [CommRing S]
-    {a : τ → MvPowerSeries σ S} (ha : HasSubst a) (e : σ →₀ ℕ) :
+theorem hasFiniteSupport_coeff_prod_pow {τ : Type*} {a : τ → MvPowerSeries σ R}
+    (ha : HasSubst a) (e : σ →₀ ℕ) :
     (fun d : τ →₀ ℕ ↦ coeff e (d.prod fun s i ↦ a s ^ i)).HasFiniteSupport := by
-  convert coeff_subst_finite ha (fun _ ↦ 1 : MvPowerSeries τ S) e using 2
-  exact (one_smul S _).symm
+  convert coeff_subst_finite ha (fun _ ↦ 1 : MvPowerSeries τ R) e using 2
+  exact (one_smul R _).symm
 
 /-- Substitution of power series is continuous, coefficientwise: each coefficient of
 `subst a f` is a fixed finite linear combination of coefficients of `f`.
-This generalizes `MvPowerSeries.continuous_subst` from discrete coefficients to any
-topological ring of coefficients. -/
-theorem continuous_subst' {τ : Type*} {a : τ → MvPowerSeries σ R}
-    (ha : MvPowerSeries.HasSubst a) :
-    Continuous (MvPowerSeries.subst a : MvPowerSeries τ R → MvPowerSeries σ R) := by
+This generalizes `MvPowerSeries.continuous_subst` from discrete uniformities to arbitrary
+topologies on the coefficient rings, `R` acting continuously on `S`. -/
+theorem continuous_subst' [TopologicalSpace R] {τ S : Type*} [CommRing S] [Algebra R S]
+    [TopologicalSpace S] [ContinuousAdd S] [ContinuousSMul R S] {a : τ → MvPowerSeries σ S}
+    (ha : HasSubst a) :
+    Continuous (subst a : MvPowerSeries τ R → MvPowerSeries σ S) := by
   refine continuous_pi fun e ↦ ?_
-  have hc := ha.hasFiniteSupport_coeff_prod_pow e
+  have hc := hasFiniteSupport_coeff_prod_pow ha e
   refine (continuous_finsetSum hc.toFinset fun d _ ↦
-    (WithPiTopology.continuous_coeff R d).mul_const (coeff e (d.prod fun s i ↦ a s ^ i))).congr
-    fun f ↦ ?_
+    (WithPiTopology.continuous_coeff R d).smul
+      (continuous_const (y := coeff e (d.prod fun s i ↦ a s ^ i)))).congr fun f ↦ ?_
   refine ((coeff_subst ha f e).trans (finsum_eq_sum_of_support_subset _ ?_)).symm
   exact (Function.support_smul_subset_right (coeff · f) _).trans hc.coe_toFinset.ge
-
-end subst
-
-variable {σ R : Type*} [CommRing R]
 
 /-- Substitution along families with vanishing constant coefficients preserves the
 constant coefficient. -/
@@ -92,26 +115,6 @@ theorem continuous_pderiv [TopologicalSpace R] [IsTopologicalSemiring R] (s : σ
   simp only [coeff_pderiv]
   exact (WithPiTopology.continuous_coeff R _).mul continuous_const
 
-/-- The chain rule for an `R`-algebra map out of a power series ring, at a polynomial. -/
-theorem pderiv_algHom_coe {τ : Type*} [Fintype τ]
-    (φ : MvPowerSeries τ R →ₐ[R] MvPowerSeries σ R) (s : σ) (p : MvPolynomial τ R) :
-    pderiv s (φ p) = ∑ t : τ, φ (pderiv t (p : MvPowerSeries τ R)) * pderiv s (φ (X t)) := by
-  classical
-  induction p using MvPolynomial.induction_on with
-  | C c => simp [c_eq_algebraMap]
-  | add p q hp hq => simp [hp, hq, add_mul, Finset.sum_add_distrib]
-  | mul_X p i ih =>
-    simp [Derivation.leibniz, ih, pderiv_X, Pi.single_apply, apply_ite φ, add_mul, ite_mul,
-      Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
-
--- The chain rule at a polynomial: the case `φ := substAlgHom ha` of `pderiv_algHom_coe`.
--- The general case `pderiv_subst` follows by density.
-private theorem pderiv_subst_coe {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}
-    (ha : HasSubst a) (s : σ) (p : MvPolynomial τ R) :
-    pderiv s (subst a (p : MvPowerSeries τ R))
-      = ∑ t : τ, subst a (pderiv t (p : MvPowerSeries τ R)) * pderiv s (a t) := by
-  simpa [ha] using pderiv_algHom_coe (substAlgHom ha) s p
-
 /-- The chain rule for formal partial derivatives of a substitution. -/
 theorem pderiv_subst {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}
     (ha : HasSubst a) (s : σ) (f : MvPowerSeries τ R) :
@@ -125,7 +128,17 @@ theorem pderiv_subst {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}
       ∑ t : τ, subst a (pderiv t f) * pderiv s (a t) :=
     continuous_finsetSum _ fun t _ ↦
       ((continuous_subst' ha).comp (continuous_pderiv t)).mul_const _
-  exact congrFun (key.equalizer h1 h2 (funext (pderiv_subst_coe ha s))) f
+  exact congr($(key.equalizer h1 h2 <| funext fun p ↦ by
+    simp [subst_coe, pderiv_coe, Derivation.map_mvPolynomial_aeval]) f)
+
+/-- The chain rule at the origin: for a substitution family with vanishing constant
+coefficients, the constant coefficient of `∂ₛ (subst a f)` is `∑ₜ (∂ₜ f)(0) · (∂ₛ aₜ)(0)`. -/
+theorem constantCoeff_pderiv_subst {τ : Type*} [Fintype τ] {a : τ → MvPowerSeries σ R}
+    (ha : ∀ t, constantCoeff (a t) = 0) (s : σ) (f : MvPowerSeries τ R) :
+    constantCoeff (pderiv s (subst a f)) =
+      ∑ t, constantCoeff (pderiv t f) * constantCoeff (pderiv s (a t)) := by
+  simp [pderiv_subst (hasSubst_of_constantCoeff_zero ha),
+    constantCoeff_subst_of_constantCoeff_zero (hasSubst_of_constantCoeff_zero ha) ha]
 
 /-- Formal partial derivatives commute. -/
 theorem pderiv_comm (s t : σ) (h : MvPowerSeries σ R) :

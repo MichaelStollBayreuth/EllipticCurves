@@ -27,8 +27,7 @@ Blueprint node: `def:fgl`.
 @[expose] public section
 
 
-open MvPowerSeries IsLocalRing Filter Topology
-open scoped MvPowerSeries.WithPiTopology
+open MvPowerSeries IsLocalRing
 
 namespace ChabautyColeman
 
@@ -51,6 +50,12 @@ variables gets `z`, the second `w`. -/
 def pairFam (z w : Φ.Points) : ι ⊕ ι → O :=
   Sum.elim (fun j ↦ (z j : O)) fun j ↦ (w j : O)
 
+@[simp]
+lemma pairFam_inl (z w : Φ.Points) (j : ι) : pairFam Φ z w (.inl j) = z j := rfl
+
+@[simp]
+lemma pairFam_inr (z w : Φ.Points) (j : ι) : pairFam Φ z w (.inr j) = w j := rfl
+
 lemma pairFam_mem (z w : Φ.Points) (s : ι ⊕ ι) :
     pairFam Φ z w s ∈ maximalIdeal O := by
   rcases s with j | j
@@ -69,6 +74,10 @@ lemma hasEval_pairFam (z w : Φ.Points) :
     MvPowerSeries.HasEval (pairFam Φ z w) :=
   MvPSeries.hasEval_of_mem (pairFam_mem Φ z w)
 
+lemma hasEval_sumElim_pairFam (z w u : Φ.Points) :
+    MvPowerSeries.HasEval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) :=
+  MvPSeries.hasEval_of_mem (Sum.forall.2 ⟨fun j ↦ (z j).prop, pairFam_mem Φ w u⟩)
+
 variable [IsUniformAddGroup O] [CompleteSpace O] [T2Space O] [IsTopologicalRing O]
 
 noncomputable instance : Add Φ.Points :=
@@ -80,31 +89,27 @@ noncomputable instance : Add Φ.Points :=
 lemma add_apply_coe (z w : Φ.Points) (i : ι) :
     ((z + w) i : O) = MvPSeries.eval (pairFam Φ z w) (Φ.F i) := rfl
 
-/-- Evaluating the left associativity family `(F(X, Y), Z)` at `(z, w, u)` gives the pair
-`(z + w, u)`. -/
-lemma eval_assocLeftFam (z w u : Φ.Points) :
+-- evaluating the left associativity family `(F(X, Y), Z)` at `(z, w, u)` gives `(z + w, u)`
+private lemma eval_assocLeftFam (z w u : Φ.Points) :
     (fun s ↦ MvPSeries.eval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u))
       (assocLeftFam Φ.F s)) = pairFam Φ (z + w) u := by
-  have hp : MvPowerSeries.HasEval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) :=
-    MvPSeries.hasEval_of_mem (Sum.forall.2 ⟨fun j ↦ (z j).prop, pairFam_mem Φ w u⟩)
+  have hp := hasEval_sumElim_pairFam Φ z w u
   ext (j | j)
-  · simp only [assocLeftFam, Sum.elim_inl, MvPSeries.eval_subst hp hasSubst_emb12]
-    simp only [pairFam, Sum.elim_inl, add_apply_coe]
+  · simp only [assocLeftFam_inl, MvPSeries.eval_subst hp hasSubst_emb12, pairFam_inl,
+      add_apply_coe]
     congr 1
     ext (a | b) <;> simp
-  · simp [assocLeftFam, pairFam]
+  · simp
 
-/-- Evaluating the right associativity family `(X, F(Y, Z))` at `(z, w, u)` gives the pair
-`(z, w + u)`. -/
-lemma eval_assocRightFam (z w u : Φ.Points) :
+-- evaluating the right associativity family `(X, F(Y, Z))` at `(z, w, u)` gives `(z, w + u)`
+private lemma eval_assocRightFam (z w u : Φ.Points) :
     (fun s ↦ MvPSeries.eval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u))
       (assocRightFam Φ.F s)) = pairFam Φ z (w + u) := by
-  have hp : MvPowerSeries.HasEval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) :=
-    MvPSeries.hasEval_of_mem (Sum.forall.2 ⟨fun j ↦ (z j).prop, pairFam_mem Φ w u⟩)
+  have hp := hasEval_sumElim_pairFam Φ z w u
   ext (j | j)
-  · simp [assocRightFam, pairFam]
-  · simp only [assocRightFam, Sum.elim_inr, MvPSeries.eval_subst hp hasSubst_emb23]
-    simp only [pairFam, Sum.elim_inr, add_apply_coe]
+  · simp
+  · simp only [assocRightFam_inr, MvPSeries.eval_subst hp hasSubst_emb23, pairFam_inr,
+      add_apply_coe]
     congr 1
     ext (a | b) <;> simp
 
@@ -114,7 +119,7 @@ protected lemma Points.add_zero (z : Φ.Points) : z + 0 = z := by
   rw [MvPSeries.eval_subst (hasEval_coe Φ z) hasSubst_unitR, MvPSeries.eval_X] at h
   rw [add_apply_coe, ← h]
   congr 1
-  ext (j | j) <;> simp [pairFam]
+  ext (j | j) <;> simp
 
 protected lemma Points.add_comm (z w : Φ.Points) : z + w = w + z := by
   refine funext fun i ↦ Subtype.ext ?_
@@ -122,7 +127,7 @@ protected lemma Points.add_comm (z w : Φ.Points) : z + w = w + z := by
   rw [MvPSeries.eval_subst (hasEval_pairFam Φ z w) hasSubst_swap] at h
   rw [add_apply_coe, add_apply_coe, ← h]
   congr 1
-  ext (j | j) <;> simp [pairFam]
+  ext (j | j) <;> simp
 
 noncomputable instance : AddCommMonoid Φ.Points where
   add := (· + ·)
@@ -132,11 +137,10 @@ noncomputable instance : AddCommMonoid Φ.Points where
   zero_add z := (Points.add_comm Φ 0 z).trans (Points.add_zero Φ z)
   add_comm := Points.add_comm Φ
   add_assoc z w u := funext fun i ↦ Subtype.ext <| by
-    have hp : MvPowerSeries.HasEval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) :=
-      MvPSeries.hasEval_of_mem (Sum.forall.2 ⟨fun j ↦ (z j).prop, pairFam_mem Φ w u⟩)
+    have hp := hasEval_sumElim_pairFam Φ z w u
     have h := congr(MvPSeries.eval (Sum.elim (fun j ↦ (z j : O)) (pairFam Φ w u)) $(Φ.assoc' i))
-    rw [MvPSeries.eval_subst hp (hasSubst_assocLeft Φ),
-      MvPSeries.eval_subst hp (hasSubst_assocRight Φ), eval_assocLeftFam,
+    rw [MvPSeries.eval_subst hp (hasSubst_assocLeftFam Φ.zero_constantCoeff),
+      MvPSeries.eval_subst hp (hasSubst_assocRightFam Φ.zero_constantCoeff), eval_assocLeftFam,
       eval_assocRightFam] at h
     rwa [add_apply_coe, add_apply_coe]
 

@@ -29,7 +29,7 @@ origin, and base change along a ring homomorphism.
 * `ChabautyColeman.FormalGroupLaw.map`: base change of a formal group law along `f : O →+* O'`.
 
 ## Main statements
-* `ChabautyColeman.FormalGroupLaw.isUnit_diffMatrix`: the differential matrix is invertible.
+* `ChabautyColeman.FormalGroupLaw.isUnit_det_diffMatrix`: the differential matrix is invertible.
 * `ChabautyColeman.FormalGroupLaw.diffMatrix_map`: base change commutes with `diffMatrix`.
 
 Blueprint nodes: `def:fgl`, `def:fgl-diff`.
@@ -38,8 +38,7 @@ Blueprint nodes: `def:fgl`, `def:fgl-diff`.
 @[expose] public section
 
 
-open MvPowerSeries IsLocalRing Filter Topology
-open scoped MvPowerSeries.WithPiTopology
+open MvPowerSeries
 
 namespace ChabautyColeman
 /-! ### The associativity substitution families -/
@@ -66,6 +65,76 @@ noncomputable def assocRightFam (F : ι → MvPowerSeries (ι ⊕ ι) O) :
     fun j ↦ MvPowerSeries.subst
       (Sum.elim (fun a ↦ X (Sum.inr (Sum.inl a))) fun b ↦ X (Sum.inr (Sum.inr b))) (F j)
 
+@[simp]
+lemma assocLeftFam_inl (F : ι → MvPowerSeries (ι ⊕ ι) O) (j : ι) :
+    assocLeftFam F (.inl j) = MvPowerSeries.subst
+      (Sum.elim (fun a ↦ X (Sum.inl a)) fun b ↦ X (Sum.inr (Sum.inl b))) (F j) :=
+  rfl
+
+@[simp]
+lemma assocLeftFam_inr (F : ι → MvPowerSeries (ι ⊕ ι) O) (j : ι) :
+    assocLeftFam F (.inr j) = X (Sum.inr (Sum.inr j)) :=
+  rfl
+
+@[simp]
+lemma assocRightFam_inl (F : ι → MvPowerSeries (ι ⊕ ι) O) (j : ι) :
+    assocRightFam F (.inl j) = X (Sum.inl j) :=
+  rfl
+
+@[simp]
+lemma assocRightFam_inr (F : ι → MvPowerSeries (ι ⊕ ι) O) (j : ι) :
+    assocRightFam F (.inr j) = MvPowerSeries.subst
+      (Sum.elim (fun a ↦ X (Sum.inr (Sum.inl a))) fun b ↦ X (Sum.inr (Sum.inr b))) (F j) :=
+  rfl
+
+lemma hasSubst_emb12 :
+    MvPowerSeries.HasSubst
+      (Sum.elim (fun a : ι ↦ X (Sum.inl a)) (fun b : ι ↦ X (Sum.inr (Sum.inl b)))
+        : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) :=
+  (HasSubst.X.comp_injective Sum.inl_injective).sumElim
+    (HasSubst.X.comp_injective (Sum.inr_injective.comp Sum.inl_injective))
+
+lemma hasSubst_emb23 :
+    MvPowerSeries.HasSubst
+      (Sum.elim (fun a : ι ↦ X (Sum.inr (Sum.inl a))) (fun b : ι ↦ X (Sum.inr (Sum.inr b)))
+        : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) :=
+  (HasSubst.X.comp_injective (Sum.inr_injective.comp Sum.inl_injective)).sumElim
+    (HasSubst.X.comp_injective (Sum.inr_injective.comp Sum.inr_injective))
+
+lemma hasSubst_assocLeftFam [Finite ι] {F : ι → MvPowerSeries (ι ⊕ ι) O}
+    (hF : ∀ i, constantCoeff (F i) = 0) : MvPowerSeries.HasSubst (assocLeftFam F) := by
+  refine hasSubst_of_constantCoeff_zero ?_
+  rintro (j | j)
+  · exact constantCoeff_subst_eq_zero hasSubst_emb12 (by rintro (a | b) <;> simp) (hF j)
+  · simp
+
+lemma hasSubst_assocRightFam [Finite ι] {F : ι → MvPowerSeries (ι ⊕ ι) O}
+    (hF : ∀ i, constantCoeff (F i) = 0) : MvPowerSeries.HasSubst (assocRightFam F) := by
+  refine hasSubst_of_constantCoeff_zero ?_
+  rintro (j | j)
+  · simp
+  · exact constantCoeff_subst_eq_zero hasSubst_emb23 (by rintro (a | b) <;> simp) (hF j)
+
+variable {O' : Type*} [CommRing O']
+
+theorem map_assocLeftFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) (s : ι ⊕ ι) :
+    MvPowerSeries.map f (assocLeftFam F s) =
+      assocLeftFam (fun j ↦ MvPowerSeries.map f (F j)) s := by
+  rcases s with j | j
+  · rw [assocLeftFam_inl, assocLeftFam_inl, map_subst hasSubst_emb12]
+    congr 1
+    ext (a | b) : 1 <;> simp
+  · simp
+
+theorem map_assocRightFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) (s : ι ⊕ ι) :
+    MvPowerSeries.map f (assocRightFam F s) =
+      assocRightFam (fun j ↦ MvPowerSeries.map f (F j)) s := by
+  rcases s with j | j
+  · simp
+  · rw [assocRightFam_inr, assocRightFam_inr, map_subst hasSubst_emb23]
+    congr 1
+    ext (a | b) : 1 <;> simp
+
 end families
 
 variable (O : Type*) [CommRing O] (ι : Type*)
@@ -73,6 +142,7 @@ variable (O : Type*) [CommRing O] (ι : Type*)
 /-- An `ι`-dimensional commutative formal group law over `O`: a family of power series
 `F i` in two blocks of `ι` variables (the blocks being the two summands of `ι ⊕ ι`),
 with `F(X,0) = X`, `F(0,Y) = Y`, `F(X,Y) = F(Y,X)` and `F(F(X,Y),Z) = F(X,F(Y,Z))`. -/
+@[ext]
 structure FormalGroupLaw where
   /-- The underlying family of power series in the variables `X = inl`, `Y = inr`. -/
   F : ι → MvPowerSeries (ι ⊕ ι) O
@@ -113,35 +183,6 @@ lemma hasSubst_swap :
       (fun s : ι ⊕ ι ↦ (MvPowerSeries.X s.swap : MvPowerSeries (ι ⊕ ι) O)) :=
   hasSubst_of_constantCoeff_zero fun s ↦ by simp
 
-lemma hasSubst_emb12 :
-    MvPowerSeries.HasSubst
-      (Sum.elim (fun a : ι ↦ X (Sum.inl a)) (fun b : ι ↦ X (Sum.inr (Sum.inl b)))
-        : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) :=
-  hasSubst_of_constantCoeff_zero (by rintro (j | j) <;> simp)
-
-lemma hasSubst_emb23 :
-    MvPowerSeries.HasSubst
-      (Sum.elim (fun a : ι ↦ X (Sum.inr (Sum.inl a)))
-        (fun b : ι ↦ X (Sum.inr (Sum.inr b)))
-        : ι ⊕ ι → MvPowerSeries (ι ⊕ ι ⊕ ι) O) :=
-  hasSubst_of_constantCoeff_zero (by rintro (j | j) <;> simp)
-
-lemma hasSubst_assocLeft :
-    MvPowerSeries.HasSubst (assocLeftFam Φ.F) := by
-  refine hasSubst_of_constantCoeff_zero ?_
-  rintro (j | j)
-  · exact constantCoeff_subst_eq_zero (hasSubst_emb12 (O := O) (ι := ι))
-      (by rintro (a | b) <;> simp) (Φ.zero_constantCoeff j)
-  · simp [assocLeftFam]
-
-lemma hasSubst_assocRight :
-    MvPowerSeries.HasSubst (assocRightFam Φ.F) := by
-  refine hasSubst_of_constantCoeff_zero ?_
-  rintro (j | j)
-  · simp [assocRightFam]
-  · exact constantCoeff_subst_eq_zero (hasSubst_emb23 (O := O) (ι := ι))
-      (by rintro (a | b) <;> simp) (Φ.zero_constantCoeff j)
-
 end hasSubst
 
 /-! ### The differential (Jacobian) matrix at the origin -/
@@ -157,16 +198,6 @@ noncomputable def diffMatrix : Matrix ι ι (MvPowerSeries ι O) :=
 
 variable [DecidableEq ι]
 
-/-- The chain rule at the origin: for a substitution family with vanishing constant
-coefficients, the constant coefficient of `∂ₛ (subst a f)` is `∑ₜ (∂ₜ f)(0) · (∂ₛ aₜ)(0)`. -/
-theorem _root_.MvPowerSeries.constantCoeff_pderiv_subst {σ τ R : Type*} [CommRing R]
-    [Fintype τ] {a : τ → MvPowerSeries σ R} (ha : ∀ t, constantCoeff (a t) = 0)
-    (s : σ) (f : MvPowerSeries τ R) :
-    constantCoeff (pderiv s (subst a f))
-      = ∑ t, constantCoeff (pderiv t f) * constantCoeff (pderiv s (a t)) := by
-  simp [pderiv_subst (hasSubst_of_constantCoeff_zero ha),
-    constantCoeff_subst_of_constantCoeff_zero (hasSubst_of_constantCoeff_zero ha) ha]
-
 /-- The constant term of `ChabautyColeman.FormalGroupLaw.diffMatrix` is the identity matrix,
 `(∂Fᵢ/∂Yⱼ)(0, 0) = δᵢⱼ`, by differentiation of the axiom `F(0, Y) = Y`. -/
 theorem diffMatrix_map_constantCoeff [Finite ι] :
@@ -177,20 +208,17 @@ theorem diffMatrix_map_constantCoeff [Finite ι] :
     constantCoeff_subst_of_constantCoeff_zero hasSubst_unitR, constantCoeff_pderiv_subst] using
     congr(constantCoeff (pderiv j $(Φ.zero_add' i)))
 
-/-- The Jacobian matrix of a formal group law is invertible. -/
-theorem isUnit_diffMatrix [Fintype ι] : IsUnit Φ.diffMatrix := by
-  rw [Matrix.isUnit_iff_isUnit_det]
-  have hdet : constantCoeff Φ.diffMatrix.det = 1 := by
-    rw [RingHom.map_det, RingHom.mapMatrix_apply, Φ.diffMatrix_map_constantCoeff,
-      Matrix.det_one]
-  rw [MvPowerSeries.isUnit_iff_constantCoeff, hdet]
+/-- The Jacobian matrix of a formal group law is invertible: its determinant is a unit. -/
+theorem isUnit_det_diffMatrix [Fintype ι] : IsUnit Φ.diffMatrix.det := by
+  rw [MvPowerSeries.isUnit_iff_constantCoeff, RingHom.map_det, RingHom.mapMatrix_apply,
+    Φ.diffMatrix_map_constantCoeff, Matrix.det_one]
   exact isUnit_one
 
 /-- The constant term of the inverse Jacobian matrix is the identity. -/
 theorem diffMatrixInv_map_constantCoeff [Fintype ι] :
     Φ.diffMatrix⁻¹.map (constantCoeff (R := O)) = 1 := by
   have hNM : Φ.diffMatrix⁻¹ * Φ.diffMatrix = 1 :=
-    Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp Φ.isUnit_diffMatrix)
+    Matrix.nonsing_inv_mul _ Φ.isUnit_det_diffMatrix
   have hmap := congrArg
     (fun A : Matrix ι ι (MvPowerSeries ι O) ↦ A.map (constantCoeff (R := O))) hNM
   simp only [Matrix.map_mul, Matrix.map_one (constantCoeff (R := O)) (map_zero _)
@@ -198,31 +226,25 @@ theorem diffMatrixInv_map_constantCoeff [Fintype ι] :
   rw [Φ.diffMatrix_map_constantCoeff, mul_one] at hmap
   exact hmap
 
+theorem constantCoeff_diffMatrix_apply [Finite ι] (i j : ι) :
+    constantCoeff (Φ.diffMatrix i j) = if i = j then 1 else 0 := by
+  simpa [Matrix.one_apply] using congr($Φ.diffMatrix_map_constantCoeff i j)
+
+theorem constantCoeff_diffMatrixInv_apply [Fintype ι] (i j : ι) :
+    constantCoeff (Φ.diffMatrix⁻¹ i j) = if i = j then 1 else 0 := by
+  simpa [Matrix.one_apply] using congr($Φ.diffMatrixInv_map_constantCoeff i j)
+
 end diffMatrix
 
 /-! ### Base change along a ring homomorphism -/
 
 section baseChange
 
-variable {O' : Type*} [CommRing O'] [Finite ι]
+variable {O' : Type*} [CommRing O']
 
-theorem _root_.ChabautyColeman.map_assocLeftFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) :
-    (fun s ↦ MvPowerSeries.map f (assocLeftFam F s))
-      = assocLeftFam (fun j ↦ MvPowerSeries.map f (F j)) := by
-  ext (j | j) : 1
-  · rw [assocLeftFam, Sum.elim_inl, map_subst (hasSubst_emb12 (O := O) (ι := ι))]
-    congr 1
-    ext (a | b) : 1 <;> simp
-  · simp [assocLeftFam]
+section Finite
 
-theorem _root_.ChabautyColeman.map_assocRightFam (f : O →+* O') (F : ι → MvPowerSeries (ι ⊕ ι) O) :
-    (fun s ↦ MvPowerSeries.map f (assocRightFam F s))
-      = assocRightFam (fun j ↦ MvPowerSeries.map f (F j)) := by
-  ext (j | j) : 1
-  · simp [assocRightFam]
-  · rw [assocRightFam, Sum.elim_inr, map_subst (hasSubst_emb23 (O := O) (ι := ι))]
-    congr 1
-    ext (a | b) : 1 <;> simp
+variable [Finite ι]
 
 /-- Base change of a formal group law along a ring homomorphism `f : O →+* O'`: apply
 `MvPowerSeries.map f` to each defining power series. -/
@@ -240,12 +262,24 @@ noncomputable def map (f : O →+* O') (Φ : FormalGroupLaw O ι) : FormalGroupL
   comm' i := by
     simpa [map_subst hasSubst_swap] using congr(MvPowerSeries.map f $(Φ.comm' i))
   assoc' i := by
-    simpa [map_subst (hasSubst_assocLeft Φ), map_subst (hasSubst_assocRight Φ),
-      map_assocLeftFam, map_assocRightFam] using congr(MvPowerSeries.map f $(Φ.assoc' i))
+    simpa [map_subst (hasSubst_assocLeftFam Φ.zero_constantCoeff),
+      map_subst (hasSubst_assocRightFam Φ.zero_constantCoeff), map_assocLeftFam,
+      map_assocRightFam] using congr(MvPowerSeries.map f $(Φ.assoc' i))
 
 @[simp]
 theorem F_map (f : O →+* O') (i : ι) :
     (Φ.map f).F i = MvPowerSeries.map f (Φ.F i) := rfl
+
+@[simp]
+theorem map_id : Φ.map (RingHom.id O) = Φ := by
+  ext i : 2
+  simp
+
+@[simp]
+theorem map_map {O'' : Type*} [CommRing O''] (f : O →+* O') (g : O' →+* O'') :
+    (Φ.map f).map g = Φ.map (g.comp f) := by
+  ext i : 2
+  simp
 
 /-- The differential matrix commutes with base change. -/
 theorem diffMatrix_map (f : O →+* O') :
@@ -267,6 +301,8 @@ theorem diffMatrix_map (f : O →+* O') :
         rw [MvPowerSeries.map_subst hasSubst_unitR, hfam]
     _ = MvPowerSeries.map f (Φ.diffMatrix i j) := rfl
 
+end Finite
+
 variable [Fintype ι] [DecidableEq ι]
 
 /-- The inverse differential matrix commutes with base change: in particular, base change
@@ -274,10 +310,9 @@ of an invertible differential matrix stays invertible. This is the integrality s
 for the invariant differential — the entries of `M⁻¹` are already defined over `O`. -/
 theorem diffMatrixInv_map (f : O →+* O') :
     (Φ.map f).diffMatrix⁻¹ = Φ.diffMatrix⁻¹.map (MvPowerSeries.map f) := by
-  have hunit := (Matrix.isUnit_iff_isUnit_det _).mp Φ.isUnit_diffMatrix
   refine Matrix.inv_eq_left_inv ?_
   rw [diffMatrix_map, ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← map_mul,
-    Matrix.nonsing_inv_mul _ hunit, map_one]
+    Matrix.nonsing_inv_mul _ Φ.isUnit_det_diffMatrix, map_one]
 
 end baseChange
 

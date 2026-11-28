@@ -7,6 +7,7 @@ Authors: Michael Stoll
 
 module
 
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 
@@ -16,6 +17,11 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 Consequences of `IsAdic I` for a topological ring: the topology is linear, and elements
 of `I` are topologically nilpotent. These are the `IsAdic` counterparts of
 `Ideal.isLinearTopology` and `WithIdeal.isTopologicallyNilpotent_of_mem`.
+
+For a local ring whose topology is the adic topology of its maximal ideal, recorded as an
+instance `Fact (IsAdic (maximalIdeal R))` (the standing hypothesis of the `p`-adic kit under
+`EllipticCurves.Mathlib.Chabauty`), the linear and nonarchimedean structures become instances,
+and the maximal ideal is closed (`IsLocalRing.isClosed_maximalIdeal`).
 -/
 
 @[expose] public section
@@ -68,5 +74,20 @@ theorem IsAdic.tendsto_zero_of_mem_pow (hI : IsAdic I) {γ : Type*} {l : Filter 
   intro k _
   filter_upwards [he.eventually_ge_atTop k] with i hi
   exact Ideal.pow_le_pow_right hi (hg i)
+
+namespace IsLocalRing
+
+variable [IsLocalRing R] [Fact (IsAdic (maximalIdeal R))]
+
+instance instIsLinearTopology : IsLinearTopology R R :=
+  (Fact.out : IsAdic (maximalIdeal R)).isLinearTopology
+
+instance instNonarchimedeanRing : NonarchimedeanRing R :=
+  (Fact.out : IsAdic (maximalIdeal R)).nonarchimedeanRing
+
+theorem isClosed_maximalIdeal : IsClosed (maximalIdeal R : Set R) := by
+  simpa using (Fact.out : IsAdic (maximalIdeal R)).isClosed_pow 1
+
+end IsLocalRing
 
 end

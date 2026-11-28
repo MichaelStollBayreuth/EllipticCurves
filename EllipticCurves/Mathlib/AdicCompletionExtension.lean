@@ -42,27 +42,14 @@ Matthew Jasper, ported to build on Mathlib's `valuation_liesOver` and
 
 open Polynomial IsDedekindDomain WithZero
 
-namespace IsDedekindDomain.HeightOneSpectrum
-
-variable {R : Type*} [CommRing R] [IsDedekindDomain R]
-  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R)
-
-/-- An irreducible element of the ring of integers of a completion has valuation `exp (-1)`. -/
-theorem valued_irreducible_adicCompletionIntegers {π : v.adicCompletionIntegers K}
-    (hπ : Irreducible π) :
-    Valued.v (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) π) = exp (-1) := by
-  have hgen : IsLocalRing.maximalIdeal (Valued.v : Valuation (v.adicCompletion K)
-      ℤᵐ⁰).valuationSubring = Ideal.span {π} := hπ.maximalIdeal_eq
-  have huni := Valuation.isUniformizer_of_maximalIdeal_eq_span
-    (v := (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰)) hgen
-  rwa [Valuation.IsUniformizer.iff,
-    Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective
-      (v.valuedAdicCompletion_surjective K)] at huni
+/-!
+### General lemmas on valuations and local rings
+-/
 
 /-- A valuation `w` on the fraction field of a discrete valuation ring `A` whose ring of integers
 is `A` and which takes the value `exp (-1)` at an irreducible element of `A` is the valuation
 of the maximal ideal of `A`. -/
-theorem _root_.Valuation.Integers.maximalIdeal_valuation_eq {A F : Type*} [CommRing A] [IsDomain A]
+theorem Valuation.Integers.maximalIdeal_valuation_eq {A F : Type*} [CommRing A] [IsDomain A]
     [IsDiscreteValuationRing A] [Field F] [Algebra A F] [IsFractionRing A F]
     {w : Valuation F ℤᵐ⁰} (hw : w.Integers A) {π : A} (hπ : Irreducible π)
     (hwπ : w (algebraMap A F π) = exp (-1)) :
@@ -78,8 +65,66 @@ theorem _root_.Valuation.Integers.maximalIdeal_valuation_eq {A F : Type*} [CommR
   obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hy hπ
   have hu : (IsDiscreteValuationRing.maximalIdeal A).intValuation u = 1 := by
     simp [IsDiscreteValuationRing.maximalIdeal]
-  simp [valuation_of_algebraMap, hu, hw.one_of_isUnit u.isUnit, hwπ,
+  simp [HeightOneSpectrum.valuation_of_algebraMap, hu, hw.one_of_isUnit u.isUnit, hwπ,
     (IsDiscreteValuationRing.maximalIdeal A).intValuation_singleton hπ.ne_zero hπ.maximalIdeal_eq]
+
+open scoped Topology in
+theorem DenseRange.exists_valued_sub_lt_one {A Γ₀ ι : Type*} [Ring A]
+    [LinearOrderedCommGroupWithZero Γ₀] [Valued A Γ₀] {f : ι → A} (hf : DenseRange f) (x : A) :
+    ∃ s, Valued.v (x - f s) < 1 := by
+  have hball : {y | Valued.v (y - x) < 1} ∈ 𝓝 x :=
+    Valued.mem_nhds.mpr ⟨1, fun y hy ↦ by simpa using hy⟩
+  obtain ⟨-, hy, s, rfl⟩ := mem_closure_iff_nhds.mp (hf x) _ hball
+  exact ⟨s, by rwa [Valuation.map_sub_swap]⟩
+
+/-- `Valued.isOpen_closedBall` with the radius given as a nonzero value `v z`. -/
+theorem Valued.isOpen_setOf_le {R Γ₀ : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀]
+    [Valued R Γ₀] {z : R} (hz : Valued.v z ≠ 0) : IsOpen {x : R | Valued.v x ≤ Valued.v z} := by
+  simpa using Valued.isOpen_closedBall R (r := Valued.v.restrict z) (by simpa using hz)
+
+/-- An element of `A` that is a square in a ring `L` in which `A` is integrally closed is a
+square in `A`: its square roots are integral over `A`. -/
+theorem IsIntegrallyClosedIn.isSquare_algebraMap_iff {A L : Type*} [CommRing A] [CommRing L]
+    [Algebra A L] [IsIntegrallyClosedIn A L] {x : A} :
+    IsSquare (algebraMap A L x) ↔ IsSquare x := by
+  refine ⟨fun ⟨d, hd⟩ ↦ ?_, (·.map _)⟩
+  obtain ⟨y, rfl⟩ := IsIntegrallyClosedIn.exists_algebraMap_eq_of_isIntegral_pow two_pos <|
+    (sq d).trans hd.symm ▸ isIntegral_algebraMap
+  exact ⟨y, IsIntegralClosure.algebraMap_injective A A L <| by rw [hd, map_mul]⟩
+
+open IsLocalRing in
+/-- A local ring with finite residue field in which `2` is a unit has a unit whose residue is not
+a square: any lift of a non-square of the residue field, which has odd characteristic. -/
+theorem IsLocalRing.exists_unit_not_isSquare_residue {A : Type*} [CommRing A] [IsLocalRing A]
+    [Finite (ResidueField A)] (h2 : IsUnit (2 : A)) :
+    ∃ u : Aˣ, ¬ IsSquare (residue A u) := by
+  have h2' : (2 : ResidueField A) ≠ 0 := map_ofNat (residue A) 2 ▸ (h2.map (residue A)).ne_zero
+  obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare fun h ↦
+    h2' (by rw [← Nat.cast_ofNat, ← h, ringChar.Nat.cast_ringChar])
+  obtain ⟨x, rfl⟩ := residue_surjective a
+  have hx : IsUnit x := (residue_ne_zero_iff_isUnit x).mp fun h ↦ ha (h ▸ .zero)
+  exact ⟨hx.unit, ha⟩
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R)
+
+/-- The completion of a field of characteristic `0` has characteristic `0`. -/
+instance charZero_adicCompletion [CharZero K] : CharZero (v.adicCompletion K) :=
+  charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
+
+/-- An irreducible element of the ring of integers of a completion has valuation `exp (-1)`. -/
+theorem valued_irreducible_adicCompletionIntegers {π : v.adicCompletionIntegers K}
+    (hπ : Irreducible π) :
+    Valued.v (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) π) = exp (-1) := by
+  have hgen : IsLocalRing.maximalIdeal (Valued.v : Valuation (v.adicCompletion K)
+      ℤᵐ⁰).valuationSubring = Ideal.span {π} := hπ.maximalIdeal_eq
+  have huni := Valuation.isUniformizer_of_maximalIdeal_eq_span
+    (v := (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰)) hgen
+  rwa [Valuation.IsUniformizer.iff,
+    Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective
+      (v.valuedAdicCompletion_surjective K)] at huni
 
 /-- The valuation associated to the maximal ideal of the ring of integers of an adic
 completion is the valuation of the completion. -/
@@ -133,14 +178,6 @@ theorem valued_of_span_singleton_eq_maximalIdeal_pow {x : v.adicCompletionIntege
     (Valuation.valuationSubring.integers (v := Valued.v)).valuation_unit u
   rwa [← hu, map_mul, map_mul, hu1, mul_one] at hπe
 
-theorem _root_.DenseRange.exists_valued_sub_lt_one {A Γ₀ S : Type*} [Ring A]
-    [LinearOrderedCommGroupWithZero Γ₀] [Valued A Γ₀] {f : S → A} (hf : DenseRange f) (x : A) :
-    ∃ s, Valued.v (x - f s) < 1 := by
-  have hball : {y | Valued.v (y - x) < 1} ∈ nhds x :=
-    Valued.mem_nhds.mpr ⟨1, fun y hy ↦ by simpa using hy⟩
-  obtain ⟨-, hy, s, rfl⟩ := mem_closure_iff_nhds.mp (hf x) _ hball
-  exact ⟨s, by rwa [Valuation.map_sub_swap]⟩
-
 /-- Any element of the ring of integers of the completion is congruent to an element of `R`
 modulo the maximal ideal. -/
 theorem exists_valued_sub_lt_one (x : v.adicCompletionIntegers K) :
@@ -190,28 +227,11 @@ image of `a` in `𝒪_v`. -/
     (Ideal.Quotient.mk v.asIdeal a) = _
   exact Ideal.quotientMap_mk
 
-/-- An element of an integrally closed domain that is a square in the fraction field is a square:
-its square roots are integral. -/
-theorem _root_.IsIntegrallyClosed.isSquare_algebraMap_iff {A L : Type*} [CommRing A]
-    [CommRing L] [Algebra A L] [IsFractionRing A L] [IsIntegrallyClosed A] {x : A} :
-    IsSquare (algebraMap A L x) ↔ IsSquare x := by
-  refine ⟨fun ⟨d, hd⟩ ↦ ?_, (·.map _)⟩
-  obtain ⟨y, rfl⟩ := IsIntegrallyClosed.exists_algebraMap_eq_of_isIntegral_pow two_pos <|
-    (sq d).trans hd.symm ▸ isIntegral_algebraMap
-  exact ⟨y, IsFractionRing.injective A L <| by rw [hd, map_mul]⟩
-
-open IsLocalRing in
-/-- A local ring with finite residue field in which `2` is a unit has a unit whose residue is not
-a square: any lift of a non-square of the residue field, which has odd characteristic. -/
-theorem _root_.IsLocalRing.exists_unit_not_isSquare_residue {A : Type*} [CommRing A]
-    [IsLocalRing A] [Finite (ResidueField A)] (h2 : IsUnit (2 : A)) :
-    ∃ u : Aˣ, ¬ IsSquare (residue A u) := by
-  have h2' : (2 : ResidueField A) ≠ 0 := map_ofNat (residue A) 2 ▸ (h2.map (residue A)).ne_zero
-  obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare fun h ↦
-    h2' (by rw [← Nat.cast_ofNat, ← h, ringChar.Nat.cast_ringChar])
-  obtain ⟨x, rfl⟩ := residue_surjective a
-  have hx : IsUnit x := (residue_ne_zero_iff_isUnit x).mp fun h ↦ ha (h ▸ .zero)
-  exact ⟨hx.unit, ha⟩
+/-- The residue field of the ring of integers of the completion at `v` is finite when the residue
+field of `v` is. -/
+instance finite_residueField_adicCompletionIntegers [Finite (R ⧸ v.asIdeal)] :
+    Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
+  .of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
 
 /-- At a place of odd residue characteristic, the ring of integers of the completion has a
 unit that is not a square in the completion: any lift of a non-square of the residue
@@ -220,13 +240,11 @@ theorem exists_unit_not_isSquare [Finite (R ⧸ v.asIdeal)] (hv2 : (2 : R) ∉ v
     ∃ c : (v.adicCompletionIntegers K)ˣ,
       ¬ IsSquare (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)
         (c : v.adicCompletionIntegers K)) := by
-  have : Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
-    .of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
   have h2 : IsUnit (2 : v.adicCompletionIntegers K) := by
     rwa [← IsLocalRing.notMem_maximalIdeal, ← map_ofNat (algebraMap R _) 2, ← Ideal.mem_comap,
       v.comap_maximalIdeal_adicCompletionIntegers]
   obtain ⟨u, hu⟩ := IsLocalRing.exists_unit_not_isSquare_residue h2
-  exact ⟨u, fun h ↦ hu ((IsIntegrallyClosed.isSquare_algebraMap_iff.mp h).map _)⟩
+  exact ⟨u, fun h ↦ hu ((IsIntegrallyClosedIn.isSquare_algebraMap_iff.mp h).map _)⟩
 
 /-- An element of `𝒪_v` lies in the `n`-th power of the maximal ideal exactly when its
 valuation is at most `exp (-n)`. -/
@@ -255,11 +273,6 @@ instance isTopologicalRing_adicCompletionIntegers :
     IsTopologicalRing (v.adicCompletionIntegers K) :=
   inferInstanceAs (IsTopologicalRing
     (Valued.v (R := v.adicCompletion K)).valuationSubring.toSubring)
-
-/-- `Valued.isOpen_closedBall` with the radius given as a nonzero value `v z`. -/
-theorem _root_.Valued.isOpen_setOf_le {R Γ₀ : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀]
-    [Valued R Γ₀] {z : R} (hz : Valued.v z ≠ 0) : IsOpen {x : R | Valued.v x ≤ Valued.v z} := by
-  simpa using Valued.isOpen_closedBall R (r := Valued.v.restrict z) (by simpa using hz)
 
 /-- The subspace topology on the ring of integers `𝒪_v` of an adic completion is the
 `𝔪`-adic topology of its maximal ideal. -/

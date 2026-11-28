@@ -149,8 +149,8 @@ full (in the Heights project these statements were `sorry`ed).
   compositional inverse, giving the isomorphism of a deep filtration step with `(𝒪_v, +)`.
 * [`Mathlib/Chabauty/`](EllipticCurves/Mathlib/Chabauty): a general multivariate formal-group-law
   kit (vendored from the author's Chabauty–Coleman formalization) — `ChabautyColeman.FormalGroupLaw`
-  and its `𝔪`-points, the formal logarithm/exponential and their `p`-adic estimates, and the
-  logarithm isomorphism, over the multivariate power-series evaluation layer of `MvPSeries.lean`.
+  and its `𝔪`-points, the formal logarithm/exponential and their `p`-adic estimates, over the
+  multivariate power-series evaluation layer of `MvPSeries.lean`.
 * [`IntegralModel.lean`](EllipticCurves/IntegralModel.lean): every Weierstrass curve over `K_v`
   has an integral model — after an admissible change of variables its coefficients lie in `𝒪_v`
   (`exists_variableChange_map_eq`) — the input to the finite-index structure theorem above.
@@ -224,6 +224,8 @@ Beyond the formal-group files above, [`EllipticCurves/Mathlib/`](EllipticCurves/
   extension `K_v →+* L_w` of adic completions along an extension of Dedekind domains with `w ∣ v`,
   its compatibility with the valuations (up to ramification) and rings of integers (adapted from the
   FLT project), and the Henselianity of the complete DVR `𝒪_v`.
+* [`Finsupp.lean`](EllipticCurves/Mathlib/Finsupp.lean): small additions to the `Finsupp` API for
+  multi-indices and their degree.
 * [`RealEtale.lean`](EllipticCurves/Mathlib/RealEtale.lean): the sign decomposition of `ℝ[X]/f` and
   the square classes of its units as sign patterns at the real roots (used at the real places, and
   intended to generalize to hyperelliptic descent maps).
