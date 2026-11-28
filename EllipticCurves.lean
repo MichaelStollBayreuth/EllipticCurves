@@ -6,7 +6,6 @@ import EllipticCurves.Mathlib.AdicFormalGroupLog
 import EllipticCurves.Mathlib.AdicValuation
 import EllipticCurves.Mathlib.Basic
 import EllipticCurves.Mathlib.Chabauty.AdicTopology
-import EllipticCurves.Mathlib.Chabauty.ExpConverge
 import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw
 import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Basic
 import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
