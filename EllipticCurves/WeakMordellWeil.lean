@@ -36,7 +36,7 @@ finite group. The general-purpose material developed along the way lives in
   which the coefficients of `f` are integral and `disc f` is a unit.
 * `WeierstrassCurve.Affine.finite_selmerGroupA`: `A(S,2)` is finite for finite `S`, given that
   the ring of integers of each field factor has finite class group and finitely generated unit
-  group, and `WeierstrassCurve.Affine.finite_index_range_nsmulAddMonoidHom_two`: **the weak
+  group, and `WeierstrassCurve.Affine.finiteIndex_range_nsmulAddMonoidHom_two`: **the weak
   Mordell-Weil theorem**, `2E(K)` has finite index in `E(K)`.
 
 ## Outline of the proof
@@ -101,7 +101,7 @@ With that in hand:
   `x - θ` is a `w`-unit, or the cofactor is, and then `w (x - θ) = w y ^ 2`.
 
 Step 7 (finiteness of `A(S,2)`) then reduces to finiteness of the `2`-Selmer group of each
-factor (`IsDedekindDomain.finite_selmerGroupOfEquiv`), which needs the primes above `S` to be
+factor (`WeierstrassCurve.Affine.finite_selmerGroupFactor`), which needs the primes above `S` to be
 finite in number, the class group of `ringOfIntegersFactor R p` to be finite, and its unit group
 to be finitely generated — i.e. number fields. Mathlib lists finiteness of `selmerGroup` as a TODO.
 
@@ -114,11 +114,10 @@ identity `WeierstrassCurve.Affine.aeval_f_mul_add_aeval_derivative_f_mul_eq_disc
 In this file: `WeierstrassCurve.Affine.badPrimes` (`S`) and its finiteness,
 `WeierstrassCurve.Affine.ringOfIntegersFactor`, `WeierstrassCurve.Affine.selmerGroupA` (`A(S,2)`,
 as a subgroup of `W.M`), and finally `WeierstrassCurve.Affine.range_μ_le_selmerGroupA`. The
-general ingredients `AdjoinRoot.isSeparable_of_separable` (so that
-`IsIntegralClosure.isDedekindDomain` applies to each factor),
-`IsDedekindDomain.HeightOneSpectrum.primesAbove` (the `S i`) and
-`IsDedekindDomain.selmerGroupAbove` are in `EllipticCurves.Mathlib.Polynomial` and
-`EllipticCurves.Mathlib.Basic`.
+general ingredient `AdjoinRoot.isSeparable_of_separable` (so that
+`IsIntegralClosure.isDedekindDomain` applies to each factor) is in
+`EllipticCurves.Mathlib.Polynomial`. The primes of a factor above `S` are the preimage of `S`
+under `IsDedekindDomain.HeightOneSpectrum.under`.
 -/
 
 section Cubic
@@ -152,9 +151,9 @@ private lemma Valuation.map_cubic_deriv_eq_one (ha : v a ≤ 1) (hb : v b ≤ 1)
   let a' : v.integer := ⟨a, ha⟩
   let b' : v.integer := ⟨b, hb⟩
   let c' : v.integer := ⟨c, hc⟩
-  v.eq_one_of_mul_eq_one (v.map_cubic_deriv_le_one ha hb ht)
+  eq_one_of_one_le_mul_left (v.map_cubic_deriv_le_one ha hb ht)
     ((2 * a' ^ 2 - 6 * b') * t' ^ 2 + (2 * a' ^ 3 - 7 * a' * b' + 9 * c') * t' +
-      (a' ^ 2 * b' - 4 * b' ^ 2 + 3 * a' * c')).prop (hmul ▸ hδ)
+      (a' ^ 2 * b' - 4 * b' ^ 2 + 3 * a' * c')).prop (map_mul v _ _ ▸ (hmul ▸ hδ).ge)
 
 private lemma Valuation.map_cofactor_eq_one (ha : v a ≤ 1) (ht : v t ≤ 1) (hs : v s ≤ 1)
     (hlt : v (s - t) < 1) (hderiv : v (3 * t ^ 2 + 2 * a * t + b) = 1) :
@@ -181,32 +180,27 @@ private lemma Valuation.map_sub_eq_one_or_eq_map_sq (ha : v a ≤ 1) (ht : v t �
   have hlt : v (x - t) < 1 := lt_of_le_of_ne ((v.map_sub x t).trans (max_le hx ht)) h1
   rw [← map_pow, ← hfac, map_mul, v.map_cofactor_eq_one ha ht hx hlt hderiv, mul_one]
 
-variable [Nontrivial L]
-
-private lemma cubic_coeff_le_one (ha : v a ≤ 1) (hb : v b ≤ 1) (hc : v c ≤ 1) :
-    ∀ i < (X ^ 3 + C a * X ^ 2 + C b * X + C c).natDegree,
-      v ((X ^ 3 + C a * X ^ 2 + C b * X + C c).coeff i) ≤ 1 := by
-  have hdeg : (X ^ 3 + C a * X ^ 2 + C b * X + C c).natDegree = 3 := by compute_degree!
-  intro i hi
-  rw [hdeg] at hi
-  interval_cases i <;> simp [ha, hb, hc]
-
 private lemma Valuation.map_cubic_of_one_lt (ha : v a ≤ 1) (hb : v b ≤ 1) (hc : v c ≤ 1)
     (ht : 1 < v t) :
     v (t ^ 3 + a * t ^ 2 + b * t + c) = v t ^ 3 := by
-  have hp : (X ^ 3 + C a * X ^ 2 + C b * X + C c).Monic := by monicity!
-  have hdeg : (X ^ 3 + C a * X ^ 2 + C b * X + C c).natDegree = 3 := by compute_degree!
-  have h := v.map_eval_eq_of_one_lt hp (cubic_coeff_le_one v ha hb hc) ht
-  rw [hdeg] at h
-  simpa using h
+  have h1 : v (a * t ^ 2) < v (t ^ 3) := by
+    rw [map_mul, map_pow, map_pow]
+    exact (mul_le_of_le_one_left' ha).trans_lt (pow_lt_pow_right₀ ht (by norm_num))
+  have h2 : v (b * t) < v (t ^ 3 + a * t ^ 2) := by
+    rw [v.map_add_eq_of_lt_left h1, map_mul, map_pow]
+    exact (mul_le_of_le_one_left' hb).trans_lt (lt_self_pow₀ ht (by norm_num))
+  have h3 : v c < v (t ^ 3 + a * t ^ 2 + b * t) := by
+    rw [v.map_add_eq_of_lt_left h2, v.map_add_eq_of_lt_left h1, map_pow]
+    exact hc.trans_lt (one_lt_pow₀ ht three_ne_zero)
+  rw [v.map_add_eq_of_lt_left h3, v.map_add_eq_of_lt_left h2, v.map_add_eq_of_lt_left h1, map_pow]
 
 private lemma Valuation.le_one_of_root_cubic (ha : v a ≤ 1) (hb : v b ≤ 1) (hc : v c ≤ 1)
     (heq : t ^ 3 + a * t ^ 2 + b * t + c = 0) :
     v t ≤ 1 := by
-  have hp : (X ^ 3 + C a * X ^ 2 + C b * X + C c).Monic := by monicity!
-  have hdeg : (X ^ 3 + C a * X ^ 2 + C b * X + C c).natDegree = 3 := by compute_degree!
-  refine v.le_one_of_root_monic hp (cubic_coeff_le_one v ha hb hc) (by rw [hdeg]; norm_num) ?_
-  simpa using heq
+  refine (Valuation.integer.integers v).isIntegral_iff_v_le_one.mp
+    ⟨X ^ 3 + C ⟨a, ha⟩ * X ^ 2 + C ⟨b, hb⟩ * X + C ⟨c, hc⟩, by monicity!, ?_⟩
+  simp only [eval₂_add, eval₂_mul, eval₂_X_pow, eval₂_C, eval₂_X]
+  exact heq
 
 private lemma Valuation.map_sub_add_cofactor_eq_one [NoZeroDivisors L] (ha : v a ≤ 1) (hb : v b ≤ 1)
     (hc : v c ≤ 1) (hs : s ^ 3 + a * s ^ 2 + b * s + c = 0) (ht : t ^ 3 + a * t ^ 2 + b * t + c = 0)
@@ -228,9 +222,9 @@ private lemma Valuation.map_sub_add_cofactor_eq_one [NoZeroDivisors L] (ha : v a
       let a' : v.integer := ⟨a, ha⟩
       let s' : v.integer := ⟨s, hs1⟩
       (2 * s' + t' + a').prop
-    refine v.eq_one_of_mul_eq_one ((v.map_sub s t).trans (max_le hs1 ht1)) h2t ?_
-    rw [show (s - t) * (2 * s + t + a) = 3 * s ^ 2 + 2 * a * s + b by linear_combination -h0,
-      hderiv]
+    refine eq_one_of_one_le_mul_left ((v.map_sub s t).trans (max_le hs1 ht1)) h2t ?_
+    rw [← map_mul, show (s - t) * (2 * s + t + a) = 3 * s ^ 2 + 2 * a * s + b by
+      linear_combination -h0, hderiv]
 
 end Cubic
 
@@ -256,10 +250,15 @@ variable {K Γ : Type*} [CommRing K] [LinearOrderedCommGroupWithZero Γ]
 /-- A Weierstrass curve over `K` is *integral at* a valuation `v` of `K` if all its
 coefficients are `v`-integral. -/
 structure IsIntegralAt (W : WeierstrassCurve K) (v : Valuation K Γ) : Prop where
+  /-- The coefficient `a₁` is `v`-integral. -/
   a₁ : v W.a₁ ≤ 1
+  /-- The coefficient `a₂` is `v`-integral. -/
   a₂ : v W.a₂ ≤ 1
+  /-- The coefficient `a₃` is `v`-integral. -/
   a₃ : v W.a₃ ≤ 1
+  /-- The coefficient `a₄` is `v`-integral. -/
   a₄ : v W.a₄ ≤ 1
+  /-- The coefficient `a₆` is `v`-integral. -/
   a₆ : v W.a₆ ≤ 1
 
 /-- For a curve in the normal form `a₁ = a₃ = 0`, integrality at `v` is integrality of the
@@ -308,8 +307,8 @@ def badPrimes (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFra
 element of `K` is finite. -/
 lemma finite_badPrimes (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K]
     [IsFractionRing R K] [W.IsElliptic] [W.IsCharNeTwoNF] : (W.badPrimes R).Finite :=
-  ((((HeightOneSpectrum.finite_setOf_valuation_ne_one W.two_ne_zero).union
-    (HeightOneSpectrum.finite_setOf_valuation_ne_one W.isUnit_Δ.ne_zero)).union
+  ((((HeightOneSpectrum.hasFiniteMulSupport_valuation W.two_ne_zero).union
+    (HeightOneSpectrum.hasFiniteMulSupport_valuation W.isUnit_Δ.ne_zero)).union
       (HeightOneSpectrum.Support.finite R W.a₂)).union
         (HeightOneSpectrum.Support.finite R W.a₄)).union
           (HeightOneSpectrum.Support.finite R W.a₆)
@@ -319,31 +318,10 @@ section BadPrimes
 variable (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
   {v : HeightOneSpectrum R}
 
-lemma valuation_a₂_le_one_of_notMem_badPrimes (hv : v ∉ W.badPrimes R) :
-    v.valuation K W.a₂ ≤ 1 :=
-  not_lt.mp fun hlt ↦ hv (.inl (.inl (.inr hlt)))
-
-lemma valuation_a₄_le_one_of_notMem_badPrimes (hv : v ∉ W.badPrimes R) :
-    v.valuation K W.a₄ ≤ 1 :=
-  not_lt.mp fun hlt ↦ hv (.inl (.inr hlt))
-
-lemma valuation_a₆_le_one_of_notMem_badPrimes (hv : v ∉ W.badPrimes R) :
-    v.valuation K W.a₆ ≤ 1 :=
-  not_lt.mp fun hlt ↦ hv (.inr hlt)
-
 lemma isIntegralAt_of_notMem_badPrimes [W.IsCharNeTwoNF] (hv : v ∉ W.badPrimes R) :
     W.IsIntegralAt (v.valuation K) :=
-  isIntegralAt_of_isCharNeTwoNF (W.valuation_a₂_le_one_of_notMem_badPrimes R hv)
-    (W.valuation_a₄_le_one_of_notMem_badPrimes R hv)
-    (W.valuation_a₆_le_one_of_notMem_badPrimes R hv)
-
-lemma valuation_Δ_eq_one_of_notMem_badPrimes (hv : v ∉ W.badPrimes R) :
-    v.valuation K W.Δ = 1 :=
-  not_not.mp fun hne ↦ hv (.inl (.inl (.inl (.inr hne))))
-
-lemma valuation_two_eq_one_of_notMem_badPrimes (hv : v ∉ W.badPrimes R) :
-    v.valuation K 2 = 1 :=
-  not_not.mp fun hne ↦ hv (.inl (.inl (.inl (.inl hne))))
+  isIntegralAt_of_isCharNeTwoNF (not_lt.mp fun h ↦ hv (.inl (.inl (.inr h))))
+    (not_lt.mp fun h ↦ hv (.inl (.inr h))) (not_lt.mp fun h ↦ hv (.inr h))
 
 /-- Away from the bad primes, `disc f` is a `v`-adic unit: `Δ = 16 · disc f`, and both `Δ`
 and `2` are `v`-adic units. -/
@@ -351,8 +329,8 @@ lemma valuation_discr_eq_one_of_notMem_badPrimes [W.IsCharNeTwoNF] (hv : v ∉ W
     v.valuation K W.f.discr = 1 := by
   have h16 : v.valuation K 16 = 1 := by
     rw [show (16 : K) = 2 ^ 4 by norm_num, map_pow,
-      W.valuation_two_eq_one_of_notMem_badPrimes R hv, one_pow]
-  have hΔ := W.valuation_Δ_eq_one_of_notMem_badPrimes R hv
+      not_not.mp fun h ↦ hv (.inl (.inl (.inl (.inl h)))), one_pow]
+  have hΔ : v.valuation K W.Δ = 1 := not_not.mp fun h ↦ hv (.inl (.inl (.inl (.inr h))))
   rwa [W.Δ_eq_discr_f, map_mul, h16, one_mul] at hΔ
 
 end BadPrimes
@@ -434,35 +412,17 @@ instance isFractionRing_ringOfIntegersFactor (p : W.f.Factors) :
 
 /-- The ring of integers of a field factor is torsion-free over `R`, as `R` embeds into it. -/
 instance instIsTorsionFreeRingOfIntegersFactor (p : W.f.Factors) :
-    Module.IsTorsionFree R (W.ringOfIntegersFactor R p) := by
-  rw [Module.isTorsionFree_iff_algebraMap_injective]
-  have hinj : Function.Injective (algebraMap R (𝕃 p)) := by
-    rw [IsScalarTower.algebraMap_eq R K (𝕃 p)]
-    exact (ι p).injective.comp (IsFractionRing.injective R K)
-  exact fun a b hab ↦ hinj (congrArg Subtype.val hab)
-
-/-- The `w`-adic valuation of an element of `K` is the `v`-adic valuation of the prime `v`
-below `w`, raised to the ramification index. -/
-lemma valuation_algebraMap_eq [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors)
-    (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)) (z : K) :
-    (w.under R).valuation K z ^ w.asIdeal.ramificationIdx R =
-      w.valuation (𝕃 p) (ι p z) :=
-  HeightOneSpectrum.valuation_liesOver _ _ _ z
+    Module.IsTorsionFree R (W.ringOfIntegersFactor R p) :=
+  have : FaithfulSMul R (𝕃 p) := .trans R K (𝕃 p)
+  inferInstance
 
 /-- If `z` is integral at the prime below `w`, then it is integral at `w`. -/
 lemma valuation_algebraMap_le_one [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors)
     (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)) {z : K}
     (hz : (w.under R).valuation K z ≤ 1) :
     w.valuation (𝕃 p) (ι p z) ≤ 1 := by
-  rw [← W.valuation_algebraMap_eq R p w z]
+  rw [← (w.under R).valuation_liesOver _ w z]
   simpa using pow_le_pow_left' hz _
-
-/-- A prime `w` of the ring of integers of a field factor that does not lie above `S` lies
-over a prime of `R` outside `S`. -/
-lemma under_notMem_of_notMem_primesAbove [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors)
-    {S : Set (HeightOneSpectrum R)} {w : HeightOneSpectrum (W.ringOfIntegersFactor R p)}
-    (hw : w ∉ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S) : w.under R ∉ S :=
-  fun hv ↦ hw ((HeightOneSpectrum.mem_primesAbove_iff R _ _ w).mpr hv)
 
 /-- `θ` satisfies the Weierstrass cubic in the field factor `K[X]/(p)`. -/
 lemma root_cubic_eq_zero (p : W.f.Factors) :
@@ -512,7 +472,7 @@ lemma valuation_root_le_one : w.valuation (𝕃 p) (θ p) ≤ 1 :=
 at `w`. -/
 lemma valuation_algebraMap_eq_one {z : K} (hz : (w.under R).valuation K z = 1) :
     w.valuation (𝕃 p) (ι p z) = 1 := by
-  rw [← W.valuation_algebraMap_eq R p w z, hz, one_pow]
+  rw [← (w.under R).valuation_liesOver _ w z, hz, one_pow]
 
 include hW in
 /-- If the coefficients of the cubic are integral at the prime below `w`, then `f' θ` is
@@ -542,9 +502,10 @@ include hW in
 which) the coefficients of the cubic are integral and `f'(x)` is a unit, the `p`-component of
 the `x - T` representative is a unit.
 
-Both `x` and `θ` are roots of `f`, so `x - θ` times the cofactor is `0` and, `L` being a field,
-one of the two factors vanishes. If `x = θ` the component is `f'(x)`; if the cofactor vanishes
-the component is `x - θ` and `f'(x) = (x - θ)(2x + θ + a₂)`. Either way `hdx` makes it a unit.
+Both `x` and `θ` are roots of `f`, so `x - θ` times the cofactor is `0` and, `𝕃 p` being a
+field, one of the two factors vanishes. If `x = θ` the component is `f'(x)`; if the cofactor
+vanishes the component is `x - θ` and `f'(x) = (x - θ)(2x + θ + a₂)`. Either way `hdx` makes it a
+unit.
 
 At a good prime, `hdx` is supplied by `WeierstrassCurve.Affine.valuation_deriv_eval_eq_one`; at an
 odd prime with `v(disc f) = exp (-1)` the same lemma applies, so the `2`-torsion representative is
@@ -566,7 +527,7 @@ section Core
 variable [W.IsElliptic] [W.IsCharNeTwoNF]
   (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
   (p : W.f.Factors)
-  {x y : K} (h : W.Equation x y) (hx : W.f.eval x ≠ 0)
+  {x y : K} (h : W.Equation x y)
   (u : (AdjoinRoot (p : K[X]))ˣ)
   (hu : (u : AdjoinRoot (p : K[X])) =
     algebraMap K (AdjoinRoot (p : K[X])) x - AdjoinRoot.root (p : K[X]))
@@ -579,7 +540,7 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF]
       2 * algebraMap K (AdjoinRoot (p : K[X])) W.a₂ * AdjoinRoot.root (p : K[X]) +
       algebraMap K (AdjoinRoot (p : K[X])) W.a₄) = 1)
 
-include h hx hu hW
+include h hu hW
 
 /-- The non-integral case of `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: `x` has a
 pole at the prime of `R` below `w`.
@@ -591,29 +552,23 @@ gives `w (x - θ) = w x`. Therefore `w (x - θ) = w (y / x) ^ 2` is an even powe
 lemma even_valuationOfNeZero_sub_root_of_one_lt
     (hx' : 1 < w.valuation (𝕃 p) (ι p x)) :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
-  have hx0 : ι p x ≠ 0 := (w.valuation (𝕃 p)).ne_zero_iff.mp (zero_lt_one.trans hx').ne'
-  have hy0 : ι p y ≠ 0 := (_root_.map_ne_zero _).mpr ((eval_f_eq_zero_iff h).not.mp hx)
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
     rw [← map_pow, ← (equation_iff_eval_f_eq_sq W x y).mp h]; simp
-  have hkey : w.valuation (𝕃 p) u = w.valuation (𝕃 p) (Units.mk0 _ (div_ne_zero hy0 hx0)) ^ 2 := by
-    rw [hu, Units.val_mk0]
-    exact Valuation.map_sub_eq_map_div_sq _ (W.valuation_algebraMap_le_one R p w hW.a₂)
-      (W.valuation_algebraMap_le_one R p w hW.a₄) (W.valuation_algebraMap_le_one R p w hW.a₆)
-      (W.valuation_root_le_one R p hW) hx' heq
-  simpa using w.dvd_toAdd_valuationOfNeZero hkey
+  simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) <| hu ▸ Valuation.map_sub_eq_map_div_sq _
+    (W.valuation_algebraMap_le_one R p w hW.a₂) (W.valuation_algebraMap_le_one R p w hW.a₄)
+    (W.valuation_algebraMap_le_one R p w hW.a₆) (W.valuation_root_le_one R p hW) hx' heq
 
 include hderiv in
 /-- The integral case of `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: `x` is integral
 at the prime of `R` below `w`.
 
-Over `L` the Weierstrass equation factors as `y ^ 2 = (x - θ) * c` with cofactor
+Over `𝕃 p` the Weierstrass equation factors as `y ^ 2 = (x - θ) * c` with cofactor
 `c = x ^ 2 + θ x + θ ^ 2 + a₂ (x + θ) + a₄`. If `x - θ` is a `w`-unit there is nothing to do.
 Otherwise `w (x - θ) < 1`, and since `c = (x - θ) * (x + 2 θ + a₂) + f' θ` with `f' θ` a
 `w`-unit, the cofactor is a `w`-unit. Hence `w (x - θ) = w y ^ 2` is an even power. -/
 lemma even_valuationOfNeZero_sub_root_of_le_one
     (hx' : w.valuation (𝕃 p) (ι p x) ≤ 1) :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
-  have hy0 : ι p y ≠ 0 := (_root_.map_ne_zero _).mpr ((eval_f_eq_zero_iff h).not.mp hx)
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
     rw [← map_pow, ← (equation_iff_eval_f_eq_sq W x y).mp h]; simp
   have hfac : (ι p x - θ p) * (ι p x ^ 2 + θ p * ι p x + θ p ^ 2 + ι p W.a₂ * (ι p x + θ p) +
@@ -621,24 +576,22 @@ lemma even_valuationOfNeZero_sub_root_of_le_one
     linear_combination -W.root_cubic_eq_zero p - heq
   rcases Valuation.map_sub_eq_one_or_eq_map_sq _ (W.valuation_algebraMap_le_one R p w hW.a₂)
     (W.valuation_root_le_one R p hW) hx' hderiv hfac with h1 | h1
-  · simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (z := 1)
-      (by rw [Units.val_one, map_one, one_pow, hu, h1])
-  · simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (z := Units.mk0 _ hy0)
-      (by simpa [hu] using h1)
+  · rw [HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, hu, h1]
+    simp
+  · simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (hu ▸ h1)
 
 include hderiv in
 /-- The arithmetic core of Step 6, generic case, with all the group theory stripped away:
-for `(x, y)` on `W` with `f x ≠ 0`, and `w` a prime of the ring of integers of the field factor
-`K[X]/(p)` such that the coefficients of the cubic are integral at the prime of `R` below `w`
-and `f' θ` is a `w`-unit, the `w`-adic valuation of `x - θ` is even.
+for `(x, y)` on `W` such that `x - θ` is a unit `u` of the field factor `K[X]/(p)`, and `w` a
+prime of its ring of integers such that the coefficients of the cubic are integral at the prime of
+`R` below `w` and `f' θ` is a `w`-unit, the `w`-adic valuation of `x - θ` is even.
 
 The proof splits on whether `x` has a pole at the prime of `R` below `w`. -/
 lemma even_valuationOfNeZero_sub_root :
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
   by_cases hx' : 1 < w.valuation (𝕃 p) (ι p x)
-  · exact W.even_valuationOfNeZero_sub_root_of_one_lt R p h hx u hu w hW hx'
-  · exact W.even_valuationOfNeZero_sub_root_of_le_one R p h hx u hu w hW hderiv
-      (not_lt.mp hx')
+  · exact W.even_valuationOfNeZero_sub_root_of_one_lt R p h u hu w hW hx'
+  · exact W.even_valuationOfNeZero_sub_root_of_le_one R p h u hu w hW hderiv (not_lt.mp hx')
 
 end Core
 
@@ -666,21 +619,21 @@ variable (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFraction
 its ring of integers lying above the primes in `S`. -/
 noncomputable def selmerGroupFactor (p : W.f.Factors) :
     Subgroup (Units.ModPow (𝕃 p) 2) :=
-  IsDedekindDomain.selmerGroupAbove R (W.ringOfIntegersFactor R p) (𝕃 p) S 2
+  selmerGroup (R := W.ringOfIntegersFactor R p) (K := 𝕃 p) (S := HeightOneSpectrum.under R ⁻¹' S)
+    (n := 2)
 
 /-- `A(S,2)`, as a subgroup of `W.M`: the classes whose image in each field factor lies in the
-`2`-Selmer group of that factor, i.e. the Selmer group `IsDedekindDomain.selmerGroupOfEquiv` of
-the étale algebra `W.A` for its decomposition `AdjoinRoot.modPowEquivPiFactors`. Step 6 asserts
-that `im μ ≤ A(S,2)` for `S` the bad primes. -/
+`2`-Selmer group of that factor, under the decomposition `AdjoinRoot.modPowEquivPiFactors` of the
+square classes of the étale algebra `W.A`. Step 6 asserts that `im μ ≤ A(S,2)` for `S` the bad
+primes. -/
 noncomputable def selmerGroupA : Subgroup W.M :=
-  selmerGroupOfEquiv (fun p : W.f.Factors ↦ 𝕃 p) (W.ringOfIntegersFactor R)
-    (fun p ↦ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S) 2
-    (AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2)
+  (Subgroup.pi Set.univ (W.selmerGroupFactor R S)).comap
+    (AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2).toMonoidHom
 
-lemma mem_selmerGroupA_iff (m : W.M) :
+lemma mem_selmerGroupA_iff {m : W.M} :
     m ∈ W.selmerGroupA R S ↔ ∀ p : W.f.Factors,
-      AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 m p ∈ W.selmerGroupFactor R S p :=
-  mem_selmerGroupOfEquiv_iff ..
+      AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 m p ∈ W.selmerGroupFactor R S p := by
+  simp [selmerGroupA, Subgroup.mem_pi]
 
 /-!
 #### The arithmetic input
@@ -703,22 +656,20 @@ The two cases are split off as `WeierstrassCurve.Affine.mem_selmerGroupFactor_of
 
 /-- Membership of the class of a unit in the `2`-Selmer group of a field factor: its valuation
 is even at every prime of the ring of integers not lying above `S`. -/
-lemma mem_selmerGroupFactor_unit_iff (p : W.f.Factors) (u : (𝕃 p)ˣ) :
-    (QuotientGroup.mk u : Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p ↔
-      ∀ w : HeightOneSpectrum (W.ringOfIntegersFactor R p),
-        w ∉ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S →
-          (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) :=
-  forall₂_congr fun w _ ↦ w.valuationOfNeZeroMod_mk_eq_one_iff
+lemma mem_selmerGroupFactor_unit_iff {p : W.f.Factors} {u : (𝕃 p)ˣ} :
+    (u : Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p ↔
+      ∀ w : HeightOneSpectrum (W.ringOfIntegersFactor R p), w.under R ∉ S →
+        (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) :=
+  mk_mem_selmerGroup_iff
 
 /-- Membership of the class of a unit of the étale algebra in `A(S,2)`, componentwise: the
 valuation of each `AdjoinRoot.projFactor`-component is even at every prime of the corresponding
 ring of integers that does not lie above `S`. -/
 lemma mem_selmerGroupA_unit_iff (a : W.Aˣ) :
     (QuotientGroup.mk a : W.M) ∈ W.selmerGroupA R S ↔
-      ∀ (p : W.f.Factors) (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)),
-        w ∉ HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S →
-          (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero
-            (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom a)) := by
+      ∀ (p : W.f.Factors) (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)), w.under R ∉ S →
+        (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero
+          (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom a)) := by
   rw [mem_selmerGroupA_iff]
   refine forall_congr' fun p ↦ ?_
   rw [AdjoinRoot.modPowEquivPiFactors_mk, mem_selmerGroupFactor_unit_iff]
@@ -730,12 +681,12 @@ include hS hSd in
 `p`-component of `μX x` is the class of `x - θ`. -/
 lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
     (hx : W.f.eval x ≠ 0) (p : W.f.Factors) :
-    (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (AdjoinRoot.projFactor W.squarefree_f p)).unit :
-        Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
-  rw [W.mem_selmerGroupFactor_unit_iff R S p]
-  intro w hw
-  have hv := W.under_notMem_of_notMem_primesAbove R p hw
-  refine W.even_valuationOfNeZero_sub_root R p h hx _ ?_ w (hS _ hv)
+    (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom
+        (isUnit_mk_sub_X_of_eval_f_ne_zero hx).unit : Units.ModPow (𝕃 p) 2) ∈
+      W.selmerGroupFactor R S p := by
+  rw [mem_selmerGroupFactor_unit_iff]
+  intro w hv
+  refine W.even_valuationOfNeZero_sub_root R p h _ ?_ w (hS _ hv)
     (W.valuation_deriv_root_eq_one R p (hS _ hv) (hSd _ hv))
   exact W.projFactor_mk_C_sub_X x p
 
@@ -747,22 +698,22 @@ By `WeierstrassCurve.Affine.projFactor_mk_C_sub_X_add_fCofactor` the `p`-compone
 unit at every prime `w` not lying above `S`. Its valuation is therefore `0`, in particular even. -/
 lemma mem_selmerGroupFactor_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0)
     (p : W.f.Factors) :
-    (((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-      (AdjoinRoot.projFactor W.squarefree_f p)).unit :
-        Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p := by
-  rw [W.mem_selmerGroupFactor_unit_iff R S p]
-  intro w hw
-  have hv := W.under_notMem_of_notMem_primesAbove R p hw
-  set u := ((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-    (AdjoinRoot.projFactor W.squarefree_f p)).unit with hudef
+    (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom
+        (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit : Units.ModPow (𝕃 p) 2) ∈
+      W.selmerGroupFactor R S p := by
+  rw [mem_selmerGroupFactor_unit_iff]
+  intro w hv
+  set u := Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom
+    (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit with hudef
   have hd1 : WithZero.exp (-1 : ℤ) ≤ (w.under R).valuation K W.f.discr := by
     rw [hSd _ hv]
     exact (WithZero.exp_le_exp.mpr (by lia)).trans_eq WithZero.exp_zero
   have hval : w.valuation (𝕃 p) (u : 𝕃 p) = 1 := by
-    rw [hudef, IsUnit.unit_spec, W.projFactor_mk_C_sub_X_add_fCofactor x p]
-    exact W.valuation_projFactor_torsion_eq_one R p (hS _ hv) hx
-      (W.valuation_deriv_eval_eq_one hx (hS _ hv) hd1)
-  simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (z := 1) (by simp [hval])
+    rw [hudef, Units.coe_map, IsUnit.unit_spec]
+    exact W.projFactor_mk_C_sub_X_add_fCofactor x p ▸
+      W.valuation_projFactor_torsion_eq_one R p (hS _ hv) hx
+        (W.valuation_deriv_eval_eq_one hx (hS _ hv) hd1)
+  simp [HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, hval]
 
 section
 
@@ -774,9 +725,9 @@ the square class of the image of the `x - T` map lies in the `2`-Selmer group of
 lemma μX_component_mem_selmerGroupFactor {x y : K} (h : W.Equation x y) (p : W.f.Factors) :
     AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 (W.μX x) p ∈ W.selmerGroupFactor R S p := by
   rcases eq_or_ne (W.f.eval x) 0 with hx | hx
-  · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
+  · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
     exact W.mem_selmerGroupFactor_of_eval_f_eq_zero R S hS hSd hx p
-  · rw [μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
+  · rw [μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
     exact W.mem_selmerGroupFactor_of_eval_f_ne_zero R S hS hSd h hx p
 
 include hS hSd in
@@ -799,29 +750,27 @@ end
 
 The finiteness of the `2`-Selmer group of each field factor is
 `IsDedekindDomain.finite_selmerGroup` from `EllipticCurves.Mathlib.SelmerGroup`. It requires the
-class group
-of the factor's ring of integers to be finite and its unit group to be finitely generated;
-these are taken as hypotheses here (for `K` a number field they are the class number theorem
-and Dirichlet's unit theorem). The relevant set of primes, those above `S`, is finite by
-`IsDedekindDomain.HeightOneSpectrum.primesAbove_finite` whenever `S` is. -/
+class group of the factor's ring of integers to be finite and its unit group to be finitely
+generated; these are taken as hypotheses here (for `K` a number field they are the class number
+theorem and Dirichlet's unit theorem). The relevant set of primes, those above `S`, is finite by
+`IsDedekindDomain.HeightOneSpectrum.finite_preimage_under` whenever `S` is. -/
 
 section Step7
 
-variable [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor R p))]
-  [(p : W.f.Factors) → IsMulFG (W.ringOfIntegersFactor R p)ˣ]
+variable [∀ p : W.f.Factors, Finite (ClassGroup (W.ringOfIntegersFactor R p))]
+  [∀ p : W.f.Factors, IsMulFG (W.ringOfIntegersFactor R p)ˣ]
 
 /-- The `2`-Selmer group of each field factor of `W.A` is finite, for a finite set `S`. -/
 theorem finite_selmerGroupFactor (hS : S.Finite) (p : W.f.Factors) :
     Finite (W.selmerGroupFactor R S p) :=
-  finite_selmerGroup (𝕃 p)
-    (HeightOneSpectrum.primesAbove R (W.ringOfIntegersFactor R p) S) 2
-    (HeightOneSpectrum.primesAbove_finite R (W.ringOfIntegersFactor R p) hS)
+  finite_selmerGroup (𝕃 p) _ 2 (HeightOneSpectrum.finite_preimage_under _ hS)
 
 /-- **Step 7**: `A(S,2)` is finite, for a finite set `S`. -/
 theorem finite_selmerGroupA (hS : S.Finite) : Finite (W.selmerGroupA R S) :=
   have := Polynomial.Factors.finite W.f_ne_zero
-  finite_selmerGroupOfEquiv _ _ _ 2
-    (fun p ↦ HeightOneSpectrum.primesAbove_finite R (W.ringOfIntegersFactor R p) hS) _
+  have := W.finite_selmerGroupFactor R S hS
+  .of_injective _ <| MonoidHom.subgroupComap_injective _ _
+    (AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2).injective
 
 variable [DecidableEq K]
 
@@ -833,14 +782,14 @@ the normal form `y² = x³ + a₂x² + a₄x + a₆` over the fraction field `K`
 
 This is the input to the descent argument (`AddCommGroup.fg_of_descent'`) in the proof of the
 Mordell-Weil theorem, `WeierstrassCurve.Affine.fg_point` in `EllipticCurves.MordellWeil`. -/
-theorem finite_index_range_nsmulAddMonoidHom_two :
+theorem finiteIndex_range_nsmulAddMonoidHom_two :
     (nsmulAddMonoidHom (α := W.Point) 2).range.FiniteIndex := by
-  rw [finite_index_range_nsmulAddMonoidHom_two_iff]
   have := W.finite_selmerGroupA R (W.badPrimes R) (W.finite_badPrimes R)
-  exact ((W.selmerGroupA R (W.badPrimes R) : Set W.M).toFinite.subset
-    (W.range_μ_le_selmerGroupA R (W.badPrimes R)
-      (fun _ hv ↦ W.isIntegralAt_of_notMem_badPrimes R hv)
-      (fun _ hv ↦ W.valuation_discr_eq_one_of_notMem_badPrimes R hv))).to_subtype
+  have : Finite W.μ.range := ((W.selmerGroupA R (W.badPrimes R) : Set W.M).toFinite.subset
+    (W.range_μ_le_selmerGroupA R (W.badPrimes R) (fun _ ↦ W.isIntegralAt_of_notMem_badPrimes R)
+      (fun _ ↦ W.valuation_discr_eq_one_of_notMem_badPrimes R))).to_subtype
+  rw [← AddSubgroup.finiteIndex_toSubgroup_iff, ← ker_μ_eq]
+  infer_instance
 
 end Step7
 

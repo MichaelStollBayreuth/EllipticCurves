@@ -50,8 +50,7 @@ section Northcott
 
 open Height
 
-variable [AdmissibleAbsValues F] [Northcott (logHeight₁ (K := F))] [DecidableEq F]
-  [W.toAffine.IsElliptic]
+variable [AdmissibleAbsValues F] [Northcott (logHeight₁ (K := F))] [DecidableEq F] [W.IsElliptic]
 
 /-- **The Mordell-Weil Theorem**, general version: `E(K)` is finitely generated, for an
 elliptic curve `E` given by an equation `y² = f(x)` with a monic cubic `f` (`a₁ = a₃ = 0`)
@@ -72,14 +71,14 @@ adding `IsMulFG Rˣ` rescues the implication appears to be unknown; all known pr
 per-factor statements require `K` to be a global field.) -/
 theorem fg_point (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R F]
     [IsFractionRing R F] [W.IsCharNeTwoNF]
-    [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor R p))]
-    [(p : W.f.Factors) → IsMulFG (W.ringOfIntegersFactor R p)ˣ] :
+    [∀ p : W.f.Factors, Finite (ClassGroup (W.ringOfIntegersFactor R p))]
+    [∀ p : W.f.Factors, IsMulFG (W.ringOfIntegersFactor R p)ˣ] :
     IsAddFG W.Point := by
   have H₂ (P : W.Point) : 0 ≤ P.naiveHeight := by
     rw [Point.naiveHeight_eq_logHeight P]
     positivity
   obtain ⟨C, hC⟩ := approx_parallelogram_law W
-  exact AddCommGroup.fg_of_descent' (W.finite_index_range_nsmulAddMonoidHom_two R) H₂ hC
+  exact AddCommGroup.fg_of_descent' (W.finiteIndex_range_nsmulAddMonoidHom_two R) H₂ hC
 
 /-- **The Mordell-Weil Theorem** for an arbitrary Weierstrass curve: `E(K)` is finitely generated,
 given an admissible change of variables `C` bringing `E` into the normal form `y² = cubic` (i.e.,
@@ -91,10 +90,9 @@ Such a `C` exists whenever `2` is invertible in `K`
 (`WeierstrassCurve.exists_variableChange_isCharNeTwoNF`, completing the square). -/
 theorem fg_point_of_variableChange (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R F]
     [IsFractionRing R F] (C : VariableChange F) [(C • W).IsCharNeTwoNF]
-    [(p : (C • W).toAffine.f.Factors) →
+    [∀ p : (C • W).toAffine.f.Factors,
       Finite (ClassGroup ((C • W).toAffine.ringOfIntegersFactor R p))]
-    [(p : (C • W).toAffine.f.Factors) →
-      IsMulFG ((C • W).toAffine.ringOfIntegersFactor R p)ˣ] :
+    [∀ p : (C • W).toAffine.f.Factors, IsMulFG ((C • W).toAffine.ringOfIntegersFactor R p)ˣ] :
     IsAddFG W.Point := by
   have := fg_point (W := (C • W).toAffine) R
   exact AddGroup.fg_of_surjective (f := (Point.equivVariableChange W C).toAddMonoidHom)
@@ -106,8 +104,7 @@ section NumberField
 
 open NumberField
 
-variable {F : Type*} [Field F] [NumberField F] [DecidableEq F] {W : Affine F}
-  [W.toAffine.IsElliptic]
+variable [NumberField F] [DecidableEq F] [W.IsElliptic]
 
 /-- **The Mordell-Weil Theorem**: the group `E(K)` of `K`-rational points of an elliptic
 curve `E` over a number field `K` is finitely generated.

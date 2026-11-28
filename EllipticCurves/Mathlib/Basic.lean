@@ -29,11 +29,9 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   leading term of a monic polynomial with integral coefficients, and integrality of its roots;
   `Valuation.map_sq_add_mul_add_of_one_lt` is the quadratic case, for any ring and a valuation
   with values in a monoid.
-  `Valuation.eq_one_of_mul_eq_one`: a factor of a unit is a unit, provided both factors are
-  integral.
-* `IsDedekindDomain.HeightOneSpectrum.finite_setOf_valuation_ne_one`,
-  `IsDedekindDomain.HeightOneSpectrum.primesAbove` and its finiteness
-  `IsDedekindDomain.HeightOneSpectrum.primesAbove_finite`, `IsDedekindDomain.selmerGroupAbove`,
+* `IsDedekindDomain.HeightOneSpectrum.hasFiniteMulSupport_valuation`,
+  `IsDedekindDomain.HeightOneSpectrum.finite_preimage_under` (finitely many primes lie above a
+  finite set of primes),
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_iff`,
   `IsDedekindDomain.HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log`,
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective`,
@@ -92,17 +90,10 @@ lemma MonoidHom.coe_ofMapMulMulEqOne {f : G → H} (hf₁ : f 1 = 1)
     ⇑(ofMapMulMulEqOne hf₁ hf) = f :=
   rfl
 
-/-- The preimage of a finite subgroup under an injective group homomorphism is finite. -/
-@[to_additive]
-lemma Subgroup.finite_comap_of_injective {f : G →* H} (hf : Function.Injective f)
-    (S : Subgroup H) [Finite S] : Finite (S.comap f) :=
-  .of_injective (fun x ↦ (⟨f x, x.prop⟩ : S)) fun _ _ h ↦
-    Subtype.ext <| hf <| congr(Subtype.val $h)
-
 /-- A product of finitely many finite subgroups is finite. -/
 @[to_additive]
 instance Subgroup.instFinitePi {ι : Type*} [Finite ι] {G : ι → Type*} [(i : ι) → Group (G i)]
-    {S : (i : ι) → Subgroup (G i)} [(i : ι) → Finite (S i)] :
+    {S : (i : ι) → Subgroup (G i)} [∀ i, Finite (S i)] :
     Finite (Subgroup.pi Set.univ S) :=
   .of_injective (fun x i ↦ (⟨x.val i, x.prop i (Set.mem_univ i)⟩ : S i)) fun _ _ h ↦
     Subtype.ext <| funext fun i ↦ congr(Subtype.val ($h i))
@@ -274,8 +265,7 @@ theorem Matrix.det_blockDiagonal' {ι : Type*} [Fintype ι] [DecidableEq ι] {η
 is the product of the determinants of the components. Dependent version of `LinearMap.det_pi`. -/
 theorem LinearMap.det_pi' {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] {S : ι → Type*}
     [(i : ι) → AddCommGroup (S i)] [(i : ι) → Module R (S i)]
-    [(i : ι) → Module.Free R (S i)] [(i : ι) → Module.Finite R (S i)]
-    (f : (i : ι) → S i →ₗ[R] S i) :
+    [∀ i, Module.Free R (S i)] [∀ i, Module.Finite R (S i)] (f : (i : ι) → S i →ₗ[R] S i) :
     (LinearMap.pi fun i ↦ (f i).comp (LinearMap.proj i)).det = ∏ i, (f i).det := by
   classical
   let b (i : ι) := Module.Free.chooseBasis R (S i)
@@ -332,15 +322,7 @@ theorem Valuation.map_sq_add_mul_add_of_one_lt {R Γ₀ : Type*} [Ring R]
   rw [v.map_add_eq_of_lt_left (h2 ▸ hb.trans_lt (one_lt_pow₀ ht two_ne_zero)), h2]
 
 variable {L Γ : Type*} [CommRing L] [LinearOrderedCommGroupWithZero Γ] (v : Valuation L Γ)
-  {t a b : L}
-
-/-- If a product of two integral elements is a unit, then each factor is a unit. -/
-lemma Valuation.eq_one_of_mul_eq_one (ha : v a ≤ 1) (hb : v b ≤ 1) (hab : v (a * b) = 1) :
-    v a = 1 := by
-  refine le_antisymm ha ?_
-  calc (1 : Γ) = v a * v b := by rw [← map_mul, hab]
-    _ ≤ v a * 1 := by gcongr
-    _ = v a := mul_one _
+  {t : L}
 
 /-- If `p` is monic with coefficients that are integral for the valuation `v` and `1 < v t`,
 then the value of `p` at `t` is dominated by the leading term: `v (p.eval t) = v t ^ p.natDegree`.
@@ -362,17 +344,16 @@ lemma Valuation.map_eval_eq_of_one_lt {p : L[X]} (hp : p.Monic)
       _ < v t ^ n := pow_lt_pow_right₀ ht hi
   rw [heval, v.map_add_eq_of_lt_right hlt, map_pow]
 
-/-- A root of a monic polynomial of positive degree with coefficients that are integral for the
-valuation `v` is itself integral. (This is a concrete form of the fact that valuation rings are
-integrally closed.) -/
+/-- A root of a monic polynomial with coefficients that are integral for the valuation `v` is
+itself integral. (This is a concrete form of the fact that valuation rings are integrally
+closed.) -/
 lemma Valuation.le_one_of_root_monic {p : L[X]} (hp : p.Monic)
-    (hcoeff : ∀ i < p.natDegree, v (p.coeff i) ≤ 1) (hdeg : p.natDegree ≠ 0)
-    (heq : p.eval t = 0) :
+    (hcoeff : ∀ i < p.natDegree, v (p.coeff i) ≤ 1) (heq : p.eval t = 0) :
     v t ≤ 1 := by
   by_contra! hlt
   have h := v.map_eval_eq_of_one_lt hp hcoeff hlt
   rw [heq, map_zero] at h
-  exact (zero_lt_one.trans hlt).ne' (pow_eq_zero_iff hdeg |>.mp h.symm)
+  exact (pow_ne_zero _ (zero_lt_one.trans hlt).ne') h.symm
 
 end Valuation
 
@@ -385,8 +366,9 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 
 /-- A nonzero element of the fraction field of a Dedekind domain has trivial valuation at all
 but finitely many primes. -/
-lemma IsDedekindDomain.HeightOneSpectrum.finite_setOf_valuation_ne_one {x : K} (hx : x ≠ 0) :
-    {v : HeightOneSpectrum R | v.valuation K x ≠ 1}.Finite := by
+@[fun_prop]
+lemma IsDedekindDomain.HeightOneSpectrum.hasFiniteMulSupport_valuation {x : K} (hx : x ≠ 0) :
+    (fun v : HeightOneSpectrum R ↦ v.valuation K x).HasFiniteMulSupport := by
   refine ((Support.finite R x).union (Support.finite R x⁻¹)).subset fun v hv ↦ ?_
   rcases lt_or_gt_of_ne hv with h | h
   · refine .inr ?_
@@ -428,16 +410,12 @@ lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective (v : Heigh
   refine ⟨Units.mk0 x fun h ↦ ?_, by rwa [valuationOfNeZero_eq_iff]⟩
   simp [h] at hx
 
-/-- If the valuation of a unit `u` is the `n`-th power of the valuation of a unit `z`, then the
-`v`-adic order of `u` is divisible by `n`. -/
+/-- If the valuation of a unit `u` is the `n`-th power of the valuation of an element `z`, then
+the `v`-adic order of `u` is divisible by `n`. -/
 lemma IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero (v : HeightOneSpectrum R)
-    {n : ℕ} {u z : Kˣ} (h : v.valuation K (u : K) = v.valuation K (z : K) ^ n) :
+    {n : ℕ} {u : Kˣ} {z : K} (h : v.valuation K (u : K) = v.valuation K z ^ n) :
     (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
-  have hu : v.valuationOfNeZero u = v.valuationOfNeZero z ^ n := by
-    rw [valuationOfNeZero_eq_iff]
-    push_cast
-    rw [valuationOfNeZero_eq, h]
-  exact ⟨Multiplicative.toAdd (v.valuationOfNeZero z), by rw [hu]; simp [toAdd_pow]⟩
+  simp [toAdd_valuationOfNeZero_eq_log, h]
 
 /-- The image of the class of a unit `u` under the `v`-adic valuation mod `n` is the class in
 `ZMod n` of the `v`-adic order of `u`. This is the computation rule that
@@ -604,70 +582,21 @@ open IsDedekindDomain
 
 variable (R : Type*) [CommRing R] (B : Type*) [CommRing B] [Algebra R B]
 
-/-- The primes of `B` lying above a set `S` of primes of `R`. -/
-def IsDedekindDomain.HeightOneSpectrum.primesAbove (S : Set (HeightOneSpectrum R)) :
-    Set (HeightOneSpectrum B) :=
-  {w | ∃ v ∈ S, v.asIdeal = w.asIdeal.under R}
-
-lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_mono {S T : Set (HeightOneSpectrum R)}
-    (hST : S ⊆ T) : primesAbove R B S ⊆ primesAbove R B T :=
-  fun _ ⟨v, hv, hva⟩ ↦ ⟨v, hST hv, hva⟩
-
-@[simp]
-lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_empty :
-    primesAbove R B (∅ : Set (HeightOneSpectrum R)) = ∅ := by
-  ext w
-  simp [primesAbove]
-
-section
-
-variable [IsDedekindDomain R] [IsDedekindDomain B] [Algebra.IsIntegral R B]
-
-instance IsDedekindDomain.HeightOneSpectrum.instLiesOverUnder (w : HeightOneSpectrum B) :
+instance IsDedekindDomain.HeightOneSpectrum.instLiesOverUnder [IsDomain R] [IsDomain B]
+    [Algebra.IsIntegral R B] (w : HeightOneSpectrum B) :
     w.asIdeal.LiesOver (w.under R).asIdeal :=
   Ideal.over_under ..
 
-lemma IsDedekindDomain.HeightOneSpectrum.mem_primesAbove_iff (S : Set (HeightOneSpectrum R))
-    (w : HeightOneSpectrum B) :
-    w ∈ primesAbove R B S ↔ w.under R ∈ S := by
-  refine ⟨fun ⟨v, hv, hva⟩ ↦ ?_, fun hw ↦ ⟨w.under R, hw, rfl⟩⟩
-  rwa [show w.under R = v from HeightOneSpectrum.ext hva.symm]
-
+variable {R} in
 /-- Only finitely many primes of `B` lie above a finite set of primes of `R`: each fiber
 injects into `Ideal.primesOver`, which is finite for a Dedekind extension. -/
-lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_finite [Module.IsTorsionFree R B]
+lemma IsDedekindDomain.HeightOneSpectrum.finite_preimage_under [IsDedekindDomain R]
+    [IsDedekindDomain B] [Algebra.IsIntegral R B] [Module.IsTorsionFree R B]
     {S : Set (HeightOneSpectrum R)} (hS : S.Finite) :
-    (primesAbove R B S).Finite := by
-  have hsub : primesAbove R B S ⊆
-      ⋃ v ∈ S, {w : HeightOneSpectrum B | w.asIdeal ∈ v.asIdeal.primesOver B} :=
-    fun w ⟨v, hv, hva⟩ ↦ Set.mem_biUnion hv ⟨w.isPrime, ⟨hva⟩⟩
-  refine (hS.biUnion fun v _ ↦ ?_).subset hsub
-  have := v.isMaximal
-  exact (IsDedekindDomain.primesOver_finite v.asIdeal B).preimage
-    (fun a _ b _ hab ↦ HeightOneSpectrum.ext hab)
-
-end
-
-variable [IsDedekindDomain B]
-
-/-- The `S`-Selmer group of `L`, where `B` is a Dedekind domain with fraction field `L` and `S`
-is a set of primes of `R`: the classes of `Lˣ` modulo `n`-th powers whose valuation is divisible
-by `n` at every prime of `B` not lying above `S`. -/
-def IsDedekindDomain.selmerGroupAbove (L : Type*) [Field L] [Algebra B L] [IsFractionRing B L]
-    (S : Set (HeightOneSpectrum R)) (n : ℕ) : Subgroup (Units.ModPow L n) :=
-  selmerGroup (R := B) (K := L) (S := HeightOneSpectrum.primesAbove R B S) (n := n)
-
-lemma IsDedekindDomain.mem_selmerGroupAbove_iff (L : Type*) [Field L] [Algebra B L]
-    [IsFractionRing B L] (S : Set (HeightOneSpectrum R)) (n : ℕ) (x : Units.ModPow L n) :
-    x ∈ selmerGroupAbove R B L S n ↔
-      ∀ w ∉ HeightOneSpectrum.primesAbove R B S, w.valuationOfNeZeroMod n x = 1 :=
-  Iff.rfl
-
-lemma IsDedekindDomain.selmerGroupAbove_empty (L : Type*) [Field L] [Algebra B L]
-    [IsFractionRing B L] (n : ℕ) :
-    selmerGroupAbove R B L (∅ : Set (HeightOneSpectrum R)) n =
-      selmerGroup (R := B) (K := L) (S := (∅ : Set (HeightOneSpectrum B))) (n := n) := by
-  rw [selmerGroupAbove, HeightOneSpectrum.primesAbove_empty]
+    (HeightOneSpectrum.under (B := B) R ⁻¹' S).Finite :=
+  hS.preimage' fun v _ ↦ ((primesOver_finite v.asIdeal B).preimage
+    fun _ _ _ _ hab ↦ HeightOneSpectrum.ext hab).subset fun w hw ↦
+      ⟨w.isPrime, ⟨congr(HeightOneSpectrum.asIdeal $hw).symm⟩⟩
 
 end PrimesAbove
 

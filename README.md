@@ -51,7 +51,7 @@ The proof follows the classical route:
 ## Explicit 2-descent and the 2-Selmer group
 
 * The **Weak Mordell-Weil Theorem**: `E(K)/2E(K)` is finite. This is
-  `finite_index_range_nsmulAddMonoidHom_two` in
+  `finiteIndex_range_nsmulAddMonoidHom_two` in
   [`WeakMordellWeil.lean`](EllipticCurves/WeakMordellWeil.lean), proved over fraction fields of
   Dedekind domains (with the finiteness hypotheses above) via the `x − T` descent map of
   [`DescentMap.lean`](EllipticCurves/DescentMap.lean): `E(K)/2E(K)` embeds into the group
@@ -188,8 +188,8 @@ counts `#E(𝔽₃) = 7` and `#E(𝔽₅) = 8` are coprime). The torsion facts `
 `decide`s using the `Fintype` instance on point groups from
 [`Mathlib/EllipticCurvePoint.lean`](EllipticCurves/Mathlib/EllipticCurvePoint.lean), which
 enumerates `ZMod p × ZMod p` and decides the curve equation pointwise. By the Mordell-Weil
-theorem, `E(ℚ)` is therefore free abelian of positive rank; the 2-descent rank bound `≤ 1` (in
-progress, see above) will pin down `E(ℚ) ≅ ℤ`.
+theorem, `E(ℚ)` is therefore free abelian of positive rank; the 2-descent rank bound `≤ 1` of
+[`RankExample.lean`](EllipticCurves/RankExample.lean) then gives `E(ℚ) ≅ ℤ` (see above).
 
 ## Supporting theory intended for Mathlib
 
@@ -206,11 +206,11 @@ Beyond the formal-group files above, [`EllipticCurves/Mathlib/`](EllipticCurves/
 * [`SelmerGroup.lean`](EllipticCurves/Mathlib/SelmerGroup.lean): the fundamental exact sequence
   `1 → 𝒪_S^× / (𝒪_S^×)ⁿ → K(S, n) → Cl_S(R)[n] → 1` for the Selmer group `K(S, n)`, whence `K(S, n)`
   is finite when `S` is finite, `Cl(R)` is finite and `R^×` is finitely generated
-  (`finite_selmerGroup`; a `TODO` in Mathlib), together with the version for étale algebras. On the
-  way, Dirichlet's `S`-unit theorem (`𝒪_S^×` finitely generated, of rank `rank R^× + #S`).
+  (`finite_selmerGroup`; a `TODO` in Mathlib). On the way, Dirichlet's `S`-unit theorem (`𝒪_S^×`
+  finitely generated, of rank `rank R^× + #S`).
 * [`Basic.lean`](EllipticCurves/Mathlib/Basic.lean): general-purpose ingredients on groups,
-  valuations and Dedekind domains, e.g. the primes of an extension lying above a set of primes
-  and the Selmer group above them (`IsDedekindDomain.selmerGroupAbove`).
+  valuations and Dedekind domains, e.g. the finiteness of the primes of an extension lying above
+  a finite set of primes (`IsDedekindDomain.HeightOneSpectrum.finite_preimage_under`).
 * [`Polynomial.lean`](EllipticCurves/Mathlib/Polynomial.lean): the decomposition of an étale
   algebra `K[X]/(f)` (for `f` squarefree) into a product of field factors, norms on `AdjoinRoot`
   via resultants (`AdjoinRoot.norm_mk_eq_resultant`) and as products over the field factors

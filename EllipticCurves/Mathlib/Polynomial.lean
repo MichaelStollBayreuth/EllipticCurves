@@ -79,13 +79,15 @@ lemma Monic.resultant_congr_right (hg : g.Monic) {p : R[X]} {n₁ n₂ : ℕ}
   rw [← Nat.add_sub_cancel' h₂, resultant_add_right_deg _ _ _ _ _ h₁, hg.coeff_natDegree,
     one_pow, one_mul]
 
+@[simp] lemma discr_one : (1 : R[X]).discr = 1 := by rw [← C_1, discr_C]
+
 /-- A monic polynomial is separable (`Polynomial.Separable` is defined as the right-hand side)
 exactly when its discriminant is a unit. -/
 theorem Monic.isUnit_discr_iff_isCoprime_derivative (hg : g.Monic) :
     IsUnit g.discr ↔ IsCoprime g (derivative g) := by
   obtain h0 | hpos := g.natDegree.eq_zero_or_pos
   · rw [eq_one_of_monic_natDegree_zero hg h0]
-    simp [by simpa using discr_C (1 : R), isCoprime_one_left]
+    simp [isCoprime_one_left]
   rw [← isUnit_resultant_iff_isCoprime hg,
     ← hg.resultant_congr_right le_rfl (natDegree_derivative_le g),
     resultant_deriv (natDegree_pos_iff_degree_pos.mp hpos), hg.leadingCoeff, mul_one,
@@ -133,8 +135,7 @@ theorem discr_X_sub_C_mul (hg : g.Monic) (r : R) :
     ((X - C r) * g).discr = g.discr * g.eval r ^ 2 := by
   nontriviality R
   obtain h0 | hdeg := g.natDegree.eq_zero_or_pos
-  · simp [hg.natDegree_eq_zero.mp h0, discr_of_degree_eq_one (degree_X_sub_C r),
-      by simpa using discr_C (1 : R)]
+  · simp [hg.natDegree_eq_zero.mp h0, discr_of_degree_eq_one (degree_X_sub_C r)]
   have hN : ((X - C r) * g).natDegree = g.natDegree + 1 := by
     rw [(monic_X_sub_C r).natDegree_mul hg, natDegree_X_sub_C, add_comm]
   have h := resultant_deriv (f := (X - C r) * g) (natDegree_pos_iff_degree_pos.mp (by rw [hN]; lia))
@@ -472,8 +473,7 @@ theorem Algebra.norm_prod {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
 /-- The `R`-norm on a finite product of `R`-algebras is the product of the norms. -/
 theorem Algebra.norm_pi {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] {S : ι → Type*}
     [(i : ι) → CommRing (S i)] [(i : ι) → Algebra R (S i)]
-    [(i : ι) → Module.Free R (S i)] [(i : ι) → Module.Finite R (S i)]
-    (g : (i : ι) → S i) :
+    [∀ i, Module.Free R (S i)] [∀ i, Module.Finite R (S i)] (g : (i : ι) → S i) :
     Algebra.norm R g = ∏ i, Algebra.norm R (g i) := by
   have h : Algebra.lmul R ((i : ι) → S i) g =
       LinearMap.pi fun i ↦ (Algebra.lmul R (S i) (g i)).comp (LinearMap.proj i) := by
@@ -654,7 +654,6 @@ derivative of the generic degree, is the discriminant of the polynomial `f`. -/
 theorem discr_powerBasis_eq_discr [Fact (Irreducible f)] [Algebra.IsSeparable K (AdjoinRoot f)]
     (hf : f.Monic) (hd : f.derivative.natDegree = f.natDegree - 1) :
     Algebra.discr K (powerBasis hf.ne_zero).basis = f.discr := by
-  have : Module.Finite K (AdjoinRoot f) := (powerBasis hf.ne_zero).finite
   rw [Algebra.discr_powerBasis_eq_norm, (powerBasis hf.ne_zero).finrank, powerBasis_dim,
     powerBasis_gen, minpoly_root hf.ne_zero, hf.leadingCoeff, inv_one, map_one, mul_one,
     aeval_eq, norm_mk_eq_resultant hf, hd, resultant_deriv (Fact.out : Irreducible f).degree_pos,
@@ -712,13 +711,6 @@ lemma modPowEquivPiFactors_mk (hsq : Squarefree f) (n : ℕ) (u : (AdjoinRoot f)
     modPowEquivPiFactors hsq n (QuotientGroup.mk u) p =
       QuotientGroup.mk (Units.map (projFactor hsq p).toMonoidHom u) :=
   rfl
-
-/-- `AdjoinRoot.modPowEquivPiFactors_mk` for the class of `ha.unit`, where `ha : IsUnit a`. -/
-lemma modPowEquivPiFactors_unit (hsq : Squarefree f) (n : ℕ) {a : AdjoinRoot f} (ha : IsUnit a)
-    (p : f.Factors) :
-    modPowEquivPiFactors hsq n (ha.unit : Units.ModPow (AdjoinRoot f) n) p =
-      ((ha.map (projFactor hsq p)).unit : Units.ModPow (AdjoinRoot (p : K[X])) n) :=
-  (modPowEquivPiFactors_mk ..).trans (congrArg _ (Units.ext rfl))
 
 /-- The norm of an element of `K[X]/(f)` is the product of the norms of its components in the
 field factors. -/

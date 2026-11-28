@@ -469,8 +469,7 @@ private lemma units_map_localFactorEmb_projFactor (p : W.f.Factors)
 private lemma localRes_mem_selmerGroupA_iff (S : Set (HeightOneSpectrum 𝒪_[v])) (a : W.Aˣ) :
     W.localRes F_[v] (QuotientGroup.mk a) ∈ 𝕎[v].selmerGroupA 𝒪_[v] S ↔
     ∀ (q : 𝕎[v].f.Factors)
-      (w' : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)),
-      w' ∉ HeightOneSpectrum.primesAbove 𝒪_[v] (𝕎[v].ringOfIntegersFactor 𝒪_[v] q) S →
+      (w' : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)), w'.under 𝒪_[v] ∉ S →
       (2 : ℤ) ∣ Multiplicative.toAdd (w'.valuationOfNeZero
         (Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
           (Units.map (W.mapA F_[v]).toMonoidHom a))) := by
@@ -740,7 +739,7 @@ private lemma even_log_valuation_projFactor (hW : W.IsIntegralAt (v.valuation F)
       (projFactor 𝕎[v].squarefree_f q (AdjoinRoot.mk 𝕎[v].f (C x - X)))) := by
   have hu := (isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (projFactor 𝕎[v].squarefree_f q)
   rw [← hu.unit_spec, ← valuationOfNeZero_eq]
-  exact 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h hx hu.unit
+  exact 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h hu.unit
     (hu.unit_spec.trans (𝕎[v].projFactor_mk_C_sub_X x q)) _
     (W.isIntegralAt_adicCompletion v hW _) (by rwa [← 𝕎[v].mk_derivative_f (q : F_[v][X])])
 
@@ -772,41 +771,40 @@ every factor. -/
 private lemma mem_selmerGroupFactor_empty_of_eval_f_eq_zero (hW : W.IsIntegralAt (v.valuation F))
     (hd : exp (-1 : ℤ) ≤ v.valuation F W.f.discr) {x : F_[v]} (hx : 𝕎[v].f.eval x = 0)
     (q : 𝕎[v].f.Factors) :
-    (((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-      (projFactor 𝕎[v].squarefree_f q)).unit :
+    (Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
+        (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit :
         Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
-  rw [𝕎[v].mem_selmerGroupFactor_unit_iff 𝒪_[v] ∅ q]
+  rw [mem_selmerGroupFactor_unit_iff]
   intro w _
-  set u := ((isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).map
-    (projFactor 𝕎[v].squarefree_f q)).unit with hudef
+  set u := Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
+    (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit with hudef
   have hdisc : exp (-1 : ℤ) ≤ (w.under 𝒪_[v]).valuation F_[v] 𝕎[v].f.discr := by
     rw [W.baseChange_discr_f F_[v], v.valuation_adicCompletion_algebraMap]
     exact hd
   have hval : w.valuation (AdjoinRoot (q : F_[v][X])) (u : AdjoinRoot (q : F_[v][X])) = 1 := by
-    rw [hudef, IsUnit.unit_spec, 𝕎[v].projFactor_mk_C_sub_X_add_fCofactor x q]
-    exact 𝕎[v].valuation_projFactor_torsion_eq_one 𝒪_[v] q
-      (W.isIntegralAt_adicCompletion v hW _) hx
-      (𝕎[v].valuation_deriv_eval_eq_one hx
-        (W.isIntegralAt_adicCompletion v hW _) hdisc)
-  simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (z := 1) (by simp [hval])
+    rw [hudef, Units.coe_map, IsUnit.unit_spec]
+    exact 𝕎[v].projFactor_mk_C_sub_X_add_fCofactor x q ▸
+      𝕎[v].valuation_projFactor_torsion_eq_one 𝒪_[v] q (W.isIntegralAt_adicCompletion v hW _) hx
+        (𝕎[v].valuation_deriv_eval_eq_one hx (W.isIntegralAt_adicCompletion v hW _) hdisc)
+  simp [toAdd_valuationOfNeZero_eq_log, hval]
 
 -- The generic case at `v(disc f) = exp (-1)`: split into the critical factor (norm parity)
 -- and the others (generic argument with `f' θ` a unit).
 private lemma mem_selmerGroupFactor_empty_of_eval_f_ne_zero (hW : W.IsIntegralAt (v.valuation F))
     (hd : v.valuation F W.f.discr = exp (-1)) {x y : F_[v]}
     (h : 𝕎[v].toAffine.Equation x y) (hx : 𝕎[v].f.eval x ≠ 0) (q : 𝕎[v].f.Factors) :
-    (((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (projFactor 𝕎[v].squarefree_f q)).unit :
+    (Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
+        (isUnit_mk_sub_X_of_eval_f_ne_zero hx).unit :
         Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
-  rw [𝕎[v].mem_selmerGroupFactor_unit_iff 𝒪_[v] ∅ q]
+  rw [mem_selmerGroupFactor_unit_iff]
   intro w _
   obtain ⟨q₀, he, hother⟩ := W.exists_critical_factor v hW hd
   rcases eq_or_ne q q₀ with rfl | hq
-  · exact W.even_valuationOfNeZero_critical v hW h hx he hother _
-      (IsUnit.unit_spec _) w
-  · refine 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h hx _ ?_ w
+  · exact W.even_valuationOfNeZero_critical v hW h hx he hother _ rfl w
+  · refine 𝕎[v].even_valuationOfNeZero_sub_root 𝒪_[v] q h _ ?_ w
       (W.isIntegralAt_adicCompletion v hW _)
       (𝕎[v].mk_derivative_f (q : F_[v][X]) ▸ hother q hq w)
-    exact (IsUnit.unit_spec _).trans (𝕎[v].projFactor_mk_C_sub_X x q)
+    exact 𝕎[v].projFactor_mk_C_sub_X x q
 
 /-- **Local image at a place with `v(disc f) ≥ exp (-1)`**: if the coefficients of `W` are
 `v`-integral and the valuation of `disc f` is `1` or `exp (-1)`, the local descent image at
@@ -831,9 +829,9 @@ theorem range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr {v : HeightOneSpe
       rw [μ₀_some, mem_selmerGroupA_iff]
       intro q
       rcases eq_or_ne (𝕎[v].f.eval x) 0 with hx | hx
-      · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
+      · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
         exact W.mem_selmerGroupFactor_empty_of_eval_f_eq_zero v hW hd hx q
-      · rw [μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
+      · rw [μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
         exact W.mem_selmerGroupFactor_empty_of_eval_f_ne_zero v hW hd1 h.1 hx q
   · exact W.range_μ_le_selmerGroupA_empty hW hd1
 
@@ -864,8 +862,7 @@ theorem localRes_mem_selmerGroupA {v : HeightOneSpectrum (𝓞 F)}
     (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq) (W.integerMapOfDvd v hq)
     (W.algebraMap_comp_integerMapOfDvd v hq) w (W.comap_integerMapOfDvd_ne_bot v hq w) _
     (hm p _ fun hmem ↦ hv ?_)
-  rw [← W.under_comapOfNeBot_integerMapOfDvd v hq w]
-  exact (HeightOneSpectrum.mem_primesAbove_iff (𝓞 F) _ _ _).mp hmem
+  rwa [← W.under_comapOfNeBot_integerMapOfDvd v hq w]
 
 /-- Semilocal comparison, local to global: a square class that localizes to an unramified
 class at every finite place is `S`-unramified.
@@ -880,11 +877,10 @@ theorem mem_selmerGroupA_of_forall_localRes {S : Set (HeightOneSpectrum (𝓞 F)
   obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective _ m
   simp only [QuotientGroup.mk'_apply]
   rw [mem_selmerGroupA_unit_iff]
-  intro p w hw
-  have hv : w.under (𝓞 F) ∉ S := W.under_notMem_of_notMem_primesAbove (𝓞 F) p hw
+  intro p w hv
   refine W.dvd_toAdd_valuationOfNeZero_of_localFactor (w.under (𝓞 F)) p w a ?_
-  refine (W.localRes_mem_selmerGroupA_iff (w.under (𝓞 F)) _ a).mp (hm _ hv) _ _ fun hc ↦ ?_
-  exact Set.notMem_empty _ ((HeightOneSpectrum.mem_primesAbove_iff _ _ _ _).mp hc)
+  exact (W.localRes_mem_selmerGroupA_iff (w.under (𝓞 F)) _ a).mp (hm _ hv) _ _
+    (Set.notMem_empty _)
 
 /-!
 ### The size of the local images
@@ -993,12 +989,8 @@ private lemma scalarClass_mem_selmerGroupA (c : 𝒪_[v]ˣ) :
     W.scalarClass v c ∈ 𝕎[v].selmerGroupA 𝒪_[v] ∅ := by
   rw [scalarClass, mem_selmerGroupA_unit_iff]
   intro q w _
-  have hdvd := w.dvd_toAdd_valuationOfNeZero (n := 2) (z := 1)
-    (u := Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
-      (Units.map (algebraMap F_[v] 𝕎[v].A).toMonoidHom
-        (Units.map (algebraMap 𝒪_[v] F_[v]).toMonoidHom c)))
-    (by rw [W.valuation_projFactor_scalar v q w c]; simp)
-  simpa using hdvd
+  rw [toAdd_valuationOfNeZero_eq_log, W.valuation_projFactor_scalar v q w c]
+  simp
 
 -- The cardinality of `A(∅, 2)` is the product of the factor contributions.
 private lemma card_selmerGroupA_eq_prod :
@@ -1007,7 +999,7 @@ private lemma card_selmerGroupA_eq_prod :
   calc Nat.card (𝕎[v].selmerGroupA 𝒪_[v] ∅)
       = Nat.card ((q : 𝕎[v].f.Factors) → (𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q)) :=
         Nat.card_congr ((Equiv.subtypeEquiv (AdjoinRoot.modPowEquivPiFactors 𝕎[v].squarefree_f
-          2).toEquiv (mem_selmerGroupA_iff _ _ _)).trans Equiv.subtypePiEquivPi)
+          2).toEquiv fun _ ↦ mem_selmerGroupA_iff _ _ _).trans Equiv.subtypePiEquivPi)
     _ = ∏ q : 𝕎[v].f.Factors, Nat.card (𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q) := Nat.card_pi
 
 -- Each factor contributes exactly two square classes at odd residue characteristic.
@@ -1024,7 +1016,7 @@ private lemma card_selmerGroupFactor (h2 : (2 : 𝓞 F) ∉ v.asIdeal) (q : 𝕎
       (AdjoinRoot (q : F_[v][X])) :=
     isFractionRing_ringOfIntegersFactor (W := 𝕎[v]) 𝒪_[v] q
   -- identify the factor Selmer group with `L(∅, 2)` and count via the interface statement
-  rw [selmerGroupFactor, IsDedekindDomain.selmerGroupAbove_empty]
+  rw [selmerGroupFactor, Set.preimage_empty]
   exact HeightOneSpectrum.card_selmerGroup_integralClosure (K := F) v
     (AdjoinRoot (q : F_[v][X])) h2
 
@@ -1168,8 +1160,8 @@ theorem selmerGroup₂_eq_badPrimes₂ :
 
 /-- The 2-Selmer group of an elliptic curve over a number field is finite. -/
 theorem finite_selmerGroup₂
-    [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor (𝓞 F) p))]
-    [(p : W.f.Factors) → IsMulFG (W.ringOfIntegersFactor (𝓞 F) p)ˣ] :
+    [∀ p : W.f.Factors, Finite (ClassGroup (W.ringOfIntegersFactor (𝓞 F) p))]
+    [∀ p : W.f.Factors, IsMulFG (W.ringOfIntegersFactor (𝓞 F) p)ˣ] :
     Finite (W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion)) := by
   have hle := W.selmerGroup₂_le_selmerGroupA_inf_ker.trans inf_le_left
   have := W.finite_selmerGroupA (𝓞 F) (W.discBadPrimes (𝓞 F)) (W.finite_discBadPrimes (𝓞 F))

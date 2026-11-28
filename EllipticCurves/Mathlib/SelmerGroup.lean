@@ -17,9 +17,9 @@ Let `R` be a Dedekind domain with fraction field `K`, let `S` be a set of primes
 `n` be a positive integer. `Mathlib.RingTheory.DedekindDomain.SelmerGroup` defines the Selmer
 group `K(S,n) ≤ Kˣ/(Kˣ)ⁿ` as the classes whose `v`-adic valuation is divisible by `n` for all
 `v ∉ S`, and records as a `TODO` both the maps in the fundamental exact sequence and the
-finiteness of `K(S,n)`. This file supplies them, and deduces the finiteness of the Selmer group
-of a finite étale `K`-algebra, which is what the proof of the Weak Mordell-Weil theorem
-(`EllipticCurves.WeakMordellWeil`, Step 7) needs.
+finiteness of `K(S,n)`. This file supplies them. The proof of the Weak Mordell-Weil theorem
+(`EllipticCurves.WeakMordellWeil`, Step 7) needs the finiteness for each field factor of the
+étale algebra `K[X]/(f)` of the cubic `f`.
 
 ## The hypotheses
 
@@ -74,8 +74,6 @@ is the `n`-torsion subgroup (`IsDedekindDomain.range_toSClassGroup`), as the seq
 * `IsDedekindDomain.sUnitToSelmer` and `IsDedekindDomain.sUnitModPowToSelmer`: the left-hand map
   of the fundamental exact sequence.
 * `IsDedekindDomain.toSClassGroup`: the right-hand map of the fundamental exact sequence.
-* `IsDedekindDomain.selmerGroupPi` and `IsDedekindDomain.selmerGroupOfEquiv`: the Selmer group of
-  a finite étale algebra, presented through a decomposition into fields.
 
 ## Main statements
 
@@ -86,8 +84,6 @@ is the `n`-torsion subgroup (`IsDedekindDomain.range_toSClassGroup`), as the seq
 * `IsDedekindDomain.range_toSClassGroup`: exactness on the right; the image is the `n`-torsion
   of the class group.
 * `IsDedekindDomain.finite_selmerGroup`: **the main result**, `K(S,n)` is finite.
-* `IsDedekindDomain.finite_selmerGroupOfEquiv`: the Selmer group of a finite étale algebra is
-  finite.
 * `IsDedekindDomain.selmerGroup.fromUnitLift_surjective`: over a discrete valuation ring `B`
   with fraction field `L`, every class in the Selmer group `L(∅,n)` comes from a unit of `B`.
 -/
@@ -715,71 +711,6 @@ theorem card_selmerGroup_empty_le [NeZero n] [IsMulFG Rˣ] [Subsingleton (ClassG
   refine (card_selmerGroup_le K ∅ n Set.finite_empty).trans_eq ?_
   exact Nat.card_congr (QuotientGroup.congr _ _ _
     ((unitsEquivEmptyUnit K (R := R)).symm.map_range_powMonoidHom n)).toEquiv
-
-/-!
-### Selmer groups of finite étale algebras
-
-A finite étale algebra `A` over `K` is a finite product of finite separable field extensions of
-`K`. Choosing a Dedekind order `B i` in each factor `L i` and a finite set `S i` of primes of
-`B i`, the Selmer group of `A` is the preimage in `Aˣ/(Aˣ)ⁿ` of the product of the Selmer groups
-`L i (S i, n)` under the induced isomorphism. It is finite as soon as each factor's Selmer group
-is.
-
-The decomposition `e` is an input rather than something derived from an `Algebra.Etale`
-hypothesis: Mathlib does not currently provide the splitting of an étale algebra into fields, and
-in the application (`EllipticCurves.WeakMordellWeil`) the decomposition is explicitly
-available as
-`AdjoinRoot.modPowEquivPiFactors`.
--/
-
-section Etale
-
-variable {ι : Type*} (L : ι → Type*) [(i : ι) → Field (L i)]
-  (B : (i : ι) → Type*) [(i : ι) → CommRing (B i)] [(i : ι) → IsDedekindDomain (B i)]
-  [(i : ι) → Algebra (B i) (L i)] [(i : ι) → IsFractionRing (B i) (L i)]
-  (S : (i : ι) → Set (HeightOneSpectrum (B i))) (n : ℕ)
-
-/-- The product of the Selmer groups of the field factors. -/
-noncomputable def selmerGroupPi : Subgroup ((i : ι) → Units.ModPow (L i) n) :=
-  Subgroup.pi Set.univ fun i ↦ selmerGroup (R := B i) (K := L i) (S := S i) (n := n)
-
-lemma mem_selmerGroupPi_iff (x : (i : ι) → Units.ModPow (L i) n) :
-    x ∈ selmerGroupPi L B S n ↔
-      ∀ i, x i ∈ selmerGroup (R := B i) (K := L i) (S := S i) (n := n) := by
-  simp [selmerGroupPi, Subgroup.mem_pi]
-
-/-- A finite product of Selmer groups is finite. -/
-theorem finite_selmerGroupPi [Finite ι] [(i : ι) → Finite (ClassGroup (B i))]
-    [(i : ι) → IsMulFG (B i)ˣ] (hS : ∀ i, (S i).Finite) [NeZero n] :
-    Finite (selmerGroupPi L B S n) :=
-  have (i : ι) : Finite (selmerGroup (R := B i) (K := L i) (S := S i) (n := n)) :=
-    finite_selmerGroup (L i) (S i) n (hS i)
-  Subgroup.instFinitePi
-
-variable {A : Type*} [CommRing A]
-
-/-- The Selmer group of the étale algebra `A`, transported along a decomposition of `A` into a
-product of fields. -/
-noncomputable def selmerGroupOfEquiv
-    (e : Units.ModPow A n ≃* ((i : ι) → Units.ModPow (L i) n)) :
-    Subgroup (Units.ModPow A n) :=
-  (selmerGroupPi L B S n).comap e.toMonoidHom
-
-lemma mem_selmerGroupOfEquiv_iff (e : Units.ModPow A n ≃* ((i : ι) → Units.ModPow (L i) n))
-    (x : Units.ModPow A n) :
-    x ∈ selmerGroupOfEquiv L B S n e ↔
-      ∀ i, e x i ∈ selmerGroup (R := B i) (K := L i) (S := S i) (n := n) := by
-  simp [selmerGroupOfEquiv, selmerGroupPi, Subgroup.mem_pi]
-
-/-- The Selmer group of a finite étale algebra is finite. -/
-theorem finite_selmerGroupOfEquiv [Finite ι] [(i : ι) → Finite (ClassGroup (B i))]
-    [(i : ι) → IsMulFG (B i)ˣ] (hS : ∀ i, (S i).Finite) [NeZero n]
-    (e : Units.ModPow A n ≃* ((i : ι) → Units.ModPow (L i) n)) :
-    Finite (selmerGroupOfEquiv L B S n e) :=
-  have := finite_selmerGroupPi L B S n hS
-  Subgroup.finite_comap_of_injective e.injective _
-
-end Etale
 
 /-!
 ### Number fields

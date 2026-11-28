@@ -387,8 +387,8 @@ lemma Point.exists_eq_f_sub_sq_of_add_add_eq_zero {xP yP xQ yQ xR yR : K}
     compute_degree
 
 open Point in
-private lemma xQ_ne_xP_of_eval_f_eq_zero {xP yP xQ yQ xR yR : K} (hP : W.Nonsingular xP yP)
-    (hQ : W.Nonsingular xQ yQ) (hR : W.Nonsingular xR yR)
+private lemma xQ_ne_xP_of_eval_f_eq_zero {xP yP xQ yQ xR yR : K} {hP : W.Nonsingular xP yP}
+    {hQ : W.Nonsingular xQ yQ} {hR : W.Nonsingular xR yR}
     (hPQR : some xP yP hP + some xQ yQ hQ + some xR yR hR = 0) (h : W.f.eval xP = 0) :
     xQ ≠ xP := by
   contrapose! hPQR
@@ -400,12 +400,12 @@ private lemma xQ_ne_xP_of_eval_f_eq_zero {xP yP xQ yQ xR yR : K} (hP : W.Nonsing
 open Point in
 /- If two of three collinear points have distinct `2`-torsion `x`-coordinates, then the line
 through them is horizontal, and `f` splits off all three `x`-coordinates. -/
-private lemma f_eq_prod_of_eval_f_eq_zero {xP yP xQ yQ xR yR : K} (hP : W.Nonsingular xP yP)
-    (hQ : W.Nonsingular xQ yQ) (hR : W.Nonsingular xR yR)
+private lemma f_eq_prod_of_eval_f_eq_zero {xP yP xQ yQ xR yR : K} {hP : W.Nonsingular xP yP}
+    {hQ : W.Nonsingular xQ yQ} {hR : W.Nonsingular xR yR}
     (hPQR : some xP yP hP + some xQ yQ hQ + some xR yR hR = 0) (h₁ : W.f.eval xP = 0)
     (h₂ : W.f.eval xQ = 0) :
     W.f = (X - C xP) * (X - C xQ) * (X - C xR) := by
-  have hPQ : xQ ≠ xP := xQ_ne_xP_of_eval_f_eq_zero hP hQ hR hPQR h₁
+  have hPQ : xQ ≠ xP := xQ_ne_xP_of_eval_f_eq_zero hPQR h₁
   obtain ⟨pol, hpol, hpol₁⟩ := Point.exists_eq_f_sub_sq_of_add_add_eq_zero hPQR
   have hpol₀ : pol = 0 := by
     refine pol.eq_zero_of_natDegree_lt_card_of_eval_eq_zero' {xP, xQ} (fun x hx ↦ ?_) ?_
@@ -451,7 +451,7 @@ include hPQR
 private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_eval_f_eq_zero (h₁ : W.f.eval xP = 0)
     (h₂ : W.f.eval xQ = 0) :
     W.μX xP * W.μX xQ * W.μX xR = 1 := by
-  have hf := f_eq_prod_of_eval_f_eq_zero hP hQ hR hPQR h₁ h₂
+  have hf := f_eq_prod_of_eval_f_eq_zero hPQR h₁ h₂
   have h₃ : W.f.eval xR = 0 := by rw [hf]; simp
   rw [μX_of_eval_f_eq_zero h₁, μX_of_eval_f_eq_zero h₂, μX_of_eval_f_eq_zero h₃]
   simp only [← QuotientGroup.mk_mul, ← IsUnit.unit_mul,
@@ -596,7 +596,7 @@ lemma exists_eq_two_smul_iff {x y : K} (h : W.Nonsingular x y) :
     (by simpa using H' 1) (by simpa using congrArg (-·) (H' 0))
 
 /-- A criterion for a nonsingular point in affine coordinates to be divisible by 2,
-in terms of an identity in `W.A`. -/
+in terms of an identity in `AdjoinRoot W.f`. -/
 lemma exists_eq_two_smul_iff' {x y : K} (h : W.Nonsingular x y) :
     (∃ P, Point.some x y h = 2 • P) ↔
       ∃ ξ l m, AdjoinRoot.mk W.f ((X - C ξ) ^ 2 * (X - C x)) =
@@ -614,8 +614,6 @@ lemma exists_eq_two_smul_iff' {x y : K} (h : W.Nonsingular x y) :
 section kernel
 
 variable {x y : K} {h : W.Nonsingular x y}
-
-include h
 
 private lemma eq_two_smul_of_μ_eq_one_of_ne (hμ : (W.μ <| .ofAdd <| .some x y h) = 1)
     (hx : W.f.eval x ≠ 0) : ∃ P : W.Point, .some x y h = 2 • P := by

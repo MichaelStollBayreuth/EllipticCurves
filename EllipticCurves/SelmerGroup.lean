@@ -234,7 +234,7 @@ lemma finite_discBadPrimes (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebr
   have h : {v : HeightOneSpectrum R | ¬ exp (-1 : ℤ) ≤ v.valuation K W.f.discr} ⊆
       {v | v.valuation K W.f.discr ≠ 1} := fun v hv he ↦
     hv ((le_of_le_of_eq (exp_le_exp.mpr (by lia)) exp_zero).trans he.ge)
-  ((((HeightOneSpectrum.finite_setOf_valuation_ne_one W.discr_f_ne_zero).subset h).union
+  ((((HeightOneSpectrum.hasFiniteMulSupport_valuation W.discr_f_ne_zero).subset h).union
     (HeightOneSpectrum.Support.finite R W.a₂)).union
       (HeightOneSpectrum.Support.finite R W.a₄)).union
         (HeightOneSpectrum.Support.finite R W.a₆)
@@ -243,7 +243,7 @@ lemma finite_discBadPrimes (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebr
 lemma finite_badPrimes₂ (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K]
     [IsFractionRing R K] [W.IsElliptic] [W.IsCharNeTwoNF] : (W.badPrimes₂ R).Finite :=
   (W.finite_discBadPrimes R).union <|
-    HeightOneSpectrum.finite_setOf_valuation_ne_one <| W.two_ne_zero
+    HeightOneSpectrum.hasFiniteMulSupport_valuation <| W.two_ne_zero
 
 /-- The norm of the class of `-1` in the étale algebra is the class of `-1`: the algebra has
 odd rank `3` over `K`. -/
@@ -388,11 +388,11 @@ theorem card_selmerGroupFactor_empty_le [CharZero K] (p : W.f.Factors)
       2 ^ (finrank ℤ (Additive (W.ringOfIntegersFactor R p)ˣ) + 1) := by
   have : CharZero (AdjoinRoot (p : K[X])) :=
     charZero_of_injective_algebraMap (algebraMap K (AdjoinRoot (p : K[X]))).injective
-  rw [selmerGroupFactor, selmerGroupAbove_empty, ← Units.card_modPow_two _ (by simp)]
+  rw [selmerGroupFactor, Set.preimage_empty, ← Units.card_modPow_two _ (by simp)]
   exact card_selmerGroup_empty_le (AdjoinRoot (p : K[X])) 2
 
-variable [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor R p))]
-  [(p : W.f.Factors) → IsMulFG (W.ringOfIntegersFactor R p)ˣ]
+variable [∀ p : W.f.Factors, Finite (ClassGroup (W.ringOfIntegersFactor R p))]
+  [∀ p : W.f.Factors, IsMulFG (W.ringOfIntegersFactor R p)ˣ]
 
 /-- `A(S,2)` embeds into the product of the `2`-Selmer groups of the field factors, so its
 order is bounded by the product of theirs. -/
@@ -403,7 +403,7 @@ theorem card_selmerGroupA_le_prod [Fintype W.f.Factors] (hS : S.Finite) :
   rw [← Nat.card_pi]
   refine Nat.card_le_card_of_injective
     (fun m p ↦ ⟨AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 m.val p,
-      (W.mem_selmerGroupA_iff R S m.val).mp m.prop p⟩) fun m m' h ↦ ?_
+      (W.mem_selmerGroupA_iff R S).mp m.prop p⟩) fun m m' h ↦ ?_
   refine Subtype.ext
     ((AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2).injective (funext fun p ↦ ?_))
   exact congr(Subtype.val ($h p))
