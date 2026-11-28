@@ -662,7 +662,6 @@ theorem range_toSClassGroup [NeZero n] :
 ### Finiteness
 -/
 
-variable (R) in
 /-- **The Selmer group `K(S,n)` is finite**, provided that the class group of `R` is finite, that
 `Rˣ` is finitely generated, that `S` is finite and that `n ≠ 0`.
 
@@ -754,7 +753,7 @@ theorem finite_selmerGroupPi [Finite ι] [(i : ι) → Finite (ClassGroup (B i))
     [(i : ι) → IsMulFG (B i)ˣ] (hS : ∀ i, (S i).Finite) [NeZero n] :
     Finite (selmerGroupPi L B S n) :=
   have (i : ι) : Finite (selmerGroup (R := B i) (K := L i) (S := S i) (n := n)) :=
-    finite_selmerGroup (B i) (L i) (S i) n (hS i)
+    finite_selmerGroup (L i) (S i) n (hS i)
   Subgroup.instFinitePi
 
 variable {A : Type*} [CommRing A]
@@ -798,7 +797,7 @@ variable (F : Type*) [Field F] [NumberField F] (S : Set (HeightOneSpectrum (𝓞
 /-- The Selmer group `K(S,n)` of a number field is finite for `S` finite and `n ≠ 0`. -/
 theorem finite_selmerGroup_of_numberField [NeZero n] (hS : S.Finite) :
     Finite (selmerGroup (K := F) (S := S) (n := n)) :=
-  finite_selmerGroup (𝓞 F) F S n hS
+  finite_selmerGroup F S n hS
 
 open Module in
 /-- **Dirichlet's `S`-unit theorem** for number fields, rank version: the group of `S`-units of
