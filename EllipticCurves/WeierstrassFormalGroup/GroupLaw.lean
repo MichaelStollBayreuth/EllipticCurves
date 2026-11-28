@@ -179,8 +179,9 @@ private lemma pair_X_inverse_addSeries_eq_zero (hne : W.inverseSeries ≠ PowerS
     (h2 : (2 : O) ≠ 0) :
     MvPowerSeries.subst (Sum.elim (fun _ ↦ PowerSeries.X) fun _ ↦ W.inverseSeries)
       W.addSeries = 0 := by
-  rw [W.pair_F_eq PowerSeries.constantCoeff_X W.constantCoeff_inverseSeries,
-    W.pair_X_inverse_thirdRoot_eq_zero hne h2, zero_mul, neg_zero]
+  rw [W.pair_F_comp PowerSeries.constantCoeff_X W.constantCoeff_inverseSeries,
+    W.pair_X_inverse_thirdRoot_eq_zero hne h2,
+    PowerSeries.subst_zero_of_constantCoeff_zero W.constantCoeff_inverseSeries]
 
 end Domain
 
@@ -285,10 +286,12 @@ private lemma thetaPoint_addSeries_eq_some (hΔ : (fracCurve W σ' KK).Δ ≠ 0)
           (MvPowerSeries.subst (Sum.elim (fun _ ↦ q₁) (fun _ ↦ q₂)) W.thirdRootSeries)
             W.wSeries))) :
     W.thetaPoint hΔ hF hF0 = Affine.Point.some _ _ h₃ := by
-  have hu := congr(algebraMap _ KK $(W.pair_u_mul h₁ h₂))
-  have hueq := congr(algebraMap _ KK $(W.pair_u_eq h₁ h₂))
+  have hT := W.pair_thirdRoot_constantCoeff h₁ h₂
+  have hu := congr(algebraMap _ KK $(W.single_u_mul hT))
+  have hueq := congr(algebraMap _ KK $(W.single_u_eq hT))
   simp only [map_mul, map_one, map_sub] at hu hueq
-  rw [thetaPoint, Affine.Point.some.injEq, W.pair_wF h₁ h₂, W.pair_F_eq h₁ h₂]
+  rw [thetaPoint, Affine.Point.some.injEq, W.pair_F_comp h₁ h₂, W.single_wIota hT,
+    W.single_iota_eq hT]
   simp only [map_neg, map_mul, fracCurve, map_a₁, map_a₃, RingHom.comp_apply]
   rw [← hueq, eq_inv_of_mul_eq_one_right hu]
   have hu0 := left_ne_zero_of_mul_eq_one hu
