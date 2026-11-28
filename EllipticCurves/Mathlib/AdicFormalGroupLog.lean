@@ -288,8 +288,7 @@ theorem exists_valued_eq_exp_neg {x : v.adicCompletionIntegers K}
     (hx : x ∈ maximalIdeal (v.adicCompletionIntegers K)) (hx0 : x ≠ 0) :
     ∃ e : ℕ, 1 ≤ e ∧ Valued.v (x : v.adicCompletion K) = exp (-(e : ℤ)) := by
   have hv0 : Valued.v (x : v.adicCompletion K) ≠ 0 := by simpa using hx0
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, Valued.v (x : v.adicCompletion K) = exp m :=
-    ⟨_, (exp_log hv0).symm⟩
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, Valued.v (x : v.adicCompletion K) = exp m := ⟨_, (exp_log hv0).symm⟩
   have hle := (v.mem_maximalIdeal_pow_iff (K := K) (x := x) (n := 1)).mp (by rwa [pow_one])
   rw [hm, exp_le_exp] at hle
   push_cast at hle

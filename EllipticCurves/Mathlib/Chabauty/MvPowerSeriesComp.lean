@@ -307,7 +307,8 @@ section Rename
 variable {σ τ γ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
 theorem subst_rename (f : σ → τ) [Filter.TendstoCofinite f] {a : τ → MvPowerSeries γ S}
-    (ha : HasSubst a) (p : MvPowerSeries σ R) : subst a (rename f p) = subst (a ∘ f) p := by
+    (ha : HasSubst a) (p : MvPowerSeries σ R) :
+    subst a (rename f p) = subst (a ∘ f) p := by
   rw [rename_eq_subst, subst_comp_subst_apply (HasSubst.X_comp f) ha]
   exact congr(subst $(funext fun s ↦ subst_X ha (f s)) p)
 
