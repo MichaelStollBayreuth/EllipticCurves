@@ -615,8 +615,6 @@ section kernel
 
 variable {x y : K} {h : W.Nonsingular x y}
 
-include h
-
 private lemma eq_two_smul_of_μ_eq_one_of_ne (hμ : (W.μ <| .ofAdd <| .some x y h) = 1)
     (hx : W.f.eval x ≠ 0) : ∃ P : W.Point, .some x y h = 2 • P := by
   rw [exists_eq_two_smul_iff']
