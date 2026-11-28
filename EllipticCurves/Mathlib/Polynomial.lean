@@ -655,7 +655,6 @@ derivative of the generic degree, is the discriminant of the polynomial `f`. -/
 theorem discr_powerBasis_eq_discr [Fact (Irreducible f)] [Algebra.IsSeparable K (AdjoinRoot f)]
     (hf : f.Monic) (hd : f.derivative.natDegree = f.natDegree - 1) :
     Algebra.discr K (powerBasis hf.ne_zero).basis = f.discr := by
-  have : Module.Finite K (AdjoinRoot f) := (powerBasis hf.ne_zero).finite
   rw [Algebra.discr_powerBasis_eq_norm, (powerBasis hf.ne_zero).finrank, powerBasis_dim,
     powerBasis_gen, minpoly_root hf.ne_zero, hf.leadingCoeff, inv_one, map_one, mul_one,
     aeval_eq, norm_mk_eq_resultant hf, hd, resultant_deriv (Fact.out : Irreducible f).degree_pos,
