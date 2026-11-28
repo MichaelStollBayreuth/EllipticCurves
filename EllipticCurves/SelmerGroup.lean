@@ -714,7 +714,6 @@ the values of the `x - T` map `μX` at the real roots to compute the image of `�
 instance : Finite 𝓡 := (finite_setOfPred_isRoot W'.f_ne_zero).to_subtype
 noncomputable instance : Fintype 𝓡 := Fintype.ofFinite _
 instance : Finite W'.f.Factors := Polynomial.Factors.finite W'.f_ne_zero
-noncomputable instance : Fintype W'.f.Factors := Fintype.ofFinite _
 noncomputable instance : Fintype {p : W'.f.Factors // (p : ℝ[X]).natDegree = 2} :=
   Fintype.ofFinite _
 
