@@ -233,7 +233,11 @@ end diffMatrix
 
 section baseChange
 
-variable {O' : Type*} [CommRing O'] [Finite ι]
+variable {O' : Type*} [CommRing O']
+
+section Finite
+
+variable [Finite ι]
 
 /-- Base change of a formal group law along a ring homomorphism `f : O →+* O'`: apply
 `MvPowerSeries.map f` to each defining power series. -/
@@ -289,6 +293,8 @@ theorem diffMatrix_map (f : O →+* O') :
           (pderiv (Sum.inr j) (Φ.F i))) := by
         rw [MvPowerSeries.map_subst hasSubst_unitR, hfam]
     _ = MvPowerSeries.map f (Φ.diffMatrix i j) := rfl
+
+end Finite
 
 variable [Fintype ι] [DecidableEq ι]
 
