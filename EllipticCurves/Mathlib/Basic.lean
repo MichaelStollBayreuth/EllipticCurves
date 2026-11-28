@@ -93,7 +93,7 @@ lemma MonoidHom.coe_ofMapMulMulEqOne {f : G → H} (hf₁ : f 1 = 1)
 /-- A product of finitely many finite subgroups is finite. -/
 @[to_additive]
 instance Subgroup.instFinitePi {ι : Type*} [Finite ι] {G : ι → Type*} [(i : ι) → Group (G i)]
-    {S : (i : ι) → Subgroup (G i)} [(i : ι) → Finite (S i)] :
+    {S : (i : ι) → Subgroup (G i)} [∀ i, Finite (S i)] :
     Finite (Subgroup.pi Set.univ S) :=
   .of_injective (fun x i ↦ (⟨x.val i, x.prop i (Set.mem_univ i)⟩ : S i)) fun _ _ h ↦
     Subtype.ext <| funext fun i ↦ congr(Subtype.val ($h i))
@@ -265,8 +265,7 @@ theorem Matrix.det_blockDiagonal' {ι : Type*} [Fintype ι] [DecidableEq ι] {η
 is the product of the determinants of the components. Dependent version of `LinearMap.det_pi`. -/
 theorem LinearMap.det_pi' {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] {S : ι → Type*}
     [(i : ι) → AddCommGroup (S i)] [(i : ι) → Module R (S i)]
-    [(i : ι) → Module.Free R (S i)] [(i : ι) → Module.Finite R (S i)]
-    (f : (i : ι) → S i →ₗ[R] S i) :
+    [∀ i, Module.Free R (S i)] [∀ i, Module.Finite R (S i)] (f : (i : ι) → S i →ₗ[R] S i) :
     (LinearMap.pi fun i ↦ (f i).comp (LinearMap.proj i)).det = ∏ i, (f i).det := by
   classical
   let b (i : ι) := Module.Free.chooseBasis R (S i)

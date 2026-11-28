@@ -1160,8 +1160,8 @@ theorem selmerGroup₂_eq_badPrimes₂ :
 
 /-- The 2-Selmer group of an elliptic curve over a number field is finite. -/
 theorem finite_selmerGroup₂
-    [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor (𝓞 F) p))]
-    [(p : W.f.Factors) → IsMulFG (W.ringOfIntegersFactor (𝓞 F) p)ˣ] :
+    [∀ p : W.f.Factors, Finite (ClassGroup (W.ringOfIntegersFactor (𝓞 F) p))]
+    [∀ p : W.f.Factors, IsMulFG (W.ringOfIntegersFactor (𝓞 F) p)ˣ] :
     Finite (W.selmerGroup₂ (𝓞 F) (fun v : InfinitePlace F ↦ v.Completion)) := by
   have hle := W.selmerGroup₂_le_selmerGroupA_inf_ker.trans inf_le_left
   have := W.finite_selmerGroupA (𝓞 F) (W.discBadPrimes (𝓞 F)) (W.finite_discBadPrimes (𝓞 F))

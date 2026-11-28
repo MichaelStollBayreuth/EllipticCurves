@@ -473,8 +473,7 @@ theorem Algebra.norm_prod {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
 /-- The `R`-norm on a finite product of `R`-algebras is the product of the norms. -/
 theorem Algebra.norm_pi {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] {S : ι → Type*}
     [(i : ι) → CommRing (S i)] [(i : ι) → Algebra R (S i)]
-    [(i : ι) → Module.Free R (S i)] [(i : ι) → Module.Finite R (S i)]
-    (g : (i : ι) → S i) :
+    [∀ i, Module.Free R (S i)] [∀ i, Module.Finite R (S i)] (g : (i : ι) → S i) :
     Algebra.norm R g = ∏ i, Algebra.norm R (g i) := by
   have h : Algebra.lmul R ((i : ι) → S i) g =
       LinearMap.pi fun i ↦ (Algebra.lmul R (S i) (g i)).comp (LinearMap.proj i) := by

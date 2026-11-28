@@ -391,8 +391,8 @@ theorem card_selmerGroupFactor_empty_le [CharZero K] (p : W.f.Factors)
   rw [selmerGroupFactor, Set.preimage_empty, ← Units.card_modPow_two _ (by simp)]
   exact card_selmerGroup_empty_le (AdjoinRoot (p : K[X])) 2
 
-variable [(p : W.f.Factors) → Finite (ClassGroup (W.ringOfIntegersFactor R p))]
-  [(p : W.f.Factors) → IsMulFG (W.ringOfIntegersFactor R p)ˣ]
+variable [∀ p : W.f.Factors, Finite (ClassGroup (W.ringOfIntegersFactor R p))]
+  [∀ p : W.f.Factors, IsMulFG (W.ringOfIntegersFactor R p)ˣ]
 
 /-- `A(S,2)` embeds into the product of the `2`-Selmer groups of the field factors, so its
 order is bounded by the product of theirs. -/
