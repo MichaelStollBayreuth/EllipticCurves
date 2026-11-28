@@ -181,58 +181,6 @@ the cubic obtained by substituting the chord into the Weierstrass equation has r
 the Weierstrass equation there; so does `w ∘ t₃`, and solutions are unique.
 -/
 
--- vanishing of all coefficients of total degree `< k`
-private def LowVanish {σ : Type*} (k : ℕ) (f : MvPowerSeries σ O) : Prop :=
-  ∀ d : σ →₀ ℕ, Finsupp.degree d < k → MvPowerSeries.coeff d f = 0
-
-private lemma lowVanish_zero {σ : Type*} (f : MvPowerSeries σ O) : LowVanish 0 f :=
-  fun _ hd ↦ absurd hd (by lia)
-
-private lemma LowVanish.of_eq {σ : Type*} {k l : ℕ} {f : MvPowerSeries σ O}
-    (hf : LowVanish k f) (h : k = l) : LowVanish l f := h ▸ hf
-
-private lemma LowVanish.mono {σ : Type*} {k l : ℕ} {f : MvPowerSeries σ O}
-    (hf : LowVanish l f) (h : k ≤ l) : LowVanish k f :=
-  fun d hd ↦ hf d (lt_of_lt_of_le hd h)
-
-private lemma LowVanish.add {σ : Type*} {k : ℕ} {f g : MvPowerSeries σ O}
-    (hf : LowVanish k f) (hg : LowVanish k g) : LowVanish k (f + g) := fun d hd ↦ by
-  rw [map_add, hf d hd, hg d hd, add_zero]
-
-private lemma LowVanish.sub {σ : Type*} {k : ℕ} {f g : MvPowerSeries σ O}
-    (hf : LowVanish k f) (hg : LowVanish k g) : LowVanish k (f - g) := fun d hd ↦ by
-  rw [map_sub, hf d hd, hg d hd, sub_zero]
-
-private lemma LowVanish.mul {σ : Type*} {k l : ℕ} {f g : MvPowerSeries σ O}
-    (hf : LowVanish k f) (hg : LowVanish l g) : LowVanish (k + l) (f * g) := by
-  intro d hd
-  classical
-  rw [MvPowerSeries.coeff_mul]
-  refine Finset.sum_eq_zero fun p hp ↦ ?_
-  rcases lt_or_ge (Finsupp.degree p.1) k with h1 | h1
-  · rw [hf _ h1, zero_mul]
-  · have hpd : p.1 + p.2 = d := by simpa using hp
-    have hdeg : Finsupp.degree p.1 + Finsupp.degree p.2 = Finsupp.degree d := by
-      rw [← hpd, map_add]
-    rw [hg _ (by lia), mul_zero]
-
-private lemma lowVanish_one {σ : Type*} {f : MvPowerSeries σ O}
-    (hf : MvPowerSeries.constantCoeff f = 0) : LowVanish 1 f := by
-  intro d hd
-  have hd0 : d = 0 := by
-    ext s
-    have := Finsupp.le_degree s d
-    simp only [Finsupp.coe_zero, Pi.zero_apply]
-    lia
-  rw [hd0]
-  exact hf
-
-private lemma eq_of_lowVanish {σ : Type*} {f g : MvPowerSeries σ O}
-    (h : ∀ k, LowVanish k (f - g)) : f = g := by
-  ext d
-  have := h (Finsupp.degree d + 1) d (by lia)
-  rwa [map_sub, sub_eq_zero] at this
-
 variable {σ : Type*}
 
 /-- The Weierstrass right-hand side with parameter `q` and unknown `v`, in a multivariate
@@ -242,53 +190,27 @@ private noncomputable def mvWStepAt (q v : MvPowerSeries σ O) : MvPowerSeries �
     MvPowerSeries.C W.a₃ * v ^ 2 + MvPowerSeries.C W.a₄ * q * v ^ 2 +
     MvPowerSeries.C W.a₆ * v ^ 3
 
-private lemma LowVanish.mul_left {k : ℕ} {f : MvPowerSeries σ O} (g : MvPowerSeries σ O)
-    (hf : LowVanish k f) : LowVanish k (g * f) :=
-  ((lowVanish_zero g).mul hf).of_eq (zero_add k)
-
-private lemma LowVanish.pow {k : ℕ} {f : MvPowerSeries σ O} (hf : LowVanish k f) (n : ℕ) :
-    LowVanish (k * n) (f ^ n) := by
-  induction n with
-  | zero => exact lowVanish_zero _
-  | succ n ih => exact (ih.mul hf).of_eq (Nat.mul_succ k n).symm
-
-private lemma LowVanish.sum {ι : Type*} {s : Finset ι} {k : ℕ} {f : ι → MvPowerSeries σ O}
-    (h : ∀ i ∈ s, LowVanish k (f i)) : LowVanish k (∑ i ∈ s, f i) :=
-  Finset.sum_induction _ (LowVanish k) (fun _ _ ↦ .add) (fun _ _ ↦ map_zero _) h
-
-/-- If `u` and `v` have no constant term and `u - v` vanishes below degree `k`, then
-`u ^ (n + 1) - v ^ (n + 1)` vanishes below degree `k + n`. -/
-private lemma LowVanish.pow_sub_pow {u v : MvPowerSeries σ O} {k : ℕ} (hu : LowVanish 1 u)
-    (hv : LowVanish 1 v) (h : LowVanish k (u - v)) (n : ℕ) :
-    LowVanish (k + n) (u ^ (n + 1) - v ^ (n + 1)) := by
-  rw [← geom_sum₂_mul]
-  refine ((LowVanish.sum fun i hi ↦ ?_).mul h).of_eq (add_comm n k)
-  exact ((hu.pow i).mul (hv.pow _)).of_eq (by lia [Finset.mem_range.mp hi])
-
-private lemma mvWStepAt_contract {q u v : MvPowerSeries σ O} (hq : LowVanish 1 q)
-    (hu : LowVanish 1 u) (hv : LowVanish 1 v) {k : ℕ} (h : LowVanish k (u - v)) :
-    LowVanish (k + 1) (W.mvWStepAt q u - W.mvWStepAt q v) := by
-  have h1 : LowVanish (k + 1) (q * (u - v)) := (hq.mul h).of_eq (add_comm 1 k)
-  have h2 : LowVanish (k + 1) (u ^ 2 - v ^ 2) := hu.pow_sub_pow hv h 1
-  have h3 : LowVanish (k + 1) (u ^ 3 - v ^ 3) := (hu.pow_sub_pow hv h 2).mono (by lia)
-  have hstep : W.mvWStepAt q u - W.mvWStepAt q v = MvPowerSeries.C W.a₁ * (q * (u - v)) +
-      MvPowerSeries.C W.a₂ * q * (q * (u - v)) + MvPowerSeries.C W.a₃ * (u ^ 2 - v ^ 2) +
-      MvPowerSeries.C W.a₄ * q * (u ^ 2 - v ^ 2) + MvPowerSeries.C W.a₆ * (u ^ 3 - v ^ 3) := by
+private lemma mvWStepAt_contract {q u v : MvPowerSeries σ O} (hq : constantCoeff q = 0)
+    (hu : constantCoeff u = 0) (hv : constantCoeff v = 0) {k : ℕ∞} (h : k ≤ (u - v).order) :
+    k + 1 ≤ (W.mvWStepAt q u - W.mvWStepAt q v).order := by
+  have : W.mvWStepAt q u - W.mvWStepAt q v = (u - v) * (MvPowerSeries.C W.a₁ * q +
+      MvPowerSeries.C W.a₂ * q ^ 2 + MvPowerSeries.C W.a₃ * (u + v) +
+      MvPowerSeries.C W.a₄ * q * (u + v) + MvPowerSeries.C W.a₆ * (u ^ 2 + u * v + v ^ 2)) := by
     rw [mvWStepAt, mvWStepAt]
     ring
-  rw [hstep]
-  exact ((((h1.mul_left _).add (h1.mul_left _)).add (h2.mul_left _)).add (h2.mul_left _)).add
-    (h3.mul_left _)
+  rw [this]
+  exact (add_le_add h (MvPowerSeries.one_le_order_iff_constCoeff_eq_zero.mpr
+    (by simp [hq, hu, hv]))).trans le_order_mul
 
-private lemma eq_of_mvWStepAt_fixed {q v v' : MvPowerSeries σ O} (hq : LowVanish 1 q)
-    (hv : LowVanish 1 v) (hv' : LowVanish 1 v') (h : v = W.mvWStepAt q v)
+private lemma eq_of_mvWStepAt_fixed {q v v' : MvPowerSeries σ O} (hq : constantCoeff q = 0)
+    (hv : constantCoeff v = 0) (hv' : constantCoeff v' = 0) (h : v = W.mvWStepAt q v)
     (h' : v' = W.mvWStepAt q v') : v = v' := by
-  refine eq_of_lowVanish fun k ↦ ?_
-  induction k with
-  | zero => exact lowVanish_zero _
-  | succ k ih =>
-    have := W.mvWStepAt_contract hq hv hv' ih
-    rwa [← h, ← h'] at this
+  have key (k : ℕ) : (k : ℕ∞) ≤ (v - v').order := by
+    induction k with
+    | zero => simp
+    | succ k ih => simpa [← h, ← h'] using W.mvWStepAt_contract hq hv hv' ih
+  rw [← sub_eq_zero, ← order_eq_top_iff, ← top_le_iff]
+  exact ENat.forall_natCast_le_iff_le.mp fun k _ ↦ key k
 
 section Pair
 
@@ -633,17 +555,6 @@ private lemma wsAt_rename (c : Unit → Unit ⊕ Unit) :
     show (PowerSeries.C : O →+* O⟦X⟧) = MvPowerSeries.C from rfl, MvPowerSeries.rename_C,
     show MvPowerSeries.rename c (PowerSeries.X : PowerSeries O) =
       MvPowerSeries.X (c ()) from MvPowerSeries.rename_X c ()]
-
-/-- Substitution of a pair of distinct variables is a rename. -/
-private lemma subst_pair_X_eq_rename {σ' : Type*} (s₁ s₂ : σ')
-    (f : MvPowerSeries (Unit ⊕ Unit) O) :
-    MvPowerSeries.subst
-      (Sum.elim (fun _ ↦ (MvPowerSeries.X s₁ : MvPowerSeries σ' O)) fun _ ↦ MvPowerSeries.X s₂)
-      f = MvPowerSeries.rename (Sum.elim (fun _ ↦ s₁) fun _ ↦ s₂) f := by
-  rw [MvPowerSeries.rename_eq_subst]
-  congr 1
-  funext s
-  rcases s with u | u <;> rfl
 
 end OnLine
 
