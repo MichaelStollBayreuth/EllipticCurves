@@ -21,6 +21,22 @@ curve, together with the inverse property `subst_inverseSeries_addSeries`.
 
 @[expose] public section
 
+namespace MvPowerSeries
+
+variable {σ R : Type*} [CommRing R]
+
+theorem subst_subst_eq_zero {τ υ : Type*} {a : τ → MvPowerSeries υ R}
+    {b : υ → MvPowerSeries σ R} (ha : HasSubst a) (hb : HasSubst b)
+    (hab : ∀ s, subst b (a s) = 0) {f : MvPowerSeries τ R} (hf : constantCoeff f = 0) :
+    subst b (subst a f) = 0 := by
+  rw [subst_comp_subst_apply ha hb, funext hab]
+  exact subst_zero_of_constantCoeff_zero hf
+
+theorem X_ne_zero [Nontrivial R] (s : σ) : (X s : MvPowerSeries σ R) ≠ 0 :=
+  fun h ↦ by simpa using congr(coeff (Finsupp.single s 1) $h)
+
+end MvPowerSeries
+
 open ChabautyColeman PowerSeries IsDedekindDomain
 
 namespace WeierstrassCurve
@@ -197,14 +213,6 @@ private lemma pair_X_inverse_addSeries_eq_zero
     W.pair_X_inverse_thirdRoot_eq_zero hne h2, zero_mul, neg_zero]
 
 end Domain
-
-theorem _root_.MvPowerSeries.subst_subst_eq_zero {R σ₁ σ₂ σ₃ : Type*} [CommRing R]
-    {b : σ₁ → MvPowerSeries σ₂ R} {a : σ₂ → MvPowerSeries σ₃ R} (hb : MvPowerSeries.HasSubst b)
-    (ha : MvPowerSeries.HasSubst a) (hab : ∀ s, MvPowerSeries.subst a (b s) = 0)
-    {f : MvPowerSeries σ₁ R} (hf : MvPowerSeries.constantCoeff f = 0) :
-    MvPowerSeries.subst a (MvPowerSeries.subst b f) = 0 := by
-  rw [MvPowerSeries.subst_comp_subst_apply hb ha, funext hab]
-  exact MvPowerSeries.subst_zero_of_constantCoeff_zero hf
 
 theorem constantCoeff_subst_pair_addSeries {σ' : Type*} {q₁ q₂ : MvPowerSeries σ' O}
     (h₁ : MvPowerSeries.constantCoeff q₁ = 0) (h₂ : MvPowerSeries.constantCoeff q₂ = 0) :
@@ -491,13 +499,6 @@ private lemma universal_Δ_ne_zero : universal.Δ ≠ 0 := by
   norm_num [WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆,
     WeierstrassCurve.b₈, universal, WeierstrassCurve.map] at h2
 
-private lemma X_ne_zero' {σ'' : Type*} {O' : Type*} [CommRing O'] [Nontrivial O'] (s : σ'') :
-    (MvPowerSeries.X s : MvPowerSeries σ'' O') ≠ 0 := by
-  classical
-  intro h0
-  have h1 := congrArg (MvPowerSeries.coeff (Finsupp.single s 1)) h0
-  simp [MvPowerSeries.coeff_X] at h1
-
 /-- Associativity of the addition series for the universal Weierstrass curve. It is proved by
 identifying the addition series with the group law of the curve (elliptic, since `Δ ≠ 0`) over
 the fraction field of `ℤ[A₁, …, A₆]⟦t₁, t₂, t₃⟧`. -/
@@ -514,7 +515,7 @@ theorem assoc_addSeries_universal :
       split_ifs
       exacts [PowerSeries.constantCoeff_X, map_zero _]
   refine (universal.assoc_subst_pair_addSeries universal_Δ_ne_zero (hc (.inl ()))
-    (hc (.inr (.inl ()))) (hc (.inr (.inr ()))) (X_ne_zero' _) (hχ (.inl ()))
+    (hc (.inr (.inl ()))) (hc (.inr (.inr ()))) (MvPowerSeries.X_ne_zero _) (hχ (.inl ()))
     (hχ (.inr (.inl ()))) ?_ ?_ ?_ ?_ ?_ :) <;> simp [MvPowerSeries.subst_X (hχ _)]
 
 /-- Associativity of the addition series, for any Weierstrass curve, by reduction to the
