@@ -79,8 +79,8 @@ representing `f' θ` in this case, is the square `(f' x)²`. -/
 lemma norm_mk_C_sub_X_add_fCofactor {x : K} (hx : W.f.eval x = 0) :
     Algebra.norm K (AdjoinRoot.mk W.f (C x - X + W.fCofactor x)) =
       (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) ^ 2 := by
-  rw [W.f_eq_mul_of_eval_eq_zero hx, AdjoinRoot.norm_mk_C_sub_X_add (W.monic_fCofactor x),
-    eval_fCofactor_self]
+  rw [W.f_eq_mul_of_eval_eq_zero hx, mul_comm (X - C x),
+    AdjoinRoot.norm_mk_C_sub_X_add (W.monic_fCofactor x), eval_fCofactor_self]
 
 /-- The class of `f'` in `K[X]/⟨g⟩`, for any modulus `g` (e.g. `f` itself or one of its
 irreducible factors), is `3 θ² + 2 a₂ θ + a₄`, where `θ` is the image of `X`. -/
@@ -718,9 +718,9 @@ private lemma eval_projFactor_torsion_ne {x e : ℝ} (hx : W'.f.eval x = 0)
     (he : W'.f.eval e = 0) (hxe : e ≠ x) :
     (etaleEvalHom W'.f (AdjoinRoot.mk W'.f (C x - X + W'.fCofactor x))).1 ⟨e, he⟩ = x - e := by
   rw [eval_projFactor_torsion]
-  have h0 := congrArg (Polynomial.eval e) (W'.fCofactor_mul_eq x)
+  have h0 := congrArg (Polynomial.eval e) (W'.X_sub_C_mul_fCofactor x)
   simp only [eval_mul, eval_sub, eval_X, eval_C, hx, he, sub_zero] at h0
-  rw [(mul_eq_zero.mp h0).resolve_right (sub_ne_zero.mpr hxe), add_zero]
+  rw [(mul_eq_zero.mp h0).resolve_left (sub_ne_zero.mpr hxe), add_zero]
 
 /- The descent layer: the sign-class lemmas above are applied to `g = W'.f`, and combined with
 the values of the `x - T` map `μX` at the real roots to compute the image of `μ` over `ℝ`. -/

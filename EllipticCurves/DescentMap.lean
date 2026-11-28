@@ -187,7 +187,7 @@ lemma eval_fCofactor_self (x : K) :
   simp [fCofactor]
   ring
 
-lemma fCofactor_mul_eq (x : K) : W.fCofactor x * (X - C x) = W.f - C (W.f.eval x) := by
+lemma X_sub_C_mul_fCofactor (x : K) : (X - C x) * W.fCofactor x = W.f - C (W.f.eval x) := by
   simp only [fCofactor, f, eval_add, eval_pow, eval_X, eval_mul, eval_C, map_add, map_pow, map_mul,
     add_sub_add_right_eq_sub]
   algebra
@@ -201,8 +201,8 @@ lemma C_sub_X_mul_eq_C_sub_fCofactor (x : K) :
   algebra
 
 lemma f_eq_mul_of_eval_eq_zero {x : K} (hx : W.f.eval x = 0) :
-    W.f = W.fCofactor x * (X - C x) := by
-  simp [fCofactor_mul_eq, hx]
+    W.f = (X - C x) * W.fCofactor x := by
+  simp [X_sub_C_mul_fCofactor, hx]
 
 lemma discr_fCofactor (x : K) :
     (W.fCofactor x).discr = (x + W.a₂) ^ 2 - 4 * (x ^ 2 + W.a₂ * x + W.a₄) := by
@@ -216,7 +216,7 @@ lemma discr_fCofactor (x : K) :
 `(fCofactor x).discr * f'(x) ^ 2`. -/
 lemma discr_f_eq_discr_fCofactor_mul_sq {x : K} (hx : W.f.eval x = 0) :
     W.f.discr = (W.fCofactor x).discr * (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) ^ 2 := by
-  conv_lhs => rw [W.f_eq_mul_of_eval_eq_zero hx, mul_comm]
+  conv_lhs => rw [W.f_eq_mul_of_eval_eq_zero hx]
   rw [discr_X_sub_C_mul (W.monic_fCofactor x) x, W.eval_fCofactor_self x]
 
 /- Dividing the relation `(r X + s)² ≡ x - X mod (fCofactor x)` by `r²` yields the polynomial
@@ -253,7 +253,7 @@ lemma fCofactor_eq_of_f_eq {xP xQ xR : K} (hf : W.f = (X - C xP) * (X - C xQ) * 
       W.fCofactor u = (X - C v) * (X - C w) := by
     have h₀ : W.f.eval u = 0 := by rw [h]; simp
     refine mul_left_cancel₀ (X_sub_C_ne_zero u) ?_
-    rw [← h, W.f_eq_mul_of_eval_eq_zero h₀, mul_comm]
+    rw [← h, W.f_eq_mul_of_eval_eq_zero h₀]
   exact ⟨key <| by rw [hf]; ring, key <| by rw [hf]; ring, key <| by rw [hf]; ring⟩
 
 /-- `f'` does not vanish at a root of `f`: evaluating the Bézout identity
@@ -306,10 +306,10 @@ noncomputable def equivProdA' [W.IsElliptic] [W.IsCharNeTwoNF] {x : K} (hx : W.f
     W.A ≃+* K × W.A' x :=
   let eA : W.A ≃+* K[X] ⧸ (Ideal.span {X - C x} * Ideal.span {W.fCofactor x}) :=
     Ideal.quotEquivOfEq <| by
-      rw [Ideal.span_singleton_mul_span_singleton, mul_comm, ← W.f_eq_mul_of_eval_eq_zero hx]
+      rw [Ideal.span_singleton_mul_span_singleton, ← W.f_eq_mul_of_eval_eq_zero hx]
   have H : IsCoprime (Ideal.span {X - C x}) (Ideal.span {W.fCofactor x}) :=
     (Ideal.isCoprime_span_singleton_iff _ _).mpr <|
-      (W.f_eq_mul_of_eval_eq_zero hx ▸ separable_f W).isCoprime.symm
+      (W.f_eq_mul_of_eval_eq_zero hx ▸ separable_f W).isCoprime
   eA.trans <|
     (Ideal.quotientMulEquivQuotientProd (Ideal.span {X - C x}) (Ideal.span {W.fCofactor x})
       H).trans <|
@@ -346,7 +346,7 @@ lemma isUnit_mk_sub_X_of_eval_f_ne_zero {x : K} (h : W.f.eval x ≠ 0) :
     show (1 : W.A) = AdjoinRoot.mk W.f (1 - C (eval x W.f)⁻¹ * W.f) by simp]
   congr 1
   have h1 : (C x - X) * W.fCofactor x = C (W.f.eval x) - W.f := by
-    linear_combination -W.fCofactor_mul_eq x
+    linear_combination -W.X_sub_C_mul_fCofactor x
   rw [h1, mul_sub, ← C_mul, inv_mul_cancel₀ h, map_one]
 
 section
@@ -543,7 +543,7 @@ private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_ne_of_ne (h : W.f.eval xP 
     apply_fun (·.eval xP) at hpol
     rw [eval_sub, h] at hpol
     exact exists_eq_C_mul_X_sub_C_of_natDegree_le_one hpol₁ (by simpa using hpol)
-  rw [W.f_eq_mul_of_eval_eq_zero h, mul_assoc, mul_comm (W.fCofactor _),
+  rw [W.f_eq_mul_of_eval_eq_zero h, mul_assoc,
     show (C γ * (X - C xP)) ^ 2 = (X - C xP) * (C γ ^ 2 * (X - C xP)) by ring, ← mul_sub] at hpol
   replace hpol := mul_left_cancel₀ (X_sub_C_ne_zero xP) hpol
   simp only [← map_mul]
@@ -551,7 +551,7 @@ private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_ne_of_ne (h : W.f.eval xP 
     (fCofactor W xP - (X - C xP)) * (X - C xQ) * (X - C xR) by ring, map_mul, map_mul, map_sub]
   rw [← sq_add_mul_eq_mul_mul_of_mul_eq_zero (e := AdjoinRoot.mk W.f (C γ)) ?H₁ ?H₂]
   case H₁ =>
-    rw [← map_mul, mul_comm, ← f_eq_mul_of_eval_eq_zero W h]
+    rw [← map_mul, ← f_eq_mul_of_eval_eq_zero W h]
     simp
   case H₂ => simp only [← map_mul, ← map_pow, ← map_sub, hpol]
   exact ⟨_, rfl⟩
@@ -710,7 +710,7 @@ private lemma eq_two_smul_of_μ_eq_one_of_eq (hμ : (μ <| .ofAdd <| .some x y h
   obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective z
   obtain ⟨r, s, hrs⟩ := W.exists_mk_eq' (AdjoinRoot.mk (W.fCofactor x) p)
   rw [← map_pow, AdjoinRoot.mk_eq_mk] at hz
-  have hdvd : W.fCofactor x ∣ W.f := ⟨X - C x, W.f_eq_mul_of_eval_eq_zero hx⟩
+  have hdvd : W.fCofactor x ∣ W.f := Dvd.intro_left _ (W.f_eq_mul_of_eval_eq_zero hx).symm
   have hz' : AdjoinRoot.mk (W.fCofactor x) (p ^ 2) =
       AdjoinRoot.mk (W.fCofactor x) (C x - X + W.fCofactor x) :=
     (AdjoinRoot.mk_eq_mk.mpr <| hdvd.trans hz).symm
