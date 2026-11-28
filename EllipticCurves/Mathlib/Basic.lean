@@ -608,13 +608,14 @@ lemma IsDedekindDomain.HeightOneSpectrum.primesAbove_empty :
   ext w
   simp [primesAbove]
 
+instance IsDedekindDomain.HeightOneSpectrum.instLiesOverUnder [IsDomain R] [IsDomain B]
+    [Algebra.IsIntegral R B] (w : HeightOneSpectrum B) :
+    w.asIdeal.LiesOver (w.under R).asIdeal :=
+  Ideal.over_under ..
+
 section
 
 variable [IsDedekindDomain R] [IsDedekindDomain B] [Algebra.IsIntegral R B]
-
-instance IsDedekindDomain.HeightOneSpectrum.instLiesOverUnder (w : HeightOneSpectrum B) :
-    w.asIdeal.LiesOver (w.under R).asIdeal :=
-  Ideal.over_under ..
 
 lemma IsDedekindDomain.HeightOneSpectrum.mem_primesAbove_iff (S : Set (HeightOneSpectrum R))
     (w : HeightOneSpectrum B) :
