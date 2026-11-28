@@ -498,21 +498,27 @@ theorem nsmul_apply_coe_eq_eval (z : W.formalGroupLaw.Points) (m : ℕ) :
     · rw [Sum.elim_inl, Sum.elim_inl, MvPSeries.eval_X]
     · rw [Sum.elim_inr, Sum.elim_inr]
 
-/-- First-order congruence for multiples: the parameter of `m • z` lies in the same
-`𝔪`-power level as the parameter of `z` and is congruent to `m` times it modulo the
-double level. -/
-theorem nsmul_apply_coe_mem_and_sub_mem {z : W.formalGroupLaw.Points} {k : ℕ} (hk : k ≠ 0)
-    (hz : (z () : O) ∈ maximalIdeal O ^ k) (m : ℕ) :
-    ((m • z) () : O) ∈ maximalIdeal O ^ k ∧
-      ((m • z) () : O) - m • (z () : O) ∈ maximalIdeal O ^ (2 * k) := by
+/-- The parameter of a multiple `m • z` lies in the same `𝔪`-power level as the parameter
+of `z`. -/
+theorem nsmul_apply_coe_mem {z : W.formalGroupLaw.Points} {k : ℕ} (hk : k ≠ 0)
+    (hz : (z () : O) ∈ maximalIdeal O ^ k) (m : ℕ) : ((m • z) () : O) ∈ maximalIdeal O ^ k := by
   induction m with
   | zero => simp
   | succ m ih =>
-    have h := W.addEval_sub_add_mem hk hz ih.1
+    rw [succ_nsmul', add_apply_coe_eq_addEval]
+    exact (Submodule.sub_mem_iff_left _ (add_mem hz ih)).mp
+      (Ideal.pow_le_pow_right (by lia) (W.addEval_sub_add_mem hk hz ih))
+
+/-- First-order congruence for multiples: the parameter of `m • z` is congruent to `m` times
+the parameter of `z` modulo the double `𝔪`-power level. -/
+theorem nsmul_apply_coe_sub_nsmul_mem {z : W.formalGroupLaw.Points} {k : ℕ} (hk : k ≠ 0)
+    (hz : (z () : O) ∈ maximalIdeal O ^ k) (m : ℕ) :
+    ((m • z) () : O) - m • (z () : O) ∈ maximalIdeal O ^ (2 * k) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
     rw [succ_nsmul', add_apply_coe_eq_addEval, succ_nsmul']
-    refine ⟨(Submodule.sub_mem_iff_left _ (add_mem hz ih.1)).mp
-      (Ideal.pow_le_pow_right (by lia) h), ?_⟩
-    convert add_mem h ih.2 using 1
+    convert add_mem (W.addEval_sub_add_mem hk hz (W.nsmul_apply_coe_mem hk hz m)) ih using 1
     ring
 
 /-- The formal inverse is a right inverse for the addition of `𝔪`-points. -/

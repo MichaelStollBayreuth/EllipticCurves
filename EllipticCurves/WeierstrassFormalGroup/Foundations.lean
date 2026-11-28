@@ -500,7 +500,7 @@ private lemma points_eq_zero_of_nsmul_prime_ne {p q : ℕ} (hp : p.Prime) (hq : 
   have htk : (z () : v.adicCompletionIntegers K) ∈
       maximalIdeal (v.adicCompletionIntegers K) ^ k :=
     (v.mem_maximalIdeal_pow_iff (K := K)).mpr hkv.le
-  have hcong := (W₀.nsmul_apply_coe_mem_and_sub_mem (Nat.one_le_iff_ne_zero.mp hk1) htk q).2
+  have hcong := W₀.nsmul_apply_coe_sub_nsmul_mem (Nat.one_le_iff_ne_zero.mp hk1) htk q
   rw [hz, FormalGroupLaw.zero_apply_coe, zero_sub, nsmul_eq_mul] at hcong
   obtain ⟨u, hu⟩ := (isUnit_natCast_of_not_dvd hp hpmem
     fun hdvd ↦ hqp ((Nat.prime_dvd_prime_iff_eq hp hq).mp hdvd).symm).exists_left_inv
