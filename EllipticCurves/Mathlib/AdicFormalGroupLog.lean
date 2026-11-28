@@ -81,6 +81,16 @@ theorem constantCoeff_scaledFC (j : ι) : constantCoeff (Φ.scaledFC c j) = 0 :=
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_scaledFC, map_zero Finsupp.degree,
     coeff_zero_eq_constantCoeff_apply, Φ.zero_constantCoeff, mul_zero]
 
+/-- Multiplying the `c`-scaled formal group law by `c` gives `F(cX, cY)`. -/
+theorem smul_scaledFC (j : ι) : c • Φ.scaledFC c j = rescale (fun _ ↦ c) (Φ.F j) := by
+  ext d
+  rw [MvPowerSeries.coeff_smul, coeff_scaledFC, coeff_rescale, Finsupp.prod_pow_eq_pow_degree,
+    ← mul_assoc]
+  rcases eq_or_ne d.degree 0 with h0 | h0
+  · obtain rfl : d = 0 := (Finsupp.degree_eq_zero_iff d).mp h0
+    simp [Φ.zero_constantCoeff]
+  · rw [mul_pow_sub_one h0]
+
 variable [Finite ι] in
 theorem hasSubst_scaledFC : MvPowerSeries.HasSubst (Φ.scaledFC c) :=
   hasSubst_of_constantCoeff_zero fun j ↦ Φ.constantCoeff_scaledFC c j
@@ -129,13 +139,7 @@ theorem map_scaledFC_smul (j : ι) :
     f c • MvPowerSeries.map f (Φ.scaledFC c j)
       = rescale (fun _ ↦ f c) ((Φ.map f).F j) := by
   ext d
-  rw [MvPowerSeries.coeff_smul, coeff_map, coeff_scaledFC, coeff_rescale, map_mul, map_pow,
-    Finsupp.prod_pow_eq_pow_degree]
-  have hF : (Φ.map f).F j = MvPowerSeries.map f (Φ.F j) := rfl
-  rcases Nat.eq_zero_or_pos d.degree with h0 | hpos
-  · obtain rfl : d = 0 := (Finsupp.degree_eq_zero_iff d).mp h0
-    simp [coeff_zero_eq_constantCoeff_apply, Φ.zero_constantCoeff j]
-  · rw [← mul_assoc, ← pow_succ', Nat.sub_add_cancel hpos, hF, coeff_map]
+  simpa [coeff_rescale, map_finsuppProd] using congr(f (coeff d $(Φ.smul_scaledFC c j)))
 
 variable [Fintype ι] [DecidableEq ι] [CharZero K]
 
@@ -508,18 +512,6 @@ theorem MvPSeries.eval_rescale {σ : Type*} {z₀ : σ → O} (hz₀ : MvPowerSe
   congr 1
   ext s
   simp [smul_eq_C_mul, eval_mul hz₀]
-
-/-- Multiplying the `c`-scaled formal group law by `c` gives `F(cX, cY)`. -/
-theorem FormalGroupLaw.smul_scaledFC {R ι : Type*} [CommRing R] (Φ : FormalGroupLaw R ι)
-    (c : R) (j : ι) :
-    c • Φ.scaledFC c j = rescale (fun _ ↦ c) (Φ.F j) := by
-  ext d
-  rw [MvPowerSeries.coeff_smul, coeff_scaledFC, coeff_rescale, Finsupp.prod_pow_eq_pow_degree,
-    ← mul_assoc]
-  rcases eq_or_ne d.degree 0 with h0 | h0
-  · obtain rfl : d = 0 := (Finsupp.degree_eq_zero_iff d).mp h0
-    simp [Φ.zero_constantCoeff]
-  · rw [mul_pow_sub_one h0]
 
 open FormalGroupLaw in
 /-- Compatibility of the scaled formal group sum with the original one: evaluating `F` at
