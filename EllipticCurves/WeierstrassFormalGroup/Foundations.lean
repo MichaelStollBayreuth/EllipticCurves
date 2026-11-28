@@ -240,21 +240,6 @@ private lemma valued_lhs_le {x y : v.adicCompletion K} {C : ℤᵐ⁰} (hxC : Va
       _ = C := one_mul C
       _ ≤ C ^ 2 := le_self_pow h1C (by lia)
 
-/-- No point on the curve has `v(x) = exp 1`: an `x`-pole has even order. -/
-private lemma valued_ne_exp_one {x y : v.adicCompletion K} (hxy : W.Equation x y) :
-    Valued.v x ≠ exp (1 : ℤ) := by
-  intro hA1
-  have hRHS : Valued.v (x ^ 3 + (W.a₂ * x ^ 2 + (W.a₄ * x + W.a₆))) = exp (3 : ℤ) := by
-    simp [valued_rhs_eq hW (hA1 ▸ one_lt_exp_iff.mpr one_pos), hA1]
-  rcases le_or_gt (Valued.v y) (exp 1) with hB1 | hB1
-  · -- `v(y) ≤ exp 1` bounds the left-hand side by `exp 2 < exp 3`
-    simpa [valued_lhs_eq_rhs hxy, hRHS] using
-      valued_lhs_le hW hA1.le hB1 (one_le_exp_iff.mpr zero_le_one)
-  · -- `v(y) > exp 1` gives `v(y)² = exp 3`, impossible by parity
-    exact absurd (natCast_dvd_of_pow_eq_exp <| (valued_lhs_eq hW (hA1.trans_lt hB1)
-      ((one_lt_exp_iff.mpr one_pos).trans hB1)).symm.trans ((valued_lhs_eq_rhs hxy).trans hRHS))
-      (by decide)
-
 /-- On an affine point with `v(x) > 1`, the valuations satisfy `v(y)² = v(x)³`: otherwise
 `v(y) ≤ v(x)` and the left-hand side of the equation would be bounded by `v(x)² < v(x)³`. -/
 private lemma valued_sq_eq_pow_three {x y : v.adicCompletion K} (hxy : W.Equation x y)
@@ -265,6 +250,14 @@ private lemma valued_sq_eq_pow_three {x y : v.adicCompletion K} (hxy : W.Equatio
   have hlt : Valued.v x < Valued.v y := lt_of_not_ge fun hle ↦
     (pow_lt_pow_right₀ hx (by lia)).not_ge (hRHS ▸ hval ▸ valued_lhs_le hW le_rfl hle hx.le)
   rw [← valued_lhs_eq hW hlt (hx.trans hlt), hval, hRHS]
+
+/-- No point on the curve has `v(x) = exp 1`: by `v(y)² = v(x)³`, an `x`-pole has even order. -/
+private lemma valued_ne_exp_one {x y : v.adicCompletion K} (hxy : W.Equation x y) :
+    Valued.v x ≠ exp (1 : ℤ) := by
+  intro hA1
+  have h := valued_sq_eq_pow_three hW hxy (hA1 ▸ one_lt_exp_iff.mpr one_pos)
+  rw [hA1, ← exp_nsmul] at h
+  exact absurd (natCast_dvd_of_pow_eq_exp h) (by decide)
 
 /-- On an affine point of the kernel of reduction, `y ≠ 0`, and the parameter `-x/y` and the
 value `-1/y` lie in the maximal ideal, because `v(y)² = v(x)³`. -/
