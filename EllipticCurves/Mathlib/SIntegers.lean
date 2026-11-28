@@ -112,10 +112,6 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Al
 
 lemma mem_integer_iff {x : K} : x ∈ S.integer K ↔ ∀ v ∉ S, v.valuation K x ≤ 1 := Iff.rfl
 
-lemma toSubring_le_valuationSubring {v : HeightOneSpectrum R} (hv : v ∉ S) :
-    (S.integer K).toSubring ≤ (v.valuation K).valuationSubring.toSubring :=
-  fun _ hx ↦ hx v hv
-
 /-- The fraction field of the ring of `S`-integers is `K`. This is already an instance, as
 `Set.integer S K` is a subalgebra of `K` over `R`. -/
 example : IsFractionRing (S.integer K) K := inferInstance
@@ -277,12 +273,11 @@ group of `𝒪_S` relative to `∅` is the Selmer group of `R` relative to `S`.
 -/
 
 /-- For `v ∉ S`, the extension of `v` to `𝒪_S` is a proper ideal: it is contained in the
-contraction of the maximal ideal of the valuation subring of `v` along the inclusion
-`IsDedekindDomain.SInteger.toSubring_le_valuationSubring`. -/
+contraction of the maximal ideal of the valuation subring of `v`, which contains `𝒪_S`. -/
 lemma map_asIdeal_ne_top {v : HeightOneSpectrum R} (hv : v ∉ S) :
     Ideal.map (algebraMap R (S.integer K)) v.asIdeal ≠ ⊤ := by
   set i : S.integer K →+* (v.valuation K).valuationSubring :=
-    Subring.inclusion (toSubring_le_valuationSubring K S hv)
+    Subring.inclusion (S := (S.integer K).toSubring) fun _ hx ↦ hx v hv
   refine ne_top_of_le_ne_top (Ideal.comap_ne_top i (IsLocalRing.maximalIdeal.isMaximal _).ne_top)
     (Ideal.map_le_iff_le_comap.mpr fun a ha ↦ ?_)
   exact (v.valuation K).mem_maximalIdeal_iff.mpr ((v.valuation_lt_one_iff_mem a).mpr ha)
