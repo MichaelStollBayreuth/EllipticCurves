@@ -412,12 +412,9 @@ instance isFractionRing_ringOfIntegersFactor (p : W.f.Factors) :
 
 /-- The ring of integers of a field factor is torsion-free over `R`, as `R` embeds into it. -/
 instance instIsTorsionFreeRingOfIntegersFactor (p : W.f.Factors) :
-    Module.IsTorsionFree R (W.ringOfIntegersFactor R p) := by
-  rw [Module.isTorsionFree_iff_algebraMap_injective]
-  have hinj : Function.Injective (algebraMap R (𝕃 p)) := by
-    rw [IsScalarTower.algebraMap_eq R K (𝕃 p)]
-    exact (ι p).injective.comp (IsFractionRing.injective R K)
-  exact fun a b hab ↦ hinj (congrArg Subtype.val hab)
+    Module.IsTorsionFree R (W.ringOfIntegersFactor R p) :=
+  have : FaithfulSMul R (𝕃 p) := .trans R K (𝕃 p)
+  inferInstance
 
 /-- If `z` is integral at the prime below `w`, then it is integral at `w`. -/
 lemma valuation_algebraMap_le_one [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors)
