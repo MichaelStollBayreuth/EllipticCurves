@@ -82,15 +82,15 @@ theorem Valued.isOpen_setOf_le {R Γ₀ : Type*} [Ring R] [LinearOrderedCommGrou
     [Valued R Γ₀] {z : R} (hz : Valued.v z ≠ 0) : IsOpen {x : R | Valued.v x ≤ Valued.v z} := by
   simpa using Valued.isOpen_closedBall R (r := Valued.v.restrict z) (by simpa using hz)
 
-/-- An element of an integrally closed domain that is a square in the fraction field is a square:
-its square roots are integral. -/
-theorem IsIntegrallyClosed.isSquare_algebraMap_iff {A L : Type*} [CommRing A]
-    [CommRing L] [Algebra A L] [IsFractionRing A L] [IsIntegrallyClosed A] {x : A} :
+/-- An element of `A` that is a square in a ring `L` in which `A` is integrally closed is a
+square in `A`: its square roots are integral over `A`. -/
+theorem IsIntegrallyClosedIn.isSquare_algebraMap_iff {A L : Type*} [CommRing A] [CommRing L]
+    [Algebra A L] [IsIntegrallyClosedIn A L] {x : A} :
     IsSquare (algebraMap A L x) ↔ IsSquare x := by
   refine ⟨fun ⟨d, hd⟩ ↦ ?_, (·.map _)⟩
-  obtain ⟨y, rfl⟩ := IsIntegrallyClosed.exists_algebraMap_eq_of_isIntegral_pow two_pos <|
+  obtain ⟨y, rfl⟩ := IsIntegrallyClosedIn.exists_algebraMap_eq_of_isIntegral_pow two_pos <|
     (sq d).trans hd.symm ▸ isIntegral_algebraMap
-  exact ⟨y, IsFractionRing.injective A L <| by rw [hd, map_mul]⟩
+  exact ⟨y, IsIntegralClosure.algebraMap_injective A A L <| by rw [hd, map_mul]⟩
 
 open IsLocalRing in
 /-- A local ring with finite residue field in which `2` is a unit has a unit whose residue is not
@@ -236,7 +236,7 @@ theorem exists_unit_not_isSquare [Finite (R ⧸ v.asIdeal)] (hv2 : (2 : R) ∉ v
     rwa [← IsLocalRing.notMem_maximalIdeal, ← map_ofNat (algebraMap R _) 2, ← Ideal.mem_comap,
       v.comap_maximalIdeal_adicCompletionIntegers]
   obtain ⟨u, hu⟩ := IsLocalRing.exists_unit_not_isSquare_residue h2
-  exact ⟨u, fun h ↦ hu ((IsIntegrallyClosed.isSquare_algebraMap_iff.mp h).map _)⟩
+  exact ⟨u, fun h ↦ hu ((IsIntegrallyClosedIn.isSquare_algebraMap_iff.mp h).map _)⟩
 
 /-- An element of `𝒪_v` lies in the `n`-th power of the maximal ideal exactly when its
 valuation is at most `exp (-n)`. -/
