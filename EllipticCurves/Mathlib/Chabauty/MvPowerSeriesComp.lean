@@ -281,22 +281,16 @@ theorem map_injective (f : R →+* S) (hf : Function.Injective f) :
 
 end Map
 
-section Inverse
-
-variable {σ τ R S : Type*} [Ring R] [Ring S]
-
 /-- A ring homomorphism between power series rings carries the inverse of a series `D` with
 constant coefficient `1` to the inverse of `φ D`, as soon as `φ D` has constant coefficient `1`
 as well; `φ` need not preserve constant coefficients (it may be a substitution). -/
-theorem map_invOfUnit_of_constantCoeff_eq_one {F : Type*}
+theorem map_invOfUnit_of_constantCoeff_eq_one {σ τ R S : Type*} [Ring R] [Ring S] {F : Type*}
     [FunLike F (MvPowerSeries σ R) (MvPowerSeries τ S)]
     [RingHomClass F (MvPowerSeries σ R) (MvPowerSeries τ S)] (φ : F) {D : MvPowerSeries σ R}
     (hD : constantCoeff D = 1) (hD' : constantCoeff (φ D) = 1) :
     φ (invOfUnit D 1) = invOfUnit (φ D) 1 :=
   left_inv_eq_right_inv (by rw [← map_mul, invOfUnit_mul D 1 hD, map_one])
     (mul_invOfUnit _ 1 hD')
-
-end Inverse
 
 section Rescale
 
