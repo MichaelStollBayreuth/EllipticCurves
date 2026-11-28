@@ -253,16 +253,6 @@ theorem valuation_eq_exp_neg_count (v : HeightOneSpectrum R) {x : K} (hx : x ≠
   congr 1
   ring
 
-/-- The `v`-adic order of a unit `x : Kˣ` is `- count v (x)`: the additive form of
-`FractionalIdeal.valuation_eq_exp_neg_count`. -/
-theorem toAdd_valuationOfNeZero (v : HeightOneSpectrum R) (x : Kˣ) :
-    Multiplicative.toAdd (v.valuationOfNeZero x) = -count K v (spanSingleton R⁰ (x : K)) := by
-  have h : (v.valuationOfNeZero x : WithZero (Multiplicative ℤ)) =
-      WithZero.exp (- count K v (spanSingleton R⁰ (x : K))) := by
-    rw [HeightOneSpectrum.valuationOfNeZero_eq, valuation_eq_exp_neg_count v x.ne_zero]
-  rw [WithZero.exp_eq_coe_ofAdd, WithZero.coe_inj] at h
-  rw [h, toAdd_ofAdd]
-
 variable (K) in
 /-- The valuation vector of a generator `π` of a principal power `v ^ n` of a prime, as provided
 by `IsDedekindDomain.HeightOneSpectrum.exists_pow_eq_span`; the analogue of

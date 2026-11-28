@@ -508,9 +508,9 @@ lemma exists_sUnit_valuation_single (v : S) :
   refine ⟨⟨Units.mk0 _ hπK, fun w hw ↦ valuation_algebraMap_eq_one_of_pow_eq_span
     (fun hc : w = v ↦ hw (hc ▸ v.prop)) hπ⟩, -(h : ℤ), by lia, ?_, fun w hne ↦ ?_⟩ <;>
     apply Multiplicative.toAdd.injective
-  · simp [sUnitValuation_apply, toAdd_valuationOfNeZero,
+  · simp [sUnitValuation_apply, toAdd_valuationOfNeZero_eq_log, valuation_eq_exp_neg_count _ hπK,
       count_spanSingleton_algebraMap_of_pow_eq_span K hπ]
-  · simp [sUnitValuation_apply, toAdd_valuationOfNeZero,
+  · simp [sUnitValuation_apply, toAdd_valuationOfNeZero_eq_log, valuation_eq_exp_neg_count _ hπK,
       count_spanSingleton_algebraMap_of_pow_eq_span K hπ, Subtype.val_injective.ne hne.symm]
 
 /-- The range of `IsDedekindDomain.sUnitLog` has full rank `|S|`: it contains the diagonal family of
