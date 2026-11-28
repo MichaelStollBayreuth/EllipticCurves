@@ -219,8 +219,21 @@ theorem isUnit_two_integralClosure (hv2 : (2 : R) ∉ v.asIdeal) :
 
 variable [Algebra (v.adicCompletion K) L]
   [IsScalarTower (v.adicCompletionIntegers K) (v.adicCompletion K) L]
-  [FiniteDimensional (v.adicCompletion K) L]
-  [Algebra.IsSeparable (v.adicCompletion K) L]
+
+/-- An extension `L` of `K_v` is a faithful `𝒪_v`-module. -/
+instance faithfulSMul_adicCompletionIntegers : FaithfulSMul (v.adicCompletionIntegers K) L :=
+  .trans _ (v.adicCompletion K) L
+
+/-- The integral closure of `𝒪_v` in an extension `L` of `K_v` is torsion-free over `𝒪_v`, as
+`𝒪_v` embeds into it. -/
+instance isTorsionFree_integralClosure :
+    Module.IsTorsionFree (v.adicCompletionIntegers K)
+      (integralClosure (v.adicCompletionIntegers K) L) := by
+  have := FaithfulSMul.tower_bot (v.adicCompletionIntegers K)
+    (integralClosure (v.adicCompletionIntegers K) L) L
+  exact Module.isTorsionFree_iff_algebraMap_injective.mpr (FaithfulSMul.algebraMap_injective _ _)
+
+variable [FiniteDimensional (v.adicCompletion K) L] [Algebra.IsSeparable (v.adicCompletion K) L]
 
 /-- The integral closure of `𝒪_v` in a finite separable extension of `K_v` is a finite
 `𝒪_v`-module. -/
@@ -228,18 +241,6 @@ instance module_finite_integralClosure :
     Module.Finite (v.adicCompletionIntegers K)
       (integralClosure (v.adicCompletionIntegers K) L) :=
   IsIntegralClosure.finite (v.adicCompletionIntegers K) (v.adicCompletion K) L _
-
-/-- The integral closure of `𝒪_v` in a finite separable extension of `K_v` is torsion-free
-over `𝒪_v`, as `𝒪_v` embeds into it. -/
-instance isTorsionFree_integralClosure :
-    Module.IsTorsionFree (v.adicCompletionIntegers K)
-      (integralClosure (v.adicCompletionIntegers K) L) := by
-  rw [Module.isTorsionFree_iff_algebraMap_injective]
-  have hinj : Function.Injective (algebraMap (v.adicCompletionIntegers K) L) := by
-    rw [IsScalarTower.algebraMap_eq (v.adicCompletionIntegers K) (v.adicCompletion K) L]
-    exact (algebraMap (v.adicCompletion K) L).injective.comp
-      (FaithfulSMul.algebraMap_injective _ _)
-  exact fun a b hab ↦ hinj (congrArg Subtype.val hab)
 
 /-- The integral closure of `𝒪_v` in a finite separable extension of `K_v` is a local ring:
 a finite algebra over the Henselian local ring `𝒪_v` is a product of local rings, and a
@@ -288,15 +289,12 @@ variable [IsDedekindDomain (integralClosure (v.adicCompletionIntegers K) L)]
 valuation ring. -/
 instance isDiscreteValuationRing_integralClosure :
     IsDiscreteValuationRing (integralClosure (v.adicCompletionIntegers K) L) := by
-  have hinj : Function.Injective (algebraMap (v.adicCompletionIntegers K) L) := by
-    rw [IsScalarTower.algebraMap_eq (v.adicCompletionIntegers K) (v.adicCompletion K) L]
-    exact (algebraMap (v.adicCompletion K) L).injective.comp
-      (FaithfulSMul.algebraMap_injective _ _)
-  rw [IsScalarTower.algebraMap_eq (v.adicCompletionIntegers K)
-    (integralClosure (v.adicCompletionIntegers K) L) L, RingHom.coe_comp] at hinj
+  have := FaithfulSMul.tower_bot (v.adicCompletionIntegers K)
+    (integralClosure (v.adicCompletionIntegers K) L) L
   exact ((IsDiscreteValuationRing.TFAE _ fun h ↦
     IsDiscreteValuationRing.not_isField (v.adicCompletionIntegers K)
-      (isField_of_isIntegral_of_isField hinj.of_comp h)).out 1 3).mpr ‹IsDedekindDomain _›
+      (isField_of_isIntegral_of_isField (FaithfulSMul.algebraMap_injective _ _) h)).out 1 3).mpr
+    ‹IsDedekindDomain _›
 
 /-- Any nonzero element of a discrete valuation ring generates a power of the maximal ideal,
 and its valuation at the unique height-one prime is `exp` of minus that exponent. -/
