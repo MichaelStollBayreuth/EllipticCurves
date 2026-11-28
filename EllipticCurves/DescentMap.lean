@@ -238,16 +238,6 @@ lemma fCofactor_eq_of_f_eq_mul {x : K} {q : K[X]} (h : W.f = (X - C x) * q) :
   mul_left_cancel₀ (X_sub_C_ne_zero x) <|
     (W.f_eq_mul_of_eval_eq_zero (by rw [h]; simp)).symm.trans h
 
-/-- `f'` does not vanish at a root of `f`: evaluating the Bézout identity
-`WeierstrassCurve.Affine.aeval_f_mul_add_aeval_derivative_f_mul_eq_discr` there leaves
-`f'(x) * c(x) = disc f ≠ 0`. -/
-lemma deriv_f_ne_zero [W.IsElliptic] [W.IsCharNeTwoNF] {x : K} (hx : W.f.eval x = 0) :
-    3 * x ^ 2 + 2 * W.a₂ * x + W.a₄ ≠ 0 := by
-  have h := W.aeval_f_mul_add_aeval_derivative_f_mul_eq_discr x
-  simp only [coe_aeval_eq_eval, Algebra.algebraMap_self, RingHom.id_apply, hx, zero_mul, zero_add,
-    derivative_f, eval_add, eval_mul, eval_C, eval_X, eval_pow] at h
-  exact left_ne_zero_of_mul (h ▸ W.discr_f_ne_zero)
-
 /-- The étale algebra associated to a Weierstrass curve with `a₁ = a₃ = 0`. -/
 abbrev A := AdjoinRoot W.f
 
@@ -574,9 +564,11 @@ private lemma exists_eq_two_smul_of_identities {x y ξ l m : K} (h : W.Nonsingul
     (H₀ : x * ξ ^ 2 = -W.a₆ + m ^ 2) :
     ∃ P, Point.some x y h = 2 • P := by
   -- if `lξ + m = 0`, then `ξ` is a root of `f` at which `f' ξ = 2l(lξ + m)` vanishes too
-  have hy₀ : l * ξ + m ≠ 0 := fun h0 ↦ W.deriv_f_ne_zero (x := ξ)
-    (by rw [eval_f]; linear_combination ξ ^ 2 * H₂ - ξ * H₁ + H₀ + (l * ξ + m) * h0)
-    (by linear_combination 2 * ξ * H₂ - H₁ + 2 * l * h0)
+  have hy₀ : l * ξ + m ≠ 0 := fun h0 ↦
+    W.separable_f.eval₂_derivative_ne_zero (RingHom.id K) (x := ξ)
+      (by rw [eval₂_id, eval_f]; linear_combination ξ ^ 2 * H₂ - ξ * H₁ + H₀ + (l * ξ + m) * h0)
+      (by simp only [eval₂_id, derivative_f, eval_add, eval_mul, eval_C, eval_pow, eval_X]
+          linear_combination 2 * ξ * H₂ - H₁ + 2 * l * h0)
   have h2y : 2 * (l * ξ + m) ≠ 0 := mul_ne_zero W.two_ne_zero hy₀
   have hy : l * ξ + m ≠ W.negY ξ (l * ξ + m) := fun h' ↦ h2y <| by
     simp only [negY, a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF] at h'
