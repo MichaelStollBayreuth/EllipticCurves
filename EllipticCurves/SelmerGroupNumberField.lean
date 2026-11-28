@@ -131,32 +131,6 @@ theorem exists_eq_one_and_forall_ne_eq_one_of_prod_pow_eq_exp_neg_one
 
 end WithZero
 
-namespace IsDedekindDomain.HeightOneSpectrum
-
-variable {R : Type*} [CommRing R] [IsDedekindDomain R]
-  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R)
-
-/-- The quotient of the ring of integers of the completion of `K` at `v` by the `e`-th power of
-its maximal ideal has `#(R ⧸ v) ^ e` elements. -/
-theorem card_quotient_maximalIdeal_pow_adicCompletionIntegers (e : ℕ) :
-    Nat.card (v.adicCompletionIntegers K ⧸
-        IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ e) =
-      Nat.card (R ⧸ v.asIdeal) ^ e := by
-  rw [← Submodule.cardQuot_apply, cardQuot_pow_of_prime (IsDiscreteValuationRing.not_a_field _),
-    Submodule.cardQuot_apply,
-    ← Nat.card_congr (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv]
-
-/-- A nonzero element `r` of `R` generates the `n`-th power of the maximal ideal of the ring of
-integers of the completion at `v`, where `n` is the multiplicity of `v` in `(r)`. -/
-theorem span_singleton_algebraMap_eq_maximalIdeal_pow {r : R} (hr : r ≠ 0) :
-    Ideal.span {algebraMap R (v.adicCompletionIntegers K) r} =
-      IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^
-        (Associates.mk v.asIdeal).count (Associates.mk (Ideal.span {r})).factors := by
-  refine v.span_singleton_eq_maximalIdeal_pow ((v.valuedAdicCompletion_eq_valuation r).trans ?_)
-  rw [v.valuation_of_algebraMap, v.intValuation_if_neg hr]
-
-end IsDedekindDomain.HeightOneSpectrum
-
 open Polynomial IsDedekindDomain
 
 namespace WeierstrassCurve.Affine

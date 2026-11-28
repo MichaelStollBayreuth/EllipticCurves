@@ -26,6 +26,12 @@ of `A`. This file provides
 * `IsDedekindDomain.HeightOneSpectrum.valuation_maximalIdeal_adicCompletionIntegers`:
   the valuation associated to the height-one prime of the ring of integers `𝒪_v` (a discrete
   valuation ring) of a completion `K_v` is the valuation of the completion;
+* `IsDedekindDomain.HeightOneSpectrum.card_quotient_maximalIdeal_pow_adicCompletionIntegers`:
+  `𝒪_v ⧸ 𝔪 ^ e` has `#(A ⧸ v) ^ e` elements;
+  `IsDedekindDomain.HeightOneSpectrum.span_singleton_algebraMap_eq_maximalIdeal_pow`: a nonzero
+  `r : A` generates the power of `𝔪` given by the multiplicity of `v` in `(r)`; and
+  `IsDedekindDomain.HeightOneSpectrum.residue_eq_residue_iff_valued_sub_le`: two integral
+  elements of `K_v` have the same residue iff their difference has valuation at most `exp (-1)`;
 * `IsDedekindDomain.HeightOneSpectrum.henselianLocalRing_adicCompletionIntegers` (and the
   instances leading up to it): the subspace topology on `𝒪_v` is the `𝔪`-adic topology
   (`isAdic_maximalIdeal_adicCompletionIntegers`, via `mem_maximalIdeal_pow_iff`), `𝒪_v` is
@@ -177,6 +183,15 @@ theorem valued_of_span_singleton_eq_maximalIdeal_pow {x : v.adicCompletionIntege
     (Valuation.valuationSubring.integers (v := Valued.v)).valuation_unit u
   rwa [← hu, map_mul, map_mul, hu1, mul_one] at hπe
 
+/-- A nonzero element `r` of `R` generates the `n`-th power of the maximal ideal of the ring of
+integers of the completion at `v`, where `n` is the multiplicity of `v` in `(r)`. -/
+theorem span_singleton_algebraMap_eq_maximalIdeal_pow {r : R} (hr : r ≠ 0) :
+    Ideal.span {algebraMap R (v.adicCompletionIntegers K) r} =
+      IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^
+        (Associates.mk v.asIdeal).count (Associates.mk (Ideal.span {r})).factors := by
+  refine v.span_singleton_eq_maximalIdeal_pow ((v.valuedAdicCompletion_eq_valuation r).trans ?_)
+  rw [v.valuation_of_algebraMap, v.intValuation_if_neg hr]
+
 /-- Any element of the ring of integers of the completion is congruent to an element of `R`
 modulo the maximal ideal. -/
 theorem exists_valued_sub_lt_one (x : v.adicCompletionIntegers K) :
@@ -226,6 +241,16 @@ image of `a` in `𝒪_v`. -/
     (Ideal.Quotient.mk v.asIdeal a) = _
   exact Ideal.quotientMap_mk
 
+/-- The quotient of the ring of integers of the completion of `K` at `v` by the `e`-th power of
+its maximal ideal has `#(R ⧸ v) ^ e` elements. -/
+theorem card_quotient_maximalIdeal_pow_adicCompletionIntegers (e : ℕ) :
+    Nat.card (v.adicCompletionIntegers K ⧸
+        IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ e) =
+      Nat.card (R ⧸ v.asIdeal) ^ e := by
+  rw [← Submodule.cardQuot_apply, cardQuot_pow_of_prime (IsDiscreteValuationRing.not_a_field _),
+    Submodule.cardQuot_apply,
+    ← Nat.card_congr (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv]
+
 /-- The residue field of the ring of integers of the completion at `v` is finite when the residue
 field of `v` is. -/
 instance finite_residueField_adicCompletionIntegers [Finite (R ⧸ v.asIdeal)] :
@@ -259,6 +284,18 @@ theorem mem_maximalIdeal_pow_iff {x : v.adicCompletionIntegers K} {n : ℕ} :
   have hint := Valuation.valuationSubring.integers (v := (Valued.v : Valuation
     (v.adicCompletion K) ℤᵐ⁰))
   exact ⟨fun h ↦ (hint.le_of_dvd h).trans hπn.le, fun h ↦ hint.dvd_of_le (h.trans_eq hπn.symm)⟩
+
+variable {v} in
+open IsLocalRing in
+/-- Two integral elements of `K_v` have the same residue exactly when they are congruent
+modulo the maximal ideal, i.e. when their difference has valuation at most `exp (-1)`. -/
+theorem residue_eq_residue_iff_valued_sub_le {a b : v.adicCompletion K} (ha : Valued.v a ≤ 1)
+    (hb : Valued.v b ≤ 1) :
+    residue (v.adicCompletionIntegers K) ⟨a, ha⟩ = residue (v.adicCompletionIntegers K) ⟨b, hb⟩ ↔
+      Valued.v (a - b) ≤ exp (-1 : ℤ) := by
+  rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← pow_one (maximalIdeal _),
+    mem_maximalIdeal_pow_iff]
+  rfl
 
 /-- An element of `R` lies in `v ^ n` exactly when its image in `𝒪_v` lies in `𝔪 ^ n`:
 passing to the completion changes neither the valuation nor the `v`-adic filtration of `R`. -/

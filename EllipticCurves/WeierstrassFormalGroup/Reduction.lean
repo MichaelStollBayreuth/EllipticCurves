@@ -40,25 +40,6 @@ change `E(K) → E(K_v)`.
 
 open IsLocalRing
 
-namespace IsDedekindDomain.HeightOneSpectrum
-
-open WithZero
-
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
-  [IsFractionRing R K] {v : HeightOneSpectrum R}
-
-/-- Two integral elements of `K_v` have the same residue exactly when they are congruent
-modulo the maximal ideal, i.e. when their difference has valuation at most `exp (-1)`. -/
-theorem residue_eq_residue_iff_valued_sub_le {a b : v.adicCompletion K} (ha : Valued.v a ≤ 1)
-    (hb : Valued.v b ≤ 1) :
-    residue (v.adicCompletionIntegers K) ⟨a, ha⟩ = residue (v.adicCompletionIntegers K) ⟨b, hb⟩ ↔
-      Valued.v (a - b) ≤ exp (-1 : ℤ) := by
-  rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← pow_one (maximalIdeal _),
-    mem_maximalIdeal_pow_iff]
-  rfl
-
-end IsDedekindDomain.HeightOneSpectrum
-
 namespace WeierstrassCurve.Affine
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum WithZero
