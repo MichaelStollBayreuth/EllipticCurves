@@ -27,7 +27,7 @@ this file does.
 * `FractionalIdeal.exists_pow_eq`: **`n`-th roots** — a fractional ideal all of whose valuations
   are divisible by `n` is an `n`-th power; `FractionalIdeal.nthRootHom` is this root as a
   homomorphism on the subgroup of such ideals.
-* `FractionalIdeal.count_injective`: a nonzero fractional ideal is determined by its valuations
+* `FractionalIdeal.eq_of_count_eq`: a nonzero fractional ideal is determined by its valuations
   (it is the product of `v ^ (count v)` over the primes, Mathlib's
   `FractionalIdeal.finprod_heightOneSpectrum_factorization'`).
 * `FractionalIdeal.nthRootClass_eq_one_iff`: the class of the `n`-th root of the principal ideal
@@ -125,13 +125,11 @@ lemma count_ofFinsupp (g : HeightOneSpectrum R →₀ ℤ) (v : HeightOneSpectru
     count K v ((ofFinsupp g : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) = g v := by
   rw [coe_ofFinsupp, count_finsuppProd]
 
-/-- A unit fractional ideal is determined by its valuations. -/
-lemma count_injective {I J : (FractionalIdeal R⁰ K)ˣ}
-    (h : ∀ v, count K v (I : FractionalIdeal R⁰ K) = count K v (J : FractionalIdeal R⁰ K)) :
-    I = J := by
-  apply Units.ext
-  rw [← finprod_heightOneSpectrum_factorization' K (Units.ne_zero I),
-    ← finprod_heightOneSpectrum_factorization' K (Units.ne_zero J)]
+/-- A nonzero fractional ideal is determined by its valuations. -/
+lemma eq_of_count_eq {I J : FractionalIdeal R⁰ K} (hI : I ≠ 0) (hJ : J ≠ 0)
+    (h : ∀ v, count K v I = count K v J) : I = J := by
+  rw [← finprod_heightOneSpectrum_factorization' K hI,
+    ← finprod_heightOneSpectrum_factorization' K hJ]
   exact finprod_congr fun v ↦ by rw [h v]
 
 /-- **The group of nonzero fractional ideals of a Dedekind domain is free abelian on the height
@@ -140,7 +138,8 @@ noncomputable def factorization :
     (FractionalIdeal R⁰ K)ˣ ≃* Multiplicative (HeightOneSpectrum R →₀ ℤ) where
   toFun I := Multiplicative.ofAdd (toFinsupp I)
   invFun g := ofFinsupp (Multiplicative.toAdd g)
-  left_inv I := count_injective fun v ↦ by rw [count_ofFinsupp]; rfl
+  left_inv I := Units.ext <| eq_of_count_eq (Units.ne_zero _) (Units.ne_zero _) fun v ↦ by
+    rw [count_ofFinsupp]; rfl
   right_inv g := by
     apply Multiplicative.toAdd.injective
     ext
@@ -319,8 +318,9 @@ lemma count_nthRootFun (n : ℕ) (I : (FractionalIdeal R⁰ K)ˣ) (v : HeightOne
 /-- The `n`-th root as a group homomorphism on the `n`-divisible subgroup. -/
 noncomputable def nthRootHom (n : ℕ) : nDivisible R K n →* (FractionalIdeal R⁰ K)ˣ where
   toFun I := nthRootFun R K n (I : (FractionalIdeal R⁰ K)ˣ)
-  map_one' := count_injective fun v ↦ by simp [count_nthRootFun, count_one]
-  map_mul' I J := count_injective fun v ↦ by
+  map_one' := Units.ext <| eq_of_count_eq (Units.ne_zero _) (Units.ne_zero _) fun v ↦ by
+    simp [count_nthRootFun, count_one]
+  map_mul' I J := Units.ext <| eq_of_count_eq (Units.ne_zero _) (Units.ne_zero _) fun v ↦ by
     rw [count_nthRootFun, Units.val_mul, count_mul K v (Units.ne_zero _) (Units.ne_zero _),
       count_nthRootFun, count_nthRootFun, Subgroup.coe_mul, Units.val_mul,
       count_mul K v (Units.ne_zero _) (Units.ne_zero _), Int.add_ediv_of_dvd_left (I.prop v)]
@@ -332,7 +332,7 @@ variable {R K} in
 /-- The `n`-th root homomorphism is a genuine `n`-th root. -/
 lemma nthRootHom_pow (n : ℕ) (I : nDivisible R K n) :
     nthRootHom R K n I ^ n = (I : (FractionalIdeal R⁰ K)ˣ) :=
-  count_injective fun v ↦ by
+  Units.ext <| eq_of_count_eq (Units.ne_zero _) (Units.ne_zero _) fun v ↦ by
     rw [Units.val_pow_eq_pow_val, count_pow, nthRootHom_apply, count_nthRootFun,
       Int.mul_ediv_cancel' (I.prop v)]
 
