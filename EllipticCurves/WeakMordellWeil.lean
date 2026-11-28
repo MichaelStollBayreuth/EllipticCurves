@@ -542,9 +542,10 @@ include hW in
 which) the coefficients of the cubic are integral and `f'(x)` is a unit, the `p`-component of
 the `x - T` representative is a unit.
 
-Both `x` and `θ` are roots of `f`, so `x - θ` times the cofactor is `0` and, `L` being a field,
-one of the two factors vanishes. If `x = θ` the component is `f'(x)`; if the cofactor vanishes
-the component is `x - θ` and `f'(x) = (x - θ)(2x + θ + a₂)`. Either way `hdx` makes it a unit.
+Both `x` and `θ` are roots of `f`, so `x - θ` times the cofactor is `0` and, `𝕃 p` being a
+field, one of the two factors vanishes. If `x = θ` the component is `f'(x)`; if the cofactor
+vanishes the component is `x - θ` and `f'(x) = (x - θ)(2x + θ + a₂)`. Either way `hdx` makes it a
+unit.
 
 At a good prime, `hdx` is supplied by `WeierstrassCurve.Affine.valuation_deriv_eval_eq_one`; at an
 odd prime with `v(disc f) = exp (-1)` the same lemma applies, so the `2`-torsion representative is
@@ -606,7 +607,7 @@ include hderiv in
 /-- The integral case of `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: `x` is integral
 at the prime of `R` below `w`.
 
-Over `L` the Weierstrass equation factors as `y ^ 2 = (x - θ) * c` with cofactor
+Over `𝕃 p` the Weierstrass equation factors as `y ^ 2 = (x - θ) * c` with cofactor
 `c = x ^ 2 + θ x + θ ^ 2 + a₂ (x + θ) + a₄`. If `x - θ` is a `w`-unit there is nothing to do.
 Otherwise `w (x - θ) < 1`, and since `c = (x - θ) * (x + 2 θ + a₂) + f' θ` with `f' θ` a
 `w`-unit, the cofactor is a `w`-unit. Hence `w (x - θ) = w y ^ 2` is an even power. -/
