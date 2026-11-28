@@ -36,19 +36,58 @@ explicitly by the change of variables `C⁻¹`, not obtained from bijectivity vi
 
 namespace WeierstrassCurve.Affine
 
-variable {F : Type*} [Field F] (W : WeierstrassCurve F) (C : VariableChange F)
-
 /-! ### Transformation of the group-law formulae under a change of variables
 
 Throughout, the change of variables carries a point `(x, y)` of `C • W` to the point
 `(u²x + r, u³y + u²sx + t)` of `W`. -/
 
-lemma variableChange_negY (x y : F) :
-    W.toAffine.negY ((C.u : F) ^ 2 * x + C.r)
-        ((C.u : F) ^ 3 * y + (C.u : F) ^ 2 * C.s * x + C.t) =
-      (C.u : F) ^ 3 * (C • W).toAffine.negY x y + (C.u : F) ^ 2 * C.s * x + C.t := by
-  simp [negY, variableChange_a₁, variableChange_a₃]
-  field
+section CommRing
+
+variable {R : Type*} [CommRing R] (W' : Affine R) (C : VariableChange R)
+
+lemma variableChange_negY (x y : R) :
+    W'.negY ((C.u : R) ^ 2 * x + C.r) ((C.u : R) ^ 3 * y + (C.u : R) ^ 2 * C.s * x + C.t) =
+      (C.u : R) ^ 3 * (C • W').negY x y + (C.u : R) ^ 2 * C.s * x + C.t := by
+  have := C.u.mul_inv
+  simp only [negY, variableChange_a₁, variableChange_a₃]
+  grind
+
+lemma variableChange_addX (x₁ x₂ ℓ : R) :
+    W'.addX ((C.u : R) ^ 2 * x₁ + C.r) ((C.u : R) ^ 2 * x₂ + C.r) ((C.u : R) * ℓ + C.s) =
+      (C.u : R) ^ 2 * (C • W').addX x₁ x₂ ℓ + C.r := by
+  have := C.u.mul_inv
+  simp only [addX, variableChange_a₁, variableChange_a₂]
+  grind
+
+lemma variableChange_negAddY (x₁ x₂ y₁ ℓ : R) :
+    W'.negAddY ((C.u : R) ^ 2 * x₁ + C.r) ((C.u : R) ^ 2 * x₂ + C.r)
+        ((C.u : R) ^ 3 * y₁ + (C.u : R) ^ 2 * C.s * x₁ + C.t) ((C.u : R) * ℓ + C.s) =
+      (C.u : R) ^ 3 * (C • W').negAddY x₁ x₂ y₁ ℓ +
+        (C.u : R) ^ 2 * C.s * (C • W').addX x₁ x₂ ℓ + C.t := by
+  have := C.u.mul_inv
+  simp only [negAddY, addX, variableChange_a₁, variableChange_a₂]
+  grind
+
+lemma variableChange_addY (x₁ x₂ y₁ ℓ : R) :
+    W'.addY ((C.u : R) ^ 2 * x₁ + C.r) ((C.u : R) ^ 2 * x₂ + C.r)
+        ((C.u : R) ^ 3 * y₁ + (C.u : R) ^ 2 * C.s * x₁ + C.t) ((C.u : R) * ℓ + C.s) =
+      (C.u : R) ^ 3 * (C • W').addY x₁ x₂ y₁ ℓ +
+        (C.u : R) ^ 2 * C.s * (C • W').addX x₁ x₂ ℓ + C.t := by
+  simp only [addY, variableChange_negAddY, variableChange_addX, variableChange_negY]
+
+/-- A point `(x, y)` lies on `C • W'` if and only if `(u²x + r, u³y + u²sx + t)` lies on `W'`: the
+change of variables scales the Weierstrass polynomial by `u⁶`. -/
+lemma variableChange_equation (x y : R) :
+    W'.Equation ((C.u : R) ^ 2 * x + C.r) ((C.u : R) ^ 3 * y + (C.u : R) ^ 2 * C.s * x + C.t) ↔
+      (C • W').Equation x y := by
+  have := C.u.mul_inv
+  simp only [equation_iff', variableChange_a₁, variableChange_a₂, variableChange_a₃,
+    variableChange_a₄, variableChange_a₆]
+  constructor <;> intro e <;> grind
+
+end CommRing
+
+variable {F : Type*} [Field F] (W : WeierstrassCurve F) (C : VariableChange F)
 
 /-- The image of a pair of points under the change of variables satisfies the `y₁ = -y₂`
 degeneracy condition (`WeierstrassCurve.Affine.negY`) only if the original pair does. -/
@@ -63,27 +102,6 @@ lemma variableChange_negY_ne {x₁ x₂ y₁ y₂ : F}
   subst hx
   rw [variableChange_negY] at hY
   exact hxy ⟨rfl, mul_left_cancel₀ (pow_ne_zero 3 hu) (by linear_combination hY)⟩
-
-lemma variableChange_addX (x₁ x₂ ℓ : F) :
-    W.toAffine.addX ((C.u : F) ^ 2 * x₁ + C.r) ((C.u : F) ^ 2 * x₂ + C.r) ((C.u : F) * ℓ + C.s) =
-      (C.u : F) ^ 2 * (C • W).toAffine.addX x₁ x₂ ℓ + C.r := by
-  simp [addX, variableChange_a₁, variableChange_a₂]
-  field
-
-lemma variableChange_negAddY (x₁ x₂ y₁ ℓ : F) :
-    W.toAffine.negAddY ((C.u : F) ^ 2 * x₁ + C.r) ((C.u : F) ^ 2 * x₂ + C.r)
-        ((C.u : F) ^ 3 * y₁ + (C.u : F) ^ 2 * C.s * x₁ + C.t) ((C.u : F) * ℓ + C.s) =
-      (C.u : F) ^ 3 * (C • W).toAffine.negAddY x₁ x₂ y₁ ℓ +
-        (C.u : F) ^ 2 * C.s * (C • W).toAffine.addX x₁ x₂ ℓ + C.t := by
-  simp [negAddY, addX, variableChange_a₁, variableChange_a₂]
-  field
-
-lemma variableChange_addY (x₁ x₂ y₁ ℓ : F) :
-    W.toAffine.addY ((C.u : F) ^ 2 * x₁ + C.r) ((C.u : F) ^ 2 * x₂ + C.r)
-        ((C.u : F) ^ 3 * y₁ + (C.u : F) ^ 2 * C.s * x₁ + C.t) ((C.u : F) * ℓ + C.s) =
-      (C.u : F) ^ 3 * (C • W).toAffine.addY x₁ x₂ y₁ ℓ +
-        (C.u : F) ^ 2 * C.s * (C • W).toAffine.addX x₁ x₂ ℓ + C.t := by
-  simp only [addY, variableChange_negAddY, variableChange_addX, variableChange_negY]
 
 lemma variableChange_slope [DecidableEq F] {x₁ x₂ y₁ y₂ : F}
     (h₁ : (C • W).toAffine.Equation x₁ y₁) (h₂ : (C • W).toAffine.Equation x₂ y₂)
@@ -112,17 +130,6 @@ lemma variableChange_slope [DecidableEq F] {x₁ x₂ y₁ y₂ : F}
     have h1 := sub_ne_zero.mpr hΦx
     have h2 := sub_ne_zero.mpr hx
     field
-
-/-- A point `(x, y)` lies on `C • W` if and only if `(u²x + r, u³y + u²sx + t)` lies on `W`: the
-change of variables scales the Weierstrass polynomial by `u⁶`. -/
-lemma variableChange_equation (x y : F) :
-    W.toAffine.Equation ((C.u : F) ^ 2 * x + C.r)
-        ((C.u : F) ^ 3 * y + (C.u : F) ^ 2 * C.s * x + C.t) ↔
-      (C • W).toAffine.Equation x y := by
-  have hu : (C.u : F) ≠ 0 := C.u.ne_zero
-  simp only [equation_iff', variableChange_a₁, variableChange_a₂, variableChange_a₃,
-    variableChange_a₄, variableChange_a₆, Units.val_inv_eq_inv_val, field]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> linear_combination h
 
 /-! ### The induced isomorphism of point groups -/
 
