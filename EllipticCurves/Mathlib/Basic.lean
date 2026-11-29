@@ -37,13 +37,14 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective`,
   `IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one` (an element of
   valuation `1` comes from a unit of the discrete valuation ring),
-  `IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero`,
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk` and
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff`, which turns the Selmer
-  condition into a divisibility of valuations, and `IsDedekindDomain.mk_mem_selmerGroup_iff`, its
-  form for membership in the Selmer group; `Set.integer_mono` and `Set.unit_mono`, monotonicity
-  of the `S`-integers and `S`-units in `S`. (`Mathlib.RingTheory.DedekindDomain.SelmerGroup` has a
-  `TODO` about the `Multiplicative`/`Additive` defeq abuse in
+  condition into a divisibility of valuations, `IsDedekindDomain.mk_mem_selmerGroup_iff`, its
+  form for membership in the Selmer group, and
+  `IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero`; `Set.integer_mono` and
+  `Set.unit_mono`, monotonicity of the `S`-integers and `S`-units in `S`.
+  (`Mathlib.RingTheory.DedekindDomain.SelmerGroup` has a `TODO` about the
+  `Multiplicative`/`Additive` defeq abuse in
   `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod` and provides no API for it.)
 * `Units.ModPow.surjective_map`, `Units.ModPow.injective_map_iff` and
   `Units.ModPow.injective_map`: surjectivity and injectivity of the map on `n`-th power classes
@@ -418,12 +419,17 @@ lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff
     (v : HeightOneSpectrum R) {n : ℕ} {x : Kˣ} :
     v.valuationOfNeZeroMod n (x : Units.ModPow K n) = 1 ↔
       (n : ℤ) ∣ (v.valuationOfNeZero x).toAdd := by
-  rw [valuationOfNeZeroMod_mk, ofAdd_eq_one, ZMod.intCast_zmod_eq_zero_iff_dvd]
+  simp [ZMod.intCast_zmod_eq_zero_iff_dvd]
+
+lemma IsDedekindDomain.mem_selmerGroup_iff {S : Set (HeightOneSpectrum R)} {n : ℕ}
+    {x : Units.ModPow K n} :
+    x ∈ selmerGroup (S := S) ↔ ∀ v ∉ S, v.valuationOfNeZeroMod n x = 1 :=
+  .rfl
 
 lemma IsDedekindDomain.mk_mem_selmerGroup_iff {S : Set (HeightOneSpectrum R)} {n : ℕ} {x : Kˣ} :
     (x : Units.ModPow K n) ∈ selmerGroup (K := K) (S := S) (n := n) ↔
       ∀ v ∉ S, (n : ℤ) ∣ (v.valuationOfNeZero x).toAdd :=
-  forall₂_congr fun v _ ↦ v.valuationOfNeZeroMod_mk_eq_one_iff
+  mem_selmerGroup_iff.trans <| forall₂_congr fun v _ ↦ v.valuationOfNeZeroMod_mk_eq_one_iff
 
 /-- If the valuation of a unit `u` is the `n`-th power of the valuation of an element `z`, then
 the `v`-adic order of `u` is divisible by `n`. -/
