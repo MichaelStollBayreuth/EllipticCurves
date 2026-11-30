@@ -523,40 +523,40 @@ lemma comapOfNeBot_asIdeal (ψ : B →+* C) (w : HeightOneSpectrum C)
 variable [IsDedekindDomain B] [IsDedekindDomain C] {L N : Type*} [Field L] [Algebra B L]
   [IsFractionRing B L] [Field N] [Algebra C N] [IsFractionRing C N]
 
-/-- The `w`-adic valuation of `φ u` is the valuation of `u` at the contracted prime, raised
-to a fixed positive power (the ramification index), for an embedding `φ` of fraction fields
-compatible with an embedding `ψ` of Dedekind domains. -/
-theorem exists_valuationOfNeZero_map_eq (φ : L →+* N) (ψ : B →+* C)
-    (hcomp : (algebraMap C N).comp ψ = φ.comp (algebraMap B L))
-    (w : HeightOneSpectrum C) (hne : w.asIdeal.comap ψ ≠ ⊥) :
-    ∃ e : ℕ, ∀ u : Lˣ, w.valuationOfNeZero (Units.map (φ : L →* N) u) =
-      (comapOfNeBot ψ w hne).valuationOfNeZero u ^ e := by
+/-- For compatible embeddings `ψ : B →+* C` of Dedekind domains and `φ : L →+* N` of their
+fraction fields, the `w`-adic valuation of `φ x` is a fixed power (the ramification index) of the
+valuation of `x` at the contraction of `w`: `IsDedekindDomain.HeightOneSpectrum.valuation_liesOver`
+for the algebras given by `ψ` and `φ`. -/
+theorem exists_valuation_map_eq_pow {φ : L →+* N} {ψ : B →+* C}
+    (hcomp : (algebraMap C N).comp ψ = φ.comp (algebraMap B L)) {w : HeightOneSpectrum C}
+    (hne : w.asIdeal.comap ψ ≠ ⊥) :
+    ∃ e : ℕ, ∀ x : L, w.valuation N (φ x) = (comapOfNeBot ψ w hne).valuation L x ^ e := by
+  have hψ : Function.Injective ψ := .of_comp (f := algebraMap C N) <| by
+    rw [← RingHom.coe_comp, hcomp]
+    exact φ.injective.comp (IsFractionRing.injective B L)
   let : Algebra B C := ψ.toAlgebra
   let : Algebra L N := φ.toAlgebra
   let : Algebra B N := (φ.comp (algebraMap B L)).toAlgebra
-  have hψ : Function.Injective ψ := by
-    have h : Function.Injective ((algebraMap C N).comp ψ) := by
-      rw [hcomp]
-      exact φ.injective.comp (IsFractionRing.injective B L)
-    exact fun x y hxy ↦ h (by simp only [RingHom.comp_apply, hxy])
   have : IsScalarTower B L N := .of_algebraMap_eq' rfl
   have : IsScalarTower B C N := .of_algebraMap_eq fun x ↦ (RingHom.congr_fun hcomp x).symm
   have : Module.IsTorsionFree B C := Module.isTorsionFree_iff_algebraMap_injective.mpr hψ
   have : w.asIdeal.LiesOver (comapOfNeBot ψ w hne).asIdeal := ⟨rfl⟩
-  refine ⟨w.asIdeal.ramificationIdx B, fun u ↦ ?_⟩
-  rw [valuationOfNeZero_eq_iff, WithZero.coe_pow, valuationOfNeZero_eq, Units.coe_map,
-    MonoidHom.coe_ofClass]
-  exact (valuation_liesOver N (comapOfNeBot ψ w hne) w (u : L)).symm
+  exact ⟨_, fun x ↦ (valuation_liesOver N (comapOfNeBot ψ w hne) w x).symm⟩
 
 /-- Divisibility of adic valuations transports along compatible embeddings: if the valuation
-of `u` at the contracted prime is divisible by `n`, so is the `w`-adic valuation of `φ u`. -/
+of `u` at the contracted prime is divisible by `n`, so is the `w`-adic valuation of `φ u`, a
+multiple of it (`IsDedekindDomain.HeightOneSpectrum.exists_valuation_map_eq_pow`). -/
 theorem dvd_toAdd_valuationOfNeZero_map {φ : L →+* N} {ψ : B →+* C}
     (hcomp : (algebraMap C N).comp ψ = φ.comp (algebraMap B L)) {w : HeightOneSpectrum C}
     (hne : w.asIdeal.comap ψ ≠ ⊥) {n : ℕ} {u : Lˣ}
     (h : (n : ℤ) ∣ Multiplicative.toAdd ((comapOfNeBot ψ w hne).valuationOfNeZero u)) :
     (n : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero (Units.map (φ : L →* N) u)) := by
-  obtain ⟨e, he⟩ := exists_valuationOfNeZero_map_eq φ ψ hcomp w hne
-  rw [he u, toAdd_pow, nsmul_eq_mul]
+  obtain ⟨e, he⟩ := exists_valuation_map_eq_pow hcomp hne
+  have hu : w.valuationOfNeZero (Units.map (φ : L →* N) u) =
+      (comapOfNeBot ψ w hne).valuationOfNeZero u ^ e := by
+    rw [valuationOfNeZero_eq_iff, WithZero.coe_pow, valuationOfNeZero_eq]
+    exact he u
+  rw [hu, toAdd_pow, nsmul_eq_mul]
   exact h.mul_left _
 
 /-- The maximal ideal of the ring of integers of the completion of `K` at `v` contracts

@@ -20,8 +20,8 @@ import Mathlib.RingTheory.Norm.Basic
 General-purpose results on polynomials and their quotient rings `AdjoinRoot`, developed for the
 descent maps of elliptic curves, that look like candidates for Mathlib.
 
-* Division with remainder by a monic polynomial: `Polynomial.Monic.divByMonic_mul_add`,
-  `Polynomial.Monic.modByMonic_mul_add`, `Polynomial.modByMonic_mem_degreeLT`,
+* Division with remainder by a monic polynomial: `Polynomial.self_mul_add_divByMonic`,
+  `Polynomial.self_mul_add_modByMonic`, `Polynomial.modByMonic_mem_degreeLT`,
   `Polynomial.divByMonic_mem_degreeLT`.
 * `AdjoinRoot.norm_mk_eq_resultant`: for monic `g`, the norm of `AdjoinRoot.mk g p` is the
   resultant of `g` and `p`. This links `Polynomial.resultant` to `Algebra.norm`.
@@ -46,16 +46,6 @@ descent maps of elliptic curves, that look like candidates for Mathlib.
 @[expose] public section
 
 namespace Polynomial
-
-/-- Uniqueness of division with remainder by a monic polynomial `g`, for two decompositions;
-`Polynomial.div_modByMonic_unique` compares one decomposition with `/ₘ g` and `%ₘ g`. -/
-lemma Monic.mul_add_eq_mul_add_iff {R : Type*} [Ring R] {g u u' v v' : R[X]} (hg : g.Monic)
-    (hu : u.degree < g.degree) (hu' : u'.degree < g.degree) :
-    g * v + u = g * v' + u' ↔ v = v' ∧ u = u' := by
-  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ h₁ ▸ h₂ ▸ rfl⟩
-  have h₁ := div_modByMonic_unique v u hg ⟨(add_comm _ _).trans h, hu⟩
-  have h₂ := div_modByMonic_unique v' u' hg ⟨add_comm _ _, hu'⟩
-  exact ⟨h₁.1.symm.trans h₂.1, h₁.2.symm.trans h₂.2⟩
 
 lemma eq_C_mul_X_sub_C_of_natDegree_le_one {R : Type*} [Ring R] {p : R[X]}
     (hdeg : p.natDegree ≤ 1) {x : R} (hx : p.IsRoot x) :
@@ -174,25 +164,11 @@ lemma divByMonic_mem_degreeLT (hg : g.Monic) (hq : q ∈ degreeLT R (g.natDegree
 
 end
 
-section
+lemma self_mul_add_modByMonic (hg : g.Monic) (v u : R[X]) : (g * v + u) %ₘ g = u %ₘ g := by
+  rw [add_modByMonic, self_mul_modByMonic hg, zero_add]
 
-variable [Nontrivial R]
-
-private lemma Monic.divMod_mul_add (hg : g.Monic) (v u : R[X]) :
-    (g * v + u) /ₘ g = v + u /ₘ g ∧ (g * v + u) %ₘ g = u %ₘ g := by
-  refine div_modByMonic_unique _ _ hg ⟨?_, degree_modByMonic_lt u hg⟩
-  conv_rhs => rw [← modByMonic_add_div u g]
-  ring
-
-lemma Monic.divByMonic_mul_add (hg : g.Monic) (v u : R[X]) :
-    (g * v + u) /ₘ g = v + u /ₘ g :=
-  (hg.divMod_mul_add v u).1
-
-lemma Monic.modByMonic_mul_add (hg : g.Monic) (v u : R[X]) :
-    (g * v + u) %ₘ g = u %ₘ g :=
-  (hg.divMod_mul_add v u).2
-
-end
+lemma self_mul_add_divByMonic (hg : g.Monic) (v u : R[X]) : (g * v + u) /ₘ g = v + u /ₘ g := by
+  rw [add_divByMonic, mul_divByMonic_cancel_left v hg]
 
 section Sylvester
 
@@ -210,8 +186,8 @@ matrix, so `det S = resultant g p m n`.
 Taking `p = 1` gives a map `Ψ : (u, v) ↦ g * v + u`, which is a linear *equivalence* when `g` is
 monic (its inverse is `q ↦ (q %ₘ g, q /ₘ g)`), and `det Ψ = resultant g 1 m n = 1`.
 
-Now `S = Ψ ∘ₗ B` where `B := Ψ⁻¹ ∘ₗ S` is the endomorphism
-`(u, v) ↦ ((p * u) %ₘ g, v + (p * u) /ₘ g)` of `R[X]_m × R[X]_n`, by
+Now `S = Ψ ∘ₗ B` (`Polynomial.sylvesterMap_one_comp_sylvesterBlock`), where `B := Ψ⁻¹ ∘ₗ S` is
+the endomorphism `(u, v) ↦ ((p * u) %ₘ g, v + (p * u) /ₘ g)` of `R[X]_m × R[X]_n`, by
 `Polynomial.modByMonic_add_div`. In the block decomposition the matrix of `B` is lower triangular
 with diagonal blocks `mulModByMonic hg p` and `1`, so `det B = det (mulModByMonic hg p)`.
 
@@ -238,16 +214,16 @@ lemma mulModByMonic_apply_coe (hg : g.Monic) (p : R[X])
 equivalence `R[X]_(g.natDegree) × R[X]_n ≃ₗ R[X]_(g.natDegree + n)`. Its inverse is
 `q ↦ (q %ₘ g, q /ₘ g)`. -/
 noncomputable def sylvesterEquivOne (hg : g.Monic) (n : ℕ) :
-    (degreeLT R g.natDegree × degreeLT R n) ≃ₗ[R] degreeLT R (g.natDegree + n) :=
-  ofBijective (sylvesterMap g 1 le_rfl (by simp)) <| by
-    refine ⟨fun ⟨⟨u, hu⟩, v, _⟩ ⟨⟨u', hu'⟩, v', _⟩ h ↦ ?_, fun ⟨q, hq⟩ ↦ ?_⟩
-    · rw [mem_degreeLT_natDegree_iff hg.ne_zero] at hu hu'
-      obtain ⟨rfl, rfl⟩ := (hg.mul_add_eq_mul_add_iff hu hu').mp <| by
-        simpa using congr(Subtype.val $h)
-      rfl
-    · refine ⟨(⟨q %ₘ g, modByMonic_mem_degreeLT hg q⟩,
-        ⟨q /ₘ g, divByMonic_mem_degreeLT hg hq⟩), Subtype.ext ?_⟩
-      simpa [add_comm] using modByMonic_add_div q g
+    (degreeLT R g.natDegree × degreeLT R n) ≃ₗ[R] degreeLT R (g.natDegree + n) where
+  __ := sylvesterMap g 1 le_rfl (by simp)
+  invFun q :=
+    (⟨q %ₘ g, modByMonic_mem_degreeLT hg q⟩, ⟨q /ₘ g, divByMonic_mem_degreeLT hg q.property⟩)
+  left_inv w := by
+    have h := (mem_degreeLT_natDegree_iff hg.ne_zero).mp w.1.property
+    refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
+    · simp [self_mul_add_modByMonic hg, (modByMonic_eq_self_iff hg).mpr h]
+    · simp [self_mul_add_divByMonic hg, (divByMonic_eq_zero_iff hg).mpr h]
+  right_inv q := Subtype.ext <| by simpa [add_comm] using modByMonic_add_div (q : R[X]) g
 
 @[simp]
 lemma coe_sylvesterEquivOne (hg : g.Monic) (n : ℕ) :
@@ -264,21 +240,15 @@ lemma coe_sylvesterEquivOne_apply (hg : g.Monic) (n : ℕ)
 modulo `g`. -/
 lemma coe_sylvesterEquivOne_symm_apply_fst (hg : g.Monic) (n : ℕ)
     (q : degreeLT R (g.natDegree + n)) :
-    (((sylvesterEquivOne hg n).symm q).1 : R[X]) = (q : R[X]) %ₘ g := by
-  obtain ⟨w, rfl⟩ := (sylvesterEquivOne hg n).surjective q
-  have h := (mem_degreeLT_natDegree_iff hg.ne_zero).mp w.1.prop
-  rw [symm_apply_apply, coe_sylvesterEquivOne_apply, hg.modByMonic_mul_add,
-    (modByMonic_eq_self_iff hg).mpr h]
+    (((sylvesterEquivOne hg n).symm q).1 : R[X]) = (q : R[X]) %ₘ g :=
+  rfl
 
 /-- The second component of the inverse of `Polynomial.sylvesterEquivOne hg n` is the quotient
 by `g`. -/
 lemma coe_sylvesterEquivOne_symm_apply_snd (hg : g.Monic) (n : ℕ)
     (q : degreeLT R (g.natDegree + n)) :
-    (((sylvesterEquivOne hg n).symm q).2 : R[X]) = (q : R[X]) /ₘ g := by
-  obtain ⟨w, rfl⟩ := (sylvesterEquivOne hg n).surjective q
-  have h := (mem_degreeLT_natDegree_iff hg.ne_zero).mp w.1.prop
-  rw [symm_apply_apply, coe_sylvesterEquivOne_apply, hg.divByMonic_mul_add,
-    (divByMonic_eq_zero_iff hg).mpr h, add_zero]
+    (((sylvesterEquivOne hg n).symm q).2 : R[X]) = (q : R[X]) /ₘ g :=
+  rfl
 
 /-- The endomorphism `(u, v) ↦ ((p * u) %ₘ g, v + (p * u) /ₘ g)` of
 `R[X]_(g.natDegree) × R[X]_n`: the Sylvester map of `g` and `p`, followed by the inverse of
@@ -291,13 +261,13 @@ lemma coe_sylvesterBlock_apply_fst (hg : g.Monic) (p : R[X]) (hp : p.natDegree �
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).1 : R[X]) = p * (u : R[X]) %ₘ g := by
   rw [sylvesterBlock, comp_apply, LinearEquiv.coe_toLinearMap,
-    coe_sylvesterEquivOne_symm_apply_fst, sylvesterMap_apply_coe, hg.modByMonic_mul_add]
+    coe_sylvesterEquivOne_symm_apply_fst, sylvesterMap_apply_coe, self_mul_add_modByMonic hg]
 
 lemma coe_sylvesterBlock_apply_snd (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n)
     (u : degreeLT R g.natDegree) (v : degreeLT R n) :
     ((sylvesterBlock hg p hp (u, v)).2 : R[X]) = (v : R[X]) + p * (u : R[X]) /ₘ g := by
   rw [sylvesterBlock, comp_apply, LinearEquiv.coe_toLinearMap,
-    coe_sylvesterEquivOne_symm_apply_snd, sylvesterMap_apply_coe, hg.divByMonic_mul_add]
+    coe_sylvesterEquivOne_symm_apply_snd, sylvesterMap_apply_coe, self_mul_add_divByMonic hg]
 
 open Matrix in
 /-- `Polynomial.sylvesterBlock hg p hp` is block lower triangular, with diagonal blocks
@@ -317,6 +287,11 @@ lemma det_sylvesterBlock (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n) :
   rw [← det_toMatrix (bm.prod bn), ← det_toMatrix bm, toMatrix_prod_eq_fromBlocks, h₁₁, hinr,
     LinearMap.fst_comp_inr, LinearMap.snd_comp_inr, map_zero, toMatrix_id, det_fromBlocks_zero₁₂,
     det_one, mul_one]
+
+lemma sylvesterMap_one_comp_sylvesterBlock (hg : g.Monic) (p : R[X]) (hp : p.natDegree ≤ n) :
+    sylvesterMap g 1 le_rfl (by simp) ∘ₗ sylvesterBlock hg p hp = sylvesterMap g p le_rfl hp := by
+  rw [sylvesterBlock, ← LinearMap.comp_assoc, ← coe_sylvesterEquivOne hg n, comp_coe,
+    symm_trans_self, refl_toLinearMap, id_comp]
 
 end Sylvester
 
@@ -390,22 +365,12 @@ and `p`. Equivalently, it is the product of the values of `p` at the roots of `g
 lemma norm_mk_eq_resultant (hg : g.Monic) (p : R[X]) :
     Algebra.norm R (mk g p) = g.resultant p g.natDegree p.natDegree := by
   nontriviality R
-  set m := g.natDegree
-  set k := p.natDegree
-  set b₁ := ((degreeLT.basis R m).prod (degreeLT.basis R k)).reindex finSumFinEquiv
-  set b₂ := degreeLT.basis R (m + k)
-  have hΨ : (sylvesterMap g 1 le_rfl (by simp)) ∘ₗ sylvesterBlock hg p le_rfl =
-      sylvesterMap g p le_rfl le_rfl := by
-    rw [sylvesterBlock, ← LinearMap.comp_assoc, ← coe_sylvesterEquivOne hg k, comp_coe,
-      symm_trans_self, refl_toLinearMap, id_comp]
-  have key : (sylvesterMap g p le_rfl le_rfl).toMatrix b₁ b₂ =
-      (sylvesterMap g 1 le_rfl (by simp)).toMatrix b₁ b₂ *
-        (sylvesterBlock hg p le_rfl).toMatrix b₁ b₁ := by
-    rw [← toMatrix_comp b₁ b₁ b₂, hΨ]
-  rw [norm_mk_eq_det_mulModByMonic hg, ← det_sylvesterBlock hg p le_rfl,
-    ← det_toMatrix b₁, resultant, ← toMatrix_sylvesterMap' g p le_rfl le_rfl, key,
-    Matrix.det_mul, toMatrix_sylvesterMap' g 1 le_rfl (by simp), ← resultant,
-    resultant_one_right, hg.coeff_natDegree, one_pow, one_mul]
+  set b₁ :=
+    ((degreeLT.basis R g.natDegree).prod (degreeLT.basis R p.natDegree)).reindex finSumFinEquiv
+  rw [norm_mk_eq_det_mulModByMonic hg, ← det_sylvesterBlock hg p le_rfl, ← det_toMatrix b₁,
+    resultant, ← toMatrix_sylvesterMap' g p le_rfl le_rfl,
+    ← sylvesterMap_one_comp_sylvesterBlock hg p le_rfl, toMatrix_comp b₁ b₁, Matrix.det_mul,
+    toMatrix_sylvesterMap', ← resultant, resultant_one_right, hg.coeff_natDegree, one_pow, one_mul]
 
 /-- A special case of `AdjoinRoot.norm_mk_eq_resultant`, by `Polynomial.resultant_C_sub_X`; no
 `Nontrivial R` is needed. -/
@@ -585,27 +550,16 @@ lemma coe_linearFactorsEquivRoots_symm_apply (x : {x : K // f.eval x = 0}) :
   rfl
 
 lemma isCoprime {p q : f.Factors} (hne : p ≠ q) : IsCoprime (p : K[X]) (q : K[X]) :=
-  (Ideal.isCoprime_span_singleton_iff _ _).mp <| Ideal.isCoprime_iff_sup_eq.mpr <|
-    Ideal.IsMaximal.coprime_of_ne
-      (PrincipalIdealRing.isMaximal_of_irreducible p.irreducible)
-      (PrincipalIdealRing.isMaximal_of_irreducible q.irreducible)
-      fun h ↦ hne <| Subtype.ext <| eq_of_monic_of_associated p.monic q.monic <|
-        Ideal.span_singleton_eq_span_singleton.mp h
+  p.irreducible.coprime_iff_not_dvd.mpr fun h ↦ hne <| Subtype.ext <|
+    eq_of_monic_of_associated p.monic q.monic <| p.irreducible.associated_of_dvd q.irreducible h
 
 lemma associated_prod [Fintype f.Factors] (hsq : Squarefree f) :
     Associated (∏ p : f.Factors, (p : K[X])) f := by
   classical
   have hf := hsq.ne_zero
-  -- identify `f.Factors` with the subtype of the `Finset` of normalized factors
-  have hprod : ∏ p : f.Factors, (p : K[X]) =
-      ∏ p : {p : K[X] // p ∈ (normalizedFactors f).toFinset}, (p : K[X]) :=
-    Fintype.prod_equiv (Equiv.subtypeEquivRight fun p ↦ by
-        rw [Multiset.mem_toFinset, Polynomial.mem_normalizedFactors_iff hf, and_left_comm]) _ _
-      fun x ↦ by rw [Equiv.subtypeEquivRight_apply]
-  have hcoe : ∏ p : {p : K[X] // p ∈ (normalizedFactors f).toFinset}, (p : K[X]) =
-      ∏ p ∈ (normalizedFactors f).toFinset, p :=
-    Finset.prod_coe_sort _ fun x ↦ x
-  rw [hprod, hcoe, Finset.prod_eq_multiset_prod, Multiset.toFinset_val,
+  rw [← Finset.prod_subtype (normalizedFactors f).toFinset (fun p ↦ by
+      rw [Multiset.mem_toFinset, Polynomial.mem_normalizedFactors_iff hf, and_left_comm]) fun p ↦ p,
+    Finset.prod_eq_multiset_prod, Multiset.toFinset_val,
     Multiset.dedup_eq_self.mpr ((squarefree_iff_nodup_normalizedFactors hf).mp hsq),
     Multiset.map_id']
   exact prod_normalizedFactors hf

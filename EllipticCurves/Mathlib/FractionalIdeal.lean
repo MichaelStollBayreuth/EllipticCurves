@@ -62,13 +62,18 @@ open FractionalIdeal
 
 variable [IsDomain R]
 
+/-- A principal fractional ideal is the unit ideal exactly when its generator is the image of a
+unit of `R`. -/
+lemma FractionalIdeal.spanSingleton_eq_one_iff {x : K} :
+    spanSingleton R⁰ x = 1 ↔ ∃ a : Rˣ, x = algebraMap R K a := by
+  rw [← map_one (spanSingleton (P := K) R⁰), eq_comm, spanSingleton_eq_spanSingleton]
+  simp [Units.smul_def, Algebra.smul_def, eq_comm (b := x)]
+
 /-- `toPrincipalIdeal R K u = 1` exactly when `u` comes from a unit of `R`: the kernel of the
 principal-ideal map is the image of `Rˣ`. -/
 lemma toPrincipalIdeal_eq_one_iff {u : Kˣ} :
     toPrincipalIdeal R K u = 1 ↔ ∃ a : Rˣ, u = Units.map (algebraMap R K : R →* K) a := by
-  rw [← Units.val_inj, coe_toPrincipalIdeal, Units.val_one, ← map_one (spanSingleton R⁰), eq_comm,
-    spanSingleton_eq_spanSingleton]
-  simp [Units.ext_iff, Units.smul_def, Algebra.smul_def, eq_comm (a := (u : K))]
+  simp [spanSingleton_eq_one_iff, Units.ext_iff]
 
 /-- The form of `FractionalIdeal.spanSingleton_eq_spanSingleton` for `toPrincipalIdeal`, with
 the unit of `R` acting through `Units.map` instead of `•`. -/

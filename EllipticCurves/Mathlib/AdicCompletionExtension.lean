@@ -378,6 +378,14 @@ end IsDedekindDomain.HeightOneSpectrum
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
+-- The valuation of the completion of `K` at a height one prime is continuous.
+open WithZeroTopology in
+private theorem continuous_valuedCompletion {R : Type*} [CommRing R] [IsDedekindDomain R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R) :
+    Continuous (Valued.v : Valuation (v.valuation K).Completion ℤᵐ⁰) :=
+  Valued.continuous_valuation_of_surjective <|
+    Valued.valuedCompletion_surjective_iff.mpr <| .of_comp (v.valuation_surjective K)
+
 section Extension
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
@@ -433,24 +441,15 @@ ramification index of `w` over `v`. Adapted from
 lemma valued_adicCompletionExtension (x : v.adicCompletion K) :
     Valued.v (adicCompletionExtension K L v w x) =
       Valued.v x ^ w.asIdeal.ramificationIdx R := by
-  rw [← adicCompletion.valued_toCompletion_apply L w (adicCompletionExtension K L v w x),
-    toCompletion_adicCompletionExtension, ← adicCompletion.valued_toCompletion_apply K v x]
-  have hsurjK : Function.Surjective (⇑(Valued.v : Valuation (v.valuation K).Completion ℤᵐ⁰)) :=
-    Valued.valuedCompletion_surjective_iff.mpr <| .of_comp (v.valuation_surjective K)
-  have hsurjL : Function.Surjective (⇑(Valued.v : Valuation (w.valuation L).Completion ℤᵐ⁰)) :=
-    Valued.valuedCompletion_surjective_iff.mpr <| .of_comp (w.valuation_surjective L)
-  generalize x.toCompletion = y
-  revert y
-  apply funext_iff.mp
-  symm
-  apply UniformSpace.Completion.ext
-  · exact (Valued.continuous_valuation_of_surjective hsurjK).pow _
-  · exact (Valued.continuous_valuation_of_surjective hsurjL).comp
-      UniformSpace.Completion.continuous_map
-  intro a
-  rw [UniformSpace.Completion.mapRingHom_coe, Valued.valuedCompletion_apply,
-    Valued.valuedCompletion_apply]
-  exact valuation_liesOver (K := K) L v w (WithVal.equiv (v.valuation K) a)
+  rw [← adicCompletion.valued_toCompletion_apply, toCompletion_adicCompletionExtension,
+    ← adicCompletion.valued_toCompletion_apply]
+  induction x.toCompletion using UniformSpace.Completion.induction_on with
+  | hp => exact isClosed_eq ((continuous_valuedCompletion w).comp
+      UniformSpace.Completion.continuous_map) ((continuous_valuedCompletion v).pow _)
+  | ih a =>
+    rw [UniformSpace.Completion.mapRingHom_coe, Valued.valuedCompletion_apply,
+      Valued.valuedCompletion_apply]
+    exact (valuation_liesOver L v w (WithVal.equiv (v.valuation K) a)).symm
 
 lemma adicCompletionExtension_mem_adicCompletionIntegers (x : v.adicCompletionIntegers K) :
     adicCompletionExtension K L v w (x : v.adicCompletion K) ∈ w.adicCompletionIntegers L := by

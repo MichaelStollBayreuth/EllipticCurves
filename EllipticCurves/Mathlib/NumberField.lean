@@ -127,39 +127,40 @@ theorem NumberField.exists_eq_discr_mul_sq [Algebra ℚ K] {ι : Type*} [Fintype
   push_cast
   ring
 
-/-- By Dirichlet's unit theorem, the unit rank of a cubic number field is `2` minus its number of
-complex places. -/
-theorem NumberField.Units.finrank_add_nrComplexPlaces_of_finrank_eq_three
-    (h3 : finrank ℚ K = 3) :
-    finrank ℤ (Additive (𝓞 K)ˣ) + InfinitePlace.nrComplexPlaces K = 2 := by
-  rw [Units.finrank_eq]
-  simp only [Units.rank, InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces]
-  lia [InfinitePlace.card_add_two_mul_card_eq_rank K]
+/-- The discriminant is negative exactly when the number of complex places is odd: its sign is
+`(-1) ^ r₂` (`NumberField.sign_discr`). -/
+theorem NumberField.discr_neg_iff_odd_nrComplexPlaces :
+    discr K < 0 ↔ Odd (InfinitePlace.nrComplexPlaces K) := by
+  rw [← Int.sign_eq_neg_one_iff_neg, sign_discr, neg_one_pow_eq_neg_one_iff_odd (by decide)]
+
+/-- The discriminant is positive exactly when the number of complex places is even: its sign is
+`(-1) ^ r₂` (`NumberField.sign_discr`). -/
+theorem NumberField.discr_pos_iff_even_nrComplexPlaces :
+    0 < discr K ↔ Even (InfinitePlace.nrComplexPlaces K) := by
+  rw [← Int.sign_eq_one_iff_pos, sign_discr, neg_one_pow_eq_one_iff_even (by decide)]
+
+variable (K) in
+/-- **Dirichlet's unit theorem** in the form `r + r₂ + 1 = [K : ℚ]`, for the rank `r` of the unit
+group and the number `r₂` of complex places. -/
+theorem NumberField.Units.finrank_add_nrComplexPlaces_add_one :
+    finrank ℤ (Additive (𝓞 K)ˣ) + InfinitePlace.nrComplexPlaces K + 1 = finrank ℚ K := by
+  rw [Units.finrank_eq, Units.rank, ← InfinitePlace.card_add_two_mul_card_eq_rank]
+  lia [Fintype.card_pos (α := InfinitePlace K),
+    InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces K]
 
 /-- A cubic number field with negative discriminant has unit rank `1`: its signature is
 `(1, 1)`, so Dirichlet's unit theorem gives rank `1 + 1 - 1 = 1`. -/
 theorem NumberField.Units.finrank_eq_one_of_finrank_eq_three_of_discr_neg (h3 : finrank ℚ K = 3)
     (hd : discr K < 0) : finrank ℤ (Additive (𝓞 K)ˣ) = 1 := by
-  have hsign := sign_discr K
-  rw [Int.sign_eq_neg_one_of_neg hd] at hsign
-  obtain ⟨k, hk⟩ : Odd (InfinitePlace.nrComplexPlaces K) := by
-    by_contra hc
-    rw [(Nat.not_odd_iff_even.mp hc).neg_one_pow] at hsign
-    norm_num at hsign
-  lia [finrank_add_nrComplexPlaces_of_finrank_eq_three h3]
+  obtain ⟨k, hk⟩ := discr_neg_iff_odd_nrComplexPlaces.mp hd
+  lia [finrank_add_nrComplexPlaces_add_one K]
 
 /-- A cubic number field with positive discriminant has unit rank `2`: it is totally real,
 so Dirichlet's unit theorem gives rank `3 - 1 = 2`. -/
 theorem NumberField.Units.finrank_eq_two_of_finrank_eq_three_of_discr_pos (h3 : finrank ℚ K = 3)
     (hd : 0 < discr K) : finrank ℤ (Additive (𝓞 K)ˣ) = 2 := by
-  have hsign := sign_discr K
-  rw [Int.sign_eq_one_of_pos hd] at hsign
-  obtain ⟨k, hk⟩ : Even (InfinitePlace.nrComplexPlaces K) := by
-    by_contra hc
-    rw [(Nat.not_even_iff_odd.mp hc).neg_one_pow] at hsign
-    norm_num at hsign
-  lia [finrank_add_nrComplexPlaces_of_finrank_eq_three h3,
-    InfinitePlace.card_add_two_mul_card_eq_rank K]
+  obtain ⟨k, hk⟩ := discr_pos_iff_even_nrComplexPlaces.mp hd
+  lia [finrank_add_nrComplexPlaces_add_one K, InfinitePlace.card_add_two_mul_card_eq_rank K]
 
 /-- A cubic number field with `|discr K| ≤ 49` has a principal ring of integers: its Minkowski
 bound is less than `2` for either signature. -/
