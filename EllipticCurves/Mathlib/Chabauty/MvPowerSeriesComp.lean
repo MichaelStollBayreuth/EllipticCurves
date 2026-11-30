@@ -3,8 +3,6 @@ Copyright (c) 2026 Michael Stoll. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Stoll
 -/
--- Vendored from the Chabauty project (`Chabauty/ForMathlib/MvPowerSeriesComp.lean`).
-
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.Inverse
@@ -267,6 +265,15 @@ theorem map_invOfUnit_of_constantCoeff_eq_one {σ τ R S : Type*} [Ring R] [Ring
     φ (invOfUnit D 1) = invOfUnit (φ D) 1 :=
   left_inv_eq_right_inv (by rw [← map_mul, invOfUnit_mul D 1 hD, map_one])
     (mul_invOfUnit _ 1 hD')
+
+/-- The coefficient relation `f (coeff d H) = a ^ d.degree * coeff d L` says that the base
+change of `H` along `f` is the rescaling of `L` by `a` in every variable. -/
+theorem map_eq_rescale_of_forall_coeff {σ R S : Type*} [Semiring R] [CommSemiring S] {f : R →+* S}
+    {a : S} {H : MvPowerSeries σ R} {L : MvPowerSeries σ S}
+    (h : ∀ d, f (coeff d H) = a ^ d.degree * coeff d L) :
+    map f H = rescale (fun _ ↦ a) L := by
+  ext d
+  rw [coeff_map, h d, coeff_rescale, Finsupp.prod_pow_eq_pow_degree]
 
 section Rescale
 

@@ -6,6 +6,7 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Log
+public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Scaled
 public import EllipticCurves.Mathlib.Chabauty.MvPSeries
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 
@@ -19,14 +20,15 @@ import EllipticCurves.Mathlib.Finsupp
 /-!
 # The scaled formal logarithm of a formal group law
 
-This file scales a formal group law and its logarithm by a ring element `c` (for the
-application: a power `π^e` of a uniformizer of `𝒪_v`, where `e` is the absolute ramification
-index). The `c`-scaled formal group law `ChabautyColeman.FormalGroupLaw.scaledFC` is
-`F(cX, cY)/c`; the additivity identity of the formal logarithm descends along an injective
-base-change map `f : O →+* K` to the `c`-scaled integral logarithm
-(`ChabautyColeman.FormalGroupLaw.subst_scaledFC_descent`).
+A formal group law and its logarithm are scaled by a ring element `c` (for the application: a
+power `π^e` of a uniformizer of `𝒪_v`, where `e` is the absolute ramification index). The
+`c`-scaled formal group law `ChabautyColeman.FormalGroupLaw.scaledF` is `F(cX, cY)/c`, and the
+additivity identity of the formal logarithm descends along an injective base-change map
+`f : O →+* K` to the `c`-scaled integral logarithm
+(`ChabautyColeman.FormalGroupLaw.subst_scaledF_descent`); both are in
+`EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Scaled`.
 
-The second part specializes to the valuation ring `𝒪_v` of the completion of a global field at a
+This file specializes to the valuation ring `𝒪_v` of the completion of a global field at a
 finite place: for `c = π^e` the scaled logarithm has integral coefficients (`WeierstrassCurve` is
 not needed here; this works for any formal group law over `𝒪_v`), with linear coefficient `1`, so
 it has an integral compositional inverse (`MvPowerSeries.invSubst`), and evaluation at points of
@@ -42,7 +44,7 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R)
 
-/-- The topology on `𝒪_v` is the `𝔪`-adic topology; this activates the vendored kit. -/
+/-- The topology on `𝒪_v` is the `𝔪`-adic topology; this activates the `p`-adic kit. -/
 instance factIsAdic_adicCompletionIntegers :
     Fact (IsAdic (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K))) :=
   ⟨v.isAdic_maximalIdeal_adicCompletionIntegers⟩
@@ -51,122 +53,7 @@ end IsDedekindDomain.HeightOneSpectrum
 
 namespace ChabautyColeman
 
-section Helpers
-
-variable {O : Type*} [CommRing O] {ι : Type*} {K : Type*} [CommRing K] {f : O →+* K} {c : O}
-
-/-- The scaling relation `f (coeff d H) = f c ^ d.degree * coeff d L` of the coefficients says
-that the base change of `H` along `f` is the rescaling of `L` by `f c`. -/
-theorem map_eq_rescale_of_forall_coeff {H : MvPowerSeries ι O} {L : MvPowerSeries ι K}
-    (hH : ∀ d, f (coeff d H) = f c ^ d.degree * coeff d L) :
-    MvPowerSeries.map f H = rescale (fun _ ↦ f c) L := by
-  ext d
-  rw [coeff_map, hH d, coeff_rescale, Finsupp.prod_pow_eq_pow_degree]
-
-end Helpers
-
 namespace FormalGroupLaw
-
-/-! ### The `c`-scaled formal group law -/
-
-section ScaledFC
-
-variable {O : Type*} [CommRing O] {ι : Type*} (Φ : FormalGroupLaw O ι) (c : O)
-
-/-- The `c`-scaled formal group law: `F(cX, cY)/c`, integral because `F` has no constant
-term. -/
-noncomputable def scaledFC (j : ι) : MvPowerSeries (ι ⊕ ι) O :=
-  fun d ↦ c ^ (d.degree - 1) * coeff d (Φ.F j)
-
-@[simp]
-theorem coeff_scaledFC (j : ι) (d : ι ⊕ ι →₀ ℕ) :
-    coeff d (Φ.scaledFC c j) = c ^ (d.degree - 1) * coeff d (Φ.F j) := rfl
-
-theorem constantCoeff_scaledFC (j : ι) : constantCoeff (Φ.scaledFC c j) = 0 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_scaledFC, map_zero Finsupp.degree,
-    coeff_zero_eq_constantCoeff_apply, Φ.zero_constantCoeff, mul_zero]
-
-/-- Multiplying the `c`-scaled formal group law by `c` gives `F(cX, cY)`. -/
-theorem smul_scaledFC (j : ι) : c • Φ.scaledFC c j = rescale (fun _ ↦ c) (Φ.F j) := by
-  ext d
-  rw [MvPowerSeries.coeff_smul, coeff_scaledFC, coeff_rescale, Finsupp.prod_pow_eq_pow_degree,
-    ← mul_assoc]
-  rcases eq_or_ne d.degree 0 with h0 | h0
-  · obtain rfl : d = 0 := (Finsupp.degree_eq_zero_iff d).mp h0
-    simp [Φ.zero_constantCoeff]
-  · rw [mul_pow_sub_one h0]
-
-variable [Finite ι] in
-theorem hasSubst_scaledFC : MvPowerSeries.HasSubst (Φ.scaledFC c) :=
-  hasSubst_of_constantCoeff_zero fun j ↦ Φ.constantCoeff_scaledFC c j
-
-end ScaledFC
-
-/-! ### Descent of the logarithm additivity to the `c`-scaled level -/
-
-section Descent
-
-variable {O : Type*} [CommRing O] {ι : Type*} [Finite ι] {K : Type*} [Field K]
-  {f : O →+* K} {c : O} (Φ : FormalGroupLaw O ι)
-
-private lemma subst_smulX_subst_X_comp (e : ι → ι ⊕ ι) (L : MvPowerSeries ι K) :
-    MvPowerSeries.subst (fun t : ι ⊕ ι ↦ f c • (X t : MvPowerSeries (ι ⊕ ι) K))
-        (MvPowerSeries.subst (fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K)) L) =
-      MvPowerSeries.subst
-          (fun s : ι ↦ f c • (X (e s) : MvPowerSeries (ι ⊕ ι) K)) L := by
-  rw [← Function.comp_def X e, ← rename_eq_subst,
-    subst_rename e (hasSubst_of_constantCoeff_zero fun _ ↦ by simp)]
-  rfl
-
-private lemma map_subst_X_comp (e : ι → ι ⊕ ι) {H : MvPowerSeries ι O} {L : MvPowerSeries ι K}
-    (hH : MvPowerSeries.map f H = rescale (fun _ ↦ f c) L) :
-    MvPowerSeries.map f
-        (MvPowerSeries.subst (fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) O)) H) =
-      MvPowerSeries.subst
-          (fun s : ι ↦ f c • (X (e s) : MvPowerSeries (ι ⊕ ι) K)) L := by
-  have heO : HasSubst fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) O) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by simp
-  have heK : HasSubst fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by simp
-  have hcX : HasSubst fun j : ι ↦ f c • (X j : MvPowerSeries ι K) :=
-    hasSubst_of_constantCoeff_zero fun s ↦ by simp
-  have hXe : (fun s : ι ↦ MvPowerSeries.map f (X (e s) : MvPowerSeries (ι ⊕ ι) O)) =
-      fun s : ι ↦ (X (e s) : MvPowerSeries (ι ⊕ ι) K) :=
-    funext fun s ↦ MvPowerSeries.map_X f (e s)
-  rw [map_subst heO, hXe, hH, rescale_const_eq_subst, subst_comp_subst_apply hcX heK]
-  congr 1
-  funext s
-  rw [subst_smul heK, subst_X heK]
-
-/-- The `c`-scaled formal group law is the `c`-rescaling of `F`, over the fraction
-field. -/
-theorem map_scaledFC_smul (j : ι) :
-    f c • MvPowerSeries.map f (Φ.scaledFC c j) =
-      rescale (fun _ ↦ f c) ((Φ.map f).F j) := by
-  ext d
-  simpa [coeff_rescale, map_finsuppProd] using congr(f (coeff d $(Φ.smul_scaledFC c j)))
-
-variable [Fintype ι] [DecidableEq ι] [CharZero K]
-
-/-- The descended additivity identity: the `c`-scaled logarithm is additive for the
-`c`-scaled formal group law, over `O`. -/
-theorem subst_scaledFC_descent (hf : Function.Injective f)
-    {HL : ι → MvPowerSeries ι O}
-    (hHL : ∀ j, MvPowerSeries.map f (HL j) =
-      rescale (fun _ ↦ f c) ((Φ.map f).log j)) (i : ι) :
-    MvPowerSeries.subst (Φ.scaledFC c) (HL i) =
-      MvPowerSeries.subst
-          (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) (HL i) +
-        MvPowerSeries.subst
-            (fun s : ι ↦ (X (Sum.inr s) : MvPowerSeries (ι ⊕ ι) O)) (HL i) := by
-  apply MvPowerSeries.map_injective f hf
-  rw [map_add, map_subst_X_comp Sum.inl (hHL i), map_subst_X_comp Sum.inr (hHL i),
-    map_subst (Φ.hasSubst_scaledFC c), hHL, subst_rescale ((Φ.hasSubst_scaledFC c).map f),
-    funext Φ.map_scaledFC_smul, ← rescale_subst (Φ.map f).hasSubst_F, (Φ.map f).log_subst_F,
-    map_add, rescale_const_eq_subst, rescale_const_eq_subst, subst_smulX_subst_X_comp,
-    subst_smulX_subst_X_comp]
-
-end Descent
 
 /-! ### The multiplication-by-`m` series -/
 
@@ -387,17 +274,17 @@ private lemma map_pow_smul_of_isScaledLog (hl : IsScaledLog e π Φ lhat) :
 
 open FormalGroupLaw in
 /-- The additivity of the divided scaled logarithm for the `π^e`-scaled formal group law,
-obtained from `ChabautyColeman.FormalGroupLaw.subst_scaledFC_descent` for `π^e • lhat` by
+obtained from `ChabautyColeman.FormalGroupLaw.subst_scaledF_descent` for `π^e • lhat` by
 cancelling `π^e`. -/
-private lemma subst_scaledFC_of_isScaledLog [CharZero K] (hπ0 : π ≠ 0)
+private lemma subst_scaledF_of_isScaledLog [CharZero K] (hπ0 : π ≠ 0)
     (hl : IsScaledLog e π Φ lhat) :
-    MvPowerSeries.subst (Φ.scaledFC (π ^ e)) lhat =
+    MvPowerSeries.subst (Φ.scaledF (π ^ e)) lhat =
       MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inl s) :
           MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat +
         MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
             MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat := by
-  have h := Φ.subst_scaledFC_descent coe_injective (fun _ ↦ map_pow_smul_of_isScaledLog hl) ()
-  rw [subst_smul (Φ.hasSubst_scaledFC _),
+  have h := Φ.subst_scaledF_descent coe_injective (fun _ ↦ map_pow_smul_of_isScaledLog hl) ()
+  rw [subst_smul (Φ.hasSubst_scaledF _),
     subst_smul (hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_X _),
     subst_smul (hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_X _), ← smul_add] at h
   exact smul_right_injective _ (pow_ne_zero e hπ0) h
@@ -415,7 +302,7 @@ theorem exists_scaledLog [Finite (R ⧸ v.asIdeal)] [CharZero K]
       constantCoeff lhat = 0 ∧ constantCoeff ehat = 0 ∧
       MvPowerSeries.subst (fun _ : Unit ↦ ehat) lhat = X () ∧
       MvPowerSeries.subst (fun _ : Unit ↦ lhat) ehat = X () ∧
-      MvPowerSeries.subst (Φ.scaledFC (π ^ n)) lhat =
+      MvPowerSeries.subst (Φ.scaledF (π ^ n)) lhat =
         MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inl s) :
             MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat +
           MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
@@ -428,7 +315,7 @@ theorem exists_scaledLog [Finite (R ⧸ v.asIdeal)] [CharZero K]
   have ha := sub_X_of_isScaledLog hl
   exact ⟨e, π, lhat, invSubst (fun _ ↦ lhat) (), he1, hπirr.ne_zero, hπirr.maximalIdeal_eq,
     constantCoeff_of_isScaledLog hl, constantCoeff_invSubst ha (),
-    subst_invSubst ha (), subst_a_invSubst ha (), subst_scaledFC_of_isScaledLog hπirr.ne_zero hl⟩
+    subst_invSubst ha (), subst_a_invSubst ha (), subst_scaledF_of_isScaledLog hπirr.ne_zero hl⟩
 
 end ScaledPackage
 
@@ -469,16 +356,16 @@ theorem eval_eval_of_subst_eq_X {t : O} (ht : t ∈ maximalIdeal O)
 open FormalGroupLaw in
 /-- Additivity of the evaluated scaled logarithm: evaluating the descended identity at a
 pair of points of `𝔪`. -/
-theorem eval_scaledFC_add (Φ : FormalGroupLaw O Unit) {c : O}
+theorem eval_scaledF_add (Φ : FormalGroupLaw O Unit) {c : O}
     {lhat : MvPowerSeries Unit O}
-    (hadd : MvPowerSeries.subst (Φ.scaledFC c) lhat =
+    (hadd : MvPowerSeries.subst (Φ.scaledF c) lhat =
       MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inl s) :
           MvPowerSeries (Unit ⊕ Unit) O)) lhat +
         MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
             MvPowerSeries (Unit ⊕ Unit) O)) lhat)
     {s₁ s₂ : O} (h₁ : s₁ ∈ maximalIdeal O) (h₂ : s₂ ∈ maximalIdeal O) :
     eval (fun _ : Unit ↦ eval (Sum.elim (fun _ : Unit ↦ s₁) fun _ : Unit ↦ s₂)
-        (Φ.scaledFC c ())) lhat =
+        (Φ.scaledF c ())) lhat =
       eval (fun _ : Unit ↦ s₁) lhat + eval (fun _ : Unit ↦ s₂) lhat := by
   have hE := hasEval_pair h₁ h₂
   have hInl : MvPowerSeries.HasSubst fun s : Unit ↦ (X (Sum.inl s) :
@@ -486,7 +373,7 @@ theorem eval_scaledFC_add (Φ : FormalGroupLaw O Unit) {c : O}
   have hInr : MvPowerSeries.HasSubst fun s : Unit ↦ (X (Sum.inr s) :
       MvPowerSeries (Unit ⊕ Unit) O) := hasSubst_of_constantCoeff_zero fun s ↦ by simp
   have h1 := congrArg (eval (Sum.elim (fun _ : Unit ↦ s₁) fun _ : Unit ↦ s₂)) hadd
-  rw [eval_add hE, eval_subst hE (Φ.hasSubst_scaledFC c), eval_subst hE hInl,
+  rw [eval_add hE, eval_subst hE (Φ.hasSubst_scaledF c), eval_subst hE hInl,
     eval_subst hE hInr,
     show (fun s : Unit ↦ eval (Sum.elim (fun _ : Unit ↦ s₁) fun _ : Unit ↦ s₂)
       (X (Sum.inl s) : MvPowerSeries (Unit ⊕ Unit) O)) = fun _ : Unit ↦ s₁ from
@@ -499,12 +386,12 @@ theorem eval_scaledFC_add (Φ : FormalGroupLaw O Unit) {c : O}
 open FormalGroupLaw in
 /-- Compatibility of the scaled formal group sum with the original one: evaluating `F` at
 `(c·s₁, c·s₂)` is `c` times the evaluated scaled sum. -/
-theorem eval_F_eq_mul_eval_scaledFC (Φ : FormalGroupLaw O Unit) (c : O)
+theorem eval_F_eq_mul_eval_scaledF (Φ : FormalGroupLaw O Unit) (c : O)
     {s₁ s₂ : O} (h₁ : s₁ ∈ maximalIdeal O) (h₂ : s₂ ∈ maximalIdeal O) :
     eval (Sum.elim (fun _ : Unit ↦ c * s₁) fun _ : Unit ↦ c * s₂) (Φ.F ()) =
-      c * eval (Sum.elim (fun _ : Unit ↦ s₁) fun _ : Unit ↦ s₂) (Φ.scaledFC c ()) := by
+      c * eval (Sum.elim (fun _ : Unit ↦ s₁) fun _ : Unit ↦ s₂) (Φ.scaledF c ()) := by
   have := MvPSeries.eval_rescale (hasEval_pair h₁ h₂) (fun _ ↦ c) (Φ.F ())
-  rw [← Φ.smul_scaledFC, smul_eq_C_mul, eval_mul (hasEval_pair h₁ h₂), eval_C] at this
+  rw [← Φ.smul_scaledF, smul_eq_C_mul, eval_mul (hasEval_pair h₁ h₂), eval_C] at this
   rw [this]
   congr 1
   ext (u | u) <;> rfl

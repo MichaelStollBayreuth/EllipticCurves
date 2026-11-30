@@ -3,8 +3,6 @@ Copyright (c) 2026 Michael Stoll. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Stoll
 -/
--- Vendored from the Chabauty project (`Chabauty/Series/FormalGroupLaw/Points.lean`).
-
 module
 
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Basic

@@ -477,7 +477,7 @@ private lemma sfun_add {n : ℕ} {π : v.adicCompletionIntegers K} (hπ0 : π �
     (hseq : ∀ P, (θ.symm (AddSubgroup.inclusion (filtration_anti (hW := hW) n.zero_le) P) () :
       v.adicCompletionIntegers K) = π ^ n * sfun P) (P Q : filtration hW n) :
     sfun (P + Q) = MvPSeries.eval (Sum.elim (fun _ : Unit ↦ sfun P) fun _ : Unit ↦ sfun Q)
-      (W₀.formalGroupLaw.scaledFC (π ^ n) ()) := by
+      (W₀.formalGroupLaw.scaledF (π ^ n) ()) := by
   refine mul_left_cancel₀ (pow_ne_zero n hπ0) ?_
   calc π ^ n * sfun (P + Q)
       = (θ.symm (AddSubgroup.inclusion (filtration_anti (hW := hW) n.zero_le) (P + Q)) () :
@@ -485,8 +485,8 @@ private lemma sfun_add {n : ℕ} {π : v.adicCompletionIntegers K} (hπ0 : π �
     _ = W₀.addEval (π ^ n * sfun P) (π ^ n * sfun Q) := by
         rw [map_add, map_add, W₀.add_apply_coe_eq_addEval, hseq, hseq]
     _ = π ^ n * MvPSeries.eval (Sum.elim (fun _ : Unit ↦ sfun P) fun _ : Unit ↦ sfun Q)
-          (W₀.formalGroupLaw.scaledFC (π ^ n) ()) :=
-        ChabautyColeman.eval_F_eq_mul_eval_scaledFC W₀.formalGroupLaw (π ^ n)
+          (W₀.formalGroupLaw.scaledF (π ^ n) ()) :=
+        ChabautyColeman.eval_F_eq_mul_eval_scaledF W₀.formalGroupLaw (π ^ n)
           (hsmem P) (hsmem Q)
 
 private lemma sfun_eval_injective {n : ℕ} {π : v.adicCompletionIntegers K}
@@ -655,7 +655,7 @@ theorem exists_filtration_equiv (hW : W₀.map (algebraMap (v.adicCompletionInte
     (fun P ↦ ⟨MvPSeries.eval (fun _ : Unit ↦ sfun P) lhat, eval_unit_mem (hsmem P) hl0⟩)
     fun P Q ↦ Subtype.ext ?_) ⟨fun P Q h ↦ ?_, fun ⟨w, hw⟩ ↦ ?_⟩).trans E2⟩⟩
   · exact congr(MvPSeries.eval (fun _ : Unit ↦ $(sfun_add hπ0 θ hsmem hseq P Q)) lhat).trans
-      (eval_scaledFC_add W₀.formalGroupLaw hadd (hsmem P) (hsmem Q))
+      (eval_scaledF_add W₀.formalGroupLaw hadd (hsmem P) (hsmem Q))
   · exact sfun_eval_injective θ hl0 hel hsmem hseq (Subtype.ext_iff.mp h)
   · exact (exists_sfun_eval_eq hπ0 (hmax ▸ Ideal.mem_span_singleton_self π) θ hθ he0 hle hseq
       hw).imp fun P ↦ Subtype.ext

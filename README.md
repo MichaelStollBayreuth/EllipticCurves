@@ -150,9 +150,12 @@ full (in the Heights project these statements were `sorry`ed).
   `π^e`-scaled formal logarithm over `𝒪_v`, which has integral coefficients and an integral
   compositional inverse, giving the isomorphism of a deep filtration step with `(𝒪_v, +)`.
 * [`Mathlib/Chabauty/`](EllipticCurves/Mathlib/Chabauty): a general multivariate formal-group-law
-  kit (vendored from the author's Chabauty–Coleman formalization) — `ChabautyColeman.FormalGroupLaw`
-  and its `𝔪`-points and the formal logarithm with the bound for the `p`-power denominators of
-  its coefficients, over the multivariate power-series evaluation layer of `MvPSeries.lean`.
+  kit — `ChabautyColeman.FormalGroupLaw` and its `𝔪`-points, the formal logarithm with the bound
+  for the `p`-power denominators of its coefficients, and the scaled formal group law, over the
+  multivariate power-series evaluation layer of `MvPSeries.lean`. The author's formalization of
+  the Chabauty–Coleman bound for hyperelliptic curves
+  ([HyperellipticCurves](https://github.com/MichaelStollBayreuth/HyperellipticCurves)) takes the
+  kit from here.
 * [`Mathlib/FormalGroup.lean`](EllipticCurves/Mathlib/FormalGroup.lean): the multiplicative (`𝔾ₘ`)
   analogue of that structure theorem, `card_selmerGroup_integralClosure` — for odd residue
   characteristic, the group of everywhere-unramified square classes of a finite separable extension

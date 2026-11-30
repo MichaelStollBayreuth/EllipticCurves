@@ -3,13 +3,12 @@ Copyright (c) 2026 Michael Stoll. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Stoll
 -/
--- Vendored from the Chabauty project (`Chabauty/Series/FormalGroupLaw.lean`).
-
 module
 
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Log
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Points
+public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Scaled
 
 /-!
 # Formal group laws and their points in the maximal ideal
@@ -32,7 +31,9 @@ The development is split across the files re-exported here:
   `ChabautyColeman.MvPSeries.eval_subst`;
 * `EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Log` — the formal logarithm
   `ChabautyColeman.FormalGroupLaw.log` (radial antiderivative of the invariant differential),
-  with the bound for the `p`-power denominators of its coefficients.
+  with the bound for the `p`-power denominators of its coefficients;
+* `EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Scaled` — the `c`-scaled formal group law
+  `ChabautyColeman.FormalGroupLaw.scaledF` and the additivity of the scaled logarithm for it.
 
 Blueprint nodes: `def:fgl`, `def:fgl-diff`, `def:fgl-log`.
 -/

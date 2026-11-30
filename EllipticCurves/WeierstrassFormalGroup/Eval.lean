@@ -16,7 +16,7 @@ import EllipticCurves.Mathlib.Chabauty.LocalRing
 # Evaluation of the formal group series of a Weierstrass curve
 
 For a Weierstrass curve `W` over a complete adic local ring `O` (the standing setting of the
-vendored `p`-adic kit), the fixed-point series `w` and the chord data evaluate at parameters
+`p`-adic kit), the fixed-point series `w` and the chord data evaluate at parameters
 `t` in the maximal ideal via `ChabautyColeman.MvPSeries.eval`. This file provides that
 evaluation layer: the value `W.wEval t`, its defining Weierstrass fixed-point equation, the
 factorization `w(t) = t³·v(t)` with `v(t) ≡ 1 mod 𝔪`, the uniqueness of solutions of the

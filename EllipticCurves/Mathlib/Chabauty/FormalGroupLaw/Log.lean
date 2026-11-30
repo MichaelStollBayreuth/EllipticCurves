@@ -3,8 +3,6 @@ Copyright (c) 2026 Michael Stoll. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Stoll
 -/
--- Vendored from the Chabauty project (`Chabauty/Series/FormalGroupLaw/Log.lean`).
-
 module
 
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Basic
@@ -49,7 +47,7 @@ namespace ChabautyColeman
 
 section euler
 
-variable {ι K : Type*} [Field K]
+variable {ι K : Type*} [DivisionRing K]
 
 /-- The radial (Euler) antiderivative of a multivariate power series: divide the
 degree-`k` homogeneous part by `k`. (At `k = 0` the junk value `(0 : K)⁻¹ = 0` kills
