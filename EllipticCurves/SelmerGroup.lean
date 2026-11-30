@@ -950,7 +950,7 @@ theorem card_range_μ [IsAddFG W.Point] :
       2 ^ Module.finrank ℤ W.Point * Nat.card (nsmulAddMonoidHom (α := W.Point) 2).ker := by
   rw [← Nat.card_congr (QuotientGroup.quotientKerEquivRange W.μ).toEquiv, ker_μ_eq,
     ← Subgroup.index_eq_card, AddSubgroup.index_toSubgroup,
-    AddSubgroup.index_range_nsmul_of_fg _ two_ne_zero]
+    AddSubgroup.index_range_nsmul_of_isAddFG _ two_ne_zero]
 
 /-- **The rank bound from a 2-Selmer group**: any subgroup of `Units.ModPow W.A 2` that is finite
 and contains the image of `μ` bounds the rank of `E(K)` from above, via

@@ -489,10 +489,7 @@ private lemma dvd_toAdd_valuationOfNeZero_of_localFactor (p : W.f.Factors)
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero
       (Units.map (projFactor W.squarefree_f p).toMonoidHom a)) := by
   have hkey := HeightOneSpectrum.dvd_toAdd_valuationOfNeZero_map
-    (W.localFactorEmb v p w) (W.localFactorIntegerEmb v p w)
-    (W.algebraMap_comp_localFactorIntegerEmb v p w)
-    (IsDiscreteValuationRing.maximalIdeal _)
-    (W.comap_localFactorIntegerEmb_ne_bot v p w) _ h
+    (W.algebraMap_comp_localFactorIntegerEmb v p w) (W.comap_localFactorIntegerEmb_ne_bot v p w) h
   rwa [W.units_map_localFactorEmb_projFactor v p w a,
     HeightOneSpectrum.valuationOfNeZero_maximalIdeal_adicCompletionIntegers] at hkey
 
@@ -860,8 +857,7 @@ theorem localRes_mem_selmerGroupA {v : HeightOneSpectrum (𝓞 F)}
   -- transport the global unramifiedness at the prime below `w` along the embedding
   rw [← W.units_map_projFactor hq]
   refine HeightOneSpectrum.dvd_toAdd_valuationOfNeZero_map
-    (AdjoinRoot.map (algebraMap F F_[v]) _ _ hq) (W.integerMapOfDvd v hq)
-    (W.algebraMap_comp_integerMapOfDvd v hq) w (W.comap_integerMapOfDvd_ne_bot v hq w) _
+    (W.algebraMap_comp_integerMapOfDvd v hq) (W.comap_integerMapOfDvd_ne_bot v hq w)
     (hm p _ fun hmem ↦ hv ?_)
   rwa [← W.under_comapOfNeBot_integerMapOfDvd v hq w]
 

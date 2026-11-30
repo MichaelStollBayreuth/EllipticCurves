@@ -111,7 +111,7 @@ square is `−23` (`NumberField.exists_eq_discr_mul_sq` via
 than `2`, giving the trivial class group
 (`NumberField.RingOfIntegers.isPrincipalIdealRing_of_finrank_eq_three_of_abs_discr_le`), and
 the negative sign forces signature `(1, 1)`, giving unit rank `1` by Dirichlet's unit theorem
-(`NumberField.RingOfIntegers.finrank_additive_units_of_discr_neg`). The whole chain is thus
+(`NumberField.Units.finrank_eq_one_of_finrank_eq_three_of_discr_neg`). The whole chain is thus
 `sorry`-free.
 The reduction to these inputs runs
 via general building blocks: `x³ − x + 1` is irreducible (by reduction

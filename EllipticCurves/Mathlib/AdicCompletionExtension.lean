@@ -123,7 +123,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R)
 
 /-- The completion of a field of characteristic `0` has characteristic `0`. -/
-instance charZero_adicCompletion [CharZero K] : CharZero (v.adicCompletion K) :=
+instance instCharZeroAdicCompletion [CharZero K] : CharZero (v.adicCompletion K) :=
   charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
 
 /-- An irreducible element of the ring of integers of a completion has valuation `exp (-1)`. -/

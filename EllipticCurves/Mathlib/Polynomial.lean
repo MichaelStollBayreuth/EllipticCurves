@@ -68,7 +68,7 @@ variable {R : Type*} [CommRing R] {g : R[X]}
 
 /-- The resultant of `f` with the linear polynomial `C x - X` is `f.eval x`.
 Note the absence of a sign: `C x - X` is `-(X - C x)`, and the two signs cancel. -/
-lemma resultant_C_sub_X (f : R[X]) (x : R) (m : ℕ) (hm : f.natDegree ≤ m) :
+lemma resultant_C_sub_X (f : R[X]) (x : R) {m : ℕ} (hm : f.natDegree ≤ m) :
     f.resultant (C x - X) m 1 = f.eval x := by
   have h : f.resultant (X - C x) m 1 = (-1) ^ m * f.eval x := by
     have := resultant_X_sub_C_pow_right f x m 1 hm
@@ -150,20 +150,19 @@ theorem discr_X_sub_C_mul (hg : g.Monic) (r : R) :
   refine (isUnit_neg_one.pow (g.natDegree * (g.natDegree - 1) / 2 + g.natDegree)).mul_left_cancel ?_
   linear_combination -h
 
-lemma mem_degreeLT_natDegree_iff {q : R[X]} (hg : g ≠ 0) :
+lemma mem_degreeLT_natDegree_iff {R : Type*} [Semiring R] {g q : R[X]} (hg : g ≠ 0) :
     q ∈ degreeLT R g.natDegree ↔ q.degree < g.degree := by
   rw [mem_degreeLT, degree_eq_natDegree hg]
 
 section
 
-variable [Nontrivial R] {q : R[X]} {n : ℕ}
+variable {R : Type*} [Ring R] [Nontrivial R] {g q : R[X]} {n : ℕ}
 
-lemma modByMonic_mem_degreeLT (hg : g.Monic) (q : R[X]) :
-    q %ₘ g ∈ degreeLT R g.natDegree :=
+lemma modByMonic_mem_degreeLT (hg : g.Monic) (q : R[X]) : q %ₘ g ∈ degreeLT R g.natDegree :=
   (mem_degreeLT_natDegree_iff hg.ne_zero).mpr <| degree_modByMonic_lt q hg
 
-lemma divByMonic_mem_degreeLT (hg : g.Monic)
-    (hq : q ∈ degreeLT R (g.natDegree + n)) : q /ₘ g ∈ degreeLT R n := by
+lemma divByMonic_mem_degreeLT (hg : g.Monic) (hq : q ∈ degreeLT R (g.natDegree + n)) :
+    q /ₘ g ∈ degreeLT R n := by
   rw [mem_degreeLT] at hq ⊢
   rcases eq_or_ne (q /ₘ g) 0 with h | h
   · simp [h]
@@ -172,6 +171,12 @@ lemma divByMonic_mem_degreeLT (hg : g.Monic)
   refine Nat.sub_lt_left_of_lt_add ?_ <| (natDegree_lt_iff_degree_lt hq0).mpr hq
   by_contra! hcon
   exact h <| (divByMonic_eq_zero_iff hg).mpr <| degree_lt_degree hcon
+
+end
+
+section
+
+variable [Nontrivial R]
 
 private lemma Monic.divMod_mul_add (hg : g.Monic) (v u : R[X]) :
     (g * v + u) /ₘ g = v + u /ₘ g ∧ (g * v + u) %ₘ g = u %ₘ g := by
@@ -382,8 +387,9 @@ lemma norm_mk_eq_det_mulModByMonic [Nontrivial R] (hg : g.Monic) (p : R[X]) :
 
 /-- The norm of `AdjoinRoot.mk g p` over the base ring, for `g` monic, is the resultant of `g`
 and `p`. Equivalently, it is the product of the values of `p` at the roots of `g`. -/
-lemma norm_mk_eq_resultant [Nontrivial R] (hg : g.Monic) (p : R[X]) :
+lemma norm_mk_eq_resultant (hg : g.Monic) (p : R[X]) :
     Algebra.norm R (mk g p) = g.resultant p g.natDegree p.natDegree := by
+  nontriviality R
   set m := g.natDegree
   set k := p.natDegree
   set b₁ := ((degreeLT.basis R m).prod (degreeLT.basis R k)).reindex finSumFinEquiv
@@ -406,7 +412,7 @@ lemma norm_mk_eq_resultant [Nontrivial R] (hg : g.Monic) (p : R[X]) :
 lemma norm_mk_C_sub_X (hg : g.Monic) (x : R) : Algebra.norm R (mk g (C x - X)) = g.eval x := by
   nontriviality R
   have hd : (C x - X).natDegree = 1 := by compute_degree!
-  rw [norm_mk_eq_resultant hg, hd, resultant_C_sub_X _ _ _ le_rfl]
+  rw [norm_mk_eq_resultant hg, hd, resultant_C_sub_X _ _ le_rfl]
 
 /-- For monic `g`, the class of `C a - X + g` modulo `g * (X - C a)` has norm `g.eval a ^ 2`:
 modulo `X - C a` it is `g.eval a`, and modulo `g` it is `C a - X`, whose norm is `g.eval a` too. -/
@@ -417,7 +423,7 @@ lemma norm_mk_C_sub_X_add (hg : g.Monic) (a : R) :
   have hp : (C a - X + g).natDegree ≤ g.natDegree + 1 :=
     natDegree_add_le_of_degree_le (hle.trans le_add_self) (Nat.le_succ _)
   have h := resultant_add_mul_right g (C a - X) 1 g.natDegree (g.natDegree + 1) (by simp) le_rfl
-  rw [mul_one, hg.resultant_congr_right hle le_add_self, resultant_C_sub_X _ _ _ le_rfl] at h
+  rw [mul_one, hg.resultant_congr_right hle le_add_self, resultant_C_sub_X _ _ le_rfl] at h
   rw [norm_mk_eq_resultant (hg.mul (monic_X_sub_C a)),
     ← (hg.mul (monic_X_sub_C a)).resultant_congr_right le_rfl hp,
     hg.natDegree_mul (monic_X_sub_C a), resultant_mul_left _ _ _ _ hp, natDegree_X_sub_C,
@@ -518,6 +524,8 @@ namespace Factors
 lemma monic (p : f.Factors) : (p : K[X]).Monic := p.prop.1
 
 lemma irreducible (p : f.Factors) : Irreducible (p : K[X]) := p.prop.2.1
+
+instance instFactIrreducible (p : f.Factors) : Fact (Irreducible (p : K[X])) := ⟨p.irreducible⟩
 
 lemma dvd (p : f.Factors) : (p : K[X]) ∣ f := p.prop.2.2
 
@@ -641,8 +649,6 @@ end Polynomial
 namespace AdjoinRoot
 
 variable {K : Type*} [Field K] {f : K[X]}
-
-instance instFactIrreducible (p : f.Factors) : Fact (Irreducible (p : K[X])) := ⟨p.irreducible⟩
 
 instance instFiniteDimensional [Fact (Irreducible f)] : FiniteDimensional K (AdjoinRoot f) :=
   (powerBasis (Fact.out : Irreducible f).ne_zero).finite

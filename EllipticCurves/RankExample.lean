@@ -141,8 +141,10 @@ lemma exists_eq_discr_mul_sq (p : E.f.Factors) :
     exact E.natDegree_derivative_f (by norm_num)
   have hdisc := AdjoinRoot.discr_powerBasis_eq_discr (K := ℚ) p.monic hder
   rw [congrArg Polynomial.discr (coe_factors_eq p), discr_f_E] at hdisc
-  exact NumberField.exists_eq_discr_mul_sq (AdjoinRoot.powerBasis p.ne_zero)
-    (isIntegral_root p) (mod_cast hdisc)
+  refine NumberField.exists_eq_discr_mul_sq (AdjoinRoot.powerBasis p.ne_zero).basis
+    (fun i ↦ ?_) (mod_cast hdisc)
+  rw [PowerBasis.coe_basis, AdjoinRoot.powerBasis_gen]
+  exact (isIntegral_root p).pow _
 
 /-- The ring of integers of the cubic field `ℚ[x]/(x³ - x + 1)` of discriminant `-23` has
 trivial class group: the field discriminant divides `-23`, so the Minkowski bound
@@ -164,7 +166,7 @@ theorem finrank_additive_units (p : E.f.Factors) :
   obtain ⟨q, hq⟩ := exists_eq_discr_mul_sq p
   have hneg : NumberField.discr (AdjoinRoot (p : ℚ[X])) < 0 := by nlinarith [sq_nonneg q]
   exact (NumberField.finrank_additive_units_integralClosure ℚ _).trans
-    (RingOfIntegers.finrank_additive_units_of_discr_neg (finrank_adjoinRoot p) hneg)
+    (Units.finrank_eq_one_of_finrank_eq_three_of_discr_neg (finrank_adjoinRoot p) hneg)
 
 instance (p : E.f.Factors) : IsMulFG (E.ringOfIntegersFactor (𝓞 ℚ) p)ˣ :=
   NumberField.fg_units_integralClosure ℚ (AdjoinRoot (p : ℚ[X]))

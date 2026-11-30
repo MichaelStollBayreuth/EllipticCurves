@@ -27,8 +27,8 @@ example, that look like candidates for Mathlib.
   group and the unit rank from `𝓞 L`.
 * `NumberField.exists_eq_discr_mul_sq`,
   `NumberField.RingOfIntegers.isPrincipalIdealRing_of_finrank_eq_three_of_abs_discr_le`,
-  `NumberField.RingOfIntegers.finrank_additive_units_of_discr_neg` and
-  `NumberField.RingOfIntegers.finrank_additive_units_of_discr_pos`: the field discriminant is any
+  `NumberField.Units.finrank_eq_one_of_finrank_eq_three_of_discr_neg` and
+  `NumberField.Units.finrank_eq_two_of_finrank_eq_three_of_discr_pos`: the field discriminant is any
   integral power-basis discriminant divided by a square; a cubic field with `|discr| ≤ 49` has
   trivial class group (Minkowski bound), and the sign of its discriminant determines the unit rank
   (Dirichlet).
@@ -106,35 +106,30 @@ open NumberField Module
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The discriminant of any power basis of a number field `K` over `ℚ` with integral
-generator (expressed via an integer `d` mapping to it) is the field discriminant times a
-square. In particular, `discr K` divides `d` and has the same sign. -/
-theorem NumberField.exists_eq_discr_mul_sq (pb : PowerBasis ℚ K)
-    (hpb : IsIntegral ℤ pb.gen) {d : ℤ} (hd : Algebra.discr ℚ pb.basis = (d : ℚ)) :
+/-- The discriminant of a `ℚ`-basis of `K` of integral elements is the discriminant of `K` times
+the square of an integer, the determinant of the integral change of basis from
+`NumberField.integralBasis`. In particular `NumberField.discr K` divides it and has the same sign.
+For any `ℚ`-algebra structure on `K`; they all agree, but `AdjoinRoot g` carries one of its own
+(and so its power basis), which is not reducibly `DivisionRing.toRatAlgebra`. -/
+theorem NumberField.exists_eq_discr_mul_sq [Algebra ℚ K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Basis ι ℚ K) (hb : ∀ i, IsIntegral ℤ (b i)) {d : ℤ} (hd : Algebra.discr ℚ b = d) :
     ∃ q : ℤ, d = discr K * q ^ 2 := by
-  let b := (integralBasis K).reindex ((integralBasis K).indexEquiv pb.basis)
-  have hP (i j : Fin pb.dim) : IsIntegral ℤ (b.toMatrix pb.basis i j) := by
-    have hint : IsIntegral ℤ (pb.basis j) := by rw [pb.coe_basis]; exact hpb.pow _
+  obtain rfl := Subsingleton.elim ‹Algebra ℚ K› (DivisionRing.toRatAlgebra)
+  let b₀ := (integralBasis K).reindex ((integralBasis K).indexEquiv b)
+  have hP (i j : ι) : IsIntegral ℤ (b₀.toMatrix b i j) := by
     rw [Basis.toMatrix_apply, Basis.repr_reindex_apply,
-      ← IsIntegralClosure.algebraMap_mk' (𝓞 K) (pb.basis j) hint, integralBasis_repr_apply]
+      ← IsIntegralClosure.algebraMap_mk' (𝓞 K) (b j) (hb j), integralBasis_repr_apply]
     exact isIntegral_algebraMap
   obtain ⟨q, hq⟩ := IsIntegrallyClosed.isIntegral_iff.mp (IsIntegral.det hP)
-  rw [eq_intCast (algebraMap ℤ ℚ)] at hq
-  have key : Algebra.discr ℚ pb.basis = (b.toMatrix pb.basis).det ^ 2 * Algebra.discr ℚ b := by
-    nth_rw 1 [← b.toMatrix_map_vecMul pb.basis]
-    rw [Algebra.discr_of_matrix_vecMul]
-  have hb : Algebra.discr ℚ ⇑b = (discr K : ℚ) := by
-    rw [Basis.coe_reindex, Algebra.discr_reindex, ← coe_discr]
-  refine ⟨q, ?_⟩
-  have h : (d : ℚ) = ((discr K * q ^ 2 : ℤ) : ℚ) := by
-    push_cast
-    rw [← hd, key, hb, ← hq]
-    ring
-  exact_mod_cast h
+  refine ⟨q, Int.cast_injective (α := ℚ) ?_⟩
+  rw [← hd, ← b₀.toMatrix_map_vecMul b, Algebra.discr_of_matrix_vecMul, Basis.coe_reindex,
+    Algebra.discr_reindex, ← coe_discr, ← hq, eq_intCast]
+  push_cast
+  ring
 
 /-- By Dirichlet's unit theorem, the unit rank of a cubic number field is `2` minus its number of
 complex places. -/
-theorem NumberField.RingOfIntegers.finrank_additive_units_add_nrComplexPlaces
+theorem NumberField.Units.finrank_add_nrComplexPlaces_of_finrank_eq_three
     (h3 : finrank ℚ K = 3) :
     finrank ℤ (Additive (𝓞 K)ˣ) + InfinitePlace.nrComplexPlaces K = 2 := by
   rw [Units.finrank_eq]
@@ -143,7 +138,7 @@ theorem NumberField.RingOfIntegers.finrank_additive_units_add_nrComplexPlaces
 
 /-- A cubic number field with negative discriminant has unit rank `1`: its signature is
 `(1, 1)`, so Dirichlet's unit theorem gives rank `1 + 1 - 1 = 1`. -/
-theorem NumberField.RingOfIntegers.finrank_additive_units_of_discr_neg (h3 : finrank ℚ K = 3)
+theorem NumberField.Units.finrank_eq_one_of_finrank_eq_three_of_discr_neg (h3 : finrank ℚ K = 3)
     (hd : discr K < 0) : finrank ℤ (Additive (𝓞 K)ˣ) = 1 := by
   have hsign := sign_discr K
   rw [Int.sign_eq_neg_one_of_neg hd] at hsign
@@ -151,11 +146,11 @@ theorem NumberField.RingOfIntegers.finrank_additive_units_of_discr_neg (h3 : fin
     by_contra hc
     rw [(Nat.not_odd_iff_even.mp hc).neg_one_pow] at hsign
     norm_num at hsign
-  lia [finrank_additive_units_add_nrComplexPlaces h3]
+  lia [finrank_add_nrComplexPlaces_of_finrank_eq_three h3]
 
 /-- A cubic number field with positive discriminant has unit rank `2`: it is totally real,
 so Dirichlet's unit theorem gives rank `3 - 1 = 2`. -/
-theorem NumberField.RingOfIntegers.finrank_additive_units_of_discr_pos (h3 : finrank ℚ K = 3)
+theorem NumberField.Units.finrank_eq_two_of_finrank_eq_three_of_discr_pos (h3 : finrank ℚ K = 3)
     (hd : 0 < discr K) : finrank ℤ (Additive (𝓞 K)ˣ) = 2 := by
   have hsign := sign_discr K
   rw [Int.sign_eq_one_of_pos hd] at hsign
@@ -163,7 +158,8 @@ theorem NumberField.RingOfIntegers.finrank_additive_units_of_discr_pos (h3 : fin
     by_contra hc
     rw [(Nat.not_even_iff_odd.mp hc).neg_one_pow] at hsign
     norm_num at hsign
-  lia [finrank_additive_units_add_nrComplexPlaces h3, InfinitePlace.card_add_two_mul_card_eq_rank K]
+  lia [finrank_add_nrComplexPlaces_of_finrank_eq_three h3,
+    InfinitePlace.card_add_two_mul_card_eq_rank K]
 
 /-- A cubic number field with `|discr K| ≤ 49` has a principal ring of integers: its Minkowski
 bound is less than `2` for either signature. -/

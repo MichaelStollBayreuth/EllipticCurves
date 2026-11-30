@@ -81,7 +81,7 @@ is the `n`-torsion subgroup (`IsDedekindDomain.range_toSClassGroup`), as the seq
 
 ## Main statements
 
-* `IsDedekindDomain.fg_sUnit`: finite generation of the `S`-unit group, and
+* `IsDedekindDomain.isMulFG_sUnit`: finite generation of the `S`-unit group, and
   `IsDedekindDomain.finrank_sUnit`: its rank is `rank Rˣ + |S|` when moreover the class group of `R`
   is finite.
 * `IsDedekindDomain.ker_toSClassGroup`: exactness of the fundamental sequence in the middle.
@@ -120,7 +120,7 @@ instance Subgroup.instIsMulFGOfCommGroup {G : Type*} [CommGroup G] [IsMulFG G] (
 of `φ : G →* H` are finitely generated, then so is `G`. Generators: preimages of generators of
 the range together with generators of the kernel. -/
 @[to_additive]
-theorem Group.fg_of_fg_ker_of_fg_range {G H : Type*} [Group G] [Group H] (φ : G →* H)
+theorem IsMulFG.of_ker_of_range {G H : Type*} [Group G] [Group H] (φ : G →* H)
     (hker : IsMulFG φ.ker) (hrange : IsMulFG φ.range) : IsMulFG G := by
   obtain ⟨S, hSfin, hS⟩ := Subgroup.isMulFG_iff_finite.mp hker
   obtain ⟨T, hTfin, hT⟩ := Subgroup.isMulFG_iff_finite.mp hrange
@@ -204,16 +204,17 @@ theorem AddSubgroup.index_range_nsmul_mul_card_ker {G : Type*} [AddCommGroup G]
     mul_left_cancel₀ hC (h.symm.trans (by ring))
   rw [hA, mul_assoc, relIndex_sup_ker_mul_card_ker, mul_comm]
 
-/-- An additive equivalence maps the kernel of the multiplication-by-`n` map to the kernel of
-the multiplication-by-`n` map; compare `AddEquiv.map_range_nsmulAddMonoidHom`. -/
-lemma AddEquiv.map_ker_nsmulAddMonoidHom {M N : Type*} [AddCommGroup M] [AddCommGroup N]
-    (e : M ≃+ N) (n : ℕ) :
-    ((nsmulAddMonoidHom (α := M) n).ker).map e.toAddMonoidHom =
-      (nsmulAddMonoidHom (α := N) n).ker := by
+/-- An isomorphism of commutative groups maps the elements of order dividing `n` onto the
+elements of order dividing `n`; compare `MulEquiv.map_range_powMonoidHom`. -/
+@[to_additive /-- An isomorphism of additive commutative groups maps the kernel of multiplication
+by `n` onto the kernel of multiplication by `n`; compare `AddEquiv.map_range_nsmulAddMonoidHom`. -/]
+theorem MulEquiv.map_ker_powMonoidHom {M N : Type*} [CommGroup M] [CommGroup N] (e : M ≃* N)
+    (n : ℕ) : (powMonoidHom (α := M) n).ker.map e = (powMonoidHom (α := N) n).ker := by
   ext x
-  rw [AddSubgroup.mem_map_equiv]
-  simp only [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply]
-  rw [← map_nsmul, EmbeddingLike.map_eq_zero_iff]
+  refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦ ⟨e.symm x, ?_, e.apply_symm_apply x⟩⟩
+  · subst hyx
+    simp_all [← map_pow]
+  · simp_all [← map_pow]
 
 /-- The index of `n • G` is invariant under additive equivalence. -/
 lemma AddEquiv.index_range_nsmulAddMonoidHom {M N : Type*} [AddCommGroup M] [AddCommGroup N]
@@ -257,7 +258,7 @@ open Module in
 /-- **The index of `n • G` in a finitely generated commutative group** `G` is
 `n ^ rank G * #G[n]`, where `G[n]` is the `n`-torsion subgroup. This extends
 `AddSubgroup.index_range_nsmul` (the free case) to arbitrary finitely generated groups. -/
-theorem AddSubgroup.index_range_nsmul_of_fg (G : Type*) [AddCommGroup G] [IsAddFG G]
+theorem AddSubgroup.index_range_nsmul_of_isAddFG (G : Type*) [AddCommGroup G] [IsAddFG G]
     {n : ℕ} (hn : n ≠ 0) :
     (nsmulAddMonoidHom (α := G) n).range.index =
       n ^ finrank ℤ G * Nat.card (nsmulAddMonoidHom (α := G) n).ker := by
@@ -269,7 +270,8 @@ theorem AddSubgroup.index_range_nsmul_of_fg (G : Type*) [AddCommGroup G] [IsAddF
       rank_eq_zero_of_finite ℤ (⨁ i, ZMod (p i ^ e i)), add_zero]
     simp
   rw [eqv.index_range_nsmulAddMonoidHom,
-    ← AddSubgroup.card_map_of_injective (f := eqv.toAddMonoidHom) eqv.injective,
+    ← AddSubgroup.card_map_of_injective (f := (eqv : G →+ (Fin r →₀ ℤ) × ⨁ i, ZMod (p i ^ e i)))
+      eqv.injective,
     eqv.map_ker_nsmulAddMonoidHom, hrk, nsmulAddMonoidHom_range_prod,
     AddSubgroup.index_prod, AddSubgroup.index_range_nsmul, AddSubgroup.index_range,
     nsmulAddMonoidHom_ker_prod, Nat.card_congr (AddSubgroup.prodEquiv _ _).toEquiv, Nat.card_prod]
@@ -277,7 +279,8 @@ theorem AddSubgroup.index_range_nsmul_of_fg (G : Type*) [AddCommGroup G] [IsAddF
 
 open Module in
 /-- The order of the group of `n`-th power classes of a finitely generated commutative group
-`G` is `n ^ rank G * #G[n]`; multiplicative version of `AddSubgroup.index_range_nsmul_of_fg`. -/
+`G` is `n ^ rank G * #G[n]`; multiplicative version of
+`AddSubgroup.index_range_nsmul_of_isAddFG`. -/
 theorem CommGroup.card_modPow (G : Type*) [CommGroup G] [IsMulFG G] {n : ℕ} (hn : n ≠ 0) :
     Nat.card (G ⧸ (powMonoidHom n : G →* G).range) =
       n ^ finrank ℤ (Additive G) * Nat.card (powMonoidHom n : G →* G).ker := by
@@ -290,7 +293,7 @@ theorem CommGroup.card_modPow (G : Type*) [CommGroup G] [IsMulFG G] {n : ℕ} (h
     ext x
     exact Iff.rfl
   rw [hrange, hker, ← Subgroup.index_eq_card]
-  exact AddSubgroup.index_range_nsmul_of_fg (Additive G) hn
+  exact AddSubgroup.index_range_nsmul_of_isAddFG (Additive G) hn
 
 /-- In a domain of characteristic `≠ 2`, the `2`-torsion of the unit group is `{1, -1}`. -/
 theorem Units.card_ker_powMonoidHom_two (R : Type*) [CommRing R] [IsDomain R]
@@ -424,9 +427,9 @@ The map `IsDedekindDomain.sUnitValuation` has finitely generated image (a subgro
 abelian group `ℤ^S` of finite rank) and kernel isomorphic to `Rˣ`
 (`IsDedekindDomain.ker_sUnitValuation`, `IsDedekindDomain.unitsEquivEmptyUnit`), and an extension of
 a finitely generated group by a finitely generated group is finitely generated. -/
-theorem fg_sUnit [IsMulFG Rˣ] (hS : S.Finite) : IsMulFG (S.unit K) := by
+theorem isMulFG_sUnit [IsMulFG Rˣ] (hS : S.Finite) : IsMulFG (S.unit K) := by
   have : Finite S := hS.to_subtype
-  refine Group.fg_of_fg_ker_of_fg_range (sUnitValuation K S) ?_ inferInstance
+  refine IsMulFG.of_ker_of_range (sUnitValuation K S) ?_ inferInstance
   rw [ker_sUnitValuation]
   have : IsMulFG ((∅ : Set (HeightOneSpectrum R)).unit K) :=
     (isMulFG_congr (unitsEquivEmptyUnit R K)).mp inferInstance
@@ -435,10 +438,10 @@ theorem fg_sUnit [IsMulFG Rˣ] (hS : S.Finite) : IsMulFG (S.unit K) := by
 /-!
 ### The rank of the `S`-unit group
 
-Strengthening `IsDedekindDomain.fg_sUnit`: if moreover the class group of `R` is finite, then the
-rank of the `S`-unit group is exactly `rank Rˣ + |S|` (**Dirichlet's `S`-unit theorem**, rank
-version). The point is that the valuation map `IsDedekindDomain.sUnitValuation` then has full-rank
-image: for each `v ∈ S`, some power `v ^ n` is principal
+Strengthening `IsDedekindDomain.isMulFG_sUnit`: if moreover the class group of `R` is finite,
+then the rank of the `S`-unit group is exactly `rank Rˣ + |S|` (**Dirichlet's `S`-unit theorem**,
+rank version). The point is that the valuation map `IsDedekindDomain.sUnitValuation` then has
+full-rank image: for each `v ∈ S`, some power `v ^ n` is principal
 (`IsDedekindDomain.HeightOneSpectrum.exists_pow_eq_span`), and its generator is an `S`-unit whose
 valuation vector is a nonzero multiple of the `v`-th standard basis vector.
 -/
@@ -533,7 +536,7 @@ lemma finrank_range_sUnitLog (hS : S.Finite) :
 finitely generated and `S` is finite, then the `S`-unit group has rank `rank Rˣ + |S|`. -/
 theorem finrank_sUnit [IsMulFG Rˣ] (hS : S.Finite) :
     finrank ℤ (Additive (S.unit K)) = finrank ℤ (Additive Rˣ) + S.ncard := by
-  have hFG : IsMulFG (S.unit K) := fg_sUnit K S hS
+  have hFG : IsMulFG (S.unit K) := isMulFG_sUnit K S hS
   -- rank additivity along `sUnitLog`
   have hadd := Submodule.rank_quotient_add_rank (LinearMap.ker (sUnitLog K S))
   have hM := rank_lt_aleph0 ℤ (Additive (S.unit K))
@@ -666,13 +669,13 @@ theorem range_toSClassGroup [NeZero n] :
 `Rˣ` is finitely generated, that `S` is finite and that `n ≠ 0`.
 
 The image of `IsDedekindDomain.sUnitModPowToSelmer` is finite, since its source is the quotient of a
-finitely generated commutative group (`IsDedekindDomain.fg_sUnit`) by its `n`-th powers
+finitely generated commutative group (`IsDedekindDomain.isMulFG_sUnit`) by its `n`-th powers
 (`Subgroup.finiteIndex_range_powMonoidHom_of_fg`). By `IsDedekindDomain.ker_toSClassGroup` that
 image is the kernel of `IsDedekindDomain.toSClassGroup`, whose target `ClassGroup (S.integer K)` is
 finite by `IsDedekindDomain.SInteger.finite_classGroup`. -/
 theorem finite_selmerGroup [Finite (ClassGroup R)] [IsMulFG Rˣ] (hS : S.Finite) [NeZero n] :
     Finite (selmerGroup (K := K) (S := S) (n := n)) := by
-  have := fg_sUnit K S hS
+  have := isMulFG_sUnit K S hS
   have hker : Finite (toSClassGroup K S n).ker := by
     rw [ker_toSClassGroup, ← (QuotientGroup.range_lift _ : (sUnitModPowToSelmer K S n).range = _)]
     have := Subgroup.finiteIndex_range_powMonoidHom_of_fg (S.unit K) (NeZero.ne n)
@@ -701,7 +704,7 @@ theorem card_selmerGroup_le [NeZero n] [IsMulFG Rˣ] (hS : S.Finite)
     [Subsingleton (ClassGroup (S.integer K))] :
     Nat.card (selmerGroup (K := K) (S := S) (n := n)) ≤
       Nat.card (S.unit K ⧸ (powMonoidHom n : S.unit K →* S.unit K).range) := by
-  have := fg_sUnit K S hS
+  have := isMulFG_sUnit K S hS
   have := Subgroup.finiteIndex_range_powMonoidHom_of_fg (S.unit K) (NeZero.ne n)
   refine Nat.card_le_card_of_surjective (sUnitModPowToSelmer K S n) fun x ↦ ?_
   obtain ⟨u, hu⟩ := sUnitToSelmer_surjective K S n x

@@ -330,25 +330,24 @@ theorem Valuation.map_sq_add_mul_add_of_one_lt {R Γ₀ : Type*} [Ring R]
 variable {L Γ : Type*} [CommRing L] [LinearOrderedCommGroupWithZero Γ] (v : Valuation L Γ)
   {t : L}
 
-/-- If `p` is monic with coefficients that are integral for the valuation `v` and `1 < v t`,
-then the value of `p` at `t` is dominated by the leading term: `v (p.eval t) = v t ^ p.natDegree`.
-In particular, `p.eval t ≠ 0`. -/
-lemma Valuation.map_eval_eq_of_one_lt {p : L[X]} (hp : p.Monic)
+/-- If the leading coefficient of `p` is a `v`-unit, the other coefficients are `v`-integral and
+`1 < v t`, then the value of `p` at `t` is dominated by the leading term:
+`v (p.eval t) = v t ^ p.natDegree`. In particular, `p.eval t ≠ 0`. -/
+lemma Valuation.map_eval_eq_of_one_lt {p : L[X]} (hlc : v p.leadingCoeff = 1)
     (hcoeff : ∀ i < p.natDegree, v (p.coeff i) ≤ 1) (ht : 1 < v t) :
     v (p.eval t) = v t ^ p.natDegree := by
-  set n := p.natDegree with hn
+  set n := p.natDegree
   have h0 : v t ≠ 0 := (zero_lt_one.trans ht).ne'
-  have heval : p.eval t = (∑ i ∈ Finset.range n, p.coeff i * t ^ i) + t ^ n := by
-    rw [eval_eq_sum_range, Finset.sum_range_succ, hp.coeff_natDegree, one_mul]
-  have hlt : v (∑ i ∈ Finset.range n, p.coeff i * t ^ i) < v (t ^ n) := by
-    rw [map_pow]
+  have hlt : v (∑ i ∈ Finset.range n, p.coeff i * t ^ i) < v (p.leadingCoeff * t ^ n) := by
+    rw [map_mul, hlc, one_mul, map_pow]
     refine v.map_sum_lt (pow_ne_zero n h0) fun i hi ↦ ?_
     rw [Finset.mem_range] at hi
     calc v (p.coeff i * t ^ i) ≤ 1 * v t ^ i := by
           rw [map_mul, map_pow]; gcongr; exact hcoeff i hi
       _ = v t ^ i := one_mul _
       _ < v t ^ n := pow_lt_pow_right₀ ht hi
-  rw [heval, v.map_add_eq_of_lt_right hlt, map_pow]
+  rw [eval_eq_sum_range, Finset.sum_range_succ, coeff_natDegree, v.map_add_eq_of_lt_right hlt,
+    map_mul, hlc, one_mul, map_pow]
 
 /-- A root of a monic polynomial with coefficients that are integral for the valuation `v` is
 itself integral. (This is a concrete form of the fact that valuation rings are integrally
@@ -357,7 +356,7 @@ lemma Valuation.le_one_of_root_monic {p : L[X]} (hp : p.Monic)
     (hcoeff : ∀ i < p.natDegree, v (p.coeff i) ≤ 1) (heq : p.eval t = 0) :
     v t ≤ 1 := by
   by_contra! hlt
-  have h := v.map_eval_eq_of_one_lt hp hcoeff hlt
+  have h := v.map_eval_eq_of_one_lt (hp.leadingCoeff ▸ v.map_one) hcoeff hlt
   rw [heq, map_zero] at h
   exact (pow_ne_zero _ (zero_lt_one.trans hlt).ne') h.symm
 
@@ -551,9 +550,9 @@ theorem exists_valuationOfNeZero_map_eq (φ : L →+* N) (ψ : B →+* C)
 
 /-- Divisibility of adic valuations transports along compatible embeddings: if the valuation
 of `u` at the contracted prime is divisible by `n`, so is the `w`-adic valuation of `φ u`. -/
-theorem dvd_toAdd_valuationOfNeZero_map (φ : L →+* N) (ψ : B →+* C)
-    (hcomp : (algebraMap C N).comp ψ = φ.comp (algebraMap B L))
-    (w : HeightOneSpectrum C) (hne : w.asIdeal.comap ψ ≠ ⊥) {n : ℕ} (u : Lˣ)
+theorem dvd_toAdd_valuationOfNeZero_map {φ : L →+* N} {ψ : B →+* C}
+    (hcomp : (algebraMap C N).comp ψ = φ.comp (algebraMap B L)) {w : HeightOneSpectrum C}
+    (hne : w.asIdeal.comap ψ ≠ ⊥) {n : ℕ} {u : Lˣ}
     (h : (n : ℤ) ∣ Multiplicative.toAdd ((comapOfNeBot ψ w hne).valuationOfNeZero u)) :
     (n : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero (Units.map (φ : L →* N) u)) := by
   obtain ⟨e, he⟩ := exists_valuationOfNeZero_map_eq φ ψ hcomp w hne
