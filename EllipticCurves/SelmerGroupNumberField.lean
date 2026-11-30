@@ -5,11 +5,12 @@ Authors: Michael Stoll
 -/
 module
 
-public import EllipticCurves.Mathlib.AdicCompletionExtension
-public import EllipticCurves.Mathlib.FormalGroup
 public import EllipticCurves.SelmerGroup
-public import EllipticCurves.WeierstrassFormalGroup.Filtration
-public import Mathlib
+public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+
+import EllipticCurves.Mathlib.FormalGroup
+import EllipticCurves.Mathlib.SelmerGroup
+import EllipticCurves.WeierstrassFormalGroup.Filtration
 
 /-!
 # The 2-Selmer group of an elliptic curve over a number field

@@ -7,10 +7,12 @@ Authors: Michael Stoll
 
 module
 
-public import Mathlib.RingTheory.MvPowerSeries.Evaluation
-public import Mathlib.RingTheory.MvPowerSeries.Substitution
-public import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
 public import EllipticCurves.Mathlib.Chabauty.AdicTopology
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
+public import Mathlib.RingTheory.MvPowerSeries.Substitution
+public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
+
+import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
 
 /-!
 # The p-adic kit: multivariate evaluation

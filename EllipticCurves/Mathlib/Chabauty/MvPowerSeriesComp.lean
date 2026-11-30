@@ -7,13 +7,11 @@ Authors: Michael Stoll
 
 module
 
-public import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
-public import Mathlib.Data.Finsupp.Weight
-public import Mathlib.RingTheory.MvPowerSeries.Order
-public import Mathlib.Tactic.Abel
-public import Mathlib.Tactic.LinearCombination
+public import Mathlib.RingTheory.MvPowerSeries.Inverse
+public import Mathlib.RingTheory.MvPowerSeries.Rename
 
 import EllipticCurves.Mathlib.Finsupp
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Compositional inverses of multivariate formal substitutions

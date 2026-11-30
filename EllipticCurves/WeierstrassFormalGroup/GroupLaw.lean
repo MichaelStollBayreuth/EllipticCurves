@@ -5,7 +5,9 @@ Authors: Michael Stoll
 -/
 module
 
-public import EllipticCurves.WeierstrassFormalGroup.ThirdPoint
+public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Basic
+public import EllipticCurves.WeierstrassFormalGroup.Chord
+
 import all EllipticCurves.WeierstrassFormalGroup.ThirdPoint
 
 /-!

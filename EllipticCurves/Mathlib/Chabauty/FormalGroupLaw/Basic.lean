@@ -7,11 +7,11 @@ Authors: Michael Stoll
 
 module
 
-public import EllipticCurves.Mathlib.Chabauty.MvPSeries
-public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.Data.Finsupp.Weight
-public import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesComp
+public import Mathlib.RingTheory.MvPowerSeries.Derivative
+public import Mathlib.RingTheory.MvPowerSeries.Substitution
+
+import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
 
 /-!
 # Formal group laws: structure, differential matrix, base change

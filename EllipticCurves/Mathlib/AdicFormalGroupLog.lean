@@ -5,10 +5,15 @@ Authors: Michael Stoll
 -/
 module
 
-public import EllipticCurves.Mathlib.AdicCompletionExtension
-public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw
+public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Log
+public import EllipticCurves.Mathlib.Chabauty.MvPSeries
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 
+import EllipticCurves.Mathlib.AdicCompletionExtension
+import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
 import EllipticCurves.Mathlib.Chabauty.LocalRing
+import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesComp
+import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
 import EllipticCurves.Mathlib.Finsupp
 
 /-!

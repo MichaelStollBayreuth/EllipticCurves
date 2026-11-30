@@ -5,7 +5,13 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
+public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.RingTheory.ClassGroup.Basic
+
+import Mathlib.NumberTheory.NumberField.ClassNumber
+import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
+import Mathlib.RingTheory.ClassGroup.ExtendedHom
 
 /-!
 # Number fields: rings of integers in extensions, discriminants and unit ranks of cubic fields

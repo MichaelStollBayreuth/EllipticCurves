@@ -8,9 +8,7 @@ Authors: Michael Stoll
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
-public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 public import Mathlib.RingTheory.MvPowerSeries.Rename
-public import Mathlib.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Formal partial derivatives of multivariate power series

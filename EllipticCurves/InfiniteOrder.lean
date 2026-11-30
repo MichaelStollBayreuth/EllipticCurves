@@ -5,7 +5,6 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
 public import EllipticCurves.ReductionAtPrime
 
 /-!

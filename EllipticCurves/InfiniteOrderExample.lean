@@ -5,9 +5,13 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
-public import EllipticCurves.InfiniteOrder
 public import EllipticCurves.Mathlib.EllipticCurvePoint
+public import EllipticCurves.ReductionAtPrime
+public import Mathlib.Algebra.Field.ZMod
+
+import EllipticCurves.InfiniteOrder
+import EllipticCurves.SelmerGroup
+import Mathlib.Tactic.NormNum.Prime
 
 /-!
 # Example: `y² = x³ - x + 1` over `ℚ` — infinite order and torsion-freeness

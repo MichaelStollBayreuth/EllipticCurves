@@ -7,10 +7,9 @@ Authors: Michael Stoll
 
 module
 
-public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Basic
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
-public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Points
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Log
+public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Points
 
 /-!
 # Formal group laws and their points in the maximal ideal

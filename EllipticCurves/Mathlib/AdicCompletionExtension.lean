@@ -5,8 +5,14 @@ Authors: Kevin Buzzard, Andrew Yang, Matthew Jasper, Michael Stoll
 -/
 module
 
-public import Mathlib
 public import EllipticCurves.Mathlib.Basic
+public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
+public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
+
+import Mathlib.RingTheory.AdicCompletion.Topology
 
 /-!
 # Extension of adic completions along an extension of Dedekind domains

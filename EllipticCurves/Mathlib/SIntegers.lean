@@ -5,9 +5,12 @@ Authors: Michael Stoll
 -/
 module
 
-public import EllipticCurves.Mathlib.Basic
 public import EllipticCurves.Mathlib.FractionalIdeal
-public import Mathlib
+public import Mathlib.RingTheory.ClassGroup.ExtendedHom
+public import Mathlib.RingTheory.DedekindDomain.SInteger
+
+import EllipticCurves.Mathlib.Basic
+import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 
 /-!
 # The ring of `S`-integers is a Dedekind domain

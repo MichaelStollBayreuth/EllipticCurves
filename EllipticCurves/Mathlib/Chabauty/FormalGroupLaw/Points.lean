@@ -8,6 +8,7 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Basic
+public import EllipticCurves.Mathlib.Chabauty.MvPSeries
 
 /-!
 # Points of a formal group law in the maximal ideal

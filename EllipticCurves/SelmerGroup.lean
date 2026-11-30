@@ -5,9 +5,12 @@ Authors: Michael Stoll
 -/
 module
 
-public import EllipticCurves.Mathlib.RealEtale
 public import EllipticCurves.WeakMordellWeil
-public import Mathlib
+public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
+
+import EllipticCurves.Mathlib.RealEtale
+import EllipticCurves.Mathlib.SelmerGroup
+import Mathlib.Tactic.NormNum.Parity
 
 /-!
 # The 2-Selmer group of an elliptic curve

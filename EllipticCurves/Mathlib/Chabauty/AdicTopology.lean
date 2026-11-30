@@ -9,7 +9,6 @@ module
 
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
-public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 
 import EllipticCurves.Mathlib.Topology
 

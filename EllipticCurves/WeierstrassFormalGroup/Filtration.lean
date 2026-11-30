@@ -5,11 +5,16 @@ Authors: Michael Stoll
 -/
 module
 
-public import EllipticCurves.WeierstrassFormalGroup.Foundations
-public import EllipticCurves.VariableChange
-import all EllipticCurves.WeierstrassFormalGroup.Foundations
+public import EllipticCurves.Mathlib.AdicCompletionExtension
+public import EllipticCurves.WeierstrassFormalGroup.Eval
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+
 import EllipticCurves.Mathlib.EllipticCurvePoint
 import EllipticCurves.Mathlib.Topology
+import EllipticCurves.VariableChange
+import all EllipticCurves.WeierstrassFormalGroup.Foundations
+import EllipticCurves.WeierstrassFormalGroup.ThirdPoint
+import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 
 /-!
 # The formal point, the filtration, and the structure of `E(K_v)`

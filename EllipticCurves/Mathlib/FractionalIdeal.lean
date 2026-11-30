@@ -5,9 +5,11 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
+public import Mathlib.RingTheory.DedekindDomain.Factorization
 
 import EllipticCurves.Mathlib.Basic
+import Mathlib.Algebra.GroupWithZero.Torsion
 
 /-!
 # The group of fractional ideals is free abelian on the primes

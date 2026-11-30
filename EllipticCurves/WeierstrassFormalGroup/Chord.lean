@@ -5,9 +5,13 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
-public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw
-public import EllipticCurves.Mathlib.AdicFormalGroupLog
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass
+public import Mathlib.RingTheory.MvPowerSeries.Rename
+public import Mathlib.RingTheory.PowerSeries.Inverse
+public import Mathlib.RingTheory.PowerSeries.Substitution
+
+import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesComp
+import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
 
 /-!
 # The Weierstrass fixed-point series and the chord data
@@ -23,7 +27,7 @@ under coefficient-ring maps.
 
 @[expose] public section
 
-open ChabautyColeman PowerSeries IsDedekindDomain
+open PowerSeries
 
 namespace WeierstrassCurve
 

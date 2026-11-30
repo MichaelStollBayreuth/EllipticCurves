@@ -5,9 +5,14 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
+public import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+public import Mathlib.RingTheory.Discriminant
+public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
 import EllipticCurves.Mathlib.Basic
+import Mathlib.Algebra.Polynomial.Eval.Irreducible
+import Mathlib.RingTheory.Norm.Basic
 
 /-!
 # Polynomials and `AdjoinRoot`: resultants, norms and the étale decomposition

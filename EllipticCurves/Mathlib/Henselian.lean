@@ -5,7 +5,12 @@ Authors: Andrew Yang
 -/
 module
 
-public import Mathlib
+public import Mathlib.RingTheory.Etale.StandardEtale
+public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+
+import Mathlib.RingTheory.Etale.QuasiFinite
+import Mathlib.RingTheory.Unramified.LocalStructure
 
 /-!
 # Finite algebras over Henselian local rings (vendored from FLT)

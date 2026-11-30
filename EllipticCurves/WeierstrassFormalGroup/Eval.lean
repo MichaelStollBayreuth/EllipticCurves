@@ -5,7 +5,10 @@ Authors: Michael Stoll
 -/
 module
 
+public import EllipticCurves.Mathlib.AdicFormalGroupLog
+public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Points
 public import EllipticCurves.WeierstrassFormalGroup.GroupLaw
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Basic
 
 import EllipticCurves.Mathlib.Chabauty.LocalRing
 

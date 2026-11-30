@@ -5,7 +5,12 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
+public import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
+public import Mathlib.RingTheory.DedekindDomain.SInteger
+public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
+public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+
+import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 
 /-!
 # Material for Mathlib

@@ -5,7 +5,9 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
+
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # The residue map on `v`-integral elements of the fraction field

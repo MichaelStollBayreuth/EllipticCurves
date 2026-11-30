@@ -6,9 +6,13 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.Mathlib.Basic
-public import EllipticCurves.Mathlib.FractionalIdeal
 public import EllipticCurves.Mathlib.SIntegers
-public import Mathlib
+public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
+public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
+
+import Mathlib.GroupTheory.FiniteAbelian.Basic
+import Mathlib.GroupTheory.IndexNSmul
+import Mathlib.NumberTheory.NumberField.ClassNumber
 
 /-!
 # Finiteness of Selmer groups

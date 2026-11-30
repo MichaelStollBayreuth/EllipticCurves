@@ -5,12 +5,16 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
 public import EllipticCurves.InfiniteOrderExample
-public import EllipticCurves.MordellWeil
-public import EllipticCurves.SelmerGroupNumberField
+public import EllipticCurves.SelmerGroup
+public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 
 import EllipticCurves.Mathlib.NumberField
+import EllipticCurves.Mathlib.SelmerGroup
+import EllipticCurves.MordellWeil
+import EllipticCurves.SelmerGroupNumberField
+import Mathlib.Algebra.Polynomial.SpecificDegree
+import Mathlib.Tactic.NormNum.Prime
 
 /-!
 # Example: the Mordell-Weil group of `y² = x³ - x + 1` over `ℚ` is infinite cyclic

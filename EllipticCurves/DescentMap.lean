@@ -6,9 +6,12 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.Mathlib.Basic
-public import Mathlib
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import Mathlib.AlgebraicGeometry.EllipticCurve.NormalForms
+public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
 import EllipticCurves.Mathlib.Polynomial
+import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 
 /-!
 # The `x - T` descent map of an elliptic curve

@@ -6,9 +6,10 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.WeierstrassFormalGroup.Filtration
+public import EllipticCurves.WeierstrassFormalGroup.Foundations
+
 import all EllipticCurves.WeierstrassFormalGroup.Filtration
 import all EllipticCurves.WeierstrassFormalGroup.Foundations
-import EllipticCurves.Mathlib.EllipticCurvePoint
 
 /-!
 # The point-level reduction map over the completion

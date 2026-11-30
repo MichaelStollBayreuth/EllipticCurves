@@ -5,9 +5,13 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
 public import EllipticCurves.Mathlib.Basic
 public import EllipticCurves.Mathlib.Polynomial
+public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import Mathlib.Basic.Complex.Basic
+
+import Mathlib.RingTheory.Complex
+import Mathlib.RingTheory.Norm.Basic
 
 /-!
 # Real étale algebras: the sign decomposition of `ℝ[X]/f`

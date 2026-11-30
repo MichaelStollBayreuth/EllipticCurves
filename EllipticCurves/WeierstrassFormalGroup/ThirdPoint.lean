@@ -6,6 +6,9 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.WeierstrassFormalGroup.Chord
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+
+import EllipticCurves.Mathlib.Basic
 import all EllipticCurves.WeierstrassFormalGroup.Chord
 
 /-!
@@ -20,7 +23,7 @@ law, assembled in `EllipticCurves.WeierstrassFormalGroup.GroupLaw`.
 
 @[expose] public section
 
-open ChabautyColeman PowerSeries IsDedekindDomain
+open PowerSeries IsDedekindDomain
 
 namespace WeierstrassCurve
 

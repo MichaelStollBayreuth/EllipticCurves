@@ -7,10 +7,11 @@ Authors: Michael Stoll
 
 module
 
-public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import Mathlib.Data.Nat.Prime.Basic
+public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
+public import Mathlib.RingTheory.Multiplicity
 
-public import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
 /-!
 # Units in a local ring of prescribed residue characteristic

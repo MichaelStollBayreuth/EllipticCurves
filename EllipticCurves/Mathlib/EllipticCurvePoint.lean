@@ -5,7 +5,8 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import Mathlib.RingTheory.Valuation.Basic
 
 import EllipticCurves.Mathlib.Basic
 

@@ -5,10 +5,15 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
-public import EllipticCurves.Mathlib.Henselian
-public import EllipticCurves.Mathlib.AdicCompletionExtension
-public import EllipticCurves.Mathlib.SelmerGroup
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
+public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.RamificationInertia.Inertia
+
+import EllipticCurves.Mathlib.AdicCompletionExtension
+import EllipticCurves.Mathlib.Henselian
+import EllipticCurves.Mathlib.SelmerGroup
+import Mathlib.RingTheory.Ideal.Norm.RelNorm
 
 /-!
 # Square classes of units over a local field

@@ -9,7 +9,8 @@ module
 
 public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Basic
 
-public import Mathlib.RingTheory.MvPowerSeries.Rename
+import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Invariance: closedness of the invariant differential

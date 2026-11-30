@@ -5,11 +5,14 @@ Authors: Michael Stoll
 -/
 module
 
-public import Mathlib
-public import EllipticCurves.VariableChange
 public import EllipticCurves.WeakMordellWeil
+public import Mathlib.NumberTheory.Height.Basic
+public import Mathlib.Order.Northcott
 
 import EllipticCurves.Mathlib.NumberField
+import EllipticCurves.VariableChange
+import Mathlib.NumberTheory.Height.EllipticCurve
+import Mathlib.NumberTheory.Height.NumberField
 
 /-!
 # The Mordell-Weil Theorem

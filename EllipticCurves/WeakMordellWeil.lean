@@ -7,8 +7,11 @@ module
 
 public import EllipticCurves.DescentMap
 public import EllipticCurves.Mathlib.Polynomial
-public import EllipticCurves.Mathlib.SelmerGroup
-public import Mathlib
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
+
+import EllipticCurves.Mathlib.SelmerGroup
+import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
+import Mathlib.RingTheory.Valuation.Integral
 
 /-!
 # The Weak Mordell-Weil Theorem

@@ -6,8 +6,11 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.Mathlib.AdicValuation
-public import EllipticCurves.SelmerGroup
-public import EllipticCurves.WeierstrassFormalGroup.Reduction
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+
+import EllipticCurves.SelmerGroup
+import EllipticCurves.WeierstrassFormalGroup.Reduction
 
 /-!
 # Reduction of points modulo a prime of the base ring

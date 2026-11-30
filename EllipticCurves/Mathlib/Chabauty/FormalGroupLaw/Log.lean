@@ -7,9 +7,12 @@ Authors: Michael Stoll
 
 module
 
-public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
+public import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Basic
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 
+import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
 import EllipticCurves.Mathlib.Chabauty.LocalRing
+import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
 
 /-!
 # The formal logarithm of a formal group law

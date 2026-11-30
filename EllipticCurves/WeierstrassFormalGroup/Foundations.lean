@@ -6,8 +6,11 @@ Authors: Michael Stoll
 module
 
 public import EllipticCurves.WeierstrassFormalGroup.Eval
+
+import EllipticCurves.Mathlib.AdicCompletionExtension
 import all EllipticCurves.WeierstrassFormalGroup.Eval
-import EllipticCurves.Mathlib.Chabauty.LocalRing
+import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Formula
+import Mathlib.RingTheory.LocalRing.Quotient
 
 /-!
 # Valuation estimates for the integral model of a Weierstrass curve
