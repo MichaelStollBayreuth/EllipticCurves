@@ -28,10 +28,10 @@ example, that look like candidates for Mathlib.
 * `NumberField.exists_eq_discr_mul_sq`,
   `NumberField.RingOfIntegers.isPrincipalIdealRing_of_finrank_eq_three_of_abs_discr_le`,
   `NumberField.Units.finrank_eq_one_of_finrank_eq_three_of_discr_neg` and
-  `NumberField.Units.finrank_eq_two_of_finrank_eq_three_of_discr_pos`: the field discriminant is any
-  integral power-basis discriminant divided by a square; a cubic field with `|discr| ≤ 49` has
-  trivial class group (Minkowski bound), and the sign of its discriminant determines the unit rank
-  (Dirichlet).
+  `NumberField.Units.finrank_eq_two_of_finrank_eq_three_of_discr_pos`: the field discriminant is
+  the discriminant of any integral `ℚ`-basis divided by a square; a cubic field with
+  `|discr| ≤ 49` has trivial class group (Minkowski bound), and the sign of its discriminant
+  determines the unit rank (Dirichlet).
 * The instance `IsPrincipalIdealRing (𝓞 ℚ)`.
 -/
 
@@ -109,8 +109,8 @@ variable {K : Type*} [Field K] [NumberField K]
 /-- The discriminant of a `ℚ`-basis of `K` of integral elements is the discriminant of `K` times
 the square of an integer, the determinant of the integral change of basis from
 `NumberField.integralBasis`. In particular `NumberField.discr K` divides it and has the same sign.
-For any `ℚ`-algebra structure on `K`; they all agree, but `AdjoinRoot g` carries one of its own
-(and so its power basis), which is not reducibly `DivisionRing.toRatAlgebra`. -/
+The `ℚ`-algebra structure on `K` is arbitrary: they all agree, but `AdjoinRoot g` carries one of
+its own (and so its power basis), which is not reducibly `DivisionRing.toRatAlgebra`. -/
 theorem NumberField.exists_eq_discr_mul_sq [Algebra ℚ K] {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Basis ι ℚ K) (hb : ∀ i, IsIntegral ℤ (b i)) {d : ℤ} (hd : Algebra.discr ℚ b = d) :
     ∃ q : ℤ, d = discr K * q ^ 2 := by

@@ -211,10 +211,9 @@ by `n` onto the kernel of multiplication by `n`; compare `AddEquiv.map_range_nsm
 theorem MulEquiv.map_ker_powMonoidHom {M N : Type*} [CommGroup M] [CommGroup N] (e : M ≃* N)
     (n : ℕ) : (powMonoidHom (α := M) n).ker.map e = (powMonoidHom (α := N) n).ker := by
   ext x
-  refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦ ⟨e.symm x, ?_, e.apply_symm_apply x⟩⟩
-  · subst hyx
-    simp_all [← map_pow]
-  · simp_all [← map_pow]
+  refine ⟨?_, fun hx ↦ ⟨e.symm x, by simpa [← map_pow] using hx, e.apply_symm_apply x⟩⟩
+  rintro ⟨y, hy, rfl⟩
+  simpa [← map_pow] using hy
 
 /-- The index of `n • G` is invariant under additive equivalence. -/
 lemma AddEquiv.index_range_nsmulAddMonoidHom {M N : Type*} [AddCommGroup M] [AddCommGroup N]

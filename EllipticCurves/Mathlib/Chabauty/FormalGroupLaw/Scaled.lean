@@ -20,7 +20,7 @@ in `O` because `F` has no constant term. The additivity of the formal logarithm 
 if `f : O →+* K` is an injective homomorphism into a field of characteristic zero and the base
 change of the series `HL i` over `O` is the `f c`-rescaling of the logarithm of `Φ.map f`, then
 `HL(scaledF(X, Y)) = HL(X) + HL(Y)` over `O`
-(`ChabautyColeman.FormalGroupLaw.subst_scaledF_descent`).
+(`ChabautyColeman.FormalGroupLaw.subst_scaledF_of_map_eq_rescale`).
 
 ## Main definitions
 
@@ -28,11 +28,8 @@ change of the series `HL i` over `O` is the `f c`-rescaling of the logarithm of 
 
 ## Main statements
 
-* `ChabautyColeman.FormalGroupLaw.smul_scaledF`,
-  `ChabautyColeman.FormalGroupLaw.map_scaledF_smul`: `c` times the `c`-scaled law is the
-  `c`-rescaling of `F`, over `O` and after base change.
-* `ChabautyColeman.FormalGroupLaw.subst_scaledF_descent`: the additivity of the scaled logarithm
-  for the scaled formal group law.
+* `ChabautyColeman.FormalGroupLaw.subst_scaledF_of_map_eq_rescale`: the additivity of the scaled
+  logarithm for the scaled formal group law.
 -/
 
 @[expose] public section
@@ -56,6 +53,7 @@ noncomputable def scaledF (j : ι) : MvPowerSeries (ι ⊕ ι) O :=
 theorem coeff_scaledF (j : ι) (d : ι ⊕ ι →₀ ℕ) :
     coeff d (Φ.scaledF c j) = c ^ (d.degree - 1) * coeff d (Φ.F j) := rfl
 
+@[simp]
 theorem constantCoeff_scaledF (j : ι) : constantCoeff (Φ.scaledF c j) = 0 := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_scaledF, map_zero Finsupp.degree,
     coeff_zero_eq_constantCoeff_apply, Φ.zero_constantCoeff, mul_zero]
@@ -112,7 +110,7 @@ private lemma map_subst_X_comp (e : ι → ι ⊕ ι) {H : MvPowerSeries ι O} {
 
 /-- After base change along `f`, the `c`-scaled formal group law times `f c` is the
 `f c`-rescaling of `F`. -/
-theorem map_scaledF_smul (j : ι) :
+theorem smul_map_scaledF (j : ι) :
     f c • MvPowerSeries.map f (Φ.scaledF c j) = rescale (fun _ ↦ f c) ((Φ.map f).F j) := by
   ext d
   simpa [coeff_rescale, map_finsuppProd] using congr(f (coeff d $(Φ.smul_scaledF c j)))
@@ -126,7 +124,7 @@ variable {O : Type*} [CommRing O] {ι : Type*} [Fintype ι] [DecidableEq ι] {K 
 
 /-- The descended additivity identity: the `c`-scaled logarithm is additive for the
 `c`-scaled formal group law, over `O`. -/
-theorem subst_scaledF_descent (hf : Function.Injective f) {HL : ι → MvPowerSeries ι O}
+theorem subst_scaledF_of_map_eq_rescale (hf : Function.Injective f) {HL : ι → MvPowerSeries ι O}
     (hHL : ∀ j, MvPowerSeries.map f (HL j) = rescale (fun _ ↦ f c) ((Φ.map f).log j)) (i : ι) :
     MvPowerSeries.subst (Φ.scaledF c) (HL i) =
       MvPowerSeries.subst (fun s : ι ↦ (X (Sum.inl s) : MvPowerSeries (ι ⊕ ι) O)) (HL i) +
@@ -134,7 +132,7 @@ theorem subst_scaledF_descent (hf : Function.Injective f) {HL : ι → MvPowerSe
   apply MvPowerSeries.map_injective f hf
   rw [map_add, map_subst_X_comp Sum.inl (hHL i), map_subst_X_comp Sum.inr (hHL i),
     map_subst (Φ.hasSubst_scaledF c), hHL, subst_rescale ((Φ.hasSubst_scaledF c).map f),
-    funext Φ.map_scaledF_smul, ← rescale_subst (Φ.map f).hasSubst_F, (Φ.map f).log_subst_F,
+    funext Φ.smul_map_scaledF, ← rescale_subst (Φ.map f).hasSubst_F, (Φ.map f).log_subst_F,
     map_add, rescale_const_eq_subst, rescale_const_eq_subst, subst_smulX_subst_X_comp,
     subst_smulX_subst_X_comp]
 

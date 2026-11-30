@@ -266,14 +266,12 @@ theorem map_invOfUnit_of_constantCoeff_eq_one {σ τ R S : Type*} [Ring R] [Ring
   left_inv_eq_right_inv (by rw [← map_mul, invOfUnit_mul D 1 hD, map_one])
     (mul_invOfUnit _ 1 hD')
 
-/-- The coefficient relation `f (coeff d H) = a ^ d.degree * coeff d L` says that the base
-change of `H` along `f` is the rescaling of `L` by `a` in every variable. -/
-theorem map_eq_rescale_of_forall_coeff {σ R S : Type*} [Semiring R] [CommSemiring S] {f : R →+* S}
-    {a : S} {H : MvPowerSeries σ R} {L : MvPowerSeries σ S}
-    (h : ∀ d, f (coeff d H) = a ^ d.degree * coeff d L) :
-    map f H = rescale (fun _ ↦ a) L := by
-  ext d
-  rw [coeff_map, h d, coeff_rescale, Finsupp.prod_pow_eq_pow_degree]
+/-- The base change of `H` along `f` is the rescaling of `L` by `a` in every variable exactly
+when `f (coeff d H) = a ^ d.degree * coeff d L` for all `d`. -/
+theorem map_eq_rescale_iff {σ R S : Type*} [Semiring R] [CommSemiring S] {f : R →+* S} {a : S}
+    {H : MvPowerSeries σ R} {L : MvPowerSeries σ S} :
+    map f H = rescale (fun _ ↦ a) L ↔ ∀ d, f (coeff d H) = a ^ d.degree * coeff d L := by
+  simp [MvPowerSeries.ext_iff, coeff_rescale, Finsupp.prod_pow_eq_pow_degree]
 
 section Rescale
 

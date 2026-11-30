@@ -15,24 +15,19 @@ import EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Invariance
 import EllipticCurves.Mathlib.Chabauty.LocalRing
 import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesComp
 import EllipticCurves.Mathlib.Chabauty.MvPowerSeriesPDeriv
-import EllipticCurves.Mathlib.Finsupp
 
 /-!
 # The scaled formal logarithm of a formal group law
 
-A formal group law and its logarithm are scaled by a ring element `c` (for the application: a
-power `π^e` of a uniformizer of `𝒪_v`, where `e` is the absolute ramification index). The
-`c`-scaled formal group law `ChabautyColeman.FormalGroupLaw.scaledF` is `F(cX, cY)/c`, and the
-additivity identity of the formal logarithm descends along an injective base-change map
-`f : O →+* K` to the `c`-scaled integral logarithm
-(`ChabautyColeman.FormalGroupLaw.subst_scaledF_descent`); both are in
-`EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Scaled`.
-
-This file specializes to the valuation ring `𝒪_v` of the completion of a global field at a
-finite place: for `c = π^e` the scaled logarithm has integral coefficients (`WeierstrassCurve` is
-not needed here; this works for any formal group law over `𝒪_v`), with linear coefficient `1`, so
-it has an integral compositional inverse (`MvPowerSeries.invSubst`), and evaluation at points of
-the maximal ideal produces a group isomorphism onto `(𝔪, +)`.
+This file applies the `c`-scaled formal group law `ChabautyColeman.FormalGroupLaw.scaledF`
+(`F(cX, cY)/c`) and the additivity of the scaled logarithm
+(`ChabautyColeman.FormalGroupLaw.subst_scaledF_of_map_eq_rescale`), both from
+`EllipticCurves.Mathlib.Chabauty.FormalGroupLaw.Scaled`, to the valuation ring `𝒪_v` of the
+completion of a global field at a finite place. For `c = π^e`, with `π` a uniformizer of `𝒪_v`
+and `e` the absolute ramification index, the scaled logarithm has integral coefficients
+(`WeierstrassCurve` is not needed here; this works for any formal group law over `𝒪_v`), with
+linear coefficient `1`, so it has an integral compositional inverse (`MvPowerSeries.invSubst`),
+and evaluation at points of the maximal ideal produces a group isomorphism onto `(𝔪, +)`.
 -/
 
 @[expose] public section
@@ -264,7 +259,7 @@ private lemma map_pow_smul_of_isScaledLog (hl : IsScaledLog e π Φ lhat) :
         (π ^ e • lhat) =
       rescale (fun _ ↦ algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) (π ^ e))
         ((Φ.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))).log ()) := by
-  refine map_eq_rescale_of_forall_coeff fun d ↦ ?_
+  refine map_eq_rescale_iff.mpr fun d ↦ ?_
   rw [MvPowerSeries.coeff_smul, map_mul, map_pow, ValuationSubring.algebraMap_apply,
     ValuationSubring.algebraMap_apply, hl d, ← mul_assoc, ← pow_mul, ← pow_add]
   rcases Nat.eq_zero_or_pos d.degree with h0 | hpos
@@ -274,7 +269,7 @@ private lemma map_pow_smul_of_isScaledLog (hl : IsScaledLog e π Φ lhat) :
 
 open FormalGroupLaw in
 /-- The additivity of the divided scaled logarithm for the `π^e`-scaled formal group law,
-obtained from `ChabautyColeman.FormalGroupLaw.subst_scaledF_descent` for `π^e • lhat` by
+obtained from `ChabautyColeman.FormalGroupLaw.subst_scaledF_of_map_eq_rescale` for `π^e • lhat` by
 cancelling `π^e`. -/
 private lemma subst_scaledF_of_isScaledLog [CharZero K] (hπ0 : π ≠ 0)
     (hl : IsScaledLog e π Φ lhat) :
@@ -283,7 +278,8 @@ private lemma subst_scaledF_of_isScaledLog [CharZero K] (hπ0 : π ≠ 0)
           MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat +
         MvPowerSeries.subst (fun s : Unit ↦ (X (Sum.inr s) :
             MvPowerSeries (Unit ⊕ Unit) (v.adicCompletionIntegers K))) lhat := by
-  have h := Φ.subst_scaledF_descent coe_injective (fun _ ↦ map_pow_smul_of_isScaledLog hl) ()
+  have h := Φ.subst_scaledF_of_map_eq_rescale coe_injective
+    (fun _ ↦ map_pow_smul_of_isScaledLog hl) ()
   rw [subst_smul (Φ.hasSubst_scaledF _),
     subst_smul (hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_X _),
     subst_smul (hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_X _), ← smul_add] at h

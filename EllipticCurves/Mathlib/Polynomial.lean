@@ -54,6 +54,30 @@ lemma eq_C_mul_X_sub_C_of_natDegree_le_one {R : Type*} [Ring R] {p : R[X]}
   rw [hp, IsRoot.def, eval_add, eval_mul_X, eval_C, eval_C, add_eq_zero_iff_eq_neg'] at hx
   rwa [mul_sub, ← C_mul, sub_eq_add_neg, ← C_neg, ← hx]
 
+lemma mem_degreeLT_natDegree_iff {R : Type*} [Semiring R] {g q : R[X]} (hg : g ≠ 0) :
+    q ∈ degreeLT R g.natDegree ↔ q.degree < g.degree := by
+  rw [mem_degreeLT, degree_eq_natDegree hg]
+
+section
+
+variable {R : Type*} [Ring R] [Nontrivial R] {g q : R[X]} {n : ℕ}
+
+lemma modByMonic_mem_degreeLT (hg : g.Monic) (q : R[X]) : q %ₘ g ∈ degreeLT R g.natDegree :=
+  (mem_degreeLT_natDegree_iff hg.ne_zero).mpr <| degree_modByMonic_lt q hg
+
+lemma divByMonic_mem_degreeLT (hg : g.Monic) (hq : q ∈ degreeLT R (g.natDegree + n)) :
+    q /ₘ g ∈ degreeLT R n := by
+  rw [mem_degreeLT] at hq ⊢
+  rcases eq_or_ne (q /ₘ g) 0 with h | h
+  · simp [h]
+  have hq0 : q ≠ 0 := fun h0 ↦ h (by simp [h0])
+  rw [← natDegree_lt_iff_degree_lt h, natDegree_divByMonic q hg]
+  refine Nat.sub_lt_left_of_lt_add ?_ <| (natDegree_lt_iff_degree_lt hq0).mpr hq
+  by_contra! hcon
+  exact h <| (divByMonic_eq_zero_iff hg).mpr <| degree_lt_degree hcon
+
+end
+
 variable {R : Type*} [CommRing R] {g : R[X]}
 
 /-- The resultant of `f` with the linear polynomial `C x - X` is `f.eval x`.
@@ -139,30 +163,6 @@ theorem discr_X_sub_C_mul (hg : g.Monic) (r : R) :
     resultant_deriv (natDegree_pos_iff_degree_pos.mp hdeg), hg.leadingCoeff, mul_one] at h
   refine (isUnit_neg_one.pow (g.natDegree * (g.natDegree - 1) / 2 + g.natDegree)).mul_left_cancel ?_
   linear_combination -h
-
-lemma mem_degreeLT_natDegree_iff {R : Type*} [Semiring R] {g q : R[X]} (hg : g ≠ 0) :
-    q ∈ degreeLT R g.natDegree ↔ q.degree < g.degree := by
-  rw [mem_degreeLT, degree_eq_natDegree hg]
-
-section
-
-variable {R : Type*} [Ring R] [Nontrivial R] {g q : R[X]} {n : ℕ}
-
-lemma modByMonic_mem_degreeLT (hg : g.Monic) (q : R[X]) : q %ₘ g ∈ degreeLT R g.natDegree :=
-  (mem_degreeLT_natDegree_iff hg.ne_zero).mpr <| degree_modByMonic_lt q hg
-
-lemma divByMonic_mem_degreeLT (hg : g.Monic) (hq : q ∈ degreeLT R (g.natDegree + n)) :
-    q /ₘ g ∈ degreeLT R n := by
-  rw [mem_degreeLT] at hq ⊢
-  rcases eq_or_ne (q /ₘ g) 0 with h | h
-  · simp [h]
-  have hq0 : q ≠ 0 := fun h0 ↦ h (by simp [h0])
-  rw [← natDegree_lt_iff_degree_lt h, natDegree_divByMonic q hg]
-  refine Nat.sub_lt_left_of_lt_add ?_ <| (natDegree_lt_iff_degree_lt hq0).mpr hq
-  by_contra! hcon
-  exact h <| (divByMonic_eq_zero_iff hg).mpr <| degree_lt_degree hcon
-
-end
 
 lemma self_mul_add_modByMonic (hg : g.Monic) (v u : R[X]) : (g * v + u) %ₘ g = u %ₘ g := by
   rw [add_modByMonic, self_mul_modByMonic hg, zero_add]
@@ -372,8 +372,7 @@ lemma norm_mk_eq_resultant (hg : g.Monic) (p : R[X]) :
     ← sylvesterMap_one_comp_sylvesterBlock hg p le_rfl, toMatrix_comp b₁ b₁, Matrix.det_mul,
     toMatrix_sylvesterMap', ← resultant, resultant_one_right, hg.coeff_natDegree, one_pow, one_mul]
 
-/-- A special case of `AdjoinRoot.norm_mk_eq_resultant`, by `Polynomial.resultant_C_sub_X`; no
-`Nontrivial R` is needed. -/
+/-- A special case of `AdjoinRoot.norm_mk_eq_resultant`, by `Polynomial.resultant_C_sub_X`. -/
 lemma norm_mk_C_sub_X (hg : g.Monic) (x : R) : Algebra.norm R (mk g (C x - X)) = g.eval x := by
   nontriviality R
   have hd : (C x - X).natDegree = 1 := by compute_degree!
