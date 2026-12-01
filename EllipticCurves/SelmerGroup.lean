@@ -369,16 +369,7 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF] (R : Type*) [CommRing R] [IsDedekindDo
 
 /-- The class of `-1` lies in `A(S,2)` for every `S`: all its valuations vanish. -/
 lemma neg_one_mem_selmerGroupA : (QuotientGroup.mk (-1 : W.Aˣ) : W.M) ∈ W.selmerGroupA R S := by
-  rw [mem_selmerGroupA_unit_iff]
-  intro p w hw
-  set u := Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom (-1 : W.Aˣ) with hu
-  have hsq : u ^ 2 = 1 := by rw [hu, ← map_pow]; simp
-  have h1 : w.valuationOfNeZero u = 1 := by
-    have h := congrArg w.valuationOfNeZero hsq
-    rw [map_pow, map_one] at h
-    exact pow_eq_one_iff_left two_ne_zero |>.mp h
-  rw [h1]
-  simp
+  simp [mem_selmerGroupA_unit_iff]
 
 open Module in
 /-- The everywhere-unramified `2`-Selmer group of a field factor of `W.A` has at most

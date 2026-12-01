@@ -50,7 +50,7 @@ homomorphism `μ : E(K) → M`, and `ker μ = 2E(K)` (`WeierstrassCurve.Affine.k
 5. `im μ ⊆ ker (norm)`: not needed for finiteness, so it lives in `EllipticCurves.SelmerGroup`
    (`WeierstrassCurve.Affine.range_μ_le_ker_normM`).
 6. `im μ ⊆ A(S,2)`, checked factor by factor by a valuation computation inside each field factor
-   `K[X]/⟨p⟩` (`WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`).
+   `K[X]/⟨p⟩` (`WeierstrassCurve.Affine.two_dvd_log_valuation_sub_root`).
 7. `A(S,2)` is finite: the `2`-Selmer group of each field factor is finite by
    `IsDedekindDomain.finite_selmerGroup` (in `EllipticCurves.Mathlib.SelmerGroup`).
 
@@ -283,7 +283,7 @@ end WeierstrassCurve
 
 namespace WeierstrassCurve.Affine
 
-open IsDedekindDomain Polynomial UniqueFactorizationMonoid
+open IsDedekindDomain Polynomial UniqueFactorizationMonoid WithZero
 
 -- Step 6 needs neither `DecidableEq K` (except where the `x - T` map `μX` enters at the very
 -- end) nor the group structure on points, so we re-declare the variables rather than
@@ -358,7 +358,6 @@ lemma valuation_discr_le_one {Γ : Type*} [LinearOrderedCommGroupWithZero Γ] {v
   rw [W.discr_f]
   exact h
 
-open WithZero in
 private lemma eq_one_of_le_one_of_exp_neg_one_le_sq {t : ℤᵐ⁰} (h1 : t ≤ 1)
     (h2 : exp (-1) ≤ t ^ 2) : t = 1 := by
   have ht0 : t ≠ 0 := by
@@ -370,7 +369,6 @@ private lemma eq_one_of_le_one_of_exp_neg_one_le_sq {t : ℤᵐ⁰} (h1 : t ≤ 
   rw [exp_eq_one]
   lia [exp_le_exp.mp h1, exp_le_exp.mp h2]
 
-open WithZero in
 /-- If `x` is a rational root of `f` and the coefficients of the cubic are `v`-integral with
 `exp (-1) ≤ v (disc f)`, then `f'(x)` is a `v`-unit: `disc f = (fCofactor x).discr * f'(x)²`
 with both factors integral, and the square `v (f'(x))²` cannot equal `exp (-1)`. -/
@@ -531,9 +529,6 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF]
   (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
   (p : W.f.Factors)
   {x y : K} (h : W.Equation x y)
-  (u : (AdjoinRoot (p : K[X]))ˣ)
-  (hu : (u : AdjoinRoot (p : K[X])) =
-    algebraMap K (AdjoinRoot (p : K[X])) x - AdjoinRoot.root (p : K[X]))
   (w : HeightOneSpectrum (W.ringOfIntegersFactor R p))
   (hW : W.IsIntegralAt ((w.under R).valuation K))
   -- (this is `w.valuation (𝕃 p) (3 * θ p ^ 2 + 2 * ι p W.a₂ * θ p + ι p W.a₄) = 1`;
@@ -543,58 +538,53 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF]
       2 * algebraMap K (AdjoinRoot (p : K[X])) W.a₂ * AdjoinRoot.root (p : K[X]) +
       algebraMap K (AdjoinRoot (p : K[X])) W.a₄) = 1)
 
-include h hu hW
+include h hW
 
-/-- The non-integral case of `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: `x` has a
+/-- The non-integral case of `WeierstrassCurve.Affine.two_dvd_log_valuation_sub_root`: `x` has a
 pole at the prime of `R` below `w`.
 
 The coefficients `a₂`, `a₄`, `a₆` and the root `θ` are `w`-integral, so `1 < w x` makes the
 leading term of the cubic dominate: `w (f x) = w x ^ 3`, hence `w y ^ 2 = w x ^ 3`. Also
 `w θ ≤ 1 < w x`
 gives `w (x - θ) = w x`. Therefore `w (x - θ) = w (y / x) ^ 2` is an even power. -/
-lemma even_valuationOfNeZero_sub_root_of_one_lt
-    (hx' : 1 < w.valuation (𝕃 p) (ι p x)) :
-    (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
+lemma two_dvd_log_valuation_sub_root_of_one_lt (hx' : 1 < w.valuation (𝕃 p) (ι p x)) :
+    (2 : ℤ) ∣ log (w.valuation (𝕃 p) (ι p x - θ p)) := by
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
     rw [← map_pow, ← (equation_iff_eval_f_eq_sq W x y).mp h]; simp
-  exact mod_cast w.dvd_toAdd_valuationOfNeZero (n := 2) <| hu ▸ Valuation.map_sub_eq_map_div_sq _
-    (W.valuation_algebraMap_le_one R p w hW.a₂) (W.valuation_algebraMap_le_one R p w hW.a₄)
-    (W.valuation_algebraMap_le_one R p w hW.a₆) (W.valuation_root_le_one R p hW) hx' heq
+  rw [Valuation.map_sub_eq_map_div_sq _ (W.valuation_algebraMap_le_one R p w hW.a₂)
+    (W.valuation_algebraMap_le_one R p w hW.a₄) (W.valuation_algebraMap_le_one R p w hW.a₆)
+    (W.valuation_root_le_one R p hW) hx' heq]
+  simp
 
 include hderiv in
-/-- The integral case of `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: `x` is integral
+/-- The integral case of `WeierstrassCurve.Affine.two_dvd_log_valuation_sub_root`: `x` is integral
 at the prime of `R` below `w`.
 
 Over `𝕃 p` the Weierstrass equation factors as `y ^ 2 = (x - θ) * c` with cofactor
 `c = x ^ 2 + θ x + θ ^ 2 + a₂ (x + θ) + a₄`. If `x - θ` is a `w`-unit there is nothing to do.
 Otherwise `w (x - θ) < 1`, and since `c = (x - θ) * (x + 2 θ + a₂) + f' θ` with `f' θ` a
 `w`-unit, the cofactor is a `w`-unit. Hence `w (x - θ) = w y ^ 2` is an even power. -/
-lemma even_valuationOfNeZero_sub_root_of_le_one
-    (hx' : w.valuation (𝕃 p) (ι p x) ≤ 1) :
-    (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
+lemma two_dvd_log_valuation_sub_root_of_le_one (hx' : w.valuation (𝕃 p) (ι p x) ≤ 1) :
+    (2 : ℤ) ∣ log (w.valuation (𝕃 p) (ι p x - θ p)) := by
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
     rw [← map_pow, ← (equation_iff_eval_f_eq_sq W x y).mp h]; simp
   have hfac : (ι p x - θ p) * (ι p x ^ 2 + θ p * ι p x + θ p ^ 2 + ι p W.a₂ * (ι p x + θ p) +
       ι p W.a₄) = ι p y ^ 2 := by
     linear_combination -W.root_cubic_eq_zero p - heq
   rcases Valuation.map_sub_eq_one_or_eq_map_sq _ (W.valuation_algebraMap_le_one R p w hW.a₂)
-    (W.valuation_root_le_one R p hW) hx' hderiv hfac with h1 | h1
-  · rw [HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, hu, h1]
-    simp
-  · exact mod_cast w.dvd_toAdd_valuationOfNeZero (n := 2) (hu ▸ h1)
+    (W.valuation_root_le_one R p hW) hx' hderiv hfac with h1 | h1 <;> rw [h1] <;> simp
 
 include hderiv in
 /-- The arithmetic core of Step 6, generic case, with all the group theory stripped away:
-for `(x, y)` on `W` such that `x - θ` is a unit `u` of the field factor `K[X]/(p)`, and `w` a
-prime of its ring of integers such that the coefficients of the cubic are integral at the prime of
-`R` below `w` and `f' θ` is a `w`-unit, the `w`-adic valuation of `x - θ` is even.
+for `(x, y)` on `W`, a field factor `K[X]/(p)`, and `w` a prime of its ring of integers such
+that the coefficients of the cubic are integral at the prime of `R` below `w` and `f' θ` is a
+`w`-unit, the `w`-adic valuation of `x - θ` is even. No hypothesis `x ≠ θ` is needed, since
+`WithZero.log 0 = 0`.
 
 The proof splits on whether `x` has a pole at the prime of `R` below `w`. -/
-lemma even_valuationOfNeZero_sub_root :
-    (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
-  by_cases hx' : 1 < w.valuation (𝕃 p) (ι p x)
-  · exact W.even_valuationOfNeZero_sub_root_of_one_lt R p h u hu w hW hx'
-  · exact W.even_valuationOfNeZero_sub_root_of_le_one R p h u hu w hW hderiv (not_lt.mp hx')
+lemma two_dvd_log_valuation_sub_root : (2 : ℤ) ∣ log (w.valuation (𝕃 p) (ι p x - θ p)) :=
+  (lt_or_ge 1 _).elim (W.two_dvd_log_valuation_sub_root_of_one_lt R p h w hW)
+    (W.two_dvd_log_valuation_sub_root_of_le_one R p h w hW hderiv)
 
 end Core
 
@@ -662,8 +652,8 @@ is even at every prime of the ring of integers not lying above `S`. -/
 lemma mem_selmerGroupFactor_unit_iff {p : W.f.Factors} {u : (𝕃 p)ˣ} :
     (u : Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p ↔
       ∀ w : HeightOneSpectrum (W.ringOfIntegersFactor R p), w.under R ∉ S →
-        (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) :=
-  mk_mem_selmerGroup_iff.trans <| by simp
+        (2 : ℤ) ∣ log (w.valuation (𝕃 p) u) :=
+  mk_mem_selmerGroup_iff
 
 /-- Membership of the class of a unit of the étale algebra in `A(S,2)`, componentwise: the
 valuation of each `AdjoinRoot.projFactor`-component is even at every prime of the corresponding
@@ -671,11 +661,8 @@ ring of integers that does not lie above `S`. -/
 lemma mem_selmerGroupA_unit_iff (a : W.Aˣ) :
     (QuotientGroup.mk a : W.M) ∈ W.selmerGroupA R S ↔
       ∀ (p : W.f.Factors) (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)), w.under R ∉ S →
-        (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero
-          (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom a)) := by
-  rw [mem_selmerGroupA_iff]
-  refine forall_congr' fun p ↦ ?_
-  rw [AdjoinRoot.modPowEquivPiFactors_mk, mem_selmerGroupFactor_unit_iff]
+        (2 : ℤ) ∣ log (w.valuation (𝕃 p) (AdjoinRoot.projFactor W.squarefree_f p a)) :=
+  (W.mem_selmerGroupA_iff R S).trans <| forall_congr' fun _ ↦ W.mem_selmerGroupFactor_unit_iff R S
 
 variable (hS : ∀ v ∉ S, W.IsIntegralAt (v.valuation K)) (hSd : ∀ v ∉ S, v.valuation K W.f.discr = 1)
 
@@ -687,11 +674,11 @@ lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
     (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom
         (isUnit_mk_sub_X_of_eval_f_ne_zero hx).unit : Units.ModPow (𝕃 p) 2) ∈
       W.selmerGroupFactor R S p := by
-  rw [mem_selmerGroupFactor_unit_iff]
-  intro w hv
-  refine W.even_valuationOfNeZero_sub_root R p h _ ?_ w (hS _ hv)
+  refine (W.mem_selmerGroupFactor_unit_iff R S).mpr fun w hv ↦ ?_
+  simp only [Units.coe_map, IsUnit.unit_spec, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    projFactor_mk_C_sub_X]
+  exact W.two_dvd_log_valuation_sub_root R p h w (hS _ hv)
     (W.valuation_deriv_root_eq_one R p (hS _ hv) (hSd _ hv))
-  exact W.projFactor_mk_C_sub_X x p
 
 include hS hSd in
 /-- The `2`-torsion case `f x = 0` of `WeierstrassCurve.Affine.μX_component_mem_selmerGroupFactor`.
@@ -704,19 +691,14 @@ lemma mem_selmerGroupFactor_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0)
     (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom
         (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit : Units.ModPow (𝕃 p) 2) ∈
       W.selmerGroupFactor R S p := by
-  rw [mem_selmerGroupFactor_unit_iff]
-  intro w hv
-  set u := Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom
-    (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit with hudef
-  have hd1 : WithZero.exp (-1 : ℤ) ≤ (w.under R).valuation K W.f.discr := by
-    rw [hSd _ hv]
-    exact (WithZero.exp_le_exp.mpr (by lia)).trans_eq WithZero.exp_zero
-  have hval : w.valuation (𝕃 p) (u : 𝕃 p) = 1 := by
-    rw [hudef, Units.coe_map, IsUnit.unit_spec]
-    exact W.projFactor_mk_C_sub_X_add_fCofactor x p ▸
-      W.valuation_projFactor_torsion_eq_one R p (hS _ hv) hx
-        (W.valuation_deriv_eval_eq_one hx (hS _ hv) hd1)
-  simp [HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, hval]
+  refine (W.mem_selmerGroupFactor_unit_iff R S).mpr fun w hv ↦ ?_
+  have hd1 : exp (-1 : ℤ) ≤ (w.under R).valuation K W.f.discr :=
+    (hSd _ hv).ge.trans' (exp_le_one_iff.mpr (by lia))
+  have hval : w.valuation (𝕃 p) (ι p x - θ p + AdjoinRoot.mk (p : K[X]) (W.fCofactor x)) = 1 :=
+    W.valuation_projFactor_torsion_eq_one R p (hS _ hv) hx
+      (W.valuation_deriv_eval_eq_one hx (hS _ hv) hd1)
+  simp only [Units.coe_map, IsUnit.unit_spec, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    projFactor_mk_C_sub_X_add_fCofactor, hval, log_one, dvd_zero]
 
 section
 

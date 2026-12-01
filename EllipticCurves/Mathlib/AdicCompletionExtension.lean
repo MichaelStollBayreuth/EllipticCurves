@@ -7,7 +7,6 @@ module
 
 public import EllipticCurves.Mathlib.Basic
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
-public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
@@ -352,18 +351,6 @@ instance henselianLocalRing_adicCompletionIntegers :
   is_henselian f hf a₀ h₁ h₂ :=
     (IsAdicComplete.henselianRing _
       (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K))).is_henselian f hf a₀ h₁ (h₂.map _)
-
-/-- `Units.ModPow`-friendly form: the valuation of the height-one prime of `𝒪_v` at the
-image of a unit of `K` is the `v`-adic valuation of the unit. -/
-theorem valuationOfNeZero_maximalIdeal_adicCompletionIntegers (v : HeightOneSpectrum R)
-    (u : Kˣ) :
-    (IsDiscreteValuationRing.maximalIdeal
-        (v.adicCompletionIntegers K)).valuationOfNeZero
-      (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom u) =
-      v.valuationOfNeZero u := by
-  rw [valuationOfNeZero_eq_iff, valuationOfNeZero_eq,
-    valuation_maximalIdeal_adicCompletionIntegers]
-  exact v.valuedAdicCompletion_eq_valuation' _
 
 /-- Any height-one prime `P` of the valuation ring `𝒪_v` (necessarily its maximal ideal)
 induces on `K` the valuation `v` itself. -/
