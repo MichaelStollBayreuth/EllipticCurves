@@ -99,40 +99,50 @@ open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum FractionalIdeal
 open scoped nonZeroDivisors
 
 /-!
-### Quotients of finitely generated commutative groups
+### Finite generation: subgroups of commutative groups, extensions
 -/
 
-/-- A subgroup of a finitely generated commutative additive group is finitely generated, as `ℤ`
+/-- A subgroup of a finitely generated commutative additive group is finitely generated, since `ℤ`
 is a Noetherian ring. -/
-instance AddSubgroup.instIsAddFGOfAddCommGroup {G : Type*} [AddCommGroup G] [IsAddFG G]
-    (H : AddSubgroup G) :
-    IsAddFG H :=
-  Module.Finite.iff_addGroup_fg.mp (inferInstanceAs (Module.Finite ℤ H.toIntSubmodule))
+-- See note [lower instance priority]
+instance (priority := 100) AddCommGroup.isAddFG_addSubgroup {G : Type*} [AddCommGroup G]
+    [IsAddFG G] (H : AddSubgroup G) : IsAddFG H :=
+  H.toIntSubmodule_toAddSubgroup ▸
+    (Submodule.fg_iff_addSubgroup_fg _).mp (IsNoetherian.noetherian H.toIntSubmodule)
 
-/-- A subgroup of a finitely generated commutative group is finitely generated, as `ℤ` is a
+/-- A subgroup of a finitely generated commutative group is finitely generated, since `ℤ` is a
 Noetherian ring. -/
 @[to_additive existing]
-instance Subgroup.instIsMulFGOfCommGroup {G : Type*} [CommGroup G] [IsMulFG G] (H : Subgroup G) :
-    IsMulFG H :=
-  isAddFG_additive_iff.mp (inferInstanceAs (IsAddFG H.toAddSubgroup))
+-- See note [lower instance priority]
+instance (priority := 100) CommGroup.isMulFG_subgroup {G : Type*} [CommGroup G] [IsMulFG G]
+    (H : Subgroup G) : IsMulFG H :=
+  (Subgroup.fg_iff_add_fg H).mpr inferInstance
 
-/-- An extension of finitely generated groups is finitely generated: if the kernel and the range
-of `φ : G →* H` are finitely generated, then so is `G`. Generators: preimages of generators of
-the range together with generators of the kernel. -/
+section Extension
+
+variable {G : Type*} [Group G]
+
+open Subgroup in
+/-- If `G' → G → G'' → 1` is exact and `G'` and `G''` are finitely generated, then so is `G`.
+Of the exactness at `G`, only `g.ker ≤ f.range` is needed. -/
+@[to_additive /-- If `G' → G → G'' → 0` is exact and `G'` and `G''` are finitely generated, then
+so is `G`. Of the exactness at `G`, only `g.ker ≤ f.range` is needed. -/]
+theorem IsMulFG.of_ker_le_range {G' G'' : Type*} [Group G'] [Group G''] (f : G' →* G)
+    (g : G →* G'') (hfg : g.ker ≤ f.range) (hg : Function.Surjective g)
+    [IsMulFG G'] [IsMulFG G''] : IsMulFG G := by
+  obtain ⟨t, ht⟩ := Group.exists_of_isMulFG G''
+  have : Codisjoint (closure (Function.surjInv hg '' t)) f.range := by
+    refine .mono_right hfg (map_eq_range_iff.mp ?_)
+    simp [MonoidHom.map_closure, Set.image_image, Function.surjInv_eq hg, ht,
+      MonoidHom.range_eq_top.mpr hg]
+  exact isMulFG_top_iff.mp (this.eq_top ▸ inferInstance)
+
 @[to_additive]
-theorem IsMulFG.of_ker_of_range {G H : Type*} [Group G] [Group H] (φ : G →* H)
-    (hker : IsMulFG φ.ker) (hrange : IsMulFG φ.range) : IsMulFG G := by
-  obtain ⟨S, hSfin, hS⟩ := Subgroup.isMulFG_iff_finite.mp hker
-  obtain ⟨T, hTfin, hT⟩ := Subgroup.isMulFG_iff_finite.mp hrange
-  -- finitely many preimages of the generators of the range
-  obtain ⟨V, -, hVfin, hTV⟩ := (Set.exists_subset_image_finite_and (s := Set.univ)).mp
-    ⟨T, fun t ht ↦ by simpa using hT.le (Subgroup.subset_closure ht), hTfin, subset_rfl⟩
-  refine Group.isMulFG_iff_finite.mpr ⟨V ∪ S, hVfin.union hSfin, ?_⟩
-  refine Subgroup.map_injective_of_ker_le φ
-    (hS.ge.trans (Subgroup.closure_mono Set.subset_union_right)) le_top
-    (le_antisymm (Subgroup.map_mono le_top) ?_)
-  rw [← MonoidHom.range_eq_map, ← hT, MonoidHom.map_closure, Set.image_union]
-  exact Subgroup.closure_mono (hTV.trans Set.subset_union_left)
+theorem IsMulFG.of_subgroup_quotient (H : Subgroup G) [H.Normal] [IsMulFG H] [IsMulFG (G ⧸ H)] :
+    IsMulFG G :=
+  .of_ker_le_range H.subtype (QuotientGroup.mk' H) (by simp) (QuotientGroup.mk'_surjective H)
+
+end Extension
 
 /-- If `K` is a finite subgroup not contained in `H`, then `H ⊓ K` is at most half of `K`. -/
 theorem Subgroup.two_mul_card_inf_le_card_of_not_le {G : Type*} [Group G] {H K : Subgroup G}
@@ -423,14 +433,15 @@ then the group of `S`-units is finitely generated.
 The map `IsDedekindDomain.sUnitValuation` has finitely generated image (a subgroup of the free
 abelian group `ℤ^S` of finite rank) and kernel isomorphic to `Rˣ`
 (`IsDedekindDomain.ker_sUnitValuation`, `IsDedekindDomain.unitsEquivEmptyUnit`), and an extension of
-a finitely generated group by a finitely generated group is finitely generated. -/
-theorem isMulFG_sUnit [IsMulFG Rˣ] (hS : S.Finite) : IsMulFG (S.unit K) := by
+a finitely generated group by a finitely generated group is finitely generated
+(`IsMulFG.of_ker_le_range`). -/
+theorem isMulFG_sUnit [IsMulFG Rˣ] (hS : S.Finite) : IsMulFG (S.unit K) :=
   have : Finite S := hS.to_subtype
-  refine IsMulFG.of_ker_of_range (sUnitValuation K S) ?_ inferInstance
-  rw [ker_sUnitValuation]
   have : IsMulFG ((∅ : Set (HeightOneSpectrum R)).unit K) :=
     (isMulFG_congr (unitsEquivEmptyUnit R K)).mp inferInstance
-  exact (isMulFG_congr (Subgroup.subgroupOfEquivOfLe (Set.unit_mono S.empty_subset))).mpr this
+  .of_ker_le_range (Subgroup.inclusion (Set.unit_mono S.empty_subset))
+    (sUnitValuation K S).rangeRestrict (by simp [ker_sUnitValuation])
+    (sUnitValuation K S).rangeRestrict_surjective
 
 /-!
 ### The rank of the `S`-unit group
