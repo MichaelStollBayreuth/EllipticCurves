@@ -51,7 +51,8 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   nonzero multiple of each standard basis vector has rank `Nat.card ι`.
 * `MulEquiv.squarefree_iff` and `Squarefree.map`: transport of squarefreeness along a
   multiplicative equivalence.
-* `Units.instHasUniqueRoots`: the units of a monoid with unique roots have unique roots.
+* `Units.instIsMulTorsionFree` and `Units.instHasUniqueRoots`: the units of a torsion-free monoid
+  are torsion-free, and the units of a monoid with unique roots have unique roots.
 * `Finset.exists_eq_one_of_sum_eq_one`: a sum of nonnegative integers equal to `1` has
   exactly one nonzero term.
 -/
@@ -93,20 +94,26 @@ instance Subgroup.instFinitePi {ι : Type*} [Finite ι] {G : ι → Type*} [(i :
   .of_injective (fun x i ↦ (⟨x.val i, x.prop i (Set.mem_univ i)⟩ : S i)) fun _ _ h ↦
     Subtype.ext <| funext fun i ↦ congr(Subtype.val ($h i))
 
-/-- The units of a monoid with unique roots have unique roots, as `Units.val` is an injective
-homomorphism. -/
-@[to_additive AddUnits.instHasUniqueDiv /-- The additive units of an additive monoid with unique
-division have unique division, as `AddUnits.val` is an injective homomorphism. -/]
-instance Units.instHasUniqueRoots {M : Type*} [Monoid M] [HasUniqueRoots M] :
-    HasUniqueRoots Mˣ :=
-  Units.val_injective.hasUniqueRoots (Units.coeHom M)
-
 @[to_additive (attr := simp)]
 theorem QuotientGroup.range_lift {N : Subgroup G} [N.Normal] {φ : G →* H} (HN : N ≤ φ.ker) :
     (lift N φ HN).range = φ.range :=
   SetLike.coe_injective <| Set.range_quot_lift _
 
 end Group
+
+namespace Units
+
+variable {M : Type*} [Monoid M]
+
+@[to_additive]
+instance instIsMulTorsionFree [IsMulTorsionFree M] : IsMulTorsionFree Mˣ :=
+  coeHom_injective.isMulTorsionFree _
+
+@[to_additive AddUnits.instHasUniqueDiv]
+instance instHasUniqueRoots [HasUniqueRoots M] : HasUniqueRoots Mˣ :=
+  coeHom_injective.hasUniqueRoots _
+
+end Units
 
 /-- An element of finite order is trivial if the monoid has no element of prime order. -/
 @[to_additive
