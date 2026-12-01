@@ -369,7 +369,7 @@ variable [W.IsElliptic] [W.IsCharNeTwoNF] (R : Type*) [CommRing R] [IsDedekindDo
 
 /-- The class of `-1` lies in `A(S,2)` for every `S`: all its valuations vanish. -/
 lemma neg_one_mem_selmerGroupA : (QuotientGroup.mk (-1 : W.Aˣ) : W.M) ∈ W.selmerGroupA R S := by
-  simp [mem_selmerGroupA_unit_iff]
+  simp [mk_mem_selmerGroupA_iff]
 
 open Module in
 /-- The everywhere-unramified `2`-Selmer group of a field factor of `W.A` has at most

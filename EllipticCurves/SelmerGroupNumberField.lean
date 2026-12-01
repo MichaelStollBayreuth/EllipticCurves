@@ -102,19 +102,17 @@ private lemma exists_unique_neg_one_of_sum {ι : Type*} [Fintype ι] {e : ι →
   exact ⟨q₀, mod_cast he₀, by lia, fun q hq ↦ by
     simpa [Nat.one_le_iff_ne_zero.mp (he q)] using h q (Finset.mem_univ q) hq⟩
 
-private lemma two_dvd_log_of_prod_eq_sq {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰} {e : ι → ℕ}
-    {s : ℤᵐ⁰} (ht : ∀ q, t q ≠ 0) {q₀ : ι} (he : e q₀ = 1)
-    (hev : ∀ q ≠ q₀, (2 : ℤ) ∣ log (t q)) (hprod : ∏ q, t q ^ e q = s ^ 2) :
-    (2 : ℤ) ∣ log (t q₀) := by
+private lemma natCast_dvd_log_of_prod_pow_eq_pow {ι : Type*} [Fintype ι] {t : ι → ℤᵐ⁰}
+    {e : ι → ℕ} {s : ℤᵐ⁰} {n : ℕ} (ht : ∀ q, t q ≠ 0) {q₀ : ι} (he : e q₀ = 1)
+    (hev : ∀ q ≠ q₀, (n : ℤ) ∣ log (t q)) (hprod : ∏ q, t q ^ e q = s ^ n) :
+    (n : ℤ) ∣ log (t q₀) := by
   classical
   have hsum := sum_mul_log_eq ht e hprod
-  rw [log_pow, nsmul_eq_mul, Nat.cast_ofNat] at hsum
-  rw [← Finset.add_sum_erase _ (fun q ↦ (e q : ℤ) * log (t q)) (Finset.mem_univ q₀), he]
-    at hsum
-  have hdvd : (2 : ℤ) ∣ ∑ q ∈ Finset.univ.erase q₀, (e q : ℤ) * log (t q) :=
-    Finset.dvd_sum fun q hq ↦ ((hev q (Finset.mem_erase.mp hq).1).mul_left _)
-  obtain ⟨c, hc⟩ := hdvd
-  exact ⟨log s - c, by push_cast at hsum ⊢; lia⟩
+  rw [log_pow, nsmul_eq_mul, ← Finset.add_sum_erase _ (fun q ↦ (e q : ℤ) * log (t q))
+    (Finset.mem_univ q₀), he, Nat.cast_one, one_mul] at hsum
+  rw [eq_sub_of_add_eq hsum]
+  exact dvd_sub (dvd_mul_right ..)
+    (Finset.dvd_sum fun q hq ↦ (hev q (Finset.mem_erase.mp hq).1).mul_left _)
 
 /-- In `ℤᵐ⁰`, if a product `∏ i, t i ^ e i` of elements `t i ≤ 1` with exponents `e i ≥ 1`
 equals `exp (-1)`, then all factors but one are `1`, and the exponent of that one is `1`. -/
@@ -456,13 +454,13 @@ private lemma localFactorEmb_projFactor (p : W.f.Factors)
   exact W.aeval_root_adicCompletion v p w g
 
 -- Unfolding of the local unramifiedness condition into per-factor divisibilities.
-private lemma localRes_mem_selmerGroupA_iff (S : Set (HeightOneSpectrum 𝒪_[v])) (a : W.Aˣ) :
+private lemma localRes_mk_mem_selmerGroupA_iff (S : Set (HeightOneSpectrum 𝒪_[v])) {a : W.Aˣ} :
     W.localRes F_[v] (QuotientGroup.mk a) ∈ 𝕎[v].selmerGroupA 𝒪_[v] S ↔
     ∀ (q : 𝕎[v].f.Factors)
       (w' : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)), w'.under 𝒪_[v] ∉ S →
       (2 : ℤ) ∣ log (w'.valuation (AdjoinRoot (q : F_[v][X]))
         (projFactor 𝕎[v].squarefree_f q (W.mapA F_[v] a))) :=
-  𝕎[v].mem_selmerGroupA_unit_iff 𝒪_[v] S _
+  𝕎[v].mk_mem_selmerGroupA_iff 𝒪_[v] S
 
 -- The base-change maps of the field factors are compatible with the CRT projections.
 private lemma map_projFactor {p : W.f.Factors} {q : 𝕎[v].f.Factors}
@@ -688,7 +686,7 @@ private lemma prod_valuation_sub_root {x y : F_[v]} (h : 𝕎[v].toAffine.Equati
 -- At a prime where `f' θ` is a unit, the valuation of `x - θ` is even: this is
 -- `WeierstrassCurve.Affine.two_dvd_log_valuation_sub_root` for the base-changed curve, with the
 -- component of the `x - T` representative in place of `x - θ` (the form that
--- `WithZero.two_dvd_log_of_prod_eq_sq` consumes).
+-- `WithZero.natCast_dvd_log_of_prod_pow_eq_pow` consumes).
 private lemma two_dvd_log_valuation_projFactor (hW : W.IsIntegralAt (v.valuation F))
     {x y : F_[v]} (h : 𝕎[v].toAffine.Equation x y) {q : 𝕎[v].f.Factors}
     {w : HeightOneSpectrum (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)}
@@ -712,29 +710,11 @@ private lemma two_dvd_log_valuation_critical (hW : W.IsIntegralAt (v.valuation F
     (2 : ℤ) ∣ log (w.valuation (AdjoinRoot (q₀ : F_[v][X]))
       (projFactor 𝕎[v].squarefree_f q₀ (AdjoinRoot.mk 𝕎[v].f (C x - X)))) := by
   obtain rfl := W.eq_factorPrime v w (W.factorPrime v q₀)
-  exact two_dvd_log_of_prod_eq_sq
+  exact natCast_dvd_log_of_prod_pow_eq_pow (n := 2)
     (fun q ↦ ((W.factorPrime v q).valuation _).ne_zero_iff.mpr
       ((isUnit_mk_sub_X_of_eval_f_ne_zero hx).map (projFactor 𝕎[v].squarefree_f q)).ne_zero)
     he (fun q hq ↦ W.two_dvd_log_valuation_projFactor v hW h (hother q hq _))
     (W.prod_valuation_sub_root v h hx)
-
-/- The `2`-torsion case: with integral coefficients and `exp (-1) ≤ v(disc f)`, `f'(x)` is a
-unit at every rational `2`-torsion `x`, so the representative is a unit at every prime of
-every factor. -/
-private lemma mem_selmerGroupFactor_empty_of_eval_f_eq_zero (hW : W.IsIntegralAt (v.valuation F))
-    (hd : exp (-1 : ℤ) ≤ v.valuation F W.f.discr) {x : F_[v]} (hx : 𝕎[v].f.eval x = 0)
-    (q : 𝕎[v].f.Factors) :
-    (Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
-        (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit :
-        Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
-  refine (𝕎[v].mem_selmerGroupFactor_unit_iff 𝒪_[v] ∅).mpr fun w _ ↦ ?_
-  have hdisc : exp (-1 : ℤ) ≤ (w.under 𝒪_[v]).valuation F_[v] 𝕎[v].f.discr := by
-    rwa [W.baseChange_discr_f F_[v], v.valuation_adicCompletion_algebraMap]
-  have hval := 𝕎[v].valuation_projFactor_torsion_eq_one 𝒪_[v] q
-    (W.isIntegralAt_adicCompletion v hW _) hx
-    (𝕎[v].valuation_deriv_eval_eq_one hx (W.isIntegralAt_adicCompletion v hW _) hdisc)
-  simp only [Units.coe_map, IsUnit.unit_spec, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    projFactor_mk_C_sub_X_add_fCofactor, hval, log_one, dvd_zero]
 
 -- The generic case at `v(disc f) = exp (-1)`: split into the critical factor (norm parity)
 -- and the others (generic argument with `f' θ` a unit).
@@ -744,7 +724,7 @@ private lemma mem_selmerGroupFactor_empty_of_eval_f_ne_zero (hW : W.IsIntegralAt
     (Units.map (projFactor 𝕎[v].squarefree_f q).toMonoidHom
         (isUnit_mk_sub_X_of_eval_f_ne_zero hx).unit :
         Units.ModPow (AdjoinRoot (q : F_[v][X])) 2) ∈ 𝕎[v].selmerGroupFactor 𝒪_[v] ∅ q := by
-  refine (𝕎[v].mem_selmerGroupFactor_unit_iff 𝒪_[v] ∅).mpr fun w _ ↦ ?_
+  refine (𝕎[v].mk_mem_selmerGroupFactor_iff 𝒪_[v] ∅).mpr fun w _ ↦ ?_
   obtain ⟨q₀, he, hother⟩ := W.exists_critical_factor v hW hd
   rcases eq_or_ne q q₀ with rfl | hq
   · exact W.two_dvd_log_valuation_critical v hW h hx he hother w
@@ -774,7 +754,10 @@ theorem range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr {v : HeightOneSpe
       intro q
       rcases eq_or_ne (𝕎[v].f.eval x) 0 with hx | hx
       · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
-        exact W.mem_selmerGroupFactor_empty_of_eval_f_eq_zero v hW hd hx q
+        exact 𝕎[v].mem_selmerGroupFactor_of_eval_f_eq_zero 𝒪_[v] ∅
+          (fun P _ ↦ W.isIntegralAt_adicCompletion v hW P)
+          (fun P _ ↦ by rwa [W.baseChange_discr_f F_[v], v.valuation_adicCompletion_algebraMap])
+          hx q
       · rw [μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
         exact W.mem_selmerGroupFactor_empty_of_eval_f_ne_zero v hW hd1 h.1 hx q
   · exact W.range_μ_le_selmerGroupA_empty hW hd1
@@ -792,11 +775,9 @@ theorem localRes_mem_selmerGroupA {v : HeightOneSpectrum (𝓞 F)}
     {S : Set (HeightOneSpectrum (𝓞 F))} (hv : v ∉ S) {m : W.M}
     (hm : m ∈ W.selmerGroupA (𝓞 F) S) :
     W.localRes F_[v] m ∈ 𝕎[v].selmerGroupA 𝒪_[v] ∅ := by
-  obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective _ m
-  simp only [QuotientGroup.mk'_apply] at hm ⊢
-  rw [mem_selmerGroupA_unit_iff] at hm
-  rw [W.localRes_mem_selmerGroupA_iff v ∅ a]
-  intro q w _
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective m
+  rw [mk_mem_selmerGroupA_iff] at hm
+  refine (W.localRes_mk_mem_selmerGroupA_iff v ∅).mpr fun q w _ ↦ ?_
   -- find the global factor `p` below the local factor `q`
   obtain ⟨p, hq⟩ := Polynomial.Factors.exists_dvd_map (algebraMap F F_[v])
     W.f_ne_zero q.prime (q.dvd.trans (W.baseChange_f F_[v]).dvd)
@@ -817,13 +798,11 @@ integers through the completion `(F[X]/(p))_w` back to `w`. -/
 theorem mem_selmerGroupA_of_forall_localRes {S : Set (HeightOneSpectrum (𝓞 F))} {m : W.M}
     (hm : ∀ v ∉ S, W.localRes F_[v] m ∈ 𝕎[v].selmerGroupA 𝒪_[v] ∅) :
     m ∈ W.selmerGroupA (𝓞 F) S := by
-  obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective _ m
-  simp only [QuotientGroup.mk'_apply]
-  rw [mem_selmerGroupA_unit_iff]
-  intro p w hv
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective m
+  refine (W.mk_mem_selmerGroupA_iff (𝓞 F) S).mpr fun p w hv ↦ ?_
   have h := HeightOneSpectrum.dvd_log_valuation_map
     (W.algebraMap_comp_localFactorIntegerEmb _ p w) (W.comap_localFactorIntegerEmb_ne_bot _ p w)
-    ((W.localRes_mem_selmerGroupA_iff (w.under (𝓞 F)) _ a).mp (hm _ hv) _ _ (Set.notMem_empty _))
+    ((W.localRes_mk_mem_selmerGroupA_iff (w.under (𝓞 F)) _).mp (hm _ hv) _ _ (Set.notMem_empty _))
   rwa [W.localFactorEmb_projFactor _ p w, w.valuation_adicCompletion_algebraMap] at h
 
 /-!
@@ -894,7 +873,7 @@ theorem card_range_μ_adicCompletion_of_two_notMem {v : HeightOneSpectrum (𝓞 
 
 section LocalCount
 
-open AdjoinRoot IsDedekindDomain.HeightOneSpectrum
+open AdjoinRoot
 
 variable (v : HeightOneSpectrum (𝓞 F))
 
@@ -916,19 +895,16 @@ private lemma valuation_projFactor_scalar (q : 𝕎[v].f.Factors)
   rw [W.projFactor_algebraMap v q,
     ← IsScalarTower.algebraMap_apply 𝒪_[v] F_[v] (AdjoinRoot (q : F_[v][X])),
     IsScalarTower.algebraMap_apply 𝒪_[v] (𝕎[v].ringOfIntegersFactor 𝒪_[v] q)
-      (AdjoinRoot (q : F_[v][X])),
-    valuation_of_algebraMap]
-  refine (intValuation_eq_one_iff_mem_primeCompl _ _).mpr fun hmem ↦ ?_
-  exact w.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ hmem
-    (c.isUnit.map (algebraMap 𝒪_[v] (𝕎[v].ringOfIntegersFactor 𝒪_[v] q))))
+      (AdjoinRoot (q : F_[v][X]))]
+  exact Valuation.Integers.one_of_isUnit'
+    (c.isUnit.map (algebraMap 𝒪_[v] (𝕎[v].ringOfIntegersFactor 𝒪_[v] q))) w.valuation_le_one
 
 variable {v}
 
 -- The class of a scalar unit of `𝒪_v` is unramified.
 private lemma scalarClass_mem_selmerGroupA (c : 𝒪_[v]ˣ) :
     W.scalarClass v c ∈ 𝕎[v].selmerGroupA 𝒪_[v] ∅ := by
-  rw [scalarClass, mem_selmerGroupA_unit_iff]
-  intro q w _
+  refine (𝕎[v].mk_mem_selmerGroupA_iff 𝒪_[v] ∅).mpr fun q w _ ↦ ?_
   simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     W.valuation_projFactor_scalar v q w c, WithZero.log_one, dvd_zero]
 

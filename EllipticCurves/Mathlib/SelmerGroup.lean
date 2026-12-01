@@ -405,18 +405,16 @@ theorem selmerGroup.fromUnitLift_surjective {B : Type*} [CommRing B]
     [IsDomain B] [IsDiscreteValuationRing B] {L : Type*} [Field L] [Algebra B L]
     [IsFractionRing B L] {n : ℕ} [Fact (0 < n)] :
     Function.Surjective (@fromUnitLift B _ _ L _ _ _ n _) := by
-  intro x
-  obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective x.val
-  obtain ⟨k, hk⟩ :
-      (n : ℤ) ∣ WithZero.log ((IsDiscreteValuationRing.maximalIdeal B).valuation L u) := by
-    rw [← HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, hu]
-    exact x.prop _ (Set.notMem_empty _)
+  intro ⟨x, hx⟩
+  obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective x
+  obtain ⟨k, hk⟩ :=
+    mk_mem_selmerGroup_iff.mp hx (IsDiscreteValuationRing.maximalIdeal B) (Set.notMem_empty _)
   obtain ⟨w, hw⟩ :=
     (IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero_surjective L (.ofAdd k)
   obtain ⟨b, hb⟩ := IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one (A := B)
     (x := u * (w ^ n)⁻¹) (Multiplicative.toAdd.injective (by simp [hk, hw]))
   refine ⟨QuotientGroup.mk b, Subtype.ext ?_⟩
-  rw [coe_fromUnitLift_mk, hb, ← hu, Units.ModPow.mk_eq_mk_iff]
+  rw [coe_fromUnitLift_mk, hb, Units.ModPow.mk_eq_mk_iff]
   exact ⟨w⁻¹, by rw [inv_pow]⟩
 
 /-- **Dirichlet's `S`-unit theorem**, weak form: if `Rˣ` is finitely generated and `S` is finite,
@@ -510,10 +508,9 @@ lemma exists_sUnit_valuation_single (v : S) :
   refine ⟨⟨Units.mk0 _ hπK, fun w hw ↦ valuation_algebraMap_eq_one_of_pow_eq_span
     (fun hc : w = v ↦ hw (hc ▸ v.prop)) hπ⟩, -(h : ℤ), by lia, ?_, fun w hne ↦ ?_⟩ <;>
     apply Multiplicative.toAdd.injective
-  · simp [sUnitValuation_apply, valuation_eq_exp_neg_count _ hπK,
-      count_spanSingleton_algebraMap_of_pow_eq_span K hπ]
-  · simp [sUnitValuation_apply, valuation_eq_exp_neg_count _ hπK,
-      count_spanSingleton_algebraMap_of_pow_eq_span K hπ, Subtype.val_injective.ne hne.symm]
+  · simp [valuation_eq_exp_neg_count _ hπK, count_spanSingleton_algebraMap_of_pow_eq_span K hπ]
+  · simp [valuation_eq_exp_neg_count _ hπK, count_spanSingleton_algebraMap_of_pow_eq_span K hπ,
+      Subtype.val_injective.ne hne.symm]
 
 /-- The range of `IsDedekindDomain.sUnitLog` has full rank `|S|`: it contains the diagonal family of
 `S`-units provided by `IsDedekindDomain.exists_sUnit_valuation_single`. -/
@@ -525,8 +522,8 @@ lemma finrank_range_sUnitLog (hS : S.Finite) :
   have hx (v : S) : sUnitLog K S (Additive.ofMul (x v)) = Pi.single v (n v) := by
     ext w
     rcases eq_or_ne w v with rfl | hne
-    · simp [sUnitLog_apply, hxv]
-    · simp [sUnitLog_apply, hxw v w hne, hne]
+    · simp [hxv]
+    · simp [hxw v w hne, hne]
   rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
   exact Submodule.finrank_eq_card_of_linearIndependent (Pi.linearIndependent_single_of_ne_zero hn)
     (fun v ↦ hx v ▸ LinearMap.mem_range_self _ _) (finrank_fintype_fun_eq_card ℤ).le
@@ -561,7 +558,7 @@ end Rank
 variable (S : Set (HeightOneSpectrum R)) (n : ℕ)
 
 /-- The class of an `S`-unit lies in the Selmer group `K(S,n)`. -/
-noncomputable def sUnitToSelmer : S.unit K →* selmerGroup (K := K) (S := S) (n := n) where
+noncomputable def sUnitToSelmer : S.unit K →* K⟮S, n⟯ where
   toFun x := ⟨QuotientGroup.mk (x : Kˣ),
     mk_mem_selmerGroup_iff.mpr fun v hv ↦ by simp [x.property v hv]⟩
   map_one' := rfl
@@ -575,8 +572,7 @@ lemma coe_sUnitToSelmer (x : S.unit K) :
 /-- The left-hand map of the fundamental exact sequence: an `S`-unit modulo `n`-th powers of
 `S`-units maps to the Selmer group `K(S,n)`. -/
 noncomputable def sUnitModPowToSelmer :
-    (S.unit K ⧸ (powMonoidHom n : S.unit K →* S.unit K).range) →*
-      selmerGroup (K := K) (S := S) (n := n) :=
+    (S.unit K ⧸ (powMonoidHom n : S.unit K →* S.unit K).range) →* K⟮S, n⟯ :=
   QuotientGroup.lift _ (sUnitToSelmer K S n) <| by
     rintro _ ⟨x, rfl⟩
     refine Subtype.ext ?_
@@ -585,8 +581,7 @@ noncomputable def sUnitModPowToSelmer :
 /-- The class of `u` lies in the Selmer group `K(S,n)` exactly when
 the principal fractional ideal `(u)` of the `S`-integers is `n`-divisible. -/
 lemma mem_selmerGroup_iff_unitsNDivisible {u : Kˣ} :
-    (u : Units.ModPow K n) ∈ selmerGroup (R := R) (K := K) (S := S) (n := n) ↔
-      u ∈ unitsNDivisible (S.integer K) K n := by
+    (u : Units.ModPow K n) ∈ K⟮S, n⟯ ↔ u ∈ unitsNDivisible (S.integer K) K n := by
   rw [mk_mem_selmerGroup_iff, mem_unitsNDivisible,
     ← (SInteger.heightOneSpectrumEquiv K S).forall_congr_right, Subtype.forall]
   refine forall₂_congr fun v hv ↦ ?_
@@ -594,8 +589,7 @@ lemma mem_selmerGroup_iff_unitsNDivisible {u : Kˣ} :
     valuation_eq_exp_neg_count _ u.ne_zero, WithZero.log_exp, Int.dvd_neg]
 
 /-- The surjection from the `n`-divisible units onto the Selmer group. -/
-noncomputable def selmerGroupFromUnits :
-    unitsNDivisible (S.integer K) K n →* selmerGroup (R := R) (K := K) (S := S) (n := n) :=
+noncomputable def selmerGroupFromUnits : unitsNDivisible (S.integer K) K n →* K⟮S, n⟯ :=
   (QuotientGroup.mk' (powMonoidHom n : Kˣ →* Kˣ).range).restrict
     fun _ ↦ (mem_selmerGroup_iff_unitsNDivisible K S n).mpr
 
@@ -623,8 +617,7 @@ lemma ker_selmerGroupFromUnits_le [NeZero n] :
 class of the `n`-th root of the principal ideal `(u)` of any representative `u`, in the class
 group of the ring of `S`-integers. Obtained by descending `FractionalIdeal.nthRootClass` along
 `IsDedekindDomain.selmerGroupFromUnits`. -/
-noncomputable def toSClassGroup [NeZero n] :
-    selmerGroup (R := R) (K := K) (S := S) (n := n) →* ClassGroup (S.integer K) :=
+noncomputable def toSClassGroup [NeZero n] : K⟮S, n⟯ →* ClassGroup (S.integer K) :=
   (selmerGroupFromUnits K S n).liftOfSurjective (selmerGroupFromUnits_surjective K S n)
     ⟨nthRootClass (S.integer K) K n, ker_selmerGroupFromUnits_le K S n⟩
 
@@ -670,13 +663,13 @@ finitely generated commutative group (`IsDedekindDomain.isMulFG_sUnit`) by its `
 image is the kernel of `IsDedekindDomain.toSClassGroup`, whose target `ClassGroup (S.integer K)` is
 finite by `IsDedekindDomain.SInteger.finite_classGroup`. -/
 theorem finite_selmerGroup [Finite (ClassGroup R)] [IsMulFG Rˣ] (hS : S.Finite) [NeZero n] :
-    Finite (selmerGroup (K := K) (S := S) (n := n)) := by
+    Finite K⟮S, n⟯ := by
   have := isMulFG_sUnit K S hS
   have hker : Finite (toSClassGroup K S n).ker := by
     rw [ker_toSClassGroup, ← (QuotientGroup.range_lift _ : (sUnitModPowToSelmer K S n).range = _)]
     have := Subgroup.finiteIndex_range_powMonoidHom_of_fg (S.unit K) (NeZero.ne n)
     exact Finite.Set.finite_range _
-  have hquot : Finite (selmerGroup (K := K) (S := S) (n := n) ⧸ (toSClassGroup K S n).ker) :=
+  have hquot : Finite (K⟮S, n⟯ ⧸ (toSClassGroup K S n).ker) :=
     .of_injective _ (QuotientGroup.kerLift_injective (toSClassGroup K S n))
   exact Finite.of_subgroup_quotient (toSClassGroup K S n).ker
 
@@ -698,8 +691,7 @@ theorem sUnitToSelmer_surjective [NeZero n] [Subsingleton (ClassGroup (S.integer
 bounded by that of the latter group. -/
 theorem card_selmerGroup_le [NeZero n] [IsMulFG Rˣ] (hS : S.Finite)
     [Subsingleton (ClassGroup (S.integer K))] :
-    Nat.card (selmerGroup (K := K) (S := S) (n := n)) ≤
-      Nat.card (S.unit K ⧸ (powMonoidHom n : S.unit K →* S.unit K).range) := by
+    Nat.card K⟮S, n⟯ ≤ Nat.card (S.unit K ⧸ (powMonoidHom n : S.unit K →* S.unit K).range) := by
   have := isMulFG_sUnit K S hS
   have := Subgroup.finiteIndex_range_powMonoidHom_of_fg (S.unit K) (NeZero.ne n)
   refine Nat.card_le_card_of_surjective (sUnitModPowToSelmer K S n) fun x ↦ ?_
@@ -709,8 +701,7 @@ theorem card_selmerGroup_le [NeZero n] [IsMulFG Rˣ] (hS : S.Finite)
 /-- **The everywhere-unramified Selmer group bound**: if `R` has trivial class group and
 finitely generated units, then `K(∅,n)` is at most as large as `Rˣ/(Rˣ)ⁿ`. -/
 theorem card_selmerGroup_empty_le [NeZero n] [IsMulFG Rˣ] [Subsingleton (ClassGroup R)] :
-    Nat.card (selmerGroup (K := K) (S := (∅ : Set (HeightOneSpectrum R))) (n := n)) ≤
-      Nat.card (Units.ModPow R n) := by
+    Nat.card K⟮(∅ : Set (HeightOneSpectrum R)), n⟯ ≤ Nat.card (Units.ModPow R n) := by
   refine (card_selmerGroup_le K ∅ n Set.finite_empty).trans_eq ?_
   exact Nat.card_congr (QuotientGroup.congr _ _ _
     ((unitsEquivEmptyUnit K (R := R)).symm.map_range_powMonoidHom n)).toEquiv
@@ -729,8 +720,7 @@ open NumberField
 variable (F : Type*) [Field F] [NumberField F] (S : Set (HeightOneSpectrum (𝓞 F))) (n : ℕ)
 
 /-- The Selmer group `K(S,n)` of a number field is finite for `S` finite and `n ≠ 0`. -/
-theorem finite_selmerGroup_of_numberField [NeZero n] (hS : S.Finite) :
-    Finite (selmerGroup (K := F) (S := S) (n := n)) :=
+theorem finite_selmerGroup_of_numberField [NeZero n] (hS : S.Finite) : Finite F⟮S, n⟯ :=
   finite_selmerGroup F S n hS
 
 open Module in

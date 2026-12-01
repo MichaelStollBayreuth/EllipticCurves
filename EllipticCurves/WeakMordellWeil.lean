@@ -99,9 +99,8 @@ With that in hand:
   the root of `p`. If `x` has a pole at `w`, the leading term of the cubic dominates and
   `w (x - θ) = w x = w (y / x) ^ 2`. If `x` is `w`-integral, one uses the factorization
   `y ^ 2 = (x - θ) * (x ^ 2 + θ x + θ ^ 2 + a₂ (x + θ) + a₄)` over the factor `K[X]/(p)`
-  itself: the cofactor
-  is congruent to `f' θ` modulo `x - θ`, and `f' θ` is a `w`-unit because `w ∤ Δ`. So either
-  `x - θ` is a `w`-unit, or the cofactor is, and then `w (x - θ) = w y ^ 2`.
+  itself: the cofactor is congruent to `f' θ` modulo `x - θ`, and `f' θ` is a `w`-unit because
+  `w ∤ Δ`. So either `x - θ` is a `w`-unit, or the cofactor is, and then `w (x - θ) = w y ^ 2`.
 
 Step 7 (finiteness of `A(S,2)`) then reduces to finiteness of the `2`-Selmer group of each
 factor (`WeierstrassCurve.Affine.finite_selmerGroupFactor`), which needs the primes above `S` to be
@@ -545,8 +544,7 @@ pole at the prime of `R` below `w`.
 
 The coefficients `a₂`, `a₄`, `a₆` and the root `θ` are `w`-integral, so `1 < w x` makes the
 leading term of the cubic dominate: `w (f x) = w x ^ 3`, hence `w y ^ 2 = w x ^ 3`. Also
-`w θ ≤ 1 < w x`
-gives `w (x - θ) = w x`. Therefore `w (x - θ) = w (y / x) ^ 2` is an even power. -/
+`w θ ≤ 1 < w x` gives `w (x - θ) = w x`. Therefore `w (x - θ) = w (y / x) ^ 2` is an even power. -/
 lemma two_dvd_log_valuation_sub_root_of_one_lt (hx' : 1 < w.valuation (𝕃 p) (ι p x)) :
     (2 : ℤ) ∣ log (w.valuation (𝕃 p) (ι p x - θ p)) := by
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
@@ -649,7 +647,7 @@ The two cases are split off as `WeierstrassCurve.Affine.mem_selmerGroupFactor_of
 
 /-- Membership of the class of a unit in the `2`-Selmer group of a field factor: its valuation
 is even at every prime of the ring of integers not lying above `S`. -/
-lemma mem_selmerGroupFactor_unit_iff {p : W.f.Factors} {u : (𝕃 p)ˣ} :
+lemma mk_mem_selmerGroupFactor_iff {p : W.f.Factors} {u : (𝕃 p)ˣ} :
     (u : Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p ↔
       ∀ w : HeightOneSpectrum (W.ringOfIntegersFactor R p), w.under R ∉ S →
         (2 : ℤ) ∣ log (w.valuation (𝕃 p) u) :=
@@ -658,11 +656,11 @@ lemma mem_selmerGroupFactor_unit_iff {p : W.f.Factors} {u : (𝕃 p)ˣ} :
 /-- Membership of the class of a unit of the étale algebra in `A(S,2)`, componentwise: the
 valuation of each `AdjoinRoot.projFactor`-component is even at every prime of the corresponding
 ring of integers that does not lie above `S`. -/
-lemma mem_selmerGroupA_unit_iff (a : W.Aˣ) :
+lemma mk_mem_selmerGroupA_iff {a : W.Aˣ} :
     (QuotientGroup.mk a : W.M) ∈ W.selmerGroupA R S ↔
       ∀ (p : W.f.Factors) (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)), w.under R ∉ S →
         (2 : ℤ) ∣ log (w.valuation (𝕃 p) (AdjoinRoot.projFactor W.squarefree_f p a)) :=
-  (W.mem_selmerGroupA_iff R S).trans <| forall_congr' fun _ ↦ W.mem_selmerGroupFactor_unit_iff R S
+  (W.mem_selmerGroupA_iff R S).trans <| forall_congr' fun _ ↦ W.mk_mem_selmerGroupFactor_iff R S
 
 variable (hS : ∀ v ∉ S, W.IsIntegralAt (v.valuation K)) (hSd : ∀ v ∉ S, v.valuation K W.f.discr = 1)
 
@@ -674,29 +672,29 @@ lemma mem_selmerGroupFactor_of_eval_f_ne_zero {x y : K} (h : W.Equation x y)
     (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom
         (isUnit_mk_sub_X_of_eval_f_ne_zero hx).unit : Units.ModPow (𝕃 p) 2) ∈
       W.selmerGroupFactor R S p := by
-  refine (W.mem_selmerGroupFactor_unit_iff R S).mpr fun w hv ↦ ?_
+  refine (W.mk_mem_selmerGroupFactor_iff R S).mpr fun w hv ↦ ?_
   simp only [Units.coe_map, IsUnit.unit_spec, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     projFactor_mk_C_sub_X]
   exact W.two_dvd_log_valuation_sub_root R p h w (hS _ hv)
     (W.valuation_deriv_root_eq_one R p (hS _ hv) (hSd _ hv))
 
-include hS hSd in
+include hS in
 /-- The `2`-torsion case `f x = 0` of `WeierstrassCurve.Affine.μX_component_mem_selmerGroupFactor`.
 
 By `WeierstrassCurve.Affine.projFactor_mk_C_sub_X_add_fCofactor` the `p`-component of `μX x` is
 `x - θ + fCofactor x`, which by `WeierstrassCurve.Affine.valuation_projFactor_torsion_eq_one` is a
-unit at every prime `w` not lying above `S`. Its valuation is therefore `0`, in particular even. -/
-lemma mem_selmerGroupFactor_of_eval_f_eq_zero {x : K} (hx : W.f.eval x = 0)
+unit at every prime `w` not lying above `S`. Its valuation is therefore `0`, in particular even.
+Away from `S` the discriminant need only satisfy `exp (-1) ≤ v (disc f)`, which is what
+`WeierstrassCurve.Affine.valuation_deriv_eval_eq_one` needs: `disc f` may vanish to first order. -/
+lemma mem_selmerGroupFactor_of_eval_f_eq_zero
+    (hd : ∀ v ∉ S, exp (-1 : ℤ) ≤ v.valuation K W.f.discr) {x : K} (hx : W.f.eval x = 0)
     (p : W.f.Factors) :
     (Units.map (AdjoinRoot.projFactor W.squarefree_f p).toMonoidHom
         (isUnit_mk_sub_X_add_fCofactor_of_eval_f_eq_zero hx).unit : Units.ModPow (𝕃 p) 2) ∈
       W.selmerGroupFactor R S p := by
-  refine (W.mem_selmerGroupFactor_unit_iff R S).mpr fun w hv ↦ ?_
-  have hd1 : exp (-1 : ℤ) ≤ (w.under R).valuation K W.f.discr :=
-    (hSd _ hv).ge.trans' (exp_le_one_iff.mpr (by lia))
-  have hval : w.valuation (𝕃 p) (ι p x - θ p + AdjoinRoot.mk (p : K[X]) (W.fCofactor x)) = 1 :=
-    W.valuation_projFactor_torsion_eq_one R p (hS _ hv) hx
-      (W.valuation_deriv_eval_eq_one hx (hS _ hv) hd1)
+  refine (W.mk_mem_selmerGroupFactor_iff R S).mpr fun w hv ↦ ?_
+  have hval := W.valuation_projFactor_torsion_eq_one R p (hS _ hv) hx
+    (W.valuation_deriv_eval_eq_one hx (hS _ hv) (hd _ hv))
   simp only [Units.coe_map, IsUnit.unit_spec, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     projFactor_mk_C_sub_X_add_fCofactor, hval, log_one, dvd_zero]
 
@@ -711,7 +709,8 @@ lemma μX_component_mem_selmerGroupFactor {x y : K} (h : W.Equation x y) (p : W.
     AdjoinRoot.modPowEquivPiFactors W.squarefree_f 2 (W.μX x) p ∈ W.selmerGroupFactor R S p := by
   rcases eq_or_ne (W.f.eval x) 0 with hx | hx
   · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
-    exact W.mem_selmerGroupFactor_of_eval_f_eq_zero R S hS hSd hx p
+    exact W.mem_selmerGroupFactor_of_eval_f_eq_zero R S hS
+      (fun v hv ↦ (hSd v hv).ge.trans' (exp_le_one_iff.mpr (by lia))) hx p
   · rw [μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_mk]
     exact W.mem_selmerGroupFactor_of_eval_f_ne_zero R S hS hSd h hx p
 
