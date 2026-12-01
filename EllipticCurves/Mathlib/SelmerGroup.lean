@@ -437,10 +437,13 @@ theorem isMulFG_sUnit [IsMulFG Rˣ] (hS : S.Finite) : IsMulFG (S.unit K) := by
 
 Strengthening `IsDedekindDomain.isMulFG_sUnit`: if moreover the class group of `R` is finite,
 then the rank of the `S`-unit group is exactly `rank Rˣ + |S|` (**Dirichlet's `S`-unit theorem**,
-rank version). The point is that the valuation map `IsDedekindDomain.sUnitValuation` then has
-full-rank image: for each `v ∈ S`, some power `v ^ n` is principal
+rank version, `IsDedekindDomain.finrank_sUnit`). The proof is rank-nullity for the additive form
+`IsDedekindDomain.sUnitLog` of the valuation map `IsDedekindDomain.sUnitValuation`. Its kernel is
+`Rˣ` (`IsDedekindDomain.sUnitLogKerEquiv`), and its range has full rank `|S|`
+(`IsDedekindDomain.finrank_range_sUnitLog`): for each `v ∈ S`, some power `v ^ n` is principal
 (`IsDedekindDomain.HeightOneSpectrum.exists_pow_eq_span`), and its generator is an `S`-unit whose
-valuation vector is a nonzero multiple of the `v`-th standard basis vector.
+valuation vector is a nonzero multiple of the `v`-th standard basis vector
+(`IsDedekindDomain.exists_single_mem_range_sUnitLog`).
 -/
 
 section Rank
@@ -488,8 +491,9 @@ noncomputable def sUnitLogKerEquiv : ↥(LinearMap.ker (sUnitLog K S)) ≃ₗ[�
 
 variable [Finite (ClassGroup R)]
 
-/-- Each prime `v ∈ S` supports an `S`-unit whose valuation vector is a nonzero multiple of the
-standard basis vector at `v`: a generator of a principal power of `v`. -/
+/-- The range of `IsDedekindDomain.sUnitLog` contains a nonzero multiple of the standard basis
+vector at `v`: as the class group of `R` is finite, some power of `v` is principal, and its
+generator is an `S`-unit whose valuation vector is supported at `v`. -/
 lemma exists_single_mem_range_sUnitLog [DecidableEq S] (v : S) :
     ∃ n ≠ 0, Pi.single v n ∈ LinearMap.range (sUnitLog K S) := by
   classical
@@ -502,12 +506,11 @@ lemma exists_single_mem_range_sUnitLog [DecidableEq S] (v : S) :
     Pi.single_apply, Subtype.ext_iff, eq_comm (a := w.val), neg_ite]
 
 /-- The range of `IsDedekindDomain.sUnitLog` has full rank `|S|`: it contains a nonzero multiple of
-each standard basis vector, by `IsDedekindDomain.exists_single_mem_range_sUnitLog`. -/
-lemma finrank_range_sUnitLog (hS : S.Finite) :
-    finrank ℤ (LinearMap.range (sUnitLog K S)) = S.ncard := by
+each standard basis vector, by `IsDedekindDomain.exists_single_mem_range_sUnitLog`. For infinite
+`S` both sides are `0`. -/
+lemma finrank_range_sUnitLog : finrank ℤ (LinearMap.range (sUnitLog K S)) = S.ncard := by
   classical
-  have := hS.fintype
-  rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
+  rw [← Nat.card_coe_set_eq]
   exact Submodule.finrank_eq_card_of_forall_exists_single_mem (exists_single_mem_range_sUnitLog K S)
 
 /-- **Dirichlet's `S`-unit theorem**, rank version: if the class group of `R` is finite, `Rˣ` is
@@ -515,7 +518,7 @@ finitely generated and `S` is finite, then the `S`-unit group has rank `rank Rˣ
 theorem finrank_sUnit [IsMulFG Rˣ] (hS : S.Finite) :
     finrank ℤ (Additive (S.unit K)) = finrank ℤ (Additive Rˣ) + S.ncard := by
   have := isMulFG_sUnit K S hS
-  rw [← (sUnitLog K S).finrank_range_add_finrank_ker, finrank_range_sUnitLog K S hS,
+  rw [← (sUnitLog K S).finrank_range_add_finrank_ker, finrank_range_sUnitLog K S,
     (sUnitLogKerEquiv K S).finrank_eq, add_comm]
 
 end Rank
