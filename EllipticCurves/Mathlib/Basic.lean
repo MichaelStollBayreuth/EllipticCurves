@@ -37,20 +37,10 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
 * `IsDedekindDomain.HeightOneSpectrum.hasFiniteMulSupport_valuation`,
   `IsDedekindDomain.HeightOneSpectrum.finite_preimage_under` (finitely many primes lie above a
   finite set of primes),
-  `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_iff`,
-  `IsDedekindDomain.HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log`,
-  `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective`,
   `IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one` (an element of
-  valuation `1` comes from a unit of the discrete valuation ring),
-  `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk` and
-  `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff`, which turns the Selmer
-  condition into a divisibility of valuations, `IsDedekindDomain.mk_mem_selmerGroup_iff`, its
-  form for membership in the Selmer group, and
+  valuation `1` comes from a unit of the discrete valuation ring) and
   `IsDedekindDomain.HeightOneSpectrum.dvd_toAdd_valuationOfNeZero`; `Set.integer_mono` and
   `Set.unit_mono`, monotonicity of the `S`-integers and `S`-units in `S`.
-  (`Mathlib.RingTheory.DedekindDomain.SelmerGroup` has a `TODO` about the
-  `Multiplicative`/`Additive` defeq abuse in
-  `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod` and provides no API for it.)
 * `Units.ModPow.surjective_map`, `Units.ModPow.injective_map_iff` and
   `Units.ModPow.injective_map`: surjectivity and injectivity of the map on `n`-th power classes
   induced by a homomorphism. `Units.ModPow.subsingleton_of_isAlgClosed` and
@@ -394,46 +384,6 @@ lemma IsDedekindDomain.HeightOneSpectrum.le_count_iff_le {A : Type*} [CommRing A
     k ≤ (Associates.mk v.asIdeal).count (Associates.mk J).factors ↔ J ≤ v.asIdeal ^ k := by
   rw [← Associates.prime_pow_dvd_iff_le (Associates.mk_ne_zero.mpr hJ) v.associates_irreducible,
     ← Associates.mk_pow, Associates.mk_le_mk_iff_dvd, Ideal.dvd_iff_le]
-
-lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_iff (v : HeightOneSpectrum R)
-    {x : Kˣ} {m : Multiplicative ℤ} :
-    v.valuationOfNeZero x = m ↔ v.valuation K x = m := by
-  rw [← WithZero.coe_inj, valuationOfNeZero_eq]
-
-lemma IsDedekindDomain.HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log (v : HeightOneSpectrum R)
-    (x : Kˣ) :
-    (v.valuationOfNeZero x).toAdd = WithZero.log (v.valuation K x) :=
-  congr(WithZero.log $(v.valuationOfNeZero_eq x))
-
-variable (K) in
-lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_surjective (v : HeightOneSpectrum R) :
-    Function.Surjective (v.valuationOfNeZero (K := K)) := by
-  intro m
-  obtain ⟨x, hx⟩ := v.valuation_surjective K m
-  exact ⟨.mk0 x fun h ↦ by simp [h] at hx, v.valuationOfNeZero_eq_iff.mpr hx⟩
-
-@[simp]
-lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk (v : HeightOneSpectrum R)
-    (n : ℕ) (x : Kˣ) :
-    v.valuationOfNeZeroMod n (x : Units.ModPow K n) =
-      .ofAdd ((v.valuationOfNeZero x).toAdd : ZMod n) :=
-  rfl
-
-lemma IsDedekindDomain.HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff
-    (v : HeightOneSpectrum R) {n : ℕ} {x : Kˣ} :
-    v.valuationOfNeZeroMod n (x : Units.ModPow K n) = 1 ↔
-      (n : ℤ) ∣ (v.valuationOfNeZero x).toAdd := by
-  simp [ZMod.intCast_zmod_eq_zero_iff_dvd]
-
-lemma IsDedekindDomain.mem_selmerGroup_iff {S : Set (HeightOneSpectrum R)} {n : ℕ}
-    {x : Units.ModPow K n} :
-    x ∈ selmerGroup (S := S) ↔ ∀ v ∉ S, v.valuationOfNeZeroMod n x = 1 :=
-  .rfl
-
-lemma IsDedekindDomain.mk_mem_selmerGroup_iff {S : Set (HeightOneSpectrum R)} {n : ℕ} {x : Kˣ} :
-    (x : Units.ModPow K n) ∈ selmerGroup (K := K) (S := S) (n := n) ↔
-      ∀ v ∉ S, (n : ℤ) ∣ (v.valuationOfNeZero x).toAdd :=
-  mem_selmerGroup_iff.trans <| forall₂_congr fun v _ ↦ v.valuationOfNeZeroMod_mk_eq_one_iff
 
 /-- If the valuation of a unit `u` is the `n`-th power of the valuation of an element `z`, then
 the `v`-adic order of `u` is divisible by `n`. -/

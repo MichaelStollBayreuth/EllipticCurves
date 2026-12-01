@@ -407,10 +407,10 @@ theorem selmerGroup.fromUnitLift_surjective {B : Type*} [CommRing B]
     Function.Surjective (@fromUnitLift B _ _ L _ _ _ n _) := by
   intro x
   obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective x.val
-  obtain ⟨k, hk⟩ : (n : ℤ) ∣
-      Multiplicative.toAdd ((IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero u) := by
+  obtain ⟨k, hk⟩ :
+      (n : ℤ) ∣ WithZero.log ((IsDiscreteValuationRing.maximalIdeal B).valuation L u) := by
     rw [← HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, hu]
-    exact x.prop (IsDiscreteValuationRing.maximalIdeal B) (Set.notMem_empty _)
+    exact x.prop _ (Set.notMem_empty _)
   obtain ⟨w, hw⟩ :=
     (IsDiscreteValuationRing.maximalIdeal B).valuationOfNeZero_surjective L (.ofAdd k)
   obtain ⟨b, hb⟩ := IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one (A := B)
@@ -473,7 +473,7 @@ lemma mem_ker_sUnitLog_iff {x : Additive (S.unit K)} :
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · ext w
     have h2 : Multiplicative.toAdd (sUnitValuation K S (Additive.toMul x) w) = 0 := congr($hx w)
-    simpa using toAdd_eq_zero.mp h2
+    exact toAdd_eq_zero.mp h2
   · ext w
     change Multiplicative.toAdd (sUnitValuation K S (Additive.toMul x) w) = 0
     rw [hx]
@@ -510,9 +510,9 @@ lemma exists_sUnit_valuation_single (v : S) :
   refine ⟨⟨Units.mk0 _ hπK, fun w hw ↦ valuation_algebraMap_eq_one_of_pow_eq_span
     (fun hc : w = v ↦ hw (hc ▸ v.prop)) hπ⟩, -(h : ℤ), by lia, ?_, fun w hne ↦ ?_⟩ <;>
     apply Multiplicative.toAdd.injective
-  · simp [sUnitValuation_apply, toAdd_valuationOfNeZero_eq_log, valuation_eq_exp_neg_count _ hπK,
+  · simp [sUnitValuation_apply, valuation_eq_exp_neg_count _ hπK,
       count_spanSingleton_algebraMap_of_pow_eq_span K hπ]
-  · simp [sUnitValuation_apply, toAdd_valuationOfNeZero_eq_log, valuation_eq_exp_neg_count _ hπK,
+  · simp [sUnitValuation_apply, valuation_eq_exp_neg_count _ hπK,
       count_spanSingleton_algebraMap_of_pow_eq_span K hπ, Subtype.val_injective.ne hne.symm]
 
 /-- The range of `IsDedekindDomain.sUnitLog` has full rank `|S|`: it contains the diagonal family of
@@ -562,11 +562,8 @@ variable (S : Set (HeightOneSpectrum R)) (n : ℕ)
 
 /-- The class of an `S`-unit lies in the Selmer group `K(S,n)`. -/
 noncomputable def sUnitToSelmer : S.unit K →* selmerGroup (K := K) (S := S) (n := n) where
-  toFun x := ⟨QuotientGroup.mk (x : Kˣ), fun v hv ↦ by
-    rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff]
-    have : v.valuationOfNeZero (x : Kˣ) = 1 :=
-      v.valuationOfNeZero_eq_iff.mpr (by rw [x.property v hv, WithZero.coe_one])
-    simp [this]⟩
+  toFun x := ⟨QuotientGroup.mk (x : Kˣ),
+    mk_mem_selmerGroup_iff.mpr fun v hv ↦ by simp [x.property v hv]⟩
   map_one' := rfl
   map_mul' _ _ := rfl
 
@@ -593,7 +590,7 @@ lemma mem_selmerGroup_iff_unitsNDivisible {u : Kˣ} :
   rw [mk_mem_selmerGroup_iff, mem_unitsNDivisible,
     ← (SInteger.heightOneSpectrumEquiv K S).forall_congr_right, Subtype.forall]
   refine forall₂_congr fun v hv ↦ ?_
-  rw [toAdd_valuationOfNeZero_eq_log, ← SInteger.valuation_heightOneSpectrumEquiv K S ⟨v, hv⟩,
+  rw [← SInteger.valuation_heightOneSpectrumEquiv K S ⟨v, hv⟩,
     valuation_eq_exp_neg_count _ u.ne_zero, WithZero.log_exp, Int.dvd_neg]
 
 /-- The surjection from the `n`-divisible units onto the Selmer group. -/

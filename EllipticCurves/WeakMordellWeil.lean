@@ -557,7 +557,7 @@ lemma even_valuationOfNeZero_sub_root_of_one_lt
     (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) := by
   have heq : ι p y ^ 2 = ι p x ^ 3 + ι p W.a₂ * ι p x ^ 2 + ι p W.a₄ * ι p x + ι p W.a₆ := by
     rw [← map_pow, ← (equation_iff_eval_f_eq_sq W x y).mp h]; simp
-  simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) <| hu ▸ Valuation.map_sub_eq_map_div_sq _
+  exact mod_cast w.dvd_toAdd_valuationOfNeZero (n := 2) <| hu ▸ Valuation.map_sub_eq_map_div_sq _
     (W.valuation_algebraMap_le_one R p w hW.a₂) (W.valuation_algebraMap_le_one R p w hW.a₄)
     (W.valuation_algebraMap_le_one R p w hW.a₆) (W.valuation_root_le_one R p hW) hx' heq
 
@@ -581,7 +581,7 @@ lemma even_valuationOfNeZero_sub_root_of_le_one
     (W.valuation_root_le_one R p hW) hx' hderiv hfac with h1 | h1
   · rw [HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log, hu, h1]
     simp
-  · simpa using w.dvd_toAdd_valuationOfNeZero (n := 2) (hu ▸ h1)
+  · exact mod_cast w.dvd_toAdd_valuationOfNeZero (n := 2) (hu ▸ h1)
 
 include hderiv in
 /-- The arithmetic core of Step 6, generic case, with all the group theory stripped away:
@@ -663,7 +663,7 @@ lemma mem_selmerGroupFactor_unit_iff {p : W.f.Factors} {u : (𝕃 p)ˣ} :
     (u : Units.ModPow (𝕃 p) 2) ∈ W.selmerGroupFactor R S p ↔
       ∀ w : HeightOneSpectrum (W.ringOfIntegersFactor R p), w.under R ∉ S →
         (2 : ℤ) ∣ Multiplicative.toAdd (w.valuationOfNeZero u) :=
-  mk_mem_selmerGroup_iff
+  mk_mem_selmerGroup_iff.trans <| by simp
 
 /-- Membership of the class of a unit of the étale algebra in `A(S,2)`, componentwise: the
 valuation of each `AdjoinRoot.projFactor`-component is even at every prime of the corresponding
