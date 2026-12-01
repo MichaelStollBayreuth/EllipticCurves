@@ -47,8 +47,8 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   units is trivial over an algebraically closed field and over a domain integral over one.
 * `Matrix.det_blockDiagonal'` and `LinearMap.det_pi'`: determinants on (dependent) products
   decompose as products.
-* `Submodule.finrank_eq_card_of_linearIndependent`: a submodule containing a linearly
-  independent family whose size bounds the rank of the ambient module has rank that size.
+* `Submodule.finrank_eq_card_of_forall_exists_single_mem`: a submodule of `ι → A` containing a
+  nonzero multiple of each standard basis vector has rank `#ι`.
 * `MulEquiv.squarefree_iff` and `Squarefree.map`: transport of squarefreeness along a
   multiplicative equivalence.
 * `Units.instHasUniqueRoots`: the units of a monoid with unique roots have unique roots.
@@ -276,16 +276,17 @@ theorem LinearMap.det_pi' {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] {S 
   rw [h, Matrix.det_blockDiagonal']
   simp [LinearMap.det_toMatrix]
 
-/-- `finrank R p` is squeezed: it is at least `Fintype.card ι` by
-`LinearIndependent.fintype_card_le_finrank` (for the family viewed in `p`), and at most
-`finrank R M`, hence at most `Fintype.card ι`, by `Submodule.finrank_le`. -/
-theorem Submodule.finrank_eq_card_of_linearIndependent {R M ι : Type*} [Ring R]
-    [StrongRankCondition R] [AddCommGroup M] [Module R M] [Module.Finite R M] [Fintype ι]
-    {p : Submodule R M} [Module.Finite R p] {v : ι → M} (hv : LinearIndependent R v)
-    (hvp : ∀ i, v i ∈ p) (hM : Module.finrank R M ≤ Fintype.card ι) :
-    Module.finrank R p = Fintype.card ι :=
-  (p.finrank_le.trans hM).antisymm
-    (hv.of_comp p.subtype (v := fun i ↦ (⟨v i, hvp i⟩ : p))).fintype_card_le_finrank
+/-- A submodule of `ι → A` that contains a nonzero multiple of each standard basis vector has
+rank `#ι`. It need not be finitely generated. -/
+theorem Submodule.finrank_eq_card_of_forall_exists_single_mem {ι A : Type*} [Fintype ι]
+    [DecidableEq ι] [Ring A] [IsDomain A] [StrongRankCondition A] {N : Submodule A (ι → A)}
+    (h : ∀ i, ∃ a ≠ 0, Pi.single i a ∈ N) :
+    Module.finrank A N = Fintype.card ι := by
+  choose a ha hmem using h
+  have hli : LinearIndependent A fun i ↦ (⟨Pi.single i (a i), hmem i⟩ : N) :=
+    .of_comp N.subtype (Pi.linearIndependent_single_of_ne_zero ha)
+  refine Module.finrank_eq_of_rank_eq (le_antisymm (N.rank_le.trans_eq rank_fun') ?_)
+  simpa using hli.cardinal_lift_le_rank
 
 end LinearAlgebra
 

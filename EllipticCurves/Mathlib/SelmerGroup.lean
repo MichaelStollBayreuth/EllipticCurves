@@ -465,17 +465,8 @@ variable {K S} in
 /-- The kernel of `IsDedekindDomain.sUnitLog` is the kernel of `IsDedekindDomain.sUnitValuation`,
 i.e. the `∅`-units. -/
 lemma mem_ker_sUnitLog_iff {x : Additive (S.unit K)} :
-    x ∈ LinearMap.ker (sUnitLog K S) ↔
-      Additive.toMul x ∈ MonoidHom.ker (sUnitValuation K S) := by
-  simp only [LinearMap.mem_ker, MonoidHom.mem_ker]
-  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · ext w
-    have h2 : Multiplicative.toAdd (sUnitValuation K S (Additive.toMul x) w) = 0 := congr($hx w)
-    exact toAdd_eq_zero.mp h2
-  · ext w
-    change Multiplicative.toAdd (sUnitValuation K S (Additive.toMul x) w) = 0
-    rw [hx]
-    rfl
+    x ∈ LinearMap.ker (sUnitLog K S) ↔ x.toMul ∈ (sUnitValuation K S).ker := by
+  simp [funext_iff, -sUnitValuation_apply]
 
 /-- The kernel of `IsDedekindDomain.sUnitLog` is (additively) the unit group of `R`. -/
 noncomputable def sUnitLogKerEquiv : ↥(LinearMap.ker (sUnitLog K S)) ≃ₗ[ℤ] Additive Rˣ :=
@@ -498,56 +489,34 @@ noncomputable def sUnitLogKerEquiv : ↥(LinearMap.ker (sUnitLog K S)) ≃ₗ[�
 variable [Finite (ClassGroup R)]
 
 /-- Each prime `v ∈ S` supports an `S`-unit whose valuation vector is a nonzero multiple of the
-standard basis vector at `v` (a generator of a principal power of `v`). -/
-lemma exists_sUnit_valuation_single (v : S) :
-    ∃ (x : S.unit K) (n : ℤ), n ≠ 0 ∧ sUnitValuation K S x v = Multiplicative.ofAdd n ∧
-      ∀ w ≠ v, sUnitValuation K S x w = 1 := by
+standard basis vector at `v`: a generator of a principal power of `v`. -/
+lemma exists_single_mem_range_sUnitLog [DecidableEq S] (v : S) :
+    ∃ n ≠ 0, Pi.single v n ∈ LinearMap.range (sUnitLog K S) := by
   classical
   obtain ⟨h, π, hpos, hπ0, hπ⟩ := (v : HeightOneSpectrum R).exists_pow_eq_span
   have hπK : algebraMap R K π ≠ 0 := IsFractionRing.to_map_eq_zero_iff.not.mpr hπ0
-  refine ⟨⟨Units.mk0 _ hπK, fun w hw ↦ valuation_algebraMap_eq_one_of_pow_eq_span
-    (fun hc : w = v ↦ hw (hc ▸ v.prop)) hπ⟩, -(h : ℤ), by lia, ?_, fun w hne ↦ ?_⟩ <;>
-    apply Multiplicative.toAdd.injective
-  · simp [valuation_eq_exp_neg_count _ hπK, count_spanSingleton_algebraMap_of_pow_eq_span K hπ]
-  · simp [valuation_eq_exp_neg_count _ hπK, count_spanSingleton_algebraMap_of_pow_eq_span K hπ,
-      Subtype.val_injective.ne hne.symm]
+  refine ⟨-(h : ℤ), by lia, .ofMul ⟨Units.mk0 _ hπK, fun w hw ↦
+    valuation_algebraMap_eq_one_of_pow_eq_span (fun hc : w = v ↦ hw (hc ▸ v.prop)) hπ⟩,
+    funext fun w ↦ ?_⟩
+  simp [valuation_eq_exp_neg_count _ hπK, count_spanSingleton_algebraMap_of_pow_eq_span K hπ,
+    Pi.single_apply, Subtype.ext_iff, eq_comm (a := w.val), neg_ite]
 
-/-- The range of `IsDedekindDomain.sUnitLog` has full rank `|S|`: it contains the diagonal family of
-`S`-units provided by `IsDedekindDomain.exists_sUnit_valuation_single`. -/
+/-- The range of `IsDedekindDomain.sUnitLog` has full rank `|S|`: it contains a nonzero multiple of
+each standard basis vector, by `IsDedekindDomain.exists_single_mem_range_sUnitLog`. -/
 lemma finrank_range_sUnitLog (hS : S.Finite) :
-    finrank ℤ ↥(LinearMap.range (sUnitLog K S)) = S.ncard := by
+    finrank ℤ (LinearMap.range (sUnitLog K S)) = S.ncard := by
   classical
   have := hS.fintype
-  choose x n hn hxv hxw using fun v : S ↦ exists_sUnit_valuation_single K S v
-  have hx (v : S) : sUnitLog K S (Additive.ofMul (x v)) = Pi.single v (n v) := by
-    ext w
-    rcases eq_or_ne w v with rfl | hne
-    · simp [hxv]
-    · simp [hxw v w hne, hne]
   rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
-  exact Submodule.finrank_eq_card_of_linearIndependent (Pi.linearIndependent_single_of_ne_zero hn)
-    (fun v ↦ hx v ▸ LinearMap.mem_range_self _ _) (finrank_fintype_fun_eq_card ℤ).le
+  exact Submodule.finrank_eq_card_of_forall_exists_single_mem (exists_single_mem_range_sUnitLog K S)
 
 /-- **Dirichlet's `S`-unit theorem**, rank version: if the class group of `R` is finite, `Rˣ` is
 finitely generated and `S` is finite, then the `S`-unit group has rank `rank Rˣ + |S|`. -/
 theorem finrank_sUnit [IsMulFG Rˣ] (hS : S.Finite) :
     finrank ℤ (Additive (S.unit K)) = finrank ℤ (Additive Rˣ) + S.ncard := by
-  have hFG : IsMulFG (S.unit K) := isMulFG_sUnit K S hS
-  -- rank additivity along `sUnitLog`
-  have hadd := Submodule.rank_quotient_add_rank (LinearMap.ker (sUnitLog K S))
-  have hM := rank_lt_aleph0 ℤ (Additive (S.unit K))
-  rw [← hadd] at hM
-  have htn := congrArg Cardinal.toNat hadd
-  rw [Cardinal.toNat_add (le_self_add.trans_lt hM) (le_add_self.trans_lt hM)] at htn
-  -- the quotient is the range, the kernel is `Rˣ`
-  have h₁ := congrArg Cardinal.toNat (LinearMap.quotKerEquivRange (sUnitLog K S)).lift_rank_eq
-  have h₂ := congrArg Cardinal.toNat (sUnitLogKerEquiv K S).lift_rank_eq
-  simp only [Cardinal.toNat_lift] at h₁ h₂
-  rw [h₁, h₂] at htn
-  rw [show Cardinal.toNat (Module.rank ℤ ↥(LinearMap.range (sUnitLog K S))) =
-      finrank ℤ ↥(LinearMap.range (sUnitLog K S)) from rfl, finrank_range_sUnitLog K S hS] at htn
-  have htn' : S.ncard + finrank ℤ (Additive Rˣ) = finrank ℤ (Additive (S.unit K)) := htn
-  rw [← htn', Nat.add_comm]
+  have := isMulFG_sUnit K S hS
+  rw [← (sUnitLog K S).finrank_range_add_finrank_ker, finrank_range_sUnitLog K S hS,
+    (sUnitLogKerEquiv K S).finrank_eq, add_comm]
 
 end Rank
 
