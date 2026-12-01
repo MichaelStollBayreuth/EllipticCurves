@@ -276,20 +276,35 @@ theorem exists_unit_not_isSquare [Finite (R ⧸ v.asIdeal)] (hv2 : (2 : R) ∉ v
   obtain ⟨u, hu⟩ := IsLocalRing.exists_unit_not_isSquare_residue h2
   exact ⟨u, fun h ↦ hu ((IsIntegrallyClosedIn.isSquare_algebraMap_iff.mp h).map _)⟩
 
+/-- The `n`-th power of an irreducible element of the ring of integers of a completion has
+valuation `exp (-n)`. -/
+theorem valued_irreducible_pow_adicCompletionIntegers {π : v.adicCompletionIntegers K}
+    (hπ : Irreducible π) (n : ℕ) :
+    Valued.v (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) (π ^ n)) =
+      exp (-(n : ℤ)) := by
+  rw [map_pow, map_pow, v.valued_irreducible_adicCompletionIntegers hπ, ← exp_nsmul]
+  simp
+
 /-- An element of `𝒪_v` lies in the `n`-th power of the maximal ideal exactly when its
 valuation is at most `exp (-n)`. -/
 theorem mem_maximalIdeal_pow_iff {x : v.adicCompletionIntegers K} {n : ℕ} :
     x ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n ↔
       Valued.v (x : v.adicCompletion K) ≤ exp (-(n : ℤ)) := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers K)
-  have hπn : Valued.v (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) (π ^ n)) =
-      exp (-(n : ℤ)) := by
-    rw [map_pow, map_pow, v.valued_irreducible_adicCompletionIntegers hπ, ← exp_nsmul]
-    simp
+  have hπn := v.valued_irreducible_pow_adicCompletionIntegers hπ n
   rw [← span_singleton_eq_maximalIdeal_pow v hπn, Ideal.mem_span_singleton]
   have hint := Valuation.valuationSubring.integers (v := (Valued.v : Valuation
     (v.adicCompletion K) ℤᵐ⁰))
   exact ⟨fun h ↦ (hint.le_of_dvd h).trans hπn.le, fun h ↦ hint.dvd_of_le (h.trans_eq hπn.symm)⟩
+
+/-- An element of `𝒪_v` divides the `n`-th power of a uniformizer exactly when its valuation is
+at least `exp (-n)`. -/
+theorem dvd_irreducible_pow_iff {π x : v.adicCompletionIntegers K} (hπ : Irreducible π) {n : ℕ} :
+    x ∣ π ^ n ↔ exp (-(n : ℤ)) ≤ Valued.v (x : v.adicCompletion K) := by
+  have hπn := v.valued_irreducible_pow_adicCompletionIntegers hπ n
+  have hint := Valuation.valuationSubring.integers (v := (Valued.v : Valuation
+    (v.adicCompletion K) ℤᵐ⁰))
+  exact ⟨fun h ↦ hπn.ge.trans (hint.le_of_dvd h), fun h ↦ hint.dvd_of_le (hπn.le.trans h)⟩
 
 variable {v} in
 open IsLocalRing in

@@ -24,8 +24,10 @@ attached to an `𝔪`-point of the formal group (`WeierstrassCurve.Affine.formal
 parametrization is additive, and defines the filtration `E_{n+1}(K_v)` of points whose
 `x`-coordinate has a pole of order at least `2(n+1)`.  It then proves torsion-freeness of the
 kernel of reduction `E₁(K_v)` under the standard ramification condition, that every filtration step
-has finite index, and the structure theorem: `E(K_v)` has a finite-index subgroup isomorphic to
-`(𝒪_v, +)`.
+has finite index, that for `e` at least the absolute ramification index the step `E_{e+1}(K_v)` is
+isomorphic to the maximal ideal `(𝔪, +)` compatibly with the filtrations
+(`WeierstrassCurve.Affine.exists_filtration_equiv_maximalIdeal`), and the structure theorem:
+`E(K_v)` has a finite-index subgroup isomorphic to `(𝒪_v, +)`.
 -/
 
 @[expose] public section
@@ -538,6 +540,64 @@ private lemma exists_sfun_eval_eq {n : ℕ} {π : v.adicCompletionIntegers K} (h
       (hseq _).symm.trans congr(↑($(θ.symm_apply_apply z) ()))
   exact ⟨_, hsfun ▸ eval_eval_of_subst_eq_X hw he0 hle⟩
 
+/-- Multiplication by the `n`-th power of a uniformizer shifts the powers of the maximal ideal of
+a discrete valuation ring by `n`. -/
+private lemma pow_mul_mem_maximalIdeal_pow_add_iff {A : Type*} [CommRing A] [IsDomain A]
+    [IsDiscreteValuationRing A] {π : A} (hπ : Irreducible π) {s : A} {n k : ℕ} :
+    π ^ n * s ∈ maximalIdeal A ^ (n + k) ↔ s ∈ maximalIdeal A ^ k := by
+  rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton, Ideal.mem_span_singleton, pow_add,
+    mul_dvd_mul_iff_left (pow_ne_zero n hπ.ne_zero)]
+
+/-- A point of the `n`-th step of the filtration lies in the `(n + k)`-th step exactly when its
+parameter divided by `π ^ n` lies in `𝔪 ^ (k + 1)`. -/
+private lemma coe_mem_filtration_add_iff {π : v.adicCompletionIntegers K} (hπ : Irreducible π)
+    (θ : W₀.formalGroupLaw.Points ≃+ filtration hW 0)
+    (hθ : ∀ (z : W₀.formalGroupLaw.Points) (m : ℕ),
+      ((z () : v.adicCompletionIntegers K) ∈
+          maximalIdeal (v.adicCompletionIntegers K) ^ (m + 1) ↔
+        ((θ z : filtration hW 0) : W.Point) ∈ filtration hW m))
+    {sfun : filtration hW n → v.adicCompletionIntegers K}
+    (hseq : ∀ P, (θ.symm (AddSubgroup.inclusion (filtration_anti (hW := hW) n.zero_le) P) () :
+      v.adicCompletionIntegers K) = π ^ n * sfun P) (P : filtration hW n) (k : ℕ) :
+    (P : W.Point) ∈ filtration hW (n + k) ↔
+      sfun P ∈ maximalIdeal (v.adicCompletionIntegers K) ^ (k + 1) := by
+  have h := hθ (θ.symm (AddSubgroup.inclusion (filtration_anti n.zero_le) P)) (n + k)
+  rw [θ.apply_symm_apply, AddSubgroup.coe_inclusion, hseq] at h
+  rw [← h, add_assoc, pow_mul_mem_maximalIdeal_pow_add_iff hπ]
+
+variable (hW) in
+/-- For `e` at least the absolute ramification index (that is, `exp (-e) ≤ v(p)` for the residue
+characteristic `p`), the step `E_{e+1}(K_v)` of the valuation filtration on the points of an
+elliptic curve over `K_v` is isomorphic to the additive group of the maximal ideal `𝔪` of `𝒪_v`,
+with `E_{e+k+1}(K_v)` corresponding to `𝔪 ^ (k + 1)` for all `k`. The proof sends a point with
+parameter `t` to `λ(t) / π ^ e`, for the logarithm `λ` of the formal group and a uniformizer `π`:
+scaled in this way, `λ` and its inverse have integral coefficients (Silverman, IV.6.4). -/
+theorem exists_filtration_equiv_maximalIdeal {p e : ℕ} (hp : p.Prime)
+    (hpmem : (p : v.adicCompletionIntegers K) ∈ maximalIdeal (v.adicCompletionIntegers K))
+    (hpe : exp (-(e : ℤ)) ≤ Valued.v (p : v.adicCompletion K)) :
+    ∃ θ : filtration hW e ≃+ maximalIdeal (v.adicCompletionIntegers K),
+      ∀ (P : filtration hW e) (k : ℕ), (P : W.Point) ∈ filtration hW (e + k) ↔
+        (θ P : v.adicCompletionIntegers K) ∈
+          maximalIdeal (v.adicCompletionIntegers K) ^ (k + 1) := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers K)
+  obtain ⟨lhat, ehat, hl0, he0, hle, hel, hadd⟩ := exists_scaledLog W₀.formalGroupLaw hp hpmem
+    (pow_ne_zero e hπ.ne_zero) ((v.dvd_irreducible_pow_iff hπ).mpr hpe)
+  obtain ⟨θ, hθ⟩ := exists_points_equiv_filtration (hW := hW)
+  -- the scaled parameter `s_P` of a point `P` of the `e`-th filtration step
+  choose sfun hsmem hseq using fun P : filtration hW e ↦ exists_pi_pow_factor hπ.maximalIdeal_eq
+    ((hθ (θ.symm (AddSubgroup.inclusion (filtration_anti e.zero_le) P)) e).mpr (by simp))
+  refine ⟨.ofBijective (AddMonoidHom.mk' (G := maximalIdeal (v.adicCompletionIntegers K))
+    (fun P ↦ ⟨MvPSeries.eval (fun _ : Unit ↦ sfun P) lhat, eval_unit_mem (hsmem P) hl0⟩)
+    fun P Q ↦ Subtype.ext ?_) ⟨fun P Q h ↦ ?_, fun ⟨w, hw⟩ ↦ ?_⟩, fun P k ↦ ?_⟩
+  · exact congr(MvPSeries.eval (fun _ : Unit ↦ $(sfun_add hπ.ne_zero θ hsmem hseq P Q)) lhat).trans
+      (eval_scaledF_add W₀.formalGroupLaw hadd (hsmem P) (hsmem Q))
+  · exact sfun_eval_injective θ hl0 hel hsmem hseq (Subtype.ext_iff.mp h)
+  · exact (exists_sfun_eval_eq hπ.ne_zero hπ.not_isUnit θ hθ he0 hle hseq hw).imp
+      fun P ↦ Subtype.ext
+  · exact (coe_mem_filtration_add_iff hπ θ hθ hseq P k).trans
+      (eval_unit_mem_pow_iff_of_subst_eq_X (hsmem P) hl0 hel).symm
+
 /-- **The kernel of reduction is torsion-free** under the standard ramification condition
 (Silverman VII.3.1(b)/VII.3.4): if the residue characteristic `p` satisfies
 `(p : 𝒪_v) ∉ 𝔪^(p-1)` — that is, `e < p − 1` for the absolute ramification index `e` —
@@ -603,11 +663,11 @@ private lemma exists_finite_integral_cover :
         ((isOpen_le_ball q.2 (-s)).mem_nhds (by simp))] with p hp h using hs h hp.1 hp.2
   exact ⟨P, hP, fun h hx hy ↦ (hcov (_, _) ⟨h.1, hx, hy⟩).imp fun _ hp ↦ ⟨hp.1, hp.2 h⟩⟩
 
+variable (hW) in
 /-- The kernel of reduction has finite index in `E(K_v)`: the complement consists of
 integral points, which a compactness argument covers by finitely many congruence
 neighbourhoods. -/
-theorem filtration_zero_finiteIndex (hW : W₀.map (algebraMap (v.adicCompletionIntegers K)
-    (v.adicCompletion K)) = W) : (filtration hW 0).FiniteIndex := by
+theorem filtration_zero_finiteIndex : (filtration hW 0).FiniteIndex := by
   rw [AddSubgroup.finiteIndex_iff_finite_quotient]
   obtain ⟨P, hPfin, hP⟩ := exists_finite_integral_cover (hW := hW)
   have := hPfin.to_subtype
@@ -626,39 +686,30 @@ theorem filtration_zero_finiteIndex (hW : W₀.map (algebraMap (v.adicCompletion
       obtain ⟨p, hpP, hd⟩ := hP h hxI hyI
       exact ⟨some ⟨p, hpP⟩, ((QuotientAddGroup.eq_iff_sub_mem).mpr hd).symm⟩
 
+variable (hW n) in
 /-- Each step of the valuation filtration on the points of an elliptic curve over `K_v` has
 finite index, by induction: each step has finite index in the previous one
 (`isFiniteRelIndex_filtration_succ`), and the `0`-th step has finite index in `E(K_v)`. -/
-theorem filtration_finiteIndex (hW : W₀.map (algebraMap (v.adicCompletionIntegers K)
-    (v.adicCompletion K)) = W) (n : ℕ) : (filtration hW n).FiniteIndex := by
+theorem filtration_finiteIndex : (filtration hW n).FiniteIndex := by
   induction n with
   | zero => exact filtration_zero_finiteIndex hW
   | succ k ih =>
     exact AddSubgroup.isFiniteRelIndex_top_iff.mp <| (isFiniteRelIndex_filtration_succ k).trans
       AddSubgroup.isFiniteRelIndex_of_finiteIndex
 
+variable (hW) in
 /-- Some step of the valuation filtration on the points of an elliptic curve over `K_v` is
-isomorphic to the additive group of `𝒪_v`: for `𝔪^k` past the ramification of the residue
-characteristic, the scaled formal logarithm identifies `Ê(𝔪^k)` with `(𝔪^k, +) ≅ (𝒪_v, +)`
-(Silverman, IV.6.4). -/
-theorem exists_filtration_equiv (hW : W₀.map (algebraMap (v.adicCompletionIntegers K)
-    (v.adicCompletion K)) = W) :
+isomorphic to the additive group of `𝒪_v`: for `e` the absolute ramification index, the step
+`E_{e+1}(K_v)` is isomorphic to the maximal ideal by
+`WeierstrassCurve.Affine.exists_filtration_equiv_maximalIdeal`, and the maximal ideal is
+isomorphic to `𝒪_v` (Silverman, IV.6.4). -/
+theorem exists_filtration_equiv :
     ∃ n, Nonempty (filtration hW n ≃+ v.adicCompletionIntegers K) := by
-  obtain ⟨n, π, lhat, ehat, -, hπ0, hmax, hl0, he0, hle, hel, hadd⟩ :=
-    exists_scaledLog (v := v) (K := K) W₀.formalGroupLaw
-  obtain ⟨θ, hθ⟩ := exists_points_equiv_filtration (hW := hW)
-  -- the scaled parameter `s_P` of a point `P` of the `n`-th filtration step
-  choose sfun hsmem hseq using fun P : filtration hW n ↦ exists_pi_pow_factor hmax
-    ((hθ (θ.symm (AddSubgroup.inclusion (filtration_anti n.zero_le) P)) n).mpr (by simp))
-  obtain ⟨E2⟩ := maximalIdeal_addEquiv hπ0 hmax
-  refine ⟨n, ⟨(AddEquiv.ofBijective (AddMonoidHom.mk'
-    (fun P ↦ ⟨MvPSeries.eval (fun _ : Unit ↦ sfun P) lhat, eval_unit_mem (hsmem P) hl0⟩)
-    fun P Q ↦ Subtype.ext ?_) ⟨fun P Q h ↦ ?_, fun ⟨w, hw⟩ ↦ ?_⟩).trans E2⟩⟩
-  · exact congr(MvPSeries.eval (fun _ : Unit ↦ $(sfun_add hπ0 θ hsmem hseq P Q)) lhat).trans
-      (eval_scaledF_add W₀.formalGroupLaw hadd (hsmem P) (hsmem Q))
-  · exact sfun_eval_injective θ hl0 hel hsmem hseq (Subtype.ext_iff.mp h)
-  · exact (exists_sfun_eval_eq hπ0 (hmax ▸ Ideal.mem_span_singleton_self π) θ hθ he0 hle hseq
-      hw).imp fun P ↦ Subtype.ext
+  obtain ⟨p, hp, hpmem⟩ := exists_prime_natCast_mem_maximalIdeal (v.adicCompletionIntegers K)
+  obtain ⟨e, -, hpe⟩ := exists_valued_eq_exp_neg hpmem (Nat.cast_ne_zero.mpr hp.ne_zero)
+  obtain ⟨θ, -⟩ := exists_filtration_equiv_maximalIdeal hW hp hpmem hpe.ge
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers K)
+  exact ⟨e, (maximalIdeal_addEquiv hπ.ne_zero hπ.maximalIdeal_eq).map θ.trans⟩
 
 end WeierstrassCurve.Affine
 

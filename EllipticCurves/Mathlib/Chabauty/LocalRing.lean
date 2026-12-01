@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Multiplicity
 
+import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
 # Units in a local ring of prescribed residue characteristic
@@ -19,7 +22,8 @@ characteristic `p`), every integer prime to `p` is a unit
 (`IsLocalRing.isUnit_natCast_of_not_dvd`), so a nonzero integer `n` is `p ^ v_p(n)` times a unit
 (`IsLocalRing.exists_natCast_eq_pow_multiplicity_mul_unit`). A general fact about units of a
 local ring completes it: the elements of `1 + 𝔪` are units
-(`IsLocalRing.isUnit_of_sub_one_mem_maximalIdeal`).
+(`IsLocalRing.isUnit_of_sub_one_mem_maximalIdeal`). A prime in the maximal ideal exists when the
+residue field is finite (`IsLocalRing.exists_prime_natCast_mem_maximalIdeal`).
 -/
 
 @[expose] public section
@@ -27,6 +31,14 @@ local ring completes it: the elements of `1 + 𝔪` are units
 namespace IsLocalRing
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {p : ℕ}
+
+variable (O) in
+/-- The residue characteristic of a local ring with finite residue field: a prime number lying in
+the maximal ideal. -/
+theorem exists_prime_natCast_mem_maximalIdeal [Finite (ResidueField O)] :
+    ∃ p : ℕ, p.Prime ∧ (p : O) ∈ maximalIdeal O :=
+  ⟨ringChar (ResidueField O), CharP.prime_ringChar _, by
+    rw [← residue_eq_zero_iff, map_natCast, ringChar.Nat.cast_ringChar]⟩
 
 /-- Integers prime to `p` are units in a local ring whose maximal ideal contains `p`
 (equivalently, of residue characteristic `p`). -/

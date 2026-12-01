@@ -467,8 +467,7 @@ private lemma add_param_mem_pow {z z' : W₀.formalGroupLaw.Points} {n : ℕ}
   rw [W₀.constantCoeff_addSeries]
   exact zero_mem _
 
-/-- For a nonzero parameter `t ∈ 𝔪`, membership in `𝔪^(n+1)` is the pole condition on
-the `x`-coordinate of the associated point. -/
+/-- With `𝔪 = (π)`, an element of `𝔪 ^ (n + 1)` is `π ^ n` times an element of `𝔪`. -/
 private lemma exists_pi_pow_factor {π t : v.adicCompletionIntegers K} {n : ℕ}
     (hmax : maximalIdeal (v.adicCompletionIntegers K) = Ideal.span {π})
     (ht : t ∈ maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1)) :
@@ -620,6 +619,8 @@ private lemma maximalIdeal_addEquiv {π : v.adicCompletionIntegers K} (hπ0 : π
   ⟨((LinearEquiv.ofEq _ _ (by rw [hmax])).trans
     (LinearEquiv.toSpanNonzeroSingleton _ _ π hπ0).symm).toAddEquiv⟩
 
+/-- For a nonzero parameter `t ∈ 𝔪`, membership in `𝔪^(n+1)` is the pole condition on
+the `x`-coordinate of the associated point. -/
 private lemma param_pow_iff {t : v.adicCompletionIntegers K}
     (hm : t ∈ maximalIdeal (v.adicCompletionIntegers K)) (h0 : t ≠ 0) (n : ℕ) :
     t ∈ maximalIdeal (v.adicCompletionIntegers K) ^ (n + 1) ↔

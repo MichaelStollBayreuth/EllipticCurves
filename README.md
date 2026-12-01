@@ -147,8 +147,9 @@ full (in the Heights project these statements were `sorry`ed).
   order-preserving there
   ([`Reduction.lean`](EllipticCurves/WeierstrassFormalGroup/Reduction.lean)).
 * [`Mathlib/AdicFormalGroupLog.lean`](EllipticCurves/Mathlib/AdicFormalGroupLog.lean): the
-  `π^e`-scaled formal logarithm over `𝒪_v`, which has integral coefficients and an integral
-  compositional inverse, giving the isomorphism of a deep filtration step with `(𝒪_v, +)`.
+  formal logarithm over `𝒪_v` scaled by a multiple `c` of the residue characteristic, which has
+  integral coefficients and an integral compositional inverse; for `c = π^e` it identifies the
+  filtration step `E_{e+1}(K_v)` with `(𝔪, +)`, compatibly with the filtrations.
 * [`Mathlib/Chabauty/`](EllipticCurves/Mathlib/Chabauty): a general multivariate formal-group-law
   kit — `ChabautyColeman.FormalGroupLaw` and its `𝔪`-points, the formal logarithm with the bound
   for the `p`-power denominators of its coefficients, and the scaled formal group law, over the
