@@ -51,8 +51,6 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   nonzero multiple of each standard basis vector has rank `Nat.card ι`.
 * `MulEquiv.squarefree_iff` and `Squarefree.map`: transport of squarefreeness along a
   multiplicative equivalence.
-* `Units.instIsMulTorsionFree` and `Units.instHasUniqueRoots`: the units of a torsion-free monoid
-  are torsion-free, and the units of a monoid with unique roots have unique roots.
 * `Finset.exists_eq_one_of_sum_eq_one`: a sum of nonnegative integers equal to `1` has
   exactly one nonzero term.
 -/
@@ -100,20 +98,6 @@ theorem QuotientGroup.range_lift {N : Subgroup G} [N.Normal] {φ : G →* H} (HN
   SetLike.coe_injective <| Set.range_quot_lift _
 
 end Group
-
-namespace Units
-
-variable {M : Type*} [Monoid M]
-
-@[to_additive]
-instance instIsMulTorsionFree [IsMulTorsionFree M] : IsMulTorsionFree Mˣ :=
-  coeHom_injective.isMulTorsionFree _
-
-@[to_additive AddUnits.instHasUniqueDiv]
-instance instHasUniqueRoots [HasUniqueRoots M] : HasUniqueRoots Mˣ :=
-  coeHom_injective.hasUniqueRoots _
-
-end Units
 
 /-- An element of finite order is trivial if the monoid has no element of prime order. -/
 @[to_additive
