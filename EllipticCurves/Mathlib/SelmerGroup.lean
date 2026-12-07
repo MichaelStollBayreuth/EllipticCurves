@@ -73,15 +73,14 @@ is the `n`-torsion subgroup (`IsDedekindDomain.range_toSClassGroup`), as the seq
 
 ## Main definitions
 
-* `IsDedekindDomain.sUnitValuation`: the tuple of `v`-adic valuations of an `S`-unit,
-  for `v ∈ S`.
+* `Set.unitValuation`: the tuple of `v`-adic valuations of an `S`-unit, for `v ∈ S`.
 * `IsDedekindDomain.sUnitToSelmer` and `IsDedekindDomain.sUnitModPowToSelmer`: the left-hand map
   of the fundamental exact sequence.
 * `IsDedekindDomain.toSClassGroup`: the right-hand map of the fundamental exact sequence.
 
 ## Main statements
 
-* `IsDedekindDomain.isMulFG_sUnit`: finite generation of the `S`-unit group, and
+* `Set.isMulFG_unit`: finite generation of the `S`-unit group, and
   `IsDedekindDomain.finrank_sUnit`: its rank is `rank Rˣ + |S|` when moreover the class group of `R`
   is finite.
 * `IsDedekindDomain.ker_toSClassGroup`: exactness of the fundamental sequence in the middle.
@@ -303,46 +302,54 @@ theorem AddCommGroup.nonempty_addEquiv_int_of_finrank_le_one {G : Type*} [AddCom
   exact ⟨((Module.Free.chooseBasis ℤ G).equiv (Basis.singleton Unit ℤ)
     (Equiv.equivPUnit _)).toAddEquiv⟩
 
+/-!
+### `S`-units
+
+`Set.unit S K` is the subgroup of `x : Kˣ` with `v x = 1` for all `v ∉ S`. Sending `x` to its
+valuations at the primes in `S` gives a homomorphism `Set.unitValuation S K` to
+`S → Multiplicative ℤ` whose kernel is the group of `∅`-units, the image of `Rˣ`
+(`IsDedekindDomain.unit_empty`). So the `S`-units are finitely generated when `S` is finite and
+`Rˣ` is finitely generated (`Set.isMulFG_unit`).
+-/
+
+namespace Set
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] (S : Set (HeightOneSpectrum R))
+  (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- The valuations of an `S`-unit at the primes in `S`. -/
+@[simps!]
+noncomputable def unitValuation : S.unit K →* S → Multiplicative ℤ :=
+  .pi fun v ↦ (v : HeightOneSpectrum R).valuationOfNeZero.comp (S.unit K).subtype
+
+/-- The kernel of `Set.unitValuation` is the group of `∅`-units, that is, the image of `Rˣ`
+(`IsDedekindDomain.unit_empty`). -/
+theorem ker_unitValuation :
+    (S.unitValuation K).ker = ((∅ : Set (HeightOneSpectrum R)).unit K).subgroupOf (S.unit K) := by
+  ext x
+  simp only [MonoidHom.mem_ker, funext_iff, Pi.one_apply, unitValuation_apply,
+    HeightOneSpectrum.valuationOfNeZero_eq_iff, WithZero.coe_one, Subgroup.mem_subgroupOf,
+    Subtype.forall]
+  exact ⟨fun h v _ ↦ (em (v ∈ S)).elim (h v) (S.unit_valuation_eq_one K x),
+    fun h v _ ↦ h v (notMem_empty v)⟩
+
+variable {S K} in
+/-- The `S`-units are an extension of a subgroup of `S → Multiplicative ℤ` by the image of `Rˣ`.
+For the ring of integers of a number field this is the finite generation in **Dirichlet's
+`S`-unit theorem**. -/
+instance isMulFG_unit [IsMulFG Rˣ] [Finite S] : IsMulFG (S.unit K) :=
+  have : IsMulFG ((∅ : Set (HeightOneSpectrum R)).unit K) := unit_empty R K ▸ inferInstance
+  .of_ker_le (S.unitValuation K)
+    ((S.ker_unitValuation K).trans_le (Subgroup.inclusion_range (unit_mono K S.empty_subset)).ge)
+
+end Set
+
 namespace IsDedekindDomain
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Algebra R K]
   [IsFractionRing R K]
 
-/-!
-### `S`-units
-
-`Set.unit S K` is the subgroup of `x : Kˣ` with `v x = 1` for all `v ∉ S`. Sending `x` to its
-tuple of valuations at the primes *in* `S` gives a homomorphism to `ℤ^S` whose kernel is the
-group of `∅`-units, i.e. `Rˣ`. When `S` is finite this exhibits `Set.unit S K` as an extension
-of a subgroup of a free abelian group of finite rank by `Rˣ`.
--/
-
 variable (S : Set (HeightOneSpectrum R))
-
-/-- The tuple of `v`-adic valuations of an `S`-unit at the primes `v ∈ S`. -/
-noncomputable def sUnitValuation : S.unit K →* (S → Multiplicative ℤ) where
-  toFun x v := (v : HeightOneSpectrum R).valuationOfNeZero (x : Kˣ)
-  map_one' := funext fun _ ↦ map_one _
-  map_mul' x y := by simp only [Subgroup.coe_mul, map_mul]; rfl
-
-@[simp]
-lemma sUnitValuation_apply (x : S.unit K) (v : S) :
-    sUnitValuation K S x v = (v : HeightOneSpectrum R).valuationOfNeZero (x : Kˣ) :=
-  rfl
-
-/-- The kernel of `IsDedekindDomain.sUnitValuation` consists of the `∅`-units, i.e. of the units of
-`R`. -/
-theorem ker_sUnitValuation :
-    (sUnitValuation K S).ker =
-      ((∅ : Set (HeightOneSpectrum R)).unit K).subgroupOf (S.unit K) := by
-  ext x
-  simp only [MonoidHom.mem_ker, funext_iff, Pi.one_apply, sUnitValuation_apply,
-    Subgroup.mem_subgroupOf]
-  refine ⟨fun hx v _ ↦ ?_, fun hx v ↦ ?_⟩
-  · by_cases hv : v ∈ S
-    · simpa using v.valuationOfNeZero_eq_iff.mp (hx ⟨v, hv⟩)
-    · exact x.property v hv
-  · exact v.val.valuationOfNeZero_eq_iff.mpr (by simpa using hx v.val (Set.notMem_empty _))
 
 variable (R) in
 /-- The `∅`-units of `K` are the units of `R`. -/
@@ -385,28 +392,14 @@ theorem selmerGroup.fromUnitLift_surjective {B : Type*} [CommRing B]
   rw [coe_fromUnitLift_mk, hb, Units.ModPow.mk_eq_mk_iff]
   exact ⟨w⁻¹, by rw [inv_pow]⟩
 
-/-- **Dirichlet's `S`-unit theorem**, weak form: if `Rˣ` is finitely generated and `S` is finite,
-then the group of `S`-units is finitely generated.
-
-The map `IsDedekindDomain.sUnitValuation` has finitely generated image (a subgroup of the free
-abelian group `ℤ^S` of finite rank) and kernel isomorphic to `Rˣ`
-(`IsDedekindDomain.ker_sUnitValuation`, `IsDedekindDomain.unitsEquivEmptyUnit`), and an extension of
-a finitely generated group by a finitely generated group is finitely generated
-(`IsMulFG.of_ker_le`). -/
-theorem isMulFG_sUnit [IsMulFG Rˣ] (hS : S.Finite) : IsMulFG (S.unit K) :=
-  have : Finite S := hS.to_subtype
-  have : IsMulFG ((∅ : Set (HeightOneSpectrum R)).unit K) :=
-    (isMulFG_congr (unitsEquivEmptyUnit R K)).mp inferInstance
-  .of_ker_le (H := (Subgroup.inclusion (Set.unit_mono S.empty_subset)).range)
-    (sUnitValuation K S) (by simp [ker_sUnitValuation])
 
 /-!
 ### The rank of the `S`-unit group
 
-Strengthening `IsDedekindDomain.isMulFG_sUnit`: if moreover the class group of `R` is finite,
+Strengthening `Set.isMulFG_unit`: if moreover the class group of `R` is finite,
 then the rank of the `S`-unit group is exactly `rank Rˣ + |S|` (**Dirichlet's `S`-unit theorem**,
 rank version, `IsDedekindDomain.finrank_sUnit`). The proof is rank-nullity for the additive form
-`IsDedekindDomain.sUnitLog` of the valuation map `IsDedekindDomain.sUnitValuation`. Its kernel is
+`IsDedekindDomain.sUnitLog` of the valuation map `Set.unitValuation`. Its kernel is
 `Rˣ` (`IsDedekindDomain.sUnitLogKerEquiv`), and its range has full rank `|S|`
 (`IsDedekindDomain.finrank_range_sUnitLog`): for each `v ∈ S`, some power `v ^ n` is principal
 (`IsDedekindDomain.HeightOneSpectrum.exists_pow_eq_span`), and its generator is an `S`-unit whose
@@ -419,37 +412,37 @@ section Rank
 open Module
 
 /-- The logarithmic valuation map on `S`-units, with values in `ℤ ^ S`: the additive form of
-`IsDedekindDomain.sUnitValuation`. This is the `S`-unit analogue of
+`Set.unitValuation`. This is the `S`-unit analogue of
 `NumberField.Units.logEmbedding`. -/
 noncomputable def sUnitLog : Additive (S.unit K) →ₗ[ℤ] (S → ℤ) :=
   AddMonoidHom.toIntLinearMap
-    { toFun := fun x w ↦ Multiplicative.toAdd (sUnitValuation K S (Additive.toMul x) w)
+    { toFun := fun x w ↦ Multiplicative.toAdd (S.unitValuation K (Additive.toMul x) w)
       map_zero' := by ext w; simp
       map_add' := fun x y ↦ by ext w; simp }
 
 @[simp]
 lemma sUnitLog_apply (x : Additive (S.unit K)) (w : S) :
-    sUnitLog K S x w = Multiplicative.toAdd (sUnitValuation K S (Additive.toMul x) w) :=
+    sUnitLog K S x w = Multiplicative.toAdd (S.unitValuation K (Additive.toMul x) w) :=
   rfl
 
 variable {K S} in
-/-- The kernel of `IsDedekindDomain.sUnitLog` is the kernel of `IsDedekindDomain.sUnitValuation`,
+/-- The kernel of `IsDedekindDomain.sUnitLog` is the kernel of `Set.unitValuation`,
 i.e. the `∅`-units. -/
 lemma mem_ker_sUnitLog_iff {x : Additive (S.unit K)} :
-    x ∈ LinearMap.ker (sUnitLog K S) ↔ x.toMul ∈ (sUnitValuation K S).ker := by
-  simp [funext_iff, -sUnitValuation_apply]
+    x ∈ LinearMap.ker (sUnitLog K S) ↔ x.toMul ∈ (S.unitValuation K).ker := by
+  simp [funext_iff, -Set.unitValuation_apply]
 
 /-- The kernel of `IsDedekindDomain.sUnitLog` is (additively) the unit group of `R`. -/
 noncomputable def sUnitLogKerEquiv : ↥(LinearMap.ker (sUnitLog K S)) ≃ₗ[ℤ] Additive Rˣ :=
-  have ekermul : ↥(MonoidHom.ker (sUnitValuation K S)) ≃* Rˣ :=
+  have ekermul : ↥(MonoidHom.ker (S.unitValuation K)) ≃* Rˣ :=
     ((unitsEquivEmptyUnit R K).trans <|
-      ((Subgroup.subgroupOfEquivOfLe (Set.unit_mono S.empty_subset)).symm.trans
-        (MulEquiv.subgroupCongr (ker_sUnitValuation K S)).symm)).symm
+      ((Subgroup.subgroupOfEquivOfLe (Set.unit_mono K S.empty_subset)).symm.trans
+        (MulEquiv.subgroupCongr (S.ker_unitValuation K)).symm)).symm
   AddEquiv.toIntLinearEquiv <|
     AddEquiv.trans
       { toFun := fun x ↦ Additive.ofMul
           (⟨Additive.toMul x.val, mem_ker_sUnitLog_iff.mp x.prop⟩ :
-            ↥(MonoidHom.ker (sUnitValuation K S)))
+            ↥(MonoidHom.ker (S.unitValuation K)))
         invFun := fun y ↦ ⟨Additive.ofMul ((Additive.toMul y : _) : S.unit K),
           mem_ker_sUnitLog_iff.mpr (Additive.toMul y).prop⟩
         left_inv := fun _ ↦ rfl
@@ -485,7 +478,7 @@ lemma finrank_range_sUnitLog : finrank ℤ (LinearMap.range (sUnitLog K S)) = S.
 finitely generated and `S` is finite, then the `S`-unit group has rank `rank Rˣ + |S|`. -/
 theorem finrank_sUnit [IsMulFG Rˣ] (hS : S.Finite) :
     finrank ℤ (Additive (S.unit K)) = finrank ℤ (Additive Rˣ) + S.ncard := by
-  have := isMulFG_sUnit K S hS
+  have := hS.to_subtype
   rw [← (sUnitLog K S).finrank_range_add_finrank_ker, finrank_range_sUnitLog K S,
     (sUnitLogKerEquiv K S).finrank_eq, add_comm]
 
@@ -598,13 +591,13 @@ theorem range_toSClassGroup [NeZero n] :
 `Rˣ` is finitely generated, that `S` is finite and that `n ≠ 0`.
 
 The image of `IsDedekindDomain.sUnitModPowToSelmer` is finite, since its source is the quotient of a
-finitely generated commutative group (`IsDedekindDomain.isMulFG_sUnit`) by its `n`-th powers
+finitely generated commutative group (`Set.isMulFG_unit`) by its `n`-th powers
 (`Subgroup.finiteIndex_range_powMonoidHom_of_fg`). By `IsDedekindDomain.ker_toSClassGroup` that
 image is the kernel of `IsDedekindDomain.toSClassGroup`, whose target `ClassGroup (S.integer K)` is
 finite by `IsDedekindDomain.SInteger.finite_classGroup`. -/
 theorem finite_selmerGroup [Finite (ClassGroup R)] [IsMulFG Rˣ] (hS : S.Finite) [NeZero n] :
     Finite K⟮S, n⟯ := by
-  have := isMulFG_sUnit K S hS
+  have := hS.to_subtype
   have hker : Finite (toSClassGroup K S n).ker := by
     rw [ker_toSClassGroup, ← (QuotientGroup.range_lift _ : (sUnitModPowToSelmer K S n).range = _)]
     have := Subgroup.finiteIndex_range_powMonoidHom_of_fg (S.unit K) (NeZero.ne n)
@@ -632,7 +625,7 @@ bounded by that of the latter group. -/
 theorem card_selmerGroup_le [NeZero n] [IsMulFG Rˣ] (hS : S.Finite)
     [Subsingleton (ClassGroup (S.integer K))] :
     Nat.card K⟮S, n⟯ ≤ Nat.card (S.unit K ⧸ (powMonoidHom n : S.unit K →* S.unit K).range) := by
-  have := isMulFG_sUnit K S hS
+  have := hS.to_subtype
   have := Subgroup.finiteIndex_range_powMonoidHom_of_fg (S.unit K) (NeZero.ne n)
   refine Nat.card_le_card_of_surjective (sUnitModPowToSelmer K S n) fun x ↦ ?_
   obtain ⟨u, hu⟩ := sUnitToSelmer_surjective K S n x

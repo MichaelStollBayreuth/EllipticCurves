@@ -39,7 +39,8 @@ candidates for Mathlib. The material on polynomials and `AdjoinRoot` is in
   finite set of primes) and
   `IsDiscreteValuationRing.exists_unitsMap_eq_of_valuationOfNeZero_eq_one` (an element of
   valuation `1` comes from a unit of the discrete valuation ring); `Set.integer_mono` and
-  `Set.unit_mono`, monotonicity of the `S`-integers and `S`-units in `S`.
+  `Set.unit_mono`, monotonicity of the `S`-integers and `S`-units in `S`;
+  `IsDedekindDomain.unit_empty`, the `∅`-units are the units of `R`.
 * `Units.ModPow.surjective_map`, `Units.ModPow.injective_map_iff` and
   `Units.ModPow.injective_map`: surjectivity and injectivity of the map on `n`-th power classes
   induced by a homomorphism. `Units.ModPow.subsingleton_of_isAlgClosed` and
@@ -366,12 +367,33 @@ lemma IsDedekindDomain.HeightOneSpectrum.hasFiniteMulSupport_valuation {x : K} (
     rwa [Support, Set.mem_ofPred_eq, ← (v.valuation K).val_lt_one_iff hx]
   · exact .inl h
 
-lemma Set.integer_mono {S T : Set (HeightOneSpectrum R)} (hST : S ⊆ T) :
+variable (K) in
+@[gcongr]
+theorem Set.integer_mono {S T : Set (HeightOneSpectrum R)} (h : S ⊆ T) :
     S.integer K ≤ T.integer K :=
-  fun _ hx v hv ↦ hx v fun hvS ↦ hv (hST hvS)
+  fun _ hx v ↦ hx v ∘ mt (@h v)
 
-lemma Set.unit_mono {S T : Set (HeightOneSpectrum R)} (hST : S ⊆ T) : S.unit K ≤ T.unit K :=
-  fun _ hx v hv ↦ hx v fun hvS ↦ hv (hST hvS)
+variable (K) in
+@[gcongr]
+theorem Set.unit_mono {S T : Set (HeightOneSpectrum R)} (h : S ⊆ T) : S.unit K ≤ T.unit K :=
+  fun _ hx v ↦ hx v ∘ mt (@h v)
+
+variable (R K) in
+/-- If `S` is the empty set, then the `S`-units are the units of `R`. -/
+@[simp] lemma IsDedekindDomain.unit_empty :
+    (∅ : Set (HeightOneSpectrum R)).unit K = (Units.map (algebraMap R K : R →* K)).range := by
+  ext x
+  rw [MonoidHom.mem_range]
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · have h (y : Kˣ) (hy : y ∈ (∅ : Set (HeightOneSpectrum R)).unit K) :
+        (y : K) ∈ (algebraMap R K).range :=
+      HeightOneSpectrum.mem_integers_of_valuation_le_one K _ fun v ↦ (hy v (Set.notMem_empty v)).le
+    obtain ⟨a, ha⟩ := h x hx
+    obtain ⟨b, hb⟩ := h x⁻¹ (inv_mem hx)
+    exact ⟨.mkOfMulEqOne a b <| FaithfulSMul.algebraMap_injective R K <| by simp [ha, hb],
+      Units.ext ha⟩
+  · rintro ⟨u, rfl⟩ v -
+    simpa using v.asIdeal.notMem_of_isUnit u.isUnit
 
 /-- Ideal-level divisibility characterization of `Associates.count`: the multiplicity of `v` in
 `J` is at least `k` iff `v ^ k` divides `J`. -/
