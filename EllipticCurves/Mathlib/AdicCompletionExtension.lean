@@ -456,7 +456,7 @@ lemma valued_adicCompletionExtension (x : v.adicCompletion K) :
 lemma adicCompletionExtension_mem_adicCompletionIntegers (x : v.adicCompletionIntegers K) :
     adicCompletionExtension K L v w (x : v.adicCompletion K) ∈ w.adicCompletionIntegers L := by
   rw [mem_adicCompletionIntegers, valued_adicCompletionExtension]
-  exact pow_le_one' x.prop _
+  exact pow_le_one x.prop _
 
 /-- The restriction of `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension` to the rings of
 integers. -/

@@ -166,11 +166,11 @@ private lemma valued_rhs_le {x : v.adicCompletion K} (hA1 : Valued.v x ≤ 1) :
   refine le_trans (Valued.v.map_add _ _) (max_le ?_ (le_trans (Valued.v.map_add _ _)
     (max_le ?_ (le_trans (Valued.v.map_add _ _) (max_le ?_ (valued_a₆ hW))))))
   · rw [map_pow]
-    exact pow_le_one' hA1 3
+    exact pow_le_one hA1 3
   · rw [map_mul, map_pow]
-    exact mul_le_one' (valued_a₂ hW) (pow_le_one' hA1 2)
+    exact mul_le_one (valued_a₂ hW) (pow_le_one hA1 2)
   · rw [map_mul]
-    exact mul_le_one' (valued_a₄ hW) hA1
+    exact mul_le_one (valued_a₄ hW) hA1
 
 /-- When `v(y)` dominates `v(x)` and exceeds `1`, the left-hand side of the Weierstrass
 equation has valuation `v(y)²`. -/
@@ -201,7 +201,7 @@ private lemma valued_lhs_le {x y : v.adicCompletion K} {C : ℤᵐ⁰} (hxC : Va
   refine le_trans (Valued.v.map_add _ _) (max_le ?_ (le_trans (Valued.v.map_add _ _)
     (max_le ?_ ?_)))
   · rw [map_pow]
-    exact pow_le_pow_left' hyC 2
+    exact pow_le_pow_left hyC 2
   · rw [map_mul, map_mul]
     calc Valued.v W.a₁ * Valued.v x * Valued.v y ≤ 1 * C * C :=
         mul_le_mul' (mul_le_mul' (valued_a₁ hW) hxC) hyC
@@ -334,7 +334,7 @@ private lemma valued_num_of_two_torsion {x₀ y₀ x y : v.adicCompletion K} {c 
       refine mul_le_of_le_of_le_one hx (Valuation.map_add_le _ (Valuation.map_add_le _
         (valued_le_one_of_sub hx hx₀) ?_) (valued_a₂ hW))
       rw [map_mul]
-      exact mul_le_one' (valued_coe_le_one 2) hx₀
+      exact mul_le_one (valued_coe_le_one 2) hx₀
   · rw [hc, exp_lt_exp]
     lia
 

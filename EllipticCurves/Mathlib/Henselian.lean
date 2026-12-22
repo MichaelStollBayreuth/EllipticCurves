@@ -134,9 +134,9 @@ of `R' ⊗[R] A` whose preimage in `R'` contains the kernel of `ψ` is the preim
 its own preimage in `A`. -/
 theorem Algebra.TensorProduct.comap_lift_comap_includeRight {R R' A : Type*} [CommRing R]
     [CommRing R'] [CommRing A] [Algebra R R'] [Algebra R A] (ψ : R' →ₐ[R] R)
-    {I : Ideal (R' ⊗[R] A)} (hI : RingHom.ker ψ ≤ I.under R') :
-    (I.comap includeRight).comap (lift ((Algebra.ofId R A).comp ψ) (.id R A) fun _ _ ↦ .all _ _) =
-      I := by
+    {I : Ideal (R' ⊗[R] A)} (hI : RingHom.ker (ψ : R' →+* R) ≤ I.under R') :
+    (I.comap includeRight.toRingHom).comap
+      (lift ((Algebra.ofId R A).comp ψ) (.id R A) fun _ _ ↦ .all _ _ : R' ⊗[R] A →+* A) = I := by
   have : (Ideal.Quotient.mkₐ R I).comp
       (includeRight.comp (lift ((Algebra.ofId R A).comp ψ) (.id R A) fun _ _ ↦ .all _ _)) =
         Ideal.Quotient.mkₐ R I := by
@@ -149,7 +149,7 @@ theorem Algebra.TensorProduct.comap_lift_comap_includeRight {R R' A : Type*} [Co
 theorem Algebra.TensorProduct.under_comap_lift {R A B C : Type*} [CommSemiring R]
     [CommSemiring A] [CommSemiring B] [CommSemiring C] [Algebra R A] [Algebra R B] [Algebra R C]
     (f : A →ₐ[R] C) (g : B →ₐ[R] C) (hfg : ∀ x y, Commute (f x) (g y)) (M : Ideal C) :
-    (M.comap (lift f g hfg)).under A = M.comap f := by
+    (M.comap (lift f g hfg : A ⊗[R] B →+* C)).under A = M.comap (f : A →+* C) := by
   ext
   simp [Ideal.under]
 
@@ -272,9 +272,10 @@ theorem HenselianLocalRing.exists_algHom_comap_maximalIdeal_eq {R' : Type*} [Com
   refine ⟨ψ, ?_⟩
   rw [← P.ker_algebraMap_residueField,
     ← RingHom.ker_comp_of_injective _ (f := (φ.symm : _ →+* 𝓀[R])) φ.symm.injective,
-    ← IsLocalRing.ker_residue, ← Ideal.comap_coe, RingHom.comap_ker]
+    ← IsLocalRing.ker_residue, RingHom.comap_ker]
   exact congr(RingHom.ker ($hψ.symm : R' →+* 𝓀[R]))
 
+open Algebra.TensorProduct in
 /-- A finite algebra `A` over a Henselian local ring is a finite product of local rings: the
 corners of `A` at some complete family of orthogonal idempotents are local, and `A` is their
 product by `CompleteOrthogonalIdempotents.ringEquivOfComm` (Stacks project, tag 04GH). -/
@@ -287,7 +288,8 @@ lemma HenselianLocalRing.exists_completeOrthogonalIdempotents_forall_isLocalRing
   obtain ⟨ψ, rfl⟩ := exists_algHom_comap_maximalIdeal_eq P hP
   let ψ' : R' ⊗[R] A →ₐ[R] A :=
     Algebra.TensorProduct.lift ((Algebra.ofId _ _).comp ψ) (.id R A) fun _ _ ↦ .all _ _
-  have hψ' (M : Ideal A) [M.IsMaximal] : (M.comap ψ').LiesOver (𝓂[R].comap ψ) := ⟨by
+  have hψ' (M : Ideal A) [M.IsMaximal] :
+      (M.comap (ψ' : R' ⊗[R] A →+* A)).LiesOver (𝓂[R].comap ψ) := ⟨by
     rw [Algebra.TensorProduct.under_comap_lift,
       ← eq_maximalIdeal (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := R) M)]
     rfl⟩
@@ -296,12 +298,11 @@ lemma HenselianLocalRing.exists_completeOrthogonalIdempotents_forall_isLocalRing
     exact Ideal.mem_sInf.mpr fun M (_ : M.IsMaximal) ↦ (H _ inferInstance (hψ' M)).1
   refine ⟨n, _, (he.map ψ'.toRingHom).comp_castSucc_of_last_eq_zero h₁, fun i ↦ ?_⟩
   have hQ := Algebra.TensorProduct.comap_lift_comap_includeRight ψ (I := P' i)
-    ((Ideal.comap_mono bot_le).trans ((P' i).over_def (𝓂[R].comap ψ)).le)
+    ((Ideal.comap_mono bot_le).trans ((P' i).over_def (𝓂[R].comap (ψ : R' →+* R))).le)
   refine ((he.idem _).map ψ').isLocalRing_corner
-    (Q := (P' i).comap Algebra.TensorProduct.includeRight) (fun h ↦ hP' i (hQ.le h))
-    fun M _ hM ↦ ?_
-  rw [← (H _ inferInstance (hψ' M)).2 i hM, Ideal.comap_comapₐ,
-    Algebra.TensorProduct.lift_comp_includeRight', Ideal.comap_idₐ]
+    (Q := (P' i).comap includeRight.toRingHom) (fun h ↦ hP' i (hQ.le h)) fun M _ hM ↦ ?_
+  rw [← (H _ inferInstance (hψ' M)).2 i hM, AlgHom.toRingHom_eq_coe, Ideal.comap_comapₐ,
+    Algebra.TensorProduct.lift_comp_includeRight', AlgHom.id_toRingHom, Ideal.comap_id]
 
 private theorem IsIdempotentElem.one_tmul_algebraMap_root_eq
     {A : Type*} [CommRing A] [IsLocalRing A]
@@ -314,7 +315,7 @@ private theorem IsIdempotentElem.one_tmul_algebraMap_root_eq
   let φ : AdjoinRoot f →ₐ[A] 𝓀[A] := AdjoinRoot.liftAlgHom _ (Algebra.ofId _ _)
     (algebraMap _ _ a₀) (by simpa using ha₀)
   have hφ : Function.Surjective φ := residue_surjective.forall.mpr fun x ↦ ⟨.of f x, by simp [φ]⟩
-  have := RingHom.ker_isMaximal_of_surjective _ hφ
+  have := RingHom.ker_isMaximal_of_surjective (φ : AdjoinRoot f →+* 𝓀[A]) hφ
   obtain ⟨g, hg⟩ : X - C (residue A a₀) ∣ f.map (residue A) := by
     simpa [dvd_iff_isRoot, eval_map] using ha₀
   obtain ⟨g, rfl⟩ := Polynomial.map_surjective _ residue_surjective g
@@ -327,7 +328,8 @@ private theorem IsIdempotentElem.one_tmul_algebraMap_root_eq
     AdjoinRoot.aeval_eq]
   · simp
   · exact ((IsLocalRing.isUnit_map_iff_notMem he.algebraMap_corner_surjective
-      (he.ker_algebraMap_corner_le_of_notMem (P := RingHom.ker φ) ha₀'')).mpr
+      (he.ker_algebraMap_corner_le_of_notMem
+        (P := RingHom.ker (φ : AdjoinRoot f →+* 𝓀[A])) ha₀'')).mpr
       (by simpa [φ] using hga₀)).map Algebra.TensorProduct.includeRight
 
 /-- A finite local algebra over a Henselian local ring is Henselian (Stacks project, tag 04GH). -/

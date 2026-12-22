@@ -198,8 +198,8 @@ private lemma exists_integral_scaled_log {p : ℕ} {c : v.adicCompletionIntegers
     obtain ⟨b, hb⟩ := Φ.coeff_log_map_padic hp hpmem (algebraMap _ (v.adicCompletion K)) () d
     refine le_trans ?_ (congr(Valued.v $hb).trans_le b.prop)
     rw [map_mul, map_mul, map_pow, map_pow]
-    exact mul_le_mul_left ((pow_le_pow_left' ((Valuation.valuationSubring.integers _).le_of_dvd
-      hpc) _).trans (pow_le_pow_right_of_le_one' (p : v.adicCompletionIntegers K).prop
+    exact mul_le_mul_left ((pow_le_pow_left ((Valuation.valuationSubring.integers _).le_of_dvd
+      hpc) _).trans (pow_le_pow_right_of_le_one (p : v.adicCompletionIntegers K).prop
         (Nat.le_sub_one_of_lt (Nat.multiplicity_lt_self hd)))) _
   exact ⟨fun d ↦ ⟨_, hint d⟩, fun d ↦ rfl⟩
 

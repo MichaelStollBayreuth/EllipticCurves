@@ -400,7 +400,7 @@ lemma add_mem_filtration_of_slope {x₁ y₁ x₂ y₂ : v.adicCompletion K}
     (.some x₁ y₁ h₁ : W.Point) + .some x₂ y₂ h₂ ∈ filtration hW 0 := by
   rw [Point.add_some hxy, some_mem_filtration, valuation_addX_of_one_lt (valued_a₁ hW)
     (valued_a₂ hW) hx₁ hx₂ ((one_lt_exp_iff.mpr one_pos).trans_le hs)]
-  simpa [← exp_nsmul] using pow_le_pow_left' hs 2
+  simpa [← exp_nsmul] using pow_le_pow_left hs 2
 
 /-- If the chord slope towards the negative of the base point has valuation at least
 `exp 1`, the difference of two points with integral `x`-coordinates lies in the kernel of

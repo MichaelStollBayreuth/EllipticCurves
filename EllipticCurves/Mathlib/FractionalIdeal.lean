@@ -155,7 +155,7 @@ noncomputable def factorization :
   map_mul' I J := by
     apply Multiplicative.toAdd.injective
     ext v
-    simp only [toAdd_ofAdd, Finsupp.coe_add, Pi.add_apply, toFinsupp_apply, Units.val_mul,
+    simp only [toAdd_ofAdd, FunLike.coe_add, Pi.add_apply, toFinsupp_apply, Units.val_mul,
       toAdd_mul]
     exact count_mul K v (Units.ne_zero I) (Units.ne_zero J)
 
@@ -177,6 +177,7 @@ lemma factorization_unitOfPrime (v : HeightOneSpectrum R) :
   ext w
   rw [toAdd_ofAdd, factorization_apply, coe_unitOfPrime, Finsupp.single_apply,
     count_maximal K w v]
+  exact if_congr eq_comm rfl rfl
 
 /-- The class of a height one prime in the class group. -/
 noncomputable def _root_.IsDedekindDomain.HeightOneSpectrum.classGroupMk
